@@ -1,0 +1,3 @@
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: PAY:checkout
+name: Checkout Service

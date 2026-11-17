@@ -1,0 +1,16 @@
+.env
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+plan.json
+legacy/state.json
+plan_report*.csv
+plan_report.xlsx
+.venv/
+__pycache__/
+# keep the shared editor schema mappings, ignore the rest of the IDE folders
+.idea/*
+!.idea/jsonSchemas.xml
+.vscode/*
+!.vscode/settings.json

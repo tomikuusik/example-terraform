@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schemas/project.schema.json
+# Shows every optional field.
+key: PAY:billing
+name: Billing Service
+visibility: public          # data_overrides forces "private" in environments/demo
+quality_gate: acme-default  # overrides acme-strict from _team.yml
+quality_profiles:
+  java: acme-java
+  js: acme-javascript
+tags: [PCI, billing, team-payments]
+group_roles:
+  ACME.Team Search: reader
+user_roles:
+  ci-billing: scanner
+exclude_standard_groups:
+  - ACME.SonarQube Developer
+settings:  # single-value settings only (see README "Limitations")
+  sonar.cpd.cross_project: "true"
+  sonar.dbcleaner.daysBeforeDeletingClosedIssues: "90"

@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../schemas/quality_profile.schema.json
+name: ACME JavaScript
+language: js
+parent: Sonar way
+is_default: false

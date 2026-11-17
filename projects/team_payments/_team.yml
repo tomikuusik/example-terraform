@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../schemas/team.schema.json
+# Defaults for every project in this folder (overridden by the project file).
+quality_gate: acme-strict
+tags: [team-payments]
+group_roles:
+  ACME.Team Payments: developer

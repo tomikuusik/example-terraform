@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../schemas/project.schema.json
+# No owning team (yet) - keeps the relaxed gate it had in the legacy setup.
+key: OLD:reporting
+name: Reporting (legacy)
+quality_gate: legacy-relaxed

@@ -1,0 +1,14 @@
+[project]
+name = "sonarqube-iac-example-tools"
+version = "0.1.0"
+description = "Helper scripts for the SonarQube + OpenTofu project factory example"
+requires-python = ">=3.12"
+dependencies = [
+  "jsonschema>=4.23",
+  "openpyxl>=3.1",
+  "pyyaml>=6.0",
+  "requests>=2.32",
+]
+
+[tool.uv]
+package = false
