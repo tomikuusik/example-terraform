@@ -17,6 +17,7 @@ need no SonarQube at all.
 ## Contents
 
 - [Quick start](#quick-start)
+- [Example data at scale](#example-data-at-scale) (~1000 projects, ~100 gates)
 - [Architecture](#architecture)
 - [Folder guide](#folder-guide)
 - [Conventions and precedence](#conventions-and-precedence) (worked example: `PAY:billing`)
@@ -77,6 +78,7 @@ All tasks: `mise tasks`.
 | `sonar:bootstrap` | wait for UP, change the default admin password, create a token, write `.env` (idempotent) |
 | `sonar:seed` | example data: scan `examples/sources/*` into the managed projects (after `demo:apply`) |
 | `demo:up` | `sonar:up` + `sonar:bootstrap` + `demo:apply` + `sonar:seed` |
+| `data:generate` | (re)generate the [large example data set](#example-data-at-scale) (~1000 projects, ~100 gates) |
 | `schemas` | regenerate `schemas/` and the issue form dropdowns |
 | `check` | all pre-commit hooks on all files (no SonarQube needed) |
 | `validate` | `tofu validate` every root with `-backend=false` |
@@ -112,6 +114,30 @@ All tasks: `mise tasks`.
    `Project PAY:billing: group 'ACME.Team Search' uses unknown permission set 'superuser'. Known: admin, developer, reader, scanner.`
 
 ---
+
+## Example data at scale
+
+Next to the hand-written examples, the repo has a generated data set that shows the
+factory with realistic volume: **1000 projects** in 44 team folders and **100 quality
+gates** (`config/quality_gates/gen-*.yaml`). `tools/gen_example_data.py` produces it
+deterministically (fixed seed); its files start with a `# GENERATED` header and are the only
+ones the script ever rewrites or deletes. Variety: ~60% of teams set a team gate, ~25% of
+projects override it, ~30% pick a quality profile, ~20% add tags, ~5% set a setting. The
+team groups (`ACME.Team <Domain>`) are created from the `_team.yml` files
+(`local.team_groups` in `environments/demo/main.tf`, demo only).
+
+```bash
+mise run data:generate                                    # regenerate (no diff if unchanged)
+uv run tools/gen_example_data.py --projects 200 --gates 20 && mise run schemas   # other size
+uv run tools/gen_example_data.py --projects 0 --gates 0 && mise run schemas      # remove it
+```
+
+Measured on a laptop against the local container: the first apply creates 6402 resources in
+about 6.5 minutes, a no-change plan (with refresh) takes about 40 seconds, and `mise run check`
+validates all 1100+ files in a few seconds. The migration demo numbers below were measured with
+the hand-written data only; the generated projects add creates, never moves or destroys.
+Removing generated projects later is a normal project deletion (`prevent_destroy`, see
+[Day-to-day changes](#day-to-day-changes)).
 
 ## Architecture
 
@@ -161,6 +187,7 @@ flowchart LR
 | `environments/test-overlay` | illustrative: test-only differences ([details](#test-environment-overlay)) |
 | `legacy/` | the "before" picture for the migration demo |
 | `tests/` | `tofu test` files with `mock_provider` |
+| `projects/team_*` with a `# GENERATED` header, `config/quality_gates/gen-*` | [large example data set](#example-data-at-scale) from `tools/gen_example_data.py` |
 | `examples/sources/` | seed data: tiny code bases scanned by `mise run sonar:seed` |
 | `tools/` | Python helpers (`uv run tools/<script>.py --help`) and `show_project.sh` |
 | `.github/` | issue form (generated), CI, issue → PR, CODEOWNERS |

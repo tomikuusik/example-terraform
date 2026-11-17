@@ -57,6 +57,10 @@ run = [
 description = "Regenerate schemas/ and the issue form dropdowns from config/ + projects/"
 run = "uv run tools/gen_schema.py"
 
+[tasks."data:generate"]
+description = "Example data at scale: (re)generate ~1000 projects + ~100 gates, then the schemas. Other sizes: uv run tools/gen_example_data.py --help"
+run = ["uv run tools/gen_example_data.py", "uv run tools/gen_schema.py"]
+
 [tasks.check]
 description = "Run all pre-commit hooks on all files"
 run = "pre-commit run --all-files"
