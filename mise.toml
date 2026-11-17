@@ -1,3 +1,6 @@
+# Only the secrets are masked in task output.
+redactions = ["SONAR_TOKEN", "SONAR_ADMIN_PASSWORD", "TF_VAR_sonar_token"]
+
 [tools]
 opentofu = "1.13.9"
 python = "3.14"
@@ -8,7 +11,7 @@ pre-commit = "4.7.0"
 [env]
 UV_PYTHON = "3.14"
 # Loads SONAR_HOST / SONAR_TOKEN written by `mise run sonar:bootstrap`.
-_.file = { path = ".env", redact = true }
+_.file = ".env"
 TF_VAR_sonar_host = "{{ env.SONAR_HOST | default(value='http://localhost:9000') }}"
 TF_VAR_sonar_token = "{{ env.SONAR_TOKEN | default(value='') }}"
 

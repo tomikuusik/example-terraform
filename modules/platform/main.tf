@@ -42,10 +42,11 @@ resource "sonarqube_permission_template" "default" {
 }
 
 resource "sonarqube_permissions" "template" {
-  for_each    = var.conventions.standard_groups
-  template_id = sonarqube_permission_template.default.id
-  group_name  = sonarqube_group.demo[each.key].name
-  permissions = var.conventions.permission_sets[each.value]
+  for_each = var.conventions.standard_groups
+  # By name, not ID: the name is known at plan time and survives re-creating the template.
+  template_name = sonarqube_permission_template.default.name
+  group_name    = sonarqube_group.demo[each.key].name
+  permissions   = var.conventions.permission_sets[each.value]
 }
 
 # ---------------------------------------------------------------- quality gates
