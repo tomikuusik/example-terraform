@@ -45,7 +45,29 @@ def collect(config_dir: Path, projects_dir: Path) -> dict:
         "gates": sorted(p.stem for p in (config_dir / "quality_gates").glob("*.yaml")),
         "profiles": profiles,
         "teams": sorted(d.name for d in projects_dir.iterdir() if d.is_dir()),
+        "alm": sorted(p.stem for p in (config_dir / "alm").glob("*.yaml")),
+        "applications": sorted(p.stem for p in (config_dir / "applications").glob("*.yaml")),
     }
+
+
+NEW_CODE_PERIOD = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["type"],
+    "properties": {
+        "type": {"enum": ["PREVIOUS_VERSION", "NUMBER_OF_DAYS", "REFERENCE_BRANCH", "SPECIFIC_ANALYSIS"]},
+        "value": {"type": "string", "description": "NUMBER_OF_DAYS: days; REFERENCE_BRANCH: branch; SPECIFIC_ANALYSIS: analysis UUID"},
+    },
+}
+SEVERITIES = ["INFO", "MINOR", "MAJOR", "CRITICAL", "BLOCKER"]
+
+
+def editors() -> dict:
+    return obj(
+        {"groups": {"type": "array", "items": {"type": "string"}, "uniqueItems": True},
+         "users": {"type": "array", "items": {"type": "string"}, "uniqueItems": True}},
+        description="Groups / users that may edit this besides admins",
+    )
 
 
 def obj(properties: dict, required: list[str] | None = None, **extra) -> dict:
@@ -79,6 +101,21 @@ def project_properties(d: dict) -> dict:
             "propertyNames": {"pattern": "^sonar\\."},
             "additionalProperties": {"type": "string"},
         },
+        "links": {"type": "object", "description": "Project links: name => URL", "additionalProperties": {"type": "string", "format": "uri"}},
+        "main_branch": {"type": "string", "minLength": 1, "description": "Name of the main branch (renames it)"},
+        "new_code_period": NEW_CODE_PERIOD,
+        "binding": obj(
+            {
+                "alm": {"enum": d["alm"], "description": "DevOps platform integration = file name in config/alm/"},
+                "repository": {"type": "string", "description": "github: org/repo; gitlab: project ID; azure: repository name; bitbucket: project key"},
+                "slug": {"type": "string", "description": "bitbucket only: repository slug"},
+                "project_name": {"type": "string", "description": "azure only: Azure DevOps project name"},
+                "monorepo": {"type": "boolean"},
+                "summary_comment_enabled": {"type": "boolean", "description": "github only"},
+            },
+            ["alm", "repository"],
+            description="Repository binding (Developer edition+; skipped with a warning on Community Build)",
+        ),
     }
 
 
@@ -121,6 +158,7 @@ def build_schemas(d: dict) -> dict[str, dict]:
                     ["metric", "op", "threshold"],
                 ),
             },
+            "editors": editors(),
         },
         ["name", "is_default"],
     )
@@ -130,8 +168,80 @@ def build_schemas(d: dict) -> dict[str, dict]:
             "language": {"enum": LANGUAGES},
             "parent": {"type": "string", "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'"},
             "is_default": {"type": "boolean"},
+            "editors": editors(),
+            "rules": obj(
+                {
+                    "activate": {
+                        "type": "object",
+                        "description": "rule key (e.g. java:S138 or a custom java:<key>) => severity / params",
+                        "propertyNames": {"pattern": "^[a-z0-9]+:[A-Za-z0-9_]+$"},
+                        "additionalProperties": obj(
+                            {"severity": {"enum": SEVERITIES, "description": "Not for custom rules - set it in config/rules/"},
+                             "params": {"type": "object", "additionalProperties": {"type": "string"}}}
+                        ),
+                    },
+                    "deactivate": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9]+:[A-Za-z0-9_]+$"}, "uniqueItems": True},
+                }
+            ),
         },
         ["name", "language", "is_default"],
+    )
+    rule = head("Custom rule (config/rules/<custom_key>.yaml)") | obj(
+        {
+            "name": {"type": "string", "minLength": 1},
+            "template_key": {"type": "string", "pattern": "^[a-z0-9]+:[A-Za-z0-9_]+$", "description": "Template rule, e.g. java:S124"},
+            "markdown_description": {"type": "string", "minLength": 1},
+            "severity": {"enum": SEVERITIES},
+            "type": {"enum": ["CODE_SMELL", "BUG", "VULNERABILITY", "SECURITY_HOTSPOT"]},
+            "status": {"enum": ["READY", "BETA", "DEPRECATED"]},
+            "params": {"type": "object", "description": "Template parameters", "additionalProperties": {"type": "string"}},
+        },
+        ["name", "template_key", "markdown_description"],
+    )
+    alm = head("DevOps platform integration (config/alm/<key>.yaml); secrets via TF_VAR_alm_secrets") | obj(
+        {
+            "type": {"enum": ["github", "gitlab", "azure", "bitbucket"]},
+            "url": {"type": "string", "format": "uri"},
+            "app_id": {"type": "string", "description": "github only"},
+            "client_id": {"type": "string", "description": "github only"},
+        },
+        ["type", "url"],
+        allOf=[{"if": {"properties": {"type": {"const": "github"}}}, "then": {"required": ["app_id", "client_id"]}}],
+    )
+    instance = head("Instance settings (config/instance.yaml)") | obj(
+        {
+            "settings": {"type": "object", "propertyNames": {"pattern": "^(sonar|provisioning)\\."}, "additionalProperties": {"type": "string"}},
+            "secured_settings": {
+                "type": "array", "uniqueItems": True, "description": "Keys only; values via TF_VAR_secured_settings",
+                "items": {"type": "string", "pattern": "\\.secured$"},
+            },
+            "new_code_period": NEW_CODE_PERIOD,
+            "plugins": {"type": "array", "uniqueItems": True, "items": {"type": "string"}, "description": "Marketplace plugin keys"},
+        }
+    )
+    project_list = {"type": "array", "uniqueItems": True, "items": {"type": "string", "pattern": KEY_PATTERN}}
+    application = head("Application (config/applications/<key>.yaml) - Developer edition+") | obj(
+        {
+            "name": {"type": "string", "minLength": 1},
+            "description": {"type": "string"},
+            "visibility": {"enum": ["public", "private"]},
+            "tags": {"type": "array", "items": {"type": "string"}, "uniqueItems": True},
+            "projects": project_list,
+        },
+        ["name"],
+    )
+    portfolio = head("Portfolio (config/portfolios/<key>.yaml) - Enterprise edition+") | obj(
+        {
+            "name": {"type": "string", "minLength": 1},
+            "description": {"type": "string"},
+            "visibility": {"enum": ["public", "private"]},
+            "selection_mode": {"enum": ["NONE", "MANUAL", "TAGS", "REGEXP", "REST"]},
+            "regexp": {"type": "string"},
+            "tags": {"type": "array", "items": {"type": "string"}, "uniqueItems": True},
+            "projects": project_list,
+            "applications": {"type": "array", "uniqueItems": True, "items": {"enum": d["applications"]}},
+        },
+        ["name", "description"],
     )
     return {
         "project.schema.json": project,
@@ -139,6 +249,11 @@ def build_schemas(d: dict) -> dict[str, dict]:
         "conventions.schema.json": conventions,
         "quality_gate.schema.json": gate,
         "quality_profile.schema.json": profile,
+        "rule.schema.json": rule,
+        "alm.schema.json": alm,
+        "instance.schema.json": instance,
+        "application.schema.json": application,
+        "portfolio.schema.json": portfolio,
     }
 
 

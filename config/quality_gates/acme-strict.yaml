@@ -6,3 +6,6 @@ conditions:
   - { metric: new_duplicated_lines_density, op: GT, threshold: "1" }
   - { metric: new_violations, op: GT, threshold: "0" }
   - { metric: new_security_hotspots_reviewed, op: LT, threshold: "100" }
+editors:  # may edit this gate besides admins
+  groups: [ACME.Team Payments]
+  users: [ci-billing]

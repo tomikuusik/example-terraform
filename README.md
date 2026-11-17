@@ -18,6 +18,7 @@ need no SonarQube at all.
 
 - [Quick start](#quick-start)
 - [Example data at scale](#example-data-at-scale) (~1000 projects, ~100 gates)
+- [Provider coverage](#provider-coverage) (all 35 resource types, where each is configured)
 - [Architecture](#architecture)
 - [Folder guide](#folder-guide)
 - [Conventions and precedence](#conventions-and-precedence) (worked example: `PAY:billing`)
@@ -44,7 +45,8 @@ Prerequisites: [`mise`](https://mise.jdx.dev), Docker with Compose. Everything e
 mise trust && mise install
 cp .env.example .env            # optional: change SONAR_PORT/SONAR_HOST if port 9000 is taken
 mise run sonar:up               # SonarQube Community + Postgres (docker compose)
-mise run sonar:bootstrap        # waits for UP, replaces admin/admin, creates a token -> .env
+mise run sonar:bootstrap        # waits for UP, replaces admin/admin, creates a token -> .env,
+                                #   installs plugins (+ restart), adds DUMMY demo secrets
 mise run demo:plan
 mise run demo:apply
 mise run demo:plan              # -> "No changes."
@@ -68,14 +70,17 @@ sudo sysctl -w vm.max_map_count=524288   # persist it in /etc/sysctl.d/ if you l
 
 Secrets only travel via environment variables: `mise` loads `.env` (git-ignored, written
 by the bootstrap script) and maps it to `TF_VAR_sonar_host` / `TF_VAR_sonar_token`. The
-token and admin password are masked in task output.
+token and admin password are masked in task output. The same goes for the secret values of
+secured settings and DevOps integrations: `TF_VAR_secured_settings` and `TF_VAR_alm_secrets`
+(JSON maps in `.env`, see `.env.example`). The bootstrap fills them with the dummy value
+`demo-not-a-secret` for the local demo - in a real setup they come from a vault / CI secret.
 
 All tasks: `mise tasks`.
 
 | Task | What it does |
 |---|---|
 | `sonar:up` / `sonar:down` | start / stop the local SonarQube |
-| `sonar:bootstrap` | wait for UP, change the default admin password, create a token, write `.env` (idempotent) |
+| `sonar:bootstrap` | wait for UP, change the default admin password, create a token, write `.env`, install plugins from `config/instance.yaml` (+ restart), add dummy demo secrets (idempotent) |
 | `sonar:seed` | example data: scan `examples/sources/*` into the managed projects (after `demo:apply`) |
 | `demo:up` | `sonar:up` + `sonar:bootstrap` + `demo:apply` + `sonar:seed` |
 | `data:generate` | (re)generate the [large example data set](#example-data-at-scale) (~1000 projects, ~100 gates) |
@@ -139,6 +144,44 @@ the hand-written data only; the generated projects add creates, never moves or d
 Removing generated projects later is a normal project deletion (`prevent_destroy`, see
 [Day-to-day changes](#day-to-day-changes)).
 
+## Provider coverage
+
+Every resource type of `jdamata/sonarqube` v0.16.30 is driven by data. Applied = in the
+state of the local demo (Community Build 26.11), verified with `demo:apply` + `No changes`.
+
+| Resource type | Configured in | Applied |
+|---|---|---|
+| `sonarqube_project` | `projects/<team>/<KEY>.yaml` | yes |
+| `sonarqube_qualitygate_project_association` | project / `_team.yml` `quality_gate` | yes |
+| `sonarqube_qualityprofile_project_association` | project / `_team.yml` `quality_profiles` | yes |
+| `sonarqube_permissions` (project) | `group_roles`, `user_roles` + `config/conventions.yaml` | yes |
+| `sonarqube_project_links` | project `links` | yes |
+| `sonarqube_project_main_branch` | project `main_branch` | yes |
+| `sonarqube_new_code_periods` (project) | project `new_code_period` | yes |
+| `sonarqube_github_binding`, `_gitlab_`, `_azure_`, `_bitbucket_binding` | project `binding` (type from `config/alm/`) | no - Developer edition+ |
+| `sonarqube_qualitygate` | `config/quality_gates/<slug>.yaml` | yes |
+| `sonarqube_qualitygate_usergroup_association` | gate `editors` | yes |
+| `sonarqube_qualityprofile` | `config/quality_profiles/<lang>/<slug>.yaml` | yes |
+| `sonarqube_qualityprofile_activate_rule` / `_deactivate_rule` | profile `rules.activate` / `rules.deactivate` | yes |
+| `sonarqube_qualityprofile_usergroup_association` | profile `editors` | yes |
+| `sonarqube_rule` | `config/rules/<key>.yaml` | yes |
+| `sonarqube_permission_template` + `sonarqube_permissions` (template) | `config/conventions.yaml` | yes |
+| `sonarqube_permission_template_default` | always (the managed template is the project default) | yes |
+| `sonarqube_setting` | `config/instance.yaml` `settings` + `instance_settings` (tfvars, per env) | yes |
+| `sonarqube_secured_setting` | `config/instance.yaml` `secured_settings` (keys) + `TF_VAR_secured_settings` (values) | yes |
+| `sonarqube_new_code_periods` (instance) | `config/instance.yaml` `new_code_period` | yes |
+| `sonarqube_plugin` | `config/instance.yaml` `plugins` (installed by bootstrap, imported) | yes |
+| `sonarqube_alm_github`, `_gitlab`, `_azure`, `_bitbucket` | `config/alm/<key>.yaml` + `TF_VAR_alm_secrets` | github + gitlab (no azure/bitbucket file in the demo) |
+| `sonarqube_application` | `config/applications/<key>.yaml` | no - Developer edition+ |
+| `sonarqube_portfolio` | `config/portfolios/<key>.yaml` | no - Enterprise edition+ |
+| `sonarqube_group`, `sonarqube_group_member` | `demo.tfvars` + `_team.yml` groups (demo only) | yes |
+| `sonarqube_user`, `sonarqube_user_external_identity`, `sonarqube_user_token` | `demo.tfvars` `demo_users` (demo only) | yes |
+| `sonarqube_webhook` | `custom_*.tf` (escape hatch example) | yes |
+
+Edition-gated data is not silently ignored: with `edition = "community"` a plan shows a
+`check` warning listing the skipped applications, portfolios and bindings. Set
+`edition = "developer"` / `"enterprise"` on such an instance and they are applied.
+
 ## Architecture
 
 ```mermaid
@@ -176,13 +219,18 @@ flowchart LR
 | `config/conventions.yaml` | **single source of truth**: permission sets, standard groups (→ set), standard tags |
 | `config/quality_gates/<slug>.yaml` | one gate per file: `name`, `is_default` (exactly one), `conditions` |
 | `config/quality_profiles/<lang>/<slug>.yaml` | one profile per file: `name`, `language`, `parent`, `is_default` |
+| `config/instance.yaml` | instance settings, secured setting keys, new-code period, plugins |
+| `config/rules/<key>.yaml` | custom rules (from template rules) |
+| `config/alm/<key>.yaml` | DevOps platform integrations (GitHub/GitLab/Azure/Bitbucket); secrets via env |
+| `config/applications/`, `config/portfolios/` | applications / portfolios (edition-gated) |
 | `projects/<team>/_team.yml` | team defaults (`.yml` so editor schema mappings don't overlap with projects) |
 | `projects/<team>/<KEY>.yaml` | one project; file name = key with `:` → `_` (`PAY:checkout` → `PAY_checkout.yaml`) |
 | `projects/area_unowned/`, `projects/area_cleanup/` | projects without an owning team / candidates for deletion |
 | `schemas/` | **generated** JSON Schemas (committed; CI fails if stale) |
-| `modules/platform` | instance-wide things: template + grants, gates, profiles, instance settings, demo groups/users |
+| `modules/platform` | instance-wide things: template + default + grants, gates (+ editors), profiles (+ rules, editors), custom rules, settings, secured settings, new-code period, plugins, DevOps integrations, demo groups/users/tokens |
 | `modules/project-factory` | reads `projects/`, applies precedence, one `module.project` per key |
-| `modules/project` | one project and everything attached to it |
+| `modules/project` | one project and everything attached to it (links, branch, new-code period, binding) |
+| `modules/views` | applications and portfolios (after the projects exist) |
 | `environments/demo` | the prod-like root used by the demo (local state) |
 | `environments/test-overlay` | illustrative: test-only differences ([details](#test-environment-overlay)) |
 | `legacy/` | the "before" picture for the migration demo |
@@ -264,6 +312,10 @@ exclude_standard_groups: [ACME.SonarQube Developer]
 settings:
   sonar.cpd.cross_project: "true"
   sonar.dbcleaner.daysBeforeDeletingClosedIssues: "90"
+links: { Runbook: https://wiki.acme.example/pay-billing/runbook, Dashboard: https://grafana.acme.example/d/pay-billing }
+main_branch: main
+new_code_period: { type: NUMBER_OF_DAYS, value: "14" }   # instance default: 30 days
+binding: { alm: acme-gitlab, repository: "4711" }        # skipped on Community Build
 ```
 
 Result (`mise run show -- PAY:billing`, abbreviated):
@@ -276,6 +328,7 @@ Result (`mise run show -- PAY:billing`, abbreviated):
 | `group_roles` | Admin=admin, Service=admin, Team Payments=developer, Team Search=reader | standard groups + team + project, **minus** `ACME.SonarQube Developer` (excluded) |
 | `user_roles` | `ci-billing` = scanner → `[codeviewer, scan, user]` | |
 | `quality_profiles` | java = "ACME Java", js = "ACME JavaScript" | |
+| `binding` | `acme-gitlab` → `sonarqube_gitlab_binding` | type comes from `config/alm/acme-gitlab.yaml`; only with `edition` ≠ community |
 
 ## Day-to-day changes
 
@@ -307,10 +360,12 @@ used here because OpenTofu does not allow instance keys in `removed.from`.)
 
 **Add a quality gate / profile.** Add `config/quality_gates/<slug>.yaml` or
 `config/quality_profiles/<lang>/<slug>.yaml`, run `mise run schemas` (new slug appears in
-schemas and the issue form), commit both. Only gates, conditions, profile parent and the
-default flags are managed - **individual rule activations are deliberately not**: rules
-are inherited from the parent ("Sonar way"), and rule tuning stays with the quality team
-in the UI. Managing thousands of rules as code costs more than it brings here.
+schemas and the issue form), commit both. A profile inherits all rules from its parent
+("Sonar way"); only the **differences** go into the profile file (`rules.activate` with
+optional severity/params, `rules.deactivate`), so a profile file stays short. Custom rules
+(instances of template rules such as `java:S124`) live in `config/rules/<key>.yaml` and are
+activated like any other rule. `editors` on a gate or profile lets groups/users edit it
+without being admins. See [Provider coverage](#provider-coverage) for everything else.
 
 ## Escape hatch: `custom_*.tf`
 
@@ -482,14 +537,18 @@ destroy, and revert.
 
 ## Limitations of the demo
 
-- **SonarQube Community Build**: no branches/portfolios/applications; permission
-  `architectureadmin` etc. not available.
-- **Demo-created identities**: `modules/platform` creates the groups (standard + team) and a
-  user `ci-billing`, and puts `admin` into `ACME.SonarQube Service` (`demo.tfvars`). Real
+- **SonarQube Community Build**: no branches, portfolios, applications or repository
+  bindings; permission `architectureadmin` etc. not available. Their data is modelled and
+  tested (mocks) and skipped with a warning (`edition` in `demo.tfvars`).
+- **Demo-created identities**: `modules/platform` creates the groups (standard + team), the
+  users in `demo_users` (with group memberships, an external identity and a token), and puts
+  `admin` into `ACME.SonarQube Service` (`demo.tfvars`). User token values end up in the
+  (sensitive) state. Real
   setups get groups from AD/SCIM and users from SSO; delete those resources there.
   Why the service group matters: global admin does **not** grant project permissions on
   private projects; the account OpenTofu runs as needs them via the template.
-- **No rule management** (see [above](#day-to-day-changes)).
+- **GitHub login is enabled with dummy credentials** (`config/instance.yaml`) so that the
+  demo user can carry a GitHub external identity; the "Log in with GitHub" button does not work.
 - **Settings**: only single-value `sonar.*` settings (string → `value`). Multi-value
   settings such as `sonar.exclusions` need `values` - extend the model if needed.
 - **Local state**, no locking. A remote backend goes into `environments/*/versions.tf`.
@@ -525,5 +584,18 @@ from what one might expect:
   `<profile name>/<project key>/<language>`; gate, group: name; template, profile,
   webhook: server-side ID.
 - Gate condition `op` is `LT`/`GT` only; rating metrics need `GT`.
+- `sonarqube_plugin` cannot work alone: SonarQube lists a plugin as installed only after a
+  restart, so the create returns "inconsistent result". Hence: bootstrap installs and
+  restarts, the root `import`s (`for_each` over `config/instance.yaml` plugins).
+- `sonarqube_rule`: the provider reads a custom rule's severity from its profile activation.
+  A different activation severity drifts forever - a precondition forbids it.
+- `sonarqube_user_external_identity` only accepts providers that are enabled (LDAP or an
+  enabled `sonar.auth.*`). Changing a user's identity provider revokes the user's tokens,
+  so tokens are created after identities.
+- `sonarqube_permission_template.default` is never read back; the default template is set
+  with `sonarqube_permission_template_default` instead.
+- `sonarqube_new_code_periods` with `project`: SonarQube 26.x stores it on the main branch
+  (`api/new_code_periods/list`); `show` without a branch reports the inherited value.
+- Binding `monorepo` is a bool for Azure but a string for the others; the module converts.
 - If a project create fails half-way (e.g. on settings), the project exists in SonarQube
   but not in state; delete it (or import it) before re-applying.

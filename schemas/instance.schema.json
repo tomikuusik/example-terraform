@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Instance settings (config/instance.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "settings": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(sonar|provisioning)\\."
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "secured_settings": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Keys only; values via TF_VAR_secured_settings",
+      "items": {
+        "type": "string",
+        "pattern": "\\.secured$"
+      }
+    },
+    "new_code_period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "PREVIOUS_VERSION",
+            "NUMBER_OF_DAYS",
+            "REFERENCE_BRANCH",
+            "SPECIFIC_ANALYSIS"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "description": "NUMBER_OF_DAYS: days; REFERENCE_BRANCH: branch; SPECIFIC_ANALYSIS: analysis UUID"
+        }
+      }
+    },
+    "plugins": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      },
+      "description": "Marketplace plugin keys"
+    }
+  }
+}

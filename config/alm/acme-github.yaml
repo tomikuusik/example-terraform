@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../schemas/alm.schema.json
+# DevOps platform integration (a GitHub App). Secrets: TF_VAR_alm_secrets["acme-github"].
+type: github
+url: https://github.acme.example/api/v3
+app_id: "123456"
+client_id: Iv1.acme0example0000

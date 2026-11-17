@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../schemas/rule.schema.json
+# Custom rule = instance of a template rule. Key = file name (a-z, 0-9, _) -> "java:acme_no_todo_ticket".
+name: TODO comments must reference a ticket
+template_key: java:S124
+markdown_description: "Write `TODO(PAY-123): ...` so every TODO is tracked in the issue tracker."
+severity: MINOR
+type: CODE_SMELL
+params:
+  regularExpression: "TODO(?!\\([A-Z]+-[0-9]+\\))"

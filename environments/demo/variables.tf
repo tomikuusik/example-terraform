@@ -16,9 +16,9 @@ variable "demo_groups" {
 }
 
 variable "demo_users" {
-  description = "DEMO ONLY: users to create (real setups get them from SSO)."
-  type        = list(string)
-  default     = []
+  description = "DEMO ONLY: users to create (real setups get them from SSO) - see modules/platform for the shape."
+  type        = any
+  default     = {}
 }
 
 variable "instance_settings" {
@@ -34,4 +34,29 @@ variable "demo_service_account" {
     group = string
   })
   default = null
+}
+
+variable "edition" {
+  description = "SonarQube edition: community, developer, enterprise or datacenter. Decides whether applications, portfolios and repository bindings are applied."
+  type        = string
+  default     = "community"
+
+  validation {
+    condition     = contains(["community", "developer", "enterprise", "datacenter"], var.edition)
+    error_message = "edition must be community, developer, enterprise or datacenter."
+  }
+}
+
+variable "secured_settings" {
+  description = "Values for the secured settings listed in config/instance.yaml. Set via TF_VAR_secured_settings (JSON) in .env."
+  type        = map(string)
+  default     = {}
+  sensitive   = true
+}
+
+variable "alm_secrets" {
+  description = "Secrets per config/alm/<key>.yaml. Set via TF_VAR_alm_secrets (JSON) in .env."
+  type        = any
+  default     = {}
+  sensitive   = true
 }

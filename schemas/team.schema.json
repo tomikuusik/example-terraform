@@ -193,6 +193,77 @@
       "additionalProperties": {
         "type": "string"
       }
+    },
+    "links": {
+      "type": "object",
+      "description": "Project links: name => URL",
+      "additionalProperties": {
+        "type": "string",
+        "format": "uri"
+      }
+    },
+    "main_branch": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name of the main branch (renames it)"
+    },
+    "new_code_period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "PREVIOUS_VERSION",
+            "NUMBER_OF_DAYS",
+            "REFERENCE_BRANCH",
+            "SPECIFIC_ANALYSIS"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "description": "NUMBER_OF_DAYS: days; REFERENCE_BRANCH: branch; SPECIFIC_ANALYSIS: analysis UUID"
+        }
+      }
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "alm": {
+          "enum": [
+            "acme-github",
+            "acme-gitlab"
+          ],
+          "description": "DevOps platform integration = file name in config/alm/"
+        },
+        "repository": {
+          "type": "string",
+          "description": "github: org/repo; gitlab: project ID; azure: repository name; bitbucket: project key"
+        },
+        "slug": {
+          "type": "string",
+          "description": "bitbucket only: repository slug"
+        },
+        "project_name": {
+          "type": "string",
+          "description": "azure only: Azure DevOps project name"
+        },
+        "monorepo": {
+          "type": "boolean"
+        },
+        "summary_comment_enabled": {
+          "type": "boolean",
+          "description": "github only"
+        }
+      },
+      "required": [
+        "alm",
+        "repository"
+      ],
+      "description": "Repository binding (Developer edition+; skipped with a warning on Community Build)"
     }
   }
 }

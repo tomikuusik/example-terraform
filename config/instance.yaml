@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../schemas/instance.schema.json
+# Instance-wide settings that are the same on every environment. Environment-specific ones
+# (e.g. sonar.core.serverBaseURL) go into environments/<env>/*.tfvars as instance_settings.
+settings:
+  # Needed to install plugins from the marketplace.
+  sonar.plugins.risk.consent: ACCEPTED
+  # GitHub login - lets users carry a GitHub external identity (demo_users). Demo values are dummies.
+  sonar.auth.github.enabled: "true"
+# Keys only - the values come from TF_VAR_secured_settings (JSON map) in .env, never from git.
+secured_settings:
+  - sonar.auth.github.clientId.secured
+  - sonar.auth.github.clientSecret.secured
+# Instance default; projects may override (new_code_period in the project file).
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: "30"
+# Marketplace plugin keys. `mise run sonar:bootstrap` installs them (+ restart); OpenTofu imports them.
+plugins:
+  - checkstyle

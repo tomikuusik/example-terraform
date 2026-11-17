@@ -34,6 +34,70 @@
     },
     "is_default": {
       "type": "boolean"
+    },
+    "editors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "users": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "description": "Groups / users that may edit this besides admins"
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "activate": {
+          "type": "object",
+          "description": "rule key (e.g. java:S138 or a custom java:<key>) => severity / params",
+          "propertyNames": {
+            "pattern": "^[a-z0-9]+:[A-Za-z0-9_]+$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "severity": {
+                "enum": [
+                  "INFO",
+                  "MINOR",
+                  "MAJOR",
+                  "CRITICAL",
+                  "BLOCKER"
+                ],
+                "description": "Not for custom rules - set it in config/rules/"
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "deactivate": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+:[A-Za-z0-9_]+$"
+          },
+          "uniqueItems": true
+        }
+      }
     }
   },
   "required": [

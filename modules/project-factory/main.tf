@@ -32,6 +32,10 @@ locals {
       quality_profiles = merge([for x in l : lookup(x, "quality_profiles", {})]...)
       settings         = merge([for x in l : lookup(x, "settings", {})]...)
       user_roles       = merge([for x in l : lookup(x, "user_roles", {})]...)
+      links            = merge([for x in l : lookup(x, "links", {})]...)
+      main_branch      = lookup(merge(l...), "main_branch", null)
+      new_code_period  = lookup(merge(l...), "new_code_period", null)
+      binding          = lookup(merge(l...), "binding", null)
       group_roles      = merge(var.data_merges.group_roles, [for x in l : lookup(x, "group_roles", {})]...)
       # Tags: every layer + data_merges, lower-cased, de-duplicated, sorted.
       tags = sort(distinct([
@@ -45,6 +49,7 @@ locals {
     for key, p in local.projects : concat(
       p.quality_gate == null || contains(keys(var.quality_gate_names), coalesce(p.quality_gate, "-")) ? [] : ["${key}: unknown quality_gate '${p.quality_gate}'"],
       [for lang, slug in p.quality_profiles : "${key}: unknown quality profile '${lang}: ${slug}'" if !contains(keys(lookup(var.quality_profile_names, lang, {})), slug)],
+      p.binding == null || contains(keys(var.alm_types), try(p.binding.alm, "-")) ? [] : ["${key}: unknown binding.alm '${try(p.binding.alm, "")}' (see config/alm/)"],
     )
   ])
 }
@@ -68,5 +73,11 @@ module "project" {
     user_roles              = each.value.user_roles
     exclude_standard_groups = each.value.exclude_standard_groups
     settings                = each.value.settings
+    links                   = each.value.links
+    main_branch             = each.value.main_branch
+    new_code_period         = each.value.new_code_period
+    binding = each.value.binding == null || !var.bindings_enabled ? null : merge(each.value.binding, {
+      alm_type = lookup(var.alm_types, each.value.binding.alm, "unknown")
+    })
   }
 }

@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DevOps platform integration (config/alm/<key>.yaml); secrets via TF_VAR_alm_secrets",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "enum": [
+        "github",
+        "gitlab",
+        "azure",
+        "bitbucket"
+      ]
+    },
+    "url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "app_id": {
+      "type": "string",
+      "description": "github only"
+    },
+    "client_id": {
+      "type": "string",
+      "description": "github only"
+    }
+  },
+  "required": [
+    "type",
+    "url"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "github"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "app_id",
+          "client_id"
+        ]
+      }
+    }
+  ]
+}

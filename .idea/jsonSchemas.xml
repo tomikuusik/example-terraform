@@ -93,6 +93,96 @@
             </SchemaInfo>
           </value>
         </entry>
+        <entry key="SonarQube custom rule">
+          <value>
+            <SchemaInfo>
+              <option name="name" value="SonarQube custom rule" />
+              <option name="relativePathToSchema" value="schemas/rule.schema.json" />
+              <option name="schemaVersion" value="JSON Schema version 7" />
+              <option name="patterns">
+                <list>
+                  <Item>
+                    <option name="pattern" value="true" />
+                    <option name="path" value="config/rules/*.yaml" />
+                    <option name="mappingKind" value="Pattern" />
+                  </Item>
+                </list>
+              </option>
+            </SchemaInfo>
+          </value>
+        </entry>
+        <entry key="SonarQube DevOps integration">
+          <value>
+            <SchemaInfo>
+              <option name="name" value="SonarQube DevOps integration" />
+              <option name="relativePathToSchema" value="schemas/alm.schema.json" />
+              <option name="schemaVersion" value="JSON Schema version 7" />
+              <option name="patterns">
+                <list>
+                  <Item>
+                    <option name="pattern" value="true" />
+                    <option name="path" value="config/alm/*.yaml" />
+                    <option name="mappingKind" value="Pattern" />
+                  </Item>
+                </list>
+              </option>
+            </SchemaInfo>
+          </value>
+        </entry>
+        <entry key="SonarQube instance settings">
+          <value>
+            <SchemaInfo>
+              <option name="name" value="SonarQube instance settings" />
+              <option name="relativePathToSchema" value="schemas/instance.schema.json" />
+              <option name="schemaVersion" value="JSON Schema version 7" />
+              <option name="patterns">
+                <list>
+                  <Item>
+                    <option name="pattern" value="true" />
+                    <option name="path" value="config/instance.yaml" />
+                    <option name="mappingKind" value="Pattern" />
+                  </Item>
+                </list>
+              </option>
+            </SchemaInfo>
+          </value>
+        </entry>
+        <entry key="SonarQube application">
+          <value>
+            <SchemaInfo>
+              <option name="name" value="SonarQube application" />
+              <option name="relativePathToSchema" value="schemas/application.schema.json" />
+              <option name="schemaVersion" value="JSON Schema version 7" />
+              <option name="patterns">
+                <list>
+                  <Item>
+                    <option name="pattern" value="true" />
+                    <option name="path" value="config/applications/*.yaml" />
+                    <option name="mappingKind" value="Pattern" />
+                  </Item>
+                </list>
+              </option>
+            </SchemaInfo>
+          </value>
+        </entry>
+        <entry key="SonarQube portfolio">
+          <value>
+            <SchemaInfo>
+              <option name="name" value="SonarQube portfolio" />
+              <option name="relativePathToSchema" value="schemas/portfolio.schema.json" />
+              <option name="schemaVersion" value="JSON Schema version 7" />
+              <option name="patterns">
+                <list>
+                  <Item>
+                    <option name="pattern" value="true" />
+                    <option name="path" value="config/portfolios/*.yaml" />
+                    <option name="mappingKind" value="Pattern" />
+                  </Item>
+                </list>
+              </option>
+            </SchemaInfo>
+          </value>
+        </entry>
       </map>
     </state>
   </component>

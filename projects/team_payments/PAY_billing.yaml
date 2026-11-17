@@ -17,3 +17,13 @@ exclude_standard_groups:
 settings:  # single-value settings only (see README "Limitations")
   sonar.cpd.cross_project: "true"
   sonar.dbcleaner.daysBeforeDeletingClosedIssues: "90"
+links:  # shown on the project overview
+  Runbook: https://wiki.acme.example/pay-billing/runbook
+  Dashboard: https://grafana.acme.example/d/pay-billing
+main_branch: main
+new_code_period:  # overrides the instance default from config/instance.yaml
+  type: NUMBER_OF_DAYS
+  value: "14"
+binding:  # repository binding (Developer edition+; skipped with a warning on Community Build)
+  alm: acme-gitlab
+  repository: "4711"  # GitLab project ID

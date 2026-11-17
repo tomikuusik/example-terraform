@@ -77,3 +77,57 @@ run "invalid_key_fails" {
 
   expect_failures = [var.config]
 }
+
+run "links_branch_new_code_period" {
+  command = plan
+  variables {
+    config = {
+      key             = "PAY:example"
+      name            = "Example"
+      links           = { Runbook = "https://wiki.acme.example/x" }
+      main_branch     = "main"
+      new_code_period = { type = "NUMBER_OF_DAYS", value = "14" }
+    }
+  }
+
+  assert {
+    condition     = sonarqube_project_links.this["Runbook"].url == "https://wiki.acme.example/x"
+    error_message = "One link per entry."
+  }
+  assert {
+    condition     = sonarqube_project_main_branch.this[0].name == "main" && sonarqube_new_code_periods.this[0].value == "14"
+    error_message = "main_branch and new_code_period must be applied."
+  }
+}
+
+run "binding_picks_resource_by_platform" {
+  command = plan
+  variables {
+    config = {
+      key     = "PAY:example"
+      name    = "Example"
+      binding = { alm = "acme-gitlab", alm_type = "gitlab", repository = "4711" }
+    }
+  }
+
+  assert {
+    condition     = length(sonarqube_gitlab_binding.this) == 1 && length(sonarqube_github_binding.this) + length(sonarqube_azure_binding.this) + length(sonarqube_bitbucket_binding.this) == 0
+    error_message = "A gitlab binding must create exactly the gitlab binding resource."
+  }
+  assert {
+    condition     = sonarqube_gitlab_binding.this[0].monorepo == "false"
+    error_message = "monorepo defaults to false (string for the gitlab resource)."
+  }
+}
+
+run "bad_new_code_period_type_fails" {
+  command = plan
+  variables {
+    config = {
+      key             = "PAY:example"
+      name            = "Example"
+      new_code_period = { type = "WEEKLY" }
+    }
+  }
+  expect_failures = [var.config]
+}

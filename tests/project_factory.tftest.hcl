@@ -26,12 +26,17 @@ variables {
       "ACME.SonarQube Service"   = "admin"
     }
   }
-  data_overrides     = { visibility = "private" }
-  quality_gate_names = { acme-default = "ACME Default", acme-strict = "ACME Strict", legacy-relaxed = "Legacy Relaxed" }
+  data_overrides = { visibility = "private" }
+  # All gates in config/ (hand-written + generated), as module.platform would report them.
+  quality_gate_names = {
+    for f in fileset("../../config/quality_gates", "*.yaml") :
+    trimsuffix(f, ".yaml") => yamldecode(file("../../config/quality_gates/${f}")).name
+  }
   quality_profile_names = {
     java = { acme-java = "ACME Java" }
     js   = { acme-javascript = "ACME JavaScript" }
   }
+  alm_types = { acme-github = "github", acme-gitlab = "gitlab" }
 }
 
 run "standard_groups_on_every_project" {
@@ -110,5 +115,38 @@ run "duplicate_key_fails" {
     data_path = "../../tests/fixtures/projects_dup"
   }
 
+  expect_failures = [output.projects]
+}
+
+run "binding_skipped_on_community" {
+  command = plan
+
+  assert {
+    condition     = output.skipped_bindings == tolist(["PAY:billing"])
+    error_message = "Without bindings_enabled the PAY:billing binding must be reported as skipped."
+  }
+}
+
+run "binding_resolved_when_enabled" {
+  command = plan
+  variables {
+    bindings_enabled = true
+  }
+
+  assert {
+    condition     = length(output.skipped_bindings) == 0 && output.resolved["PAY:billing"].binding.alm == "acme-gitlab"
+    error_message = "With bindings_enabled nothing is skipped."
+  }
+  assert {
+    condition     = output.resolved["PAY:billing"].new_code_period.value == "14" && output.resolved["PAY:billing"].main_branch == "main"
+    error_message = "new_code_period / main_branch must come from the project file."
+  }
+}
+
+run "unknown_alm_fails" {
+  command = plan
+  variables {
+    alm_types = { acme-github = "github" }
+  }
   expect_failures = [output.projects]
 }

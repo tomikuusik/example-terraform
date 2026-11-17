@@ -73,3 +73,62 @@ resource "sonarqube_permissions" "users" {
     }
   }
 }
+
+resource "sonarqube_project_links" "this" {
+  for_each    = var.config.links
+  project_key = sonarqube_project.this.project
+  name        = each.key
+  url         = each.value
+}
+
+resource "sonarqube_project_main_branch" "this" {
+  count   = var.config.main_branch == null ? 0 : 1
+  project = sonarqube_project.this.project
+  name    = var.config.main_branch
+}
+
+resource "sonarqube_new_code_periods" "this" {
+  count   = var.config.new_code_period == null ? 0 : 1
+  project = sonarqube_project.this.project
+  type    = var.config.new_code_period.type
+  value   = var.config.new_code_period.value
+  # REFERENCE_BRANCH may point at the renamed main branch.
+  depends_on = [sonarqube_project_main_branch.this]
+}
+
+# ---------------------------------------------------------------- repository binding (Developer edition+)
+# One resource type per platform; the factory only passes a binding when the edition supports it.
+resource "sonarqube_github_binding" "this" {
+  count                   = try(var.config.binding.alm_type, "") == "github" ? 1 : 0
+  alm_setting             = var.config.binding.alm
+  project                 = sonarqube_project.this.project
+  repository              = var.config.binding.repository
+  monorepo                = var.config.binding.monorepo ? "true" : "false"
+  summary_comment_enabled = var.config.binding.summary_comment_enabled == null ? null : tostring(var.config.binding.summary_comment_enabled)
+}
+
+resource "sonarqube_gitlab_binding" "this" {
+  count       = try(var.config.binding.alm_type, "") == "gitlab" ? 1 : 0
+  alm_setting = var.config.binding.alm
+  project     = sonarqube_project.this.project
+  repository  = var.config.binding.repository
+  monorepo    = var.config.binding.monorepo ? "true" : "false"
+}
+
+resource "sonarqube_azure_binding" "this" {
+  count           = try(var.config.binding.alm_type, "") == "azure" ? 1 : 0
+  alm_setting     = var.config.binding.alm
+  project         = sonarqube_project.this.project
+  project_name    = var.config.binding.project_name
+  repository_name = var.config.binding.repository
+  monorepo        = var.config.binding.monorepo
+}
+
+resource "sonarqube_bitbucket_binding" "this" {
+  count       = try(var.config.binding.alm_type, "") == "bitbucket" ? 1 : 0
+  alm_setting = var.config.binding.alm
+  project     = sonarqube_project.this.project
+  repository  = var.config.binding.repository
+  slug        = var.config.binding.slug
+  monorepo    = var.config.binding.monorepo ? "true" : "false"
+}

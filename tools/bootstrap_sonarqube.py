@@ -1,17 +1,23 @@
 """Prepare the LOCAL demo SonarQube: wait until it is UP, replace the default admin
-password, create an admin token and write SONAR_HOST / SONAR_TOKEN to .env.
+password, create an admin token and write SONAR_HOST / SONAR_TOKEN to .env. Then:
+  * install the plugins listed in config/instance.yaml and restart once (the provider
+    cannot restart SonarQube; OpenTofu imports the installed plugins),
+  * add DUMMY demo values for TF_VAR_secured_settings / TF_VAR_alm_secrets to .env for
+    every secured setting and DevOps integration in config/ (never real secrets).
 
-Idempotent: if .env already holds a working token, nothing changes.
+Idempotent: a working token, installed plugins and existing secret entries are kept.
 Local demo only - never point this at a shared instance.
 """
 
 import argparse
+import json
 import secrets
 import sys
 import time
 from pathlib import Path
 
 import requests
+import yaml
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG = {
@@ -20,7 +26,10 @@ CONFIG = {
     "timeout_s": 300,
     "token_name": "opentofu-demo",
     "default_password": "admin",  # SonarQube's factory default
+    "config_dir": "config",
 }
+DUMMY = "demo-not-a-secret"
+ALM_SECRET_FIELDS = {"github": ["client_secret", "private_key", "webhook_secret"]}  # others: personal_access_token
 
 
 def read_env(path: Path) -> dict[str, str]:
@@ -55,6 +64,43 @@ def is_valid(host: str, auth: tuple[str, str]) -> bool:
     return r.ok and r.json().get("valid", False)
 
 
+def ensure_demo_secrets(env: dict[str, str], config_dir: Path) -> list[str]:
+    """Add dummy entries for secrets the config needs but .env lacks. Returns what was added."""
+    added = []
+    instance = yaml.safe_load((config_dir / "instance.yaml").read_text()) or {}
+    secured = json.loads(env.get("TF_VAR_secured_settings", "{}").strip("'") or "{}")
+    for key in instance.get("secured_settings", []):
+        if key not in secured:
+            secured[key] = DUMMY
+            added.append(key)
+    alm = json.loads(env.get("TF_VAR_alm_secrets", "{}").strip("'") or "{}")
+    for path in sorted((config_dir / "alm").glob("*.yaml")):
+        fields = ALM_SECRET_FIELDS.get(yaml.safe_load(path.read_text())["type"], ["personal_access_token"])
+        if path.stem not in alm:
+            alm[path.stem] = {f: DUMMY for f in fields}
+            added.append(f"alm {path.stem}")
+    # Single quotes: dotenv keeps the JSON literally.
+    env["TF_VAR_secured_settings"] = "'" + json.dumps(secured) + "'"
+    env["TF_VAR_alm_secrets"] = "'" + json.dumps(alm) + "'"
+    return added
+
+
+def ensure_plugins(host: str, auth: tuple[str, str], config_dir: Path, timeout_s: int) -> None:
+    wanted = (yaml.safe_load((config_dir / "instance.yaml").read_text()) or {}).get("plugins", [])
+    installed = {p["key"] for p in requests.get(f"{host}/api/plugins/installed", auth=auth, timeout=10).json()["plugins"]}
+    missing = [k for k in wanted if k not in installed]
+    if not missing:
+        return
+    # Same value as config/instance.yaml, which then manages it.
+    requests.post(f"{host}/api/settings/set", auth=auth, data={"key": "sonar.plugins.risk.consent", "value": "ACCEPTED"}, timeout=10).raise_for_status()
+    for key in missing:
+        requests.post(f"{host}/api/plugins/install", auth=auth, data={"key": key}, timeout=60).raise_for_status()
+    print(f"Installed plugins {', '.join(missing)} - restarting SonarQube ...")
+    requests.post(f"{host}/api/system/restart", auth=auth, timeout=10).raise_for_status()
+    time.sleep(10)  # let it leave UP before polling
+    wait_until_up(host, timeout_s)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--env-file", default=CONFIG["env_file"], help="env file to read/write (default: %(default)s)")
@@ -72,10 +118,18 @@ def main() -> None:
     wait_until_up(host, args.timeout)
 
     if env.get("SONAR_TOKEN") and is_valid(host, (env["SONAR_TOKEN"], "")):
-        print(f"Existing token in {env_path} is valid - nothing to do.")
-        write_env(env_path, env)
-        return
+        print(f"Existing token in {env_path} is valid.")
+    else:
+        create_token(host, env, env_path, args.token_name)
 
+    config_dir = Path(CONFIG["config_dir"])
+    if added := ensure_demo_secrets(env, config_dir):
+        print(f"Added DUMMY demo secrets to {env_path} for: {', '.join(added)}")
+    write_env(env_path, env)
+    ensure_plugins(host, (env["SONAR_TOKEN"], ""), config_dir, args.timeout)
+
+
+def create_token(host: str, env: dict[str, str], env_path: Path, token_name: str) -> None:
     password = env.get("SONAR_ADMIN_PASSWORD") or ""
     if not password or password == "replace-me":
         password = secrets.token_urlsafe(18) + "aA1!"  # satisfies SonarQube's password policy
@@ -99,14 +153,14 @@ def main() -> None:
         sys.exit("Cannot log in as admin with the default or the stored password. Reset with `mise run clean`.")
 
     # Token names are unique per user: revoke a stale one with the same name first.
-    requests.post(f"{host}/api/user_tokens/revoke", auth=admin, data={"name": args.token_name}, timeout=10)
-    r = requests.post(f"{host}/api/user_tokens/generate", auth=admin, data={"name": args.token_name}, timeout=10)
+    requests.post(f"{host}/api/user_tokens/revoke", auth=admin, data={"name": token_name}, timeout=10)
+    r = requests.post(f"{host}/api/user_tokens/generate", auth=admin, data={"name": token_name}, timeout=10)
     r.raise_for_status()
 
     env["SONAR_ADMIN_PASSWORD"] = password
     env["SONAR_TOKEN"] = r.json()["token"]
     write_env(env_path, env)
-    print(f"Created token '{args.token_name}' and wrote SONAR_HOST/SONAR_TOKEN to {env_path} (values not shown).")
+    print(f"Created token '{token_name}' and wrote SONAR_HOST/SONAR_TOKEN to {env_path} (values not shown).")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 # Only the secrets are masked in task output.
-redactions = ["SONAR_TOKEN", "SONAR_ADMIN_PASSWORD", "TF_VAR_sonar_token"]
+redactions = ["SONAR_TOKEN", "SONAR_ADMIN_PASSWORD", "TF_VAR_sonar_token", "TF_VAR_secured_settings", "TF_VAR_alm_secrets"]
 
 [tools]
 opentofu = "1.13.9"
@@ -82,7 +82,7 @@ description = "tofu test with mocked provider (tests/*.tftest.hcl, no SonarQube 
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
-for pair in project:project project-factory:project_factory; do
+for pair in project:project project-factory:project_factory platform:platform views:views; do
   m=${pair%%:*}; t=${pair##*:}
   tofu -chdir="modules/$m" init -backend=false -input=false >/dev/null
   tofu -chdir="modules/$m" test -test-directory=../../tests -filter="../../tests/$t.tftest.hcl"

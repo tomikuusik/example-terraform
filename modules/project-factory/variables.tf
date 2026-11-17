@@ -23,6 +23,9 @@ variable "data_defaults" {
     group_roles      = optional(map(string))
     user_roles       = optional(map(string))
     settings         = optional(map(string))
+    links            = optional(map(string))
+    main_branch      = optional(string)
+    new_code_period  = optional(object({ type = string, value = optional(string) }))
   })
   default = {}
 }
@@ -37,6 +40,9 @@ variable "data_overrides" {
     group_roles      = optional(map(string))
     user_roles       = optional(map(string))
     settings         = optional(map(string))
+    links            = optional(map(string))
+    main_branch      = optional(string)
+    new_code_period  = optional(object({ type = string, value = optional(string) }))
   })
   default = {}
 }
@@ -58,4 +64,16 @@ variable "quality_gate_names" {
 variable "quality_profile_names" {
   description = "Language => profile slug => SonarQube profile name."
   type        = map(map(string))
+}
+
+variable "alm_types" {
+  description = "DevOps platform integration key => type, from module.platform.alm_types."
+  type        = map(string)
+  default     = {}
+}
+
+variable "bindings_enabled" {
+  description = "Whether the edition supports repository bindings (Developer+). If false, bindings in project files are skipped (output skipped_bindings)."
+  type        = bool
+  default     = false
 }

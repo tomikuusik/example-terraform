@@ -1,6 +1,16 @@
 # yaml-language-server: $schema=../../../schemas/quality_profile.schema.json
-# Inherits all rules from the built-in profile; rule activations are deliberately not managed here.
+# Inherits all rules from the built-in profile and adjusts a few.
 name: ACME Java
 language: java
 parent: Sonar way
 is_default: true
+rules:
+  activate:
+    java:acme_no_todo_ticket: {}       # custom rule from config/rules/ (severity is set there)
+    java:S138:                         # long methods: stricter than the default 75 lines
+      severity: MAJOR
+      params: { max: "50" }
+  deactivate:
+    - java:S1135                       # plain "TODO" tracking - replaced by acme_no_todo_ticket
+editors:                               # may edit this profile besides admins
+  groups: [ACME.Team Payments]

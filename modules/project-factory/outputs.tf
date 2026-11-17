@@ -21,3 +21,8 @@ output "group_permissions" {
   description = "Project key => effective group => permissions."
   value       = { for k, m in module.project : k => m.group_permissions }
 }
+
+output "skipped_bindings" {
+  description = "Projects whose binding was not applied because the edition has no bindings."
+  value       = var.bindings_enabled ? [] : sort([for k, p in local.projects : k if p.binding != null])
+}
