@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Conventions (config/conventions.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "permission_sets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "admin",
+            "codeviewer",
+            "issueadmin",
+            "scan",
+            "securityhotspotadmin",
+            "user"
+          ]
+        },
+        "uniqueItems": true
+      }
+    },
+    "standard_groups": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "admin",
+          "developer",
+          "reader",
+          "scanner"
+        ]
+      }
+    },
+    "standard_tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "permission_sets",
+    "standard_groups",
+    "standard_tags"
+  ]
+}

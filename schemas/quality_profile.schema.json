@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Quality profile (config/quality_profiles/<language>/<slug>.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "language": {
+      "enum": [
+        "cs",
+        "css",
+        "flex",
+        "go",
+        "java",
+        "js",
+        "jsp",
+        "kotlin",
+        "php",
+        "py",
+        "ruby",
+        "scala",
+        "ts",
+        "vbnet",
+        "web",
+        "xml"
+      ]
+    },
+    "parent": {
+      "type": "string",
+      "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'"
+    },
+    "is_default": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "name",
+    "language",
+    "is_default"
+  ]
+}

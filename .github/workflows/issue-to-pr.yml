@@ -1,0 +1,49 @@
+# Illustrative: turns an approved "SonarQube project request" issue into a PR.
+# Nothing is applied here - the PR is reviewed (CODEOWNERS) and applied by the normal pipeline.
+name: issue-to-pr
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+
+jobs:
+  issue-to-pr:
+    # Only maintainers can add labels, so the label is the approval.
+    if: github.event.label.name == 'approved-request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+
+      - id: parse
+        uses: stefanbuck/github-issue-parser@cb6e97157cbf851e3a393ff8d57c93a484cc323f # v3.2.5
+        with:
+          template-path: .github/ISSUE_TEMPLATE/sonarqube-project.yml
+
+      # Issue content only ever travels through env: and is parsed as JSON - never interpolated into run:.
+      - id: write
+        env:
+          ISSUE_JSON: ${{ steps.parse.outputs.jsonString }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: uv run tools/issue_to_project.py --github-output "$GITHUB_OUTPUT"
+
+      - name: validate the result
+        run: |
+          uv run tools/gen_schema.py
+          pre-commit run --all-files
+
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          branch: sonarqube-request/issue-${{ github.event.issue.number }}
+          title: "SonarQube: ${{ steps.write.outputs.action }} ${{ steps.write.outputs.key }}"
+          commit-message: "SonarQube: ${{ steps.write.outputs.action }} ${{ steps.write.outputs.key }} (closes #${{ github.event.issue.number }})"
+          body: |
+            Generated from issue #${{ github.event.issue.number }} by `tools/issue_to_project.py`.
+            Closes #${{ github.event.issue.number }}

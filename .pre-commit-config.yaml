@@ -1,0 +1,46 @@
+# Run all: `mise run check`. Hooks with language: system use the tools pinned in mise.toml.
+repos:
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 0.39.0
+    hooks:
+      - id: check-jsonschema
+        name: schema - projects/<team>/<KEY>.yaml
+        files: ^projects/[^/]+/[^/]+\.yaml$
+        args: [--schemafile, schemas/project.schema.json]
+      - id: check-jsonschema
+        name: schema - projects/<team>/_team.yml
+        files: ^projects/[^/]+/_team\.yml$
+        args: [--schemafile, schemas/team.schema.json]
+      - id: check-jsonschema
+        name: schema - config/conventions.yaml
+        files: ^config/conventions\.yaml$
+        args: [--schemafile, schemas/conventions.schema.json]
+      - id: check-jsonschema
+        name: schema - config/quality_gates
+        files: ^config/quality_gates/[^/]+\.yaml$
+        args: [--schemafile, schemas/quality_gate.schema.json]
+      - id: check-jsonschema
+        name: schema - config/quality_profiles
+        files: ^config/quality_profiles/[^/]+/[^/]+\.yaml$
+        args: [--schemafile, schemas/quality_profile.schema.json]
+
+  - repo: local
+    hooks:
+      - id: gen-schema-check
+        name: schemas + issue form up to date (gen_schema.py --check)
+        language: system
+        entry: uv run tools/gen_schema.py --check
+        pass_filenames: false
+        files: ^(config/|projects/|schemas/|tools/gen_schema\.py|\.github/ISSUE_TEMPLATE/)
+      - id: tofu-fmt
+        name: tofu fmt -check -recursive
+        language: system
+        entry: tofu fmt -check -recursive
+        pass_filenames: false
+        files: \.(tf|tftest\.hcl)$
+      - id: tofu-validate
+        name: tofu validate (all roots, -backend=false)
+        language: system
+        entry: mise run validate
+        pass_filenames: false
+        files: (\.tf|\.ya?ml)$

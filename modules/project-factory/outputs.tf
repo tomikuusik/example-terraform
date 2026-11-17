@@ -16,3 +16,8 @@ output "resolved" {
   description = "Final merged config per project (slugs, before name lookup)."
   value       = local.projects
 }
+
+output "group_permissions" {
+  description = "Project key => effective group => permissions."
+  value       = { for k, m in module.project : k => m.group_permissions }
+}

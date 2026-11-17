@@ -1,0 +1,124 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SonarQube project (projects/<team>/<KEY>.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "key": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*:[a-z0-9][a-z0-9._-]*$",
+      "description": "e.g. PAY:checkout; file name = key with ':' -> '_'"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "visibility": {
+      "enum": [
+        "public",
+        "private"
+      ]
+    },
+    "quality_gate": {
+      "enum": [
+        "acme-default",
+        "acme-strict",
+        "legacy-relaxed"
+      ],
+      "description": "Slug = file name in config/quality_gates/"
+    },
+    "quality_profiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "java": {
+          "enum": [
+            "acme-java"
+          ]
+        },
+        "js": {
+          "enum": [
+            "acme-javascript"
+          ]
+        }
+      },
+      "description": "language: profile slug (file name in config/quality_profiles/<language>/)"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9._+#-]+$"
+      },
+      "uniqueItems": true
+    },
+    "group_roles": {
+      "type": "object",
+      "description": "SonarQube group => permission set",
+      "propertyNames": {
+        "examples": [
+          "ACME.SonarQube Admin",
+          "ACME.SonarQube Developer",
+          "ACME.SonarQube Service"
+        ]
+      },
+      "additionalProperties": {
+        "enum": [
+          "admin",
+          "developer",
+          "reader",
+          "scanner"
+        ],
+        "description": "Permission set from config/conventions.yaml"
+      }
+    },
+    "user_roles": {
+      "type": "object",
+      "description": "login => permission set",
+      "additionalProperties": {
+        "enum": [
+          "admin",
+          "developer",
+          "reader",
+          "scanner"
+        ],
+        "description": "Permission set from config/conventions.yaml"
+      }
+    },
+    "exclude_standard_groups": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "ACME.SonarQube Admin",
+          "ACME.SonarQube Developer",
+          "ACME.SonarQube Service"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "settings": {
+      "type": "object",
+      "description": "Single-value project settings, sonar.* => string",
+      "propertyNames": {
+        "pattern": "^sonar\\."
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "key",
+    "name"
+  ],
+  "definitions": {
+    "team": {
+      "enum": [
+        "area_cleanup",
+        "area_unowned",
+        "team_payments",
+        "team_search"
+      ]
+    }
+  }
+}

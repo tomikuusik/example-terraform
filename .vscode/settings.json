@@ -1,0 +1,24 @@
+{
+  "yaml.schemas": {
+    "./schemas/project.schema.json": [
+      "projects/*/*.yaml"
+    ],
+    "./schemas/team.schema.json": [
+      "projects/*/_team.yml"
+    ],
+    "./schemas/conventions.schema.json": [
+      "config/conventions.yaml"
+    ],
+    "./schemas/quality_gate.schema.json": [
+      "config/quality_gates/*.yaml"
+    ],
+    "./schemas/quality_profile.schema.json": [
+      "config/quality_profiles/*/*.yaml"
+    ]
+  },
+  "yaml.validate": true,
+  "yaml.completion": true,
+  "files.associations": {
+    "_team.yml": "yaml"
+  }
+}
