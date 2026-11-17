@@ -28,6 +28,30 @@ run = "docker compose down"
 description = "Wait for SonarQube, set admin password, create a token, write .env"
 run = "uv run tools/bootstrap_sonarqube.py"
 
+[tasks."sonar:seed"]
+description = "Example data: scan examples/sources/* into the managed projects (run after demo:apply)"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+for dir in examples/sources/*/; do
+  name=$(basename "$dir")
+  echo "--- scanning $name"
+  # Read-only source mount: the scanner writes its work dir to /tmp inside the container.
+  docker compose --profile seed run --rm scanner \
+    -Dsonar.projectBaseDir="/usr/src/$name" -Dsonar.working.directory="/tmp/scannerwork-$name"
+done
+echo "Done - open $SONAR_HOST/projects"
+"""
+
+[tasks."demo:up"]
+description = "Everything for a populated local SonarQube: up, bootstrap, apply, seed"
+run = [
+  "mise run sonar:up",
+  "mise run sonar:bootstrap",
+  "mise run demo:apply",
+  "mise run sonar:seed",
+]
+
 # ---------------------------------------------------------------- checks (no SonarQube needed)
 [tasks.schemas]
 description = "Regenerate schemas/ and the issue form dropdowns from config/ + projects/"

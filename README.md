@@ -49,6 +49,16 @@ mise run demo:apply
 mise run demo:plan              # -> "No changes."
 ```
 
+Or all in one go, **including example data**: `mise run demo:up` (= `sonar:up`,
+`sonar:bootstrap`, `demo:apply`, `sonar:seed`). `sonar:seed` scans the tiny code bases in
+[`examples/sources/`](examples/sources/README.md) with the official scanner container
+(compose profile `seed`, on the compose network), so the managed projects show real
+issues, duplications and gate results. Then open <http://localhost:9000> (or your
+`SONAR_HOST`) and log in as `admin` with `SONAR_ADMIN_PASSWORD` from `.env`. Scans don't
+touch what OpenTofu manages: `demo:plan` stays at `No changes`. Links in scanner output
+point at `https://sonarqube.acme.example` - that is the managed instance setting
+`sonar.core.serverBaseURL` (demo.tfvars) doing its job.
+
 **Linux:** SonarQube's embedded Elasticsearch needs `vm.max_map_count >= 524288`:
 
 ```bash
@@ -65,6 +75,8 @@ All tasks: `mise tasks`.
 |---|---|
 | `sonar:up` / `sonar:down` | start / stop the local SonarQube |
 | `sonar:bootstrap` | wait for UP, change the default admin password, create a token, write `.env` (idempotent) |
+| `sonar:seed` | example data: scan `examples/sources/*` into the managed projects (after `demo:apply`) |
+| `demo:up` | `sonar:up` + `sonar:bootstrap` + `demo:apply` + `sonar:seed` |
 | `schemas` | regenerate `schemas/` and the issue form dropdowns |
 | `check` | all pre-commit hooks on all files (no SonarQube needed) |
 | `validate` | `tofu validate` every root with `-backend=false` |
@@ -149,6 +161,7 @@ flowchart LR
 | `environments/test-overlay` | illustrative: test-only differences ([details](#test-environment-overlay)) |
 | `legacy/` | the "before" picture for the migration demo |
 | `tests/` | `tofu test` files with `mock_provider` |
+| `examples/sources/` | seed data: tiny code bases scanned by `mise run sonar:seed` |
 | `tools/` | Python helpers (`uv run tools/<script>.py --help`) and `show_project.sh` |
 | `.github/` | issue form (generated), CI, issue → PR, CODEOWNERS |
 

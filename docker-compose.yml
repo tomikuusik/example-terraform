@@ -22,6 +22,21 @@ services:
       retries: 30
       start_period: 60s
 
+  # Seed data only: `mise run sonar:seed` scans examples/sources/* with this.
+  # Not started by `docker compose up` (profile "seed").
+  scanner:
+    image: sonarsource/sonar-scanner-cli:12.4.0.4321_8.4.0
+    profiles: [seed]
+    depends_on:
+      sonarqube:
+        condition: service_healthy
+    environment:
+      SONAR_HOST_URL: http://sonarqube:9000
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
+    volumes:
+      - ./examples/sources:/usr/src:ro
+      - scanner_cache:/opt/sonar-scanner/.sonar/cache
+
   db:
     image: postgres:17.12-alpine
     environment:
@@ -37,6 +52,7 @@ services:
       retries: 10
 
 volumes:
+  scanner_cache:
   sonarqube_data:
   sonarqube_extensions:
   postgresql:
