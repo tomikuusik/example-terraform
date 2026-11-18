@@ -6,8 +6,9 @@ variables of the root module. Offline - no SonarQube access.
 
 Inputs: raw SonarQube data (tools/fetch/sonarqube.py) and, if present, the per-project
 sof_code / service_id (tools/transform/match_projects.py). Folders: projects/s<service_id>/,
-projects/_cleanup/ (no analysis within cleanup_after_days), projects/_unowned/ (no GitHub
-repository, or one without service_id). Every project is generated. Settings: bootstrap.yaml.
+projects/_cleanup/ (no analysis within cleanup_after_days), projects/_conflict/ (the GitHub match
+is ambiguous - see reports/match.md), projects/_unowned/ (no GitHub repository, or one without
+service_id). Every project is generated. Settings: bootstrap.yaml.
 Everything that cannot be expressed in the data files is listed in .bootstrap/reports/config.md -
 read it before planning.
 """
@@ -50,6 +51,7 @@ DEFAULTS = {
 }
 # Folders: s<service_id> per service; the two below collect projects that need a decision.
 CLEANUP = "_cleanup"  # no analysis within cleanup_after_days (or never analyzed)
+CONFLICT = "_conflict"  # ambiguous GitHub match (tools/transform/match_projects.py): fix it by hand
 UNOWNED = "_unowned"  # no matching GitHub repository, or one without service_id
 HEADER = "# Generated from SonarQube by tools/generate/config.py - edit freely afterwards.\n"
 # Same as modules/project-factory property_tag_prefixes: these tags come from the fields.
@@ -219,7 +221,7 @@ class Converter:
 
     # ------------------------------------------------------------ projects
     def folder(self, p: dict) -> str:
-        """_cleanup before _unowned before s<service_id> (a stale project is a cleanup candidate even if owned)."""
+        """_cleanup, _conflict, _unowned, s<service_id> - first wins (a stale project is a cleanup candidate even if owned)."""
         key, last = p["key"], p.get("lastAnalysisDate")
         if last is None:
             self.note("Folder _cleanup", f"{key}: never analyzed")
@@ -229,8 +231,11 @@ class Converter:
             self.note("Folder _cleanup", f"{key}: last analysis {last[:10]} ({age} days before the fetch)")
             return CLEANUP
         props = self.properties.get(key)
+        if props and props.get("conflict"):
+            self.note("Folder _conflict", f"{key}: {props['conflict']}")
+            return CONFLICT
         if props is None:
-            self.note("Folder _unowned", f"{key}: no GitHub repository {key.replace(':', '/', 1)}")
+            self.note("Folder _unowned", f"{key}: no matching GitHub repository (reports/match.md)")
             return UNOWNED
         if not props.get("service_id"):
             self.note("Folder _unowned", f"{key}: GitHub repository has no service_id")
@@ -381,11 +386,15 @@ class Converter:
                       and len(projects) >= self.cfg["min_projects_for_team_defaults"])
             self.emit(f"projects/{folder}/_team.yml", self.team_defaults(projects) if factor else {}, "team")
             for p in projects:
-                path = f"projects/{folder}/{p['key'].replace(':', '_')}.yaml"
-                if path in self.files:  # e.g. "a:b" and "a_b"
-                    sys.exit(f"two projects map to {path} - rename one of the keys first")
+                base, n = f"projects/{folder}/{p['key'].replace(':', '_')}", 1
+                path = f"{base}.yaml"
+                while path in self.files:  # e.g. "FOO:pay" and "FOO_pay" - the key is in the file, the name is cosmetic
+                    n += 1
+                    path = f"{base}__{n}.yaml"
+                if n > 1:
+                    self.note("File names", f"{p['key']}: {path} ({base}.yaml is taken by another key)")
                 self.emit(path, p, "project")
-        self.note("Folders", f"{len(folders.get(CLEANUP, []))} in {CLEANUP}, {len(folders.get(UNOWNED, []))} in {UNOWNED}, "
+        self.note("Folders", f"{len(folders.get(CLEANUP, []))} in {CLEANUP}, {len(folders.get(CONFLICT, []))} in {CONFLICT}, {len(folders.get(UNOWNED, []))} in {UNOWNED}, "
                   f"{sum(len(v) for k, v in folders.items() if not k.startswith('_'))} in {sum(1 for k in folders if not k.startswith('_'))} service folders")
 
         self.views(inst["edition"])
@@ -454,12 +463,16 @@ def self_test() -> None:
             proj("org:old", lastAnalysisDate="2025-01-01T00:00:00+0000"),
             proj("org:never", lastAnalysisDate=None),
             proj("org:nosvc", tags=["x"]),
+            proj("FOO_dup"),
+            proj("FOO:dup"),
             proj("lonely", groups=[{"name": "Admins", "permissions": ["admin", "user"]}], visibility="public", tags=["x"],
                  branches=[{"name": "master", "isMain": True}], binding={"alm": "github", "key": "gh", "repository": "o/r", "monorepo": False}),
         ],
     }
     props = {"org:one": {"sof_code": "S1", "service_id": "42"}, "org:two": {"service_id": "42"},
-             "org:old": {"service_id": "42"}, "org:nosvc": {"sof_code": "S9"}}
+             "org:old": {"service_id": "42"}, "org:nosvc": {"sof_code": "S9"},
+             "FOO_dup": {"service_id": "42", "repo": "org:dup", "conflict": "repository org:dup also matched by FOO:dup"},
+             "FOO:dup": {"service_id": "42", "repo": "org:dup", "conflict": "repository org:dup also matched by FOO_dup"}}
     conv = Converter(snap, load_settings(None), props)
     tfvars = conv.run()
     f = {k: v[0] for k, v in conv.files.items()}
@@ -467,9 +480,11 @@ def self_test() -> None:
     assert f["config/instance.yaml"]["settings"] == {"sonar.a": "1"}, f["config/instance.yaml"]
     assert f["config/quality_profiles/java/my-java.yaml"]["rules"] == {
         "activate": {"java:C": {"severity": "MAJOR", "params": {"max": "5"}}}, "deactivate": ["java:B"]}
-    # folders: s<service_id>; stale or never analyzed -> _cleanup (even with a service_id); no repo / no service_id -> _unowned
+    # folders: s<service_id>; stale or never analyzed -> _cleanup (even with a service_id); ambiguous match -> _conflict
+    # (still generated, values kept where known); no repo / no service_id -> _unowned
     projects = sorted(k for k in f if k.startswith("projects/") and not k.endswith("_team.yml"))
-    assert projects == ["projects/_cleanup/org_never.yaml", "projects/_cleanup/org_old.yaml", "projects/_unowned/lonely.yaml",
+    assert projects == ["projects/_cleanup/org_never.yaml", "projects/_cleanup/org_old.yaml", "projects/_conflict/FOO_dup.yaml", "projects/_conflict/FOO_dup__2.yaml",
+                        "projects/_unowned/lonely.yaml",
                         "projects/_unowned/org_nosvc.yaml", "projects/s42/org_one.yaml", "projects/s42/org_two.yaml"], projects
     assert f["projects/s42/_team.yml"] == {"tags": ["x"], "group_roles": {"Devs": "reader"}, "exclude_standard_groups": ["Admins"]}, f["projects/s42/_team.yml"]
     assert f["projects/_unowned/_team.yml"] == {} and f["projects/_cleanup/_team.yml"] == {}, "no team defaults in _ folders"
@@ -477,6 +492,8 @@ def self_test() -> None:
     assert f["projects/s42/org_one.yaml"] == {"key": "org:one", "name": "org:one", "sof_code": "S1", "service_id": "42", "tags": ["y"],
                                               "quality_gate": "strict-gate", "quality_profiles": {"java": "my-java"}}, f["projects/s42/org_one.yaml"]
     assert f["projects/s42/org_two.yaml"]["user_roles"] == {"ci": "scanner"}
+    assert f["projects/_conflict/FOO_dup.yaml"]["service_id"] == "42", "a conflict keeps the values it has"
+    assert {f["projects/_conflict/FOO_dup.yaml"]["key"], f["projects/_conflict/FOO_dup__2.yaml"]["key"]} == {"FOO:dup", "FOO_dup"}, "same file name: both kept"
     # public: implicit user/codeviewer on both sides, so the standard "Admins" grant is not repeated
     assert f["projects/_unowned/lonely.yaml"] == {"key": "lonely", "name": "lonely", "visibility": "public", "tags": ["x"],
                                                    "main_branch": "master"}, f["projects/_unowned/lonely.yaml"]

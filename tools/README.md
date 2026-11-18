@@ -53,21 +53,27 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    fetch time. GitHub is read with `gh api` (your `gh auth login`, or `GH_TOKEN`); orgs and
    host from `bootstrap.yaml`.
 2. **`transform`** - which GitHub custom property holds `sof_code` / `service_id` is set in
-   `bootstrap.yaml` (`github.properties`). A SonarQube project gets a repository's values when
-   its key is **exactly** `<org>:<repo_name>`; `reports/match.md` lists the rest, including keys
-   that differ only in upper/lower case. `NO_GITHUB=1` skips GitHub entirely.
+   `bootstrap.yaml` (`github.properties`). Which key belongs to which repository is set by
+   `github.match.key_patterns`: regexes on the SonarQube key, tried in order, whose `repo`
+   group is compared with the repository name (case-insensitive unless `ignore_case: false`;
+   an optional `org` group must equal the org). Defaults: `<org>:<repo>`, `FOO:<repo>` /
+   `FOO_<repo>`, `<repo>`. **Conflicts** - one key matching a repo name in several orgs, or
+   several keys (`FOO:pay`, `FOO_pay`) matching one repository - are kept and flagged
+   (`conflict` in `project_properties.json`, own sections in `reports/match.md`).
+   `NO_GITHUB=1` skips GitHub entirely.
 3. **`generate`** - writes **every** SonarQube project, each into exactly one folder (first rule wins):
 
    | Folder | When |
    |---|---|
    | `projects/_cleanup/` | never analyzed, or the last analysis is more than `cleanup_after_days` (default 180) before the fetch |
+   | `projects/_conflict/` | the GitHub match is ambiguous (see above): the project is generated, with the values it has; fix the key, the repository or the pattern and re-run `transform` + `generate` |
    | `projects/_unowned/` | no GitHub repository for the key, or the repository has no `service_id` |
    | `projects/s<service_id>/` | otherwise; values shared by all its projects go to its `_team.yml` |
 
-   `_cleanup/` and `_unowned/` get no shared defaults, so a file can be moved out of them
+   `_cleanup/`, `_conflict/` and `_unowned/` get no shared defaults, so a file can be moved out of them
    without changing the project. Refuses to overwrite existing data files unless `FORCE=1`
    (it never deletes). `reports/config.md` lists why each project landed in `_cleanup` /
-   `_unowned`, what stays unmanaged and which secrets you must provide.
+   `_conflict` / `_unowned`, what stays unmanaged and which secrets you must provide.
 4. **Plan - by hand.** In `environments/main`: `mise exec -- tofu init`,
    `mise exec -- tofu plan -out=plan.tfplan`, `mise exec -- tofu show -json plan.tfplan > plan.json`.
    Against an empty state, everything is a create.

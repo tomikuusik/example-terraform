@@ -72,8 +72,9 @@ Details: [tools/README.md](tools/README.md).
 | `config/applications/`, `config/portfolios/` | Developer / Enterprise edition only |
 | `projects/s<service_id>/` | the projects of one service (from the GitHub match); `_team.yml` = defaults for every project in the folder |
 | `projects/_cleanup/` | no analysis within `cleanup_after_days` (or never analyzed) - candidates for deletion |
-| `projects/_unowned/` | no GitHub repository `<org>/<repo>` for key `<org>:<repo>`, or one without `service_id` |
-| `projects/<folder>/<KEY>.yaml` | one project; file name = key with `:` → `_`. Every SonarQube project gets a file, so all of them are imported |
+| `projects/_conflict/` | the GitHub match is ambiguous (one key, several repositories; or several keys like `FOO:pay` / `FOO_pay`, one repository) - generated anyway, fix by hand (`.bootstrap/reports/match.md`) |
+| `projects/_unowned/` | no GitHub repository matches the key (`bootstrap.yaml` `github.match.key_patterns`), or one without `service_id` |
+| `projects/<folder>/<KEY>.yaml` | one project; file name = key with `:` → `_` (`__2`, `__3`, … when two keys give the same name; the key inside the file is what counts). Every SonarQube project gets a file, so all of them are imported |
 | `schemas/` | **generated** JSON Schemas + issue form dropdowns (`mise run schemas`) |
 | `environments/main/` | the root module ([README](environments/main/README.md)) |
 | `modules/platform` | permission template, gates, profiles, custom rules, settings, plugins, GitHub integration |

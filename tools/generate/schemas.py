@@ -121,7 +121,7 @@ def build_schemas(d: dict) -> dict[str, dict]:
     head = lambda title: {"$schema": SCHEMA_BASE, "title": title}  # noqa: E731
     project = head("SonarQube project (projects/<team>/<KEY>.yaml)") | obj(
         {
-            "key": {"type": "string", "pattern": d["key_pattern"], "description": "e.g. my-org:my-repo; file name = key with ':' -> '_'"},
+            "key": {"type": "string", "pattern": d["key_pattern"], "description": "e.g. my-org:my-repo; file name = key with ':' -> '_' (+ __2, __3 if two keys give the same name)"},
             "name": {"type": "string", "minLength": 1},
             "sof_code": {"type": "string", "minLength": 1, "description": "From GitHub; applied as tag sof-<value>"},
             "service_id": {"type": "string", "minLength": 1, "description": "From GitHub; applied as tag service-<value>"},

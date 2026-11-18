@@ -7,7 +7,7 @@
     "key": {
       "type": "string",
       "pattern": "^\\S+$",
-      "description": "e.g. my-org:my-repo; file name = key with ':' -> '_'"
+      "description": "e.g. my-org:my-repo; file name = key with ':' -> '_' (+ __2, __3 if two keys give the same name)"
     },
     "name": {
       "type": "string",

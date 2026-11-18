@@ -49,7 +49,7 @@ fetch() {  # raw data only (GET requests)
 transform() {  # raw -> derived
   [[ -n "${NO_GITHUB:-}" ]] && { echo "NO_GITHUB set - skipping the GitHub match"; return; }
   py transform.github_properties --settings "$SETTINGS"
-  py transform.match_projects
+  py transform.match_projects --settings "$SETTINGS"
 }
 
 generate() {  # raw + derived -> config/, projects/, schemas/
