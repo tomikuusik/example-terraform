@@ -1,0 +1,105 @@
+# Rules for tools/generate/moved.py: how to recognise that a resource the plan wants to DELETE and
+# one it wants to CREATE are the same real object. One table per resource type; types without
+# a table are never matched (reported as unmatched). Copy this file for other providers and
+# pass it with --config.
+#
+# [types.<resource type>]
+#   identity  = list of attribute expressions; old and new must agree on all of them.
+#               "a|b|c" = the first non-empty of these attributes (its name counts too, so
+#               project_key=X never equals template_name=X).
+#   force_new = attributes the provider replaces the object on (ForceNew). If one differs,
+#               a `moved` would still plan a replace, so the tool writes `import` instead.
+#   import_id = import ID templates, first one whose placeholders are all non-empty wins.
+#               {a|b} = first non-empty attribute of the NEW values, {old.a} = of the old.
+#               Leave it out: not importable (a force-new difference is then unmatched).
+#   import_id_reject = regex; an import ID matching it is unusable (unmatched).
+#   resolve.<attr> = { type, match, use, as }: before matching, replace <attr> by attribute
+#               <use> of the <type> instance (prior state) whose <match> equals it, stored as
+#               <as>. E.g. a server-side template ID -> the template name.
+#
+# The SonarQube rules below: jdamata/sonarqube 0.16.30. ForceNew lists and import ID formats
+# checked in the provider source.
+
+[types.sonarqube_project]
+identity  = ["project"]
+force_new = ["name"]
+import_id = ["{project}?retrieve_badge_token=false"]
+
+[types.sonarqube_permissions]
+identity  = ["group_name|login_name|special_group_name", "project_key|template_name"]
+force_new = ["group_name", "login_name", "special_group_name", "project_key", "template_id", "template_name"]
+import_id = [
+  "{group_name|login_name|special_group_name}:p_{project_key}",
+  "{group_name|login_name|special_group_name}:tn_{template_name}",
+  "{group_name|login_name|special_group_name}:t_{template_id}",
+  "{group_name|login_name|special_group_name}",
+]
+import_id_reject = ":.*:" # the importer splits on ':' - keys like PAY:checkout can't be expressed
+resolve.template_id = { type = "sonarqube_permission_template", match = "id", use = "name", as = "template_name" }
+
+[types.sonarqube_group]
+identity  = ["name"]
+force_new = ["name"]
+import_id = ["{name}"]
+
+[types.sonarqube_permission_template]
+identity  = ["name"]
+force_new = ["name"]
+import_id = ["{old.id}"] # server-side ID, unchanged by a move
+
+[types.sonarqube_qualitygate]
+identity  = ["name"]
+import_id = ["{name}"]
+
+[types.sonarqube_group_member]
+identity  = ["name", "login_name"]
+force_new = ["name", "login_name"]
+
+[types.sonarqube_user]
+identity  = ["login_name"]
+force_new = ["login_name", "name"]
+
+[types.sonarqube_qualityprofile]
+identity  = ["name", "language"]
+force_new = ["name", "language", "is_default", "parent"]
+import_id = ["{old.id}"]
+
+[types.sonarqube_qualitygate_project_association]
+identity  = ["projectkey"]
+force_new = ["gatename", "projectkey"]
+import_id = ["{gatename}/{projectkey}"]
+
+[types.sonarqube_qualityprofile_project_association]
+identity  = ["project", "language"]
+force_new = ["quality_profile", "project", "language"]
+import_id = ["{quality_profile}/{project}/{language}"]
+
+[types.sonarqube_webhook]
+identity  = ["name", "project"]
+force_new = ["project"]
+import_id = ["{old.id}"]
+
+[types.sonarqube_setting]
+identity  = ["key"]
+import_id = ["{key}"]
+
+[types.sonarqube_new_code_periods]
+identity = ["project", "branch"] # both empty = the instance-wide setting
+
+[types.sonarqube_project_links]
+identity = ["project_key", "name"]
+
+[types.sonarqube_project_main_branch]
+identity = ["project"]
+
+[types.sonarqube_github_binding]
+identity = ["project"]
+
+[types.sonarqube_gitlab_binding]
+identity = ["project"]
+
+[types.sonarqube_bitbucket_binding]
+identity = ["project"]
+
+[types.sonarqube_azure_binding]
+identity = ["project"]

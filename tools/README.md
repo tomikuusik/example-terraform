@@ -9,16 +9,18 @@ re-run on its own.
 **Strictly read-only.** SonarQube and GitHub are only read. The SonarQube client uses
 `lib/common.py`'s `ReadOnlySession`, which refuses every HTTP method but GET / HEAD
 (`lib.common --self-test` checks it); GitHub is read with `gh api --method GET` and no
-request body (`fetch.github --self-test` checks the command). No script runs `tofu`; `generate/imports.py` only
-reads a plan JSON you produced. The only writes are local files: `.bootstrap/`, `config/`,
-`projects/`, `schemas/`, the issue form, `environments/main/terraform.auto.tfvars.json` and
-`environments/main/imports.tf`.
+request body (`fetch.github --self-test` checks the command). No script runs `tofu`;
+`report/plan_csv.py` and `generate/moved.py` only read a plan JSON you produced. The only
+writes are local files: `.bootstrap/`, `config/`, `projects/`, `schemas/`, the issue form,
+`environments/main/terraform.auto.tfvars.json`, `imports.tf`, `moved.tf`, `moved_imports.tf`
+and `plan.csv`.
 
 | Group | Rule |
 |---|---|
 | `fetch/` | **only grab raw data** from an API and write it unchanged - no interpretation |
 | `transform/` | raw data → derived data (`.bootstrap/derived/`), offline |
 | `generate/` | raw / derived data → files of this repository, offline |
+| `report/` | your plan JSON → something to read (CSV), offline |
 | `ci/` | used by GitHub Actions |
 | `lib/` | shared code, no scripts |
 
@@ -30,11 +32,13 @@ reads a plan JSON you produced. The only writes are local files: `.bootstrap/`, 
 | `transform/match_projects.py` | raw SonarQube projects + GitHub properties | `.bootstrap/derived/project_properties.json`, `.bootstrap/reports/match.md` |
 | `generate/config.py` | raw SonarQube + project properties + `bootstrap.yaml` | `config/`, `projects/`, `environments/main/terraform.auto.tfvars.json`, `.bootstrap/reports/config.md` |
 | `generate/schemas.py` | `config/`, `projects/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
-| `generate/imports.py` | **your** `environments/main/plan.json` + raw SonarQube | `environments/main/imports.tf` |
+| `generate/imports.py` | the data files (`config/`, `projects/`) + raw SonarQube - **no plan** | `environments/main/imports.tf` |
+| `generate/moved.py` | **your** `environments/main/plan.json` + `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf` (+ `moved_imports.tf`) |
+| `report/plan_csv.py` | **your** `environments/main/plan.json` | `environments/main/plan.csv` (one row per resource) |
 | `ci/issue_to_project.py` | parsed issue form (`$ISSUE_JSON`) | `projects/<team>/<KEY>.yaml` |
 | `lib/common.py` | - | YAML in/out, dotenv, read-only SonarQube API client |
 | `lib/sonar_ids.py` | - | provider import ID formats, what can safely be created instead |
-| `bootstrap.sh` | wrapper: `fetch`, `transform`, `generate`, `imports`, `all` (= fetch + transform + generate); prints the tofu commands, never runs them | - |
+| `bootstrap.sh` | wrapper: `fetch`, `transform`, `generate` (incl. imports), `all` (= all three); prints the tofu commands, never runs them | - |
 
 ```bash
 mise run bootstrap -- all       # = tools/bootstrap.sh all
@@ -78,11 +82,9 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    without changing the project. Refuses to overwrite existing data files unless `FORCE=1`
    (it never deletes). `reports/config.md` lists why each project landed in `_cleanup` /
    `_conflict` / `_unowned`, what stays unmanaged and which secrets you must provide.
-4. **Plan - by hand.** In `environments/main`: `mise exec -- tofu init`,
-   `mise exec -- tofu plan -out=plan.tfplan`, `mise exec -- tofu show -json plan.tfplan > plan.json`.
-   Against an empty state, everything is a create.
-5. **`imports`** - reads that `plan.json` (`PLAN=...` for another path); for every planned
-   create, `generate/imports.py` decides:
+   `generate` also writes `environments/main/imports.tf` (`generate/imports.py`) - **no plan
+   needed**: it computes every resource address from the data files the same way the modules
+   build their `for_each` keys, and looks each object up in the raw SonarQube data:
 
    | Class | Meaning |
    |---|---|
@@ -91,13 +93,35 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    | new | not in SonarQube - a normal create (also every project added later) |
    | conflict | exists, cannot be imported, create would fail → exit 1 (GitHub integration with `manage_alm: true`) |
 
-   Plan again by hand. Expected result: **0 to destroy**; updates only where the importer does
-   not read a value back (project settings, custom rule params), for tags derived from
-   `sof_code` / `service_id`, and for secured settings (written from `TF_VAR_secured_settings`).
+   It prints what the first plan must show, e.g. `2262 import, 4006 idempotent, 0 new` →
+   **2263 to import** (+ plugins, which `main.tf` imports itself), **4006 to add**, **0 to
+   destroy**. More adds mean an address did not match.
+4. **Plan - by hand.** In `environments/main`: `mise exec -- tofu init`,
+   `mise exec -- tofu plan -out=plan.tfplan`, `mise exec -- tofu show -json plan.tfplan > plan.json`.
+   Updates are expected only where the importer does not read a value back (project
+   settings, custom rule params), for tags derived from `sof_code` / `service_id`, and for
+   secured settings (written from `TF_VAR_secured_settings`).
+5. **Review as a spreadsheet** - `mise run plan:csv` → `environments/main/plan.csv`, one row
+   per resource: `change` (import, move, create, update, replace, delete - combined like
+   `import, update`), address, module, type, key, project, import ID, moved from, the
+   **names** of changed attributes (never values - they may be secret), what forces a
+   replace. Risky rows (delete, replace) come first. Measured on 1000 projects:
+   `4006 create, 26 update, 2263 import` - the creates were exactly the idempotent set.
 
-Re-running any step is safe: `imports` keeps the import blocks it wrote before, `generate`
-overwrites file by file with `FORCE=1`. After the first apply, delete
-`environments/main/imports.tf`.
+Re-running any step is safe: `generate` rewrites `imports.tf` and overwrites data files file
+by file with `FORCE=1`. After the first apply, delete `environments/main/imports.tf`.
+
+### Moving resources later (`mise run moved:generate`)
+
+When a refactor changes resource addresses (a module restructure, a `for_each` key change),
+plan first, then `mise run moved:generate` (`generate/moved.py`, the same tool as in
+example-2): it matches every planned delete to a planned create of the same type by
+**identity** - rules per resource type in `tools/generate/moved_rules.toml`, e.g.
+`identity = ["project"]` for projects, `["group_name|login_name", "project_key|template_name"]`
+for permissions - and writes `moved` blocks into `environments/main/moved.tf` (an `import` +
+`removed { destroy = false }` into `moved_imports.tf` where a move would still replace).
+Deletes without a rule or a single partner are listed and the tool exits 1. `--dry-run`
+prints instead of writing; `--config` takes your own rules file.
 
 ## Settings
 
@@ -105,5 +129,5 @@ overwrites file by file with `FORCE=1`. After the first apply, delete
 |---|---|
 | `bootstrap.yaml` | GitHub host, orgs, property names; `cleanup_after_days`, key pattern, permission set names, ignored groups, `standard_tags`, team defaults, `manage_alm`, skipped settings |
 | `.mise.local.toml` | `SONAR_HOST`, `SONAR_TOKEN`, `TF_VAR_sonar_host`, `TF_VAR_sonar_token`, `GH_TOKEN` (optional), `TF_VAR_secured_settings`, `TF_VAR_alm_secrets` |
-| `tools/bootstrap.sh` environment | `SETTINGS` (default `bootstrap.yaml`), `PLAN` (default `environments/main/plan.json`), `FORCE=1`, `NO_GITHUB=1` |
+| `tools/bootstrap.sh` environment | `SETTINGS` (default `bootstrap.yaml`), `FORCE=1`, `NO_GITHUB=1` |
 | `CONFIG` in each script / CLI flags | input and output paths, `--workers` (parallel SonarQube requests, default 8) |

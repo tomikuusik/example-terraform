@@ -39,9 +39,9 @@ CI needs none of them: `check`, `validate` and `tools:test` run without SonarQub
 |---|---|---|
 | `fetch` | `tools/fetch/sonarqube.py`, `tools/fetch/github.py` | raw API data in `.bootstrap/raw/` - nothing else |
 | `transform` | `tools/transform/github_properties.py`, `tools/transform/match_projects.py` | `<org>:<repo>` → `sof_code` / `service_id`, matched to project keys (`.bootstrap/derived/`, `.bootstrap/reports/match.md`) |
-| `generate` | `tools/generate/config.py`, `tools/generate/schemas.py` | `config/`, `projects/`, `schemas/`, `environments/main/terraform.auto.tfvars.json`, `.bootstrap/reports/config.md` |
+| `generate` | `tools/generate/config.py`, `tools/generate/schemas.py`, `tools/generate/imports.py` | `config/`, `projects/`, `schemas/`, `environments/main/terraform.auto.tfvars.json`, `environments/main/imports.tf` (from the data + raw data, no plan needed), `.bootstrap/reports/config.md` |
 | *(you)* | `tofu plan` | plan of `environments/main` against an empty state → `plan.json` |
-| `imports` | `tools/generate/imports.py` | `environments/main/imports.tf` from **your** `plan.json` |
+| `plan:csv` | `tools/report/plan_csv.py` | `environments/main/plan.csv`: one row per resource - import / move / create / update / replace / delete - for Excel |
 
 The plan, by hand (`mise exec` loads `.mise.local.toml`):
 
@@ -52,9 +52,9 @@ mise exec -- tofu plan -out=plan.tfplan
 mise exec -- tofu show -json plan.tfplan > plan.json
 ```
 
-Then `mise run bootstrap -- imports`, and plan again the same way. Read the two reports, put
-the secret values into `.mise.local.toml`, re-run `generate` (with `FORCE=1`), plan, `imports`
-until the plan shows **0 to destroy** and only updates you accept. Configure a real backend in
+Then `mise run plan:csv` and open `environments/main/plan.csv` (filter the `change` column).
+Read the two reports, put the secret values into `.mise.local.toml`, re-run `generate` (with
+`FORCE=1`) and plan until the plan shows **0 to destroy** and only updates you accept. Configure a real backend in
 `environments/main/versions.tf`, apply yourself, delete `imports.tf`, commit.
 Details: [tools/README.md](tools/README.md).
 

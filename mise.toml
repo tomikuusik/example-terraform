@@ -11,7 +11,7 @@ UV_PYTHON = "3.14"
 
 # ---------------------------------------------------------------- bootstrap from an existing SonarQube
 [tasks.bootstrap]
-description = "Read-only bootstrap from an existing SonarQube + GitHub: mise run bootstrap -- all|fetch|transform|generate|imports (tools/README.md)"
+description = "Read-only bootstrap from an existing SonarQube + GitHub: mise run bootstrap -- all|fetch|transform|generate (tools/README.md)"
 run = "tools/bootstrap.sh"
 
 # ---------------------------------------------------------------- day to day
@@ -19,6 +19,14 @@ run = "tools/bootstrap.sh"
 [tasks.schemas]
 description = "Regenerate schemas/ and the issue form dropdowns from config/ + projects/"
 run = "uv run python -m tools.generate.schemas"
+
+[tasks."moved:generate"]
+description = "moved blocks (import + removed where a move would replace) for resources whose address changed, from YOUR plan JSON. Rules: tools/generate/moved_rules.toml. Usage: mise run moved:generate [-- --dry-run]"
+run = "uv run python -m tools.generate.moved"
+
+[tasks."plan:csv"]
+description = "Plan JSON -> CSV for Excel: what is imported, moved, created, updated, replaced, deleted. Usage: mise run plan:csv [-- --plan x.json --out x.csv]"
+run = "uv run python -m tools.report.plan_csv"
 
 # ---------------------------------------------------------------- checks
 [tasks.check]
@@ -35,7 +43,7 @@ description = "Run every --self-test in tools/ (no SonarQube or GitHub needed)"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
-for m in lib.common lib.sonar_ids fetch.github transform.github_properties transform.match_projects generate.config generate.imports ci.issue_to_project; do
+for m in lib.common lib.sonar_ids fetch.github transform.github_properties transform.match_projects generate.config generate.imports generate.moved report.plan_csv ci.issue_to_project; do
   printf '%-30s ' "$m"; uv run python -m "tools.$m" --self-test
 done
 """

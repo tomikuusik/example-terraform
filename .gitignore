@@ -17,6 +17,7 @@ mise.*.local.toml
 .terraform.tfstate.lock.info
 *.tfplan
 plan.json
+plan.csv
 crash.log
 crash.*.log
 override.tf
