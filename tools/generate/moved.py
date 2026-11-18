@@ -197,6 +197,8 @@ def replace_region(text: str, body: str) -> str:
 def write_files(result: dict, root: Path) -> None:
     for name, body in render(result).items():
         path = root / name
+        if not body and not path.exists():
+            continue  # nothing to write, no empty file
         old = path.read_text() if path.exists() else ""
         new = replace_region(old, body)
         if new != old:
@@ -281,21 +283,38 @@ def main() -> None:
     plan = json.loads(plan_path.read_text())
     if "resource_changes" not in plan:
         sys.exit(f"{plan_path} is not a plan (no resource_changes) - it must come from `tofu show -json plan.tfplan`, not from `tofu show -json` of the state")
+    changes = [rc for rc in plan["resource_changes"] if rc.get("mode") == "managed"]
+    acts = [rc["change"]["actions"] for rc in changes]
+    print(f"plan {plan_path}: {len(changes)} resources, {acts.count(['delete'])} to delete, {acts.count(['create'])} to create", flush=True)
     result = plan_moves(plan, *load_rules(args.config))
-    print(f"{len(result['moved'])} moved, {len(result['imports'])} imported, "
-          f"{len(result['removed'])} old resources forgotten after import, "
-          f"{len(result['forgotten'])} forgotten by [[forget]] rules, {len(result['unmatched'])} unmatched")
+    summary = (f"{len(result['moved'])} moved, {len(result['imports'])} imported, "
+               f"{len(result['removed'])} old resources forgotten after import, "
+               f"{len(result['forgotten'])} forgotten by [[forget]] rules, {len(result['unmatched'])} unmatched")
+    print(summary, flush=True)
     if args.dry_run:
         for name, body in render(result).items():
             print(f"--- {name}\n{body}", end="")
     else:
         write_files(result, Path(args.root))
+    # Also on disk: a long --dry-run or a terminal that drops stderr must not hide the result.
+    report = plan_path.with_name("moved_report.md")
+    report.write_text("\n".join(["# moved blocks", "", summary, "", f"## Unmatched ({len(result['unmatched'])})", "",
+                                 *[f"- {u}" for u in result["unmatched"]], "",
+                                 f"## Forgotten by [[forget]] rules ({len(result['forgotten'])})", "",
+                                 *[f"- {r}" for r in sorted(result["forgotten"])], ""]))
+    print(f"report: {report}", flush=True)
     if result["unmatched"]:
-        print("\nUNMATCHED - these would still be destroyed; handle them by hand:", file=sys.stderr)
+        print(f"\nUNMATCHED ({len(result['unmatched'])}) - these would still be destroyed; handle them by hand:", flush=True)
         for line in result["unmatched"]:
-            print(f"  {line}", file=sys.stderr)
+            print(f"  {line}", flush=True)
+        print(f"FAILED: {len(result['unmatched'])} unmatched delete(s) - listed above and in {report}", file=sys.stderr)
         sys.exit(1)
+    print("OK: nothing unmatched")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:  # never fail silently: say what broke, then the traceback
+        print(f"ERROR: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+        raise
