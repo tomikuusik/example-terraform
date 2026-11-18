@@ -234,7 +234,13 @@ def main() -> None:
     if args.self_test:
         return self_test()
 
-    result = plan_moves(json.loads(Path(args.plan).read_text()), load_rules(args.config))
+    plan_path = Path(args.plan)
+    if not plan_path.is_file():
+        sys.exit(f"no plan JSON at {plan_path} - in the root: tofu plan -out=plan.tfplan && tofu show -json plan.tfplan > plan.json (or pass --plan)")
+    plan = json.loads(plan_path.read_text())
+    if "resource_changes" not in plan:
+        sys.exit(f"{plan_path} is not a plan (no resource_changes) - it must come from `tofu show -json plan.tfplan`, not from `tofu show -json` of the state")
+    result = plan_moves(plan, load_rules(args.config))
     print(f"{len(result['moved'])} moved, {len(result['imports'])} imported, "
           f"{len(result['removed'])} old resources forgotten, {len(result['unmatched'])} unmatched")
     if args.dry_run:
