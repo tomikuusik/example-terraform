@@ -1,0 +1,56 @@
+# Settings for bootstrapping this repository from an existing SonarQube (tools/README.md).
+# Every key is optional; a missing key uses the value shown here.
+
+# --- GitHub (tools/fetch/github.py, tools/transform/github_properties.py) -------------
+github:
+  api_url: https://api.github.com   # GitHub Enterprise Server: https://<host>/api/v3
+  orgs: []                          # orgs whose repository custom properties are fetched
+  # project field => name of the GitHub custom property that holds it
+  properties:
+    sof_code: sof_code
+    service_id: service_id
+# A SonarQube project gets a repository's values when its key is exactly <org>:<repo_name>.
+
+# --- where each project goes (tools/generate/config.py) ------------------------------
+# First rule whose `match` regexp matches the project key wins. `folder` may use the
+# groups of the match (\1, \g<name>); the result is lower-cased and every character
+# outside a-z, 0-9 and _ becomes "_".
+team_rules:
+  - match: '^([A-Za-z][A-Za-z0-9_.-]*):'   # my-org:my-repo -> team_my_org
+    folder: 'team_\1'
+fallback_folder: area_unsorted        # keys no rule matches
+folder_names: {}                      # rename after the rules, e.g. {team_my_org: team_payments}
+
+# Projects to leave unmanaged (regexps on the key). They are listed in the report.
+skip_projects: []
+
+# Written to config/conventions.yaml. Existing keys cannot be changed by importing, so the
+# default accepts any key; tighten it later for NEW projects if you want a convention.
+project_key_pattern: '^\S+$'
+
+# --- permissions ---------------------------------------------------------------------
+# A group/user with exactly these permissions gets this set name. Other combinations get
+# a generated name (set-<permissions>) in conventions.yaml - rename them there freely.
+permission_set_names:
+  admin: [admin, codeviewer, issueadmin, scan, securityhotspotadmin, user]
+  developer: [codeviewer, issueadmin, scan, securityhotspotadmin, user]
+  reader: [codeviewer, user]
+  scanner: [codeviewer, scan, user]
+# Never managed: "Anyone" cannot hold permissions on private projects, and on public ones
+# it is implicit.
+ignore_groups: [Anyone]
+
+# --- data layout ---------------------------------------------------------------------
+standard_tags: []              # tags every project must carry (conventions.yaml standard_tags)
+factor_team_defaults: true     # values shared by every project of a folder go to _team.yml
+min_projects_for_team_defaults: 2
+
+# --- what to manage ------------------------------------------------------------------
+# The provider cannot import GitHub integrations (sonarqube_alm_github): managing them means
+# OpenTofu would try to CREATE existing ones and fail. Leave false to keep the integration
+# and the repository bindings unmanaged (listed in the report).
+manage_alm: false
+# Global settings never written to config/instance.yaml (server-generated).
+skip_settings:
+  - sonar.core.id
+  - sonar.core.startTime

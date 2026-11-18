@@ -1,4 +1,0 @@
-# yaml-language-server: $schema=../../schemas/team.schema.json
-tags: [team-search]
-group_roles:
-  ACME.Team Search: developer

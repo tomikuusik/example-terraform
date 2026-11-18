@@ -6,12 +6,22 @@
   "properties": {
     "key": {
       "type": "string",
-      "pattern": "^[A-Z][A-Z0-9]*:[a-z0-9][a-z0-9._-]*$",
-      "description": "e.g. PAY:checkout; file name = key with ':' -> '_'"
+      "pattern": "^\\S+$",
+      "description": "e.g. my-org:my-repo; file name = key with ':' -> '_'"
     },
     "name": {
       "type": "string",
       "minLength": 1
+    },
+    "sof_code": {
+      "type": "string",
+      "minLength": 1,
+      "description": "From GitHub; applied as tag sof-<value>"
+    },
+    "service_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "From GitHub; applied as tag service-<value>"
     },
     "visibility": {
       "enum": [
@@ -20,125 +30,13 @@
       ]
     },
     "quality_gate": {
-      "enum": [
-        "acme-default",
-        "acme-strict",
-        "gen-batch-004",
-        "gen-batch-014",
-        "gen-batch-024",
-        "gen-batch-034",
-        "gen-batch-044",
-        "gen-batch-054",
-        "gen-batch-064",
-        "gen-batch-074",
-        "gen-batch-084",
-        "gen-batch-094",
-        "gen-data-006",
-        "gen-data-016",
-        "gen-data-026",
-        "gen-data-036",
-        "gen-data-046",
-        "gen-data-056",
-        "gen-data-066",
-        "gen-data-076",
-        "gen-data-086",
-        "gen-data-096",
-        "gen-edge-010",
-        "gen-edge-020",
-        "gen-edge-030",
-        "gen-edge-040",
-        "gen-edge-050",
-        "gen-edge-060",
-        "gen-edge-070",
-        "gen-edge-080",
-        "gen-edge-090",
-        "gen-frontend-002",
-        "gen-frontend-012",
-        "gen-frontend-022",
-        "gen-frontend-032",
-        "gen-frontend-042",
-        "gen-frontend-052",
-        "gen-frontend-062",
-        "gen-frontend-072",
-        "gen-frontend-082",
-        "gen-frontend-092",
-        "gen-internal-009",
-        "gen-internal-019",
-        "gen-internal-029",
-        "gen-internal-039",
-        "gen-internal-049",
-        "gen-internal-059",
-        "gen-internal-069",
-        "gen-internal-079",
-        "gen-internal-089",
-        "gen-libraries-003",
-        "gen-libraries-013",
-        "gen-libraries-023",
-        "gen-libraries-033",
-        "gen-libraries-043",
-        "gen-libraries-053",
-        "gen-libraries-063",
-        "gen-libraries-073",
-        "gen-libraries-083",
-        "gen-libraries-093",
-        "gen-mobile-005",
-        "gen-mobile-015",
-        "gen-mobile-025",
-        "gen-mobile-035",
-        "gen-mobile-045",
-        "gen-mobile-055",
-        "gen-mobile-065",
-        "gen-mobile-075",
-        "gen-mobile-085",
-        "gen-mobile-095",
-        "gen-prototype-007",
-        "gen-prototype-017",
-        "gen-prototype-027",
-        "gen-prototype-037",
-        "gen-prototype-047",
-        "gen-prototype-057",
-        "gen-prototype-067",
-        "gen-prototype-077",
-        "gen-prototype-087",
-        "gen-prototype-097",
-        "gen-regulated-008",
-        "gen-regulated-018",
-        "gen-regulated-028",
-        "gen-regulated-038",
-        "gen-regulated-048",
-        "gen-regulated-058",
-        "gen-regulated-068",
-        "gen-regulated-078",
-        "gen-regulated-088",
-        "gen-services-001",
-        "gen-services-011",
-        "gen-services-021",
-        "gen-services-031",
-        "gen-services-041",
-        "gen-services-051",
-        "gen-services-061",
-        "gen-services-071",
-        "gen-services-081",
-        "gen-services-091",
-        "legacy-relaxed"
-      ],
+      "enum": [],
       "description": "Slug = file name in config/quality_gates/"
     },
     "quality_profiles": {
       "type": "object",
       "additionalProperties": false,
-      "properties": {
-        "java": {
-          "enum": [
-            "acme-java"
-          ]
-        },
-        "js": {
-          "enum": [
-            "acme-javascript"
-          ]
-        }
-      },
+      "properties": {},
       "description": "language: profile slug (file name in config/quality_profiles/<language>/)"
     },
     "tags": {
@@ -153,19 +51,10 @@
       "type": "object",
       "description": "SonarQube group => permission set",
       "propertyNames": {
-        "examples": [
-          "ACME.SonarQube Admin",
-          "ACME.SonarQube Developer",
-          "ACME.SonarQube Service"
-        ]
+        "examples": []
       },
       "additionalProperties": {
-        "enum": [
-          "admin",
-          "developer",
-          "reader",
-          "scanner"
-        ],
+        "enum": [],
         "description": "Permission set from config/conventions.yaml"
       }
     },
@@ -173,23 +62,14 @@
       "type": "object",
       "description": "login => permission set",
       "additionalProperties": {
-        "enum": [
-          "admin",
-          "developer",
-          "reader",
-          "scanner"
-        ],
+        "enum": [],
         "description": "Permission set from config/conventions.yaml"
       }
     },
     "exclude_standard_groups": {
       "type": "array",
       "items": {
-        "enum": [
-          "ACME.SonarQube Admin",
-          "ACME.SonarQube Developer",
-          "ACME.SonarQube Service"
-        ]
+        "enum": []
       },
       "uniqueItems": true
     },
@@ -242,37 +122,26 @@
       "additionalProperties": false,
       "properties": {
         "alm": {
-          "enum": [
-            "acme-github",
-            "acme-gitlab"
-          ],
-          "description": "DevOps platform integration = file name in config/alm/"
+          "enum": [],
+          "description": "GitHub integration = file name in config/alm/"
         },
         "repository": {
           "type": "string",
-          "description": "github: org/repo; gitlab: project ID; azure: repository name; bitbucket: project key"
-        },
-        "slug": {
-          "type": "string",
-          "description": "bitbucket only: repository slug"
-        },
-        "project_name": {
-          "type": "string",
-          "description": "azure only: Azure DevOps project name"
+          "pattern": "^[^/]+/[^/]+$",
+          "description": "org/repo"
         },
         "monorepo": {
           "type": "boolean"
         },
         "summary_comment_enabled": {
-          "type": "boolean",
-          "description": "github only"
+          "type": "boolean"
         }
       },
       "required": [
         "alm",
         "repository"
       ],
-      "description": "Repository binding (Developer edition+; skipped with a warning on Community Build)"
+      "description": "GitHub repository binding (Developer edition+; skipped with a warning on Community Build)"
     }
   },
   "required": [
@@ -281,52 +150,7 @@
   ],
   "definitions": {
     "team": {
-      "enum": [
-        "area_cleanup",
-        "area_unowned",
-        "team_accounting",
-        "team_analytics",
-        "team_auth",
-        "team_catalog",
-        "team_claims",
-        "team_compliance",
-        "team_crm",
-        "team_data_platform",
-        "team_delivery",
-        "team_devex",
-        "team_documents",
-        "team_ecommerce",
-        "team_fleet",
-        "team_fraud",
-        "team_hr",
-        "team_insurance",
-        "team_inventory",
-        "team_iot",
-        "team_kyc",
-        "team_lending",
-        "team_logistics",
-        "team_loyalty",
-        "team_maps",
-        "team_marketing",
-        "team_messaging",
-        "team_mobile",
-        "team_notifications",
-        "team_observability",
-        "team_orders",
-        "team_partners",
-        "team_payments",
-        "team_pricing",
-        "team_procurement",
-        "team_recommendations",
-        "team_reporting",
-        "team_risk",
-        "team_scheduling",
-        "team_search",
-        "team_support",
-        "team_tax",
-        "team_trading",
-        "team_warehouse"
-      ]
+      "enum": []
     }
   }
 }

@@ -1,4 +1,0 @@
-# yaml-language-server: $schema=../../schemas/alm.schema.json
-# Secret: TF_VAR_alm_secrets["acme-gitlab"].personal_access_token
-type: gitlab
-url: https://gitlab.acme.example/api/v4

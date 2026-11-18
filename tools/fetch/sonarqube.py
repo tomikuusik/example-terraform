@@ -1,0 +1,177 @@
+"""Grab raw SonarQube data: the instance configuration through the Web API, one JSON file
+per area. Read-only - nothing is changed on the server. No interpretation happens here;
+the tools/transform and tools/generate scripts work on these files.
+
+  uv run python -m tools.fetch.sonarqube          # SONAR_HOST / SONAR_TOKEN from the environment (.mise.local.toml)
+
+The token needs 'Administer System' and Browse on every project (projects it cannot read
+are listed in unreadable.json). Secret values are never readable via the
+API and so never end up in the snapshot; other setting values may still be sensitive, so
+keep .bootstrap/ out of git (it is ignored).
+"""
+
+import argparse
+import json
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from tools.lib.common import Sonar
+
+# ---------------------------------------------------------------- config (CLI flags override)
+CONFIG = {
+    "out": ".bootstrap/raw/sonarqube",
+    "workers": 8,  # parallel requests for the per-project calls
+}
+
+
+def secured_keys_set(api: Sonar) -> list[str]:
+    keys = [d["key"] for d in api.get("settings/list_definitions")["definitions"] if d["key"].endswith(".secured")]
+    return api.get("settings/values", keys=",".join(keys)).get("setSecuredSettings", []) if keys else []
+
+
+def export_instance(api: Sonar) -> dict:
+    nav = api.get("navigation/global")
+    return {
+        "version": nav.get("version"),
+        "edition": nav.get("edition") or "community",
+        # Global settings; "inherited": true means "still the default value".
+        "settings": api.get("settings/values")["settings"],
+        # Secured values are write-only; only "which ones are set" can be read.
+        "secured_set": secured_keys_set(api),
+        "new_code_period": api.get_or_none("new_code_periods/show"),
+        "plugins": [p for p in api.get("plugins/installed")["plugins"] if p.get("type") != "BUNDLED"],
+    }
+
+
+def export_permissions(api: Sonar) -> dict:
+    d = api.get("permissions/search_templates")
+    templates = []
+    for t in d["permissionTemplates"]:
+        # These endpoints list every group/user; keep the ones with permissions.
+        t["groups"] = [g for g in api.pages("permissions/template_groups", "groups", ps=100, templateId=t["id"]) if g.get("permissions")]
+        t["users"] = [u for u in api.pages("permissions/template_users", "users", ps=100, templateId=t["id"]) if u.get("permissions")]
+        templates.append(t)
+    return {"templates": templates, "defaults": d.get("defaultTemplates", [])}
+
+
+def export_gates(api: Sonar) -> list:
+    gates = api.get("qualitygates/list")["qualitygates"]
+    for g in gates:
+        g["conditions"] = api.get("qualitygates/show", name=g["name"]).get("conditions", [])
+        if not g.get("isBuiltIn"):  # built-in gates have no editors (the API answers 400)
+            g["groups"] = api.pages("qualitygates/search_groups", "groups", ps=100, gateName=g["name"], selected="selected")
+            g["users"] = api.pages("qualitygates/search_users", "users", ps=100, gateName=g["name"], selected="selected")
+    return gates
+
+
+def active_rules(api: Sonar, profile_key: str) -> dict:
+    """rule key => {severity, params, inherit, default_severity, default_params} for one profile."""
+    out = {}
+    p = 1
+    while True:
+        d = api.get("rules/search", qprofile=profile_key, activation="true", f="actives,severity,params", p=p, ps=500)
+        for r in d["rules"]:
+            a = next(x for x in d["actives"][r["key"]] if x["qProfile"] == profile_key)
+            out[r["key"]] = {
+                "severity": a.get("severity"),
+                "params": {x["key"]: x["value"] for x in a.get("params", [])},
+                "inherit": a.get("inherit", "NONE"),
+                "default_severity": r.get("severity"),
+                "default_params": {x["key"]: x.get("defaultValue") for x in r.get("params", [])},
+            }
+        if p * 500 >= d.get("paging", {}).get("total", d.get("total", 0)):
+            return out
+        p += 1
+
+
+def export_profiles(api: Sonar) -> list:
+    profiles = api.get("qualityprofiles/search")["profiles"]
+    keys_needed = {p["key"] for p in profiles if not p["isBuiltIn"]}
+    keys_needed |= {p["parentKey"] for p in profiles if not p["isBuiltIn"] and p.get("parentKey")}
+    for p in profiles:
+        if p["key"] in keys_needed:
+            p["active_rules"] = active_rules(api, p["key"])
+        if not p["isBuiltIn"]:
+            q = {"qualityProfile": p["name"], "language": p["language"], "selected": "selected"}
+            p["groups"] = api.pages("qualityprofiles/search_groups", "groups", ps=100, **q)
+            p["users"] = api.pages("qualityprofiles/search_users", "users", ps=100, **q)
+    return profiles
+
+
+def export_rules(api: Sonar) -> list:
+    """Custom rules = instances of template rules."""
+    custom = []
+    for t in api.pages("rules/search", "rules", is_template="true", f="lang"):
+        custom += api.pages("rules/search", "rules", template_key=t["key"],
+                            f="name,mdDesc,severity,status,params,templateKey,lang")
+    return custom
+
+
+def export_project(api: Sonar, key: str) -> dict:
+    show = api.get_or_none("components/show", component=key)
+    if show is None:
+        return {"key": key, "unreadable": True}
+    groups = api.pages("permissions/groups", "groups", ps=100, projectKey=key)
+    users = api.pages("permissions/users", "users", ps=100, projectKey=key)
+    return {
+        "key": key,
+        "name": show["component"]["name"],
+        "visibility": show["component"].get("visibility"),
+        "tags": show["component"].get("tags", []),
+        "quality_gate": api.get("qualitygates/get_by_project", project=key)["qualityGate"],
+        "quality_profiles": [{k: x.get(k) for k in ("key", "name", "language", "isDefault", "isBuiltIn")}
+                             for x in api.get("qualityprofiles/search", project=key)["profiles"]],
+        "groups": [g for g in groups if g.get("permissions")],
+        "users": [u for u in users if u.get("permissions")],
+        "settings": [x for x in api.get("settings/values", component=key)["settings"] if not x.get("inherited")],
+        "links": api.get("project_links/search", projectKey=key)["links"],
+        "branches": [{"name": b["name"], "isMain": b.get("isMain", False)}
+                     for b in (api.get_or_none("project_branches/list", project=key) or {}).get("branches", [])],
+        "new_code_period": api.get_or_none("new_code_periods/show", project=key),
+        "binding": api.get_or_none("alm_settings/get_binding", project=key),
+    }
+
+
+def view_keys(api: Sonar, qualifier: str) -> list[str]:
+    d = api.get_or_none("components/search", qualifiers=qualifier, ps=500)
+    return [c["key"] for c in (d or {}).get("components", [])]
+
+
+def export_all(api: Sonar, workers: int) -> dict[str, object]:
+    keys = [p["key"] for p in api.pages("projects/search", "components", qualifiers="TRK")]
+    print(f"{len(keys)} projects ...", file=sys.stderr)
+    with ThreadPoolExecutor(workers) as pool:
+        projects = list(pool.map(lambda k: export_project(api, k), keys))
+    return {
+        "instance.json": export_instance(api),
+        "permissions.json": export_permissions(api),
+        "quality_gates.json": export_gates(api),
+        "quality_profiles.json": export_profiles(api),
+        "rules.json": export_rules(api),
+        "alm.json": api.get_or_none("alm_settings/list_definitions") or {},
+        # Developer / Enterprise edition only - empty on Community Build.
+        "applications.json": [api.get("applications/show", application=k)["application"] for k in view_keys(api, "APP")],
+        "portfolios.json": [api.get("views/show", key=k) for k in view_keys(api, "VW")],
+        "projects.json": [p for p in projects if not p.get("unreadable")],
+        "unreadable.json": [p["key"] for p in projects if p.get("unreadable")],
+    }
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--out", default=CONFIG["out"], help="snapshot directory (default: %(default)s)")
+    p.add_argument("--host", help="SonarQube URL (default: SONAR_HOST)")
+    p.add_argument("--workers", type=int, default=CONFIG["workers"], help="parallel requests (default: %(default)s)")
+    args = p.parse_args()
+
+    api = Sonar.from_env(args.host)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    for name, data in export_all(api, args.workers).items():
+        (out / name).write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
+    print(f"wrote snapshot of {api.host} to {out}/")
+
+
+if __name__ == "__main__":
+    main()

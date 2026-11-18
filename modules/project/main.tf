@@ -1,11 +1,3 @@
-locals {
-  # Standard groups arrive through group_roles (factory data_merges); a project may opt out of some.
-  group_roles = {
-    for group, set in var.config.group_roles : group => set
-    if !contains(var.config.exclude_standard_groups, group)
-  }
-}
-
 resource "sonarqube_project" "this" {
   project    = var.config.key
   name       = var.config.name
@@ -96,39 +88,13 @@ resource "sonarqube_new_code_periods" "this" {
   depends_on = [sonarqube_project_main_branch.this]
 }
 
-# ---------------------------------------------------------------- repository binding (Developer edition+)
-# One resource type per platform; the factory only passes a binding when the edition supports it.
+# ---------------------------------------------------------------- GitHub repository binding (Developer edition+)
+# The factory only passes a binding when the edition supports it.
 resource "sonarqube_github_binding" "this" {
-  count                   = try(var.config.binding.alm_type, "") == "github" ? 1 : 0
+  count                   = var.config.binding == null ? 0 : 1
   alm_setting             = var.config.binding.alm
   project                 = sonarqube_project.this.project
   repository              = var.config.binding.repository
   monorepo                = var.config.binding.monorepo ? "true" : "false"
   summary_comment_enabled = var.config.binding.summary_comment_enabled == null ? null : tostring(var.config.binding.summary_comment_enabled)
-}
-
-resource "sonarqube_gitlab_binding" "this" {
-  count       = try(var.config.binding.alm_type, "") == "gitlab" ? 1 : 0
-  alm_setting = var.config.binding.alm
-  project     = sonarqube_project.this.project
-  repository  = var.config.binding.repository
-  monorepo    = var.config.binding.monorepo ? "true" : "false"
-}
-
-resource "sonarqube_azure_binding" "this" {
-  count           = try(var.config.binding.alm_type, "") == "azure" ? 1 : 0
-  alm_setting     = var.config.binding.alm
-  project         = sonarqube_project.this.project
-  project_name    = var.config.binding.project_name
-  repository_name = var.config.binding.repository
-  monorepo        = var.config.binding.monorepo
-}
-
-resource "sonarqube_bitbucket_binding" "this" {
-  count       = try(var.config.binding.alm_type, "") == "bitbucket" ? 1 : 0
-  alm_setting = var.config.binding.alm
-  project     = sonarqube_project.this.project
-  repository  = var.config.binding.repository
-  slug        = var.config.binding.slug
-  monorepo    = var.config.binding.monorepo ? "true" : "false"
 }

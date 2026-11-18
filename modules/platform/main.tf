@@ -1,94 +1,5 @@
-locals {
-  profiles = merge([
-    for lang, by_slug in var.quality_profiles : { for slug, p in by_slug : "${lang}/${slug}" => p }
-  ]...)
-
-  # "<profile key>|<rule>" => {...} - flattened rule activations / deactivations per profile.
-  rule_activations = merge([
-    for pk, p in local.profiles : { for rule, a in p.rules.activate : "${pk}|${rule}" => merge(a, { profile = pk, rule = rule }) }
-  ]...)
-  rule_deactivations = merge([
-    for pk, p in local.profiles : { for rule in p.rules.deactivate : "${pk}|${rule}" => { profile = pk, rule = rule } }
-  ]...)
-
-  # "<gate|profile>|<group:|user:><name>" => {...} - who may edit a gate / profile besides admins.
-  gate_editors = merge([
-    for slug, g in var.quality_gates : merge(
-      { for x in g.editors.groups : "${slug}|group:${x}" => { gate = slug, group = x, user = null } },
-      { for x in g.editors.users : "${slug}|user:${x}" => { gate = slug, group = null, user = x } },
-    )
-  ]...)
-  profile_editors = merge([
-    for pk, p in local.profiles : merge(
-      { for x in p.editors.groups : "${pk}|group:${x}" => { profile = pk, group = x, user = null } },
-      { for x in p.editors.users : "${pk}|user:${x}" => { profile = pk, group = null, user = x } },
-    )
-  ]...)
-
-  alm_by_type = { for t in ["github", "gitlab", "azure", "bitbucket"] : t => { for k, a in var.alm : k => a if a.type == t } }
-
-  # Secret values are sensitive, their keys are not (for_each needs known, non-sensitive keys).
-  secured_setting_keys = toset(var.instance.secured_settings)
-
-  demo_memberships = merge([
-    for login, u in var.demo_users : { for g in u.groups : "${g}|${login}" => { group = g, login = login } }
-  ]...)
-  demo_tokens = merge([
-    for login, u in var.demo_users : { for name, t in u.tokens : "${login}/${name}" => merge(t, { login = login, name = name }) }
-  ]...)
-}
-
-# ---------------------------------------------------------------- DEMO ONLY
-# A fresh local SonarQube has none of these. In the real setup groups come from AD/SCIM
-# and users from SSO, so these resources do not exist there.
-resource "sonarqube_group" "demo" {
-  for_each    = toset(concat(keys(var.conventions.standard_groups), var.demo_groups))
-  name        = each.key
-  description = "Demo only - created by modules/platform."
-}
-
-resource "sonarqube_user" "demo" {
-  for_each   = var.demo_users
-  login_name = each.key
-  name       = coalesce(each.value.name, each.key)
-  email      = each.value.email
-  is_local   = false
-}
-
-resource "sonarqube_user_external_identity" "demo" {
-  for_each          = { for login, u in var.demo_users : login => u.external_identity if u.external_identity != null }
-  login_name        = sonarqube_user.demo[each.key].login_name
-  external_provider = each.value.provider
-  external_identity = each.value.id
-  # The provider must be enabled first (e.g. sonar.auth.github.enabled in config/instance.yaml).
-  depends_on = [sonarqube_setting.this]
-}
-
-resource "sonarqube_group_member" "demo" {
-  for_each   = local.demo_memberships
-  name       = sonarqube_group.demo[each.value.group].name
-  login_name = sonarqube_user.demo[each.value.login].login_name
-}
-
-# Global admin alone does not grant project permissions on private projects; the account
-# OpenTofu runs as gets them through the standard service group (via the template).
-resource "sonarqube_group_member" "demo_service_account" {
-  count      = var.demo_service_account == null ? 0 : 1
-  name       = sonarqube_group.demo[var.demo_service_account.group].name
-  login_name = var.demo_service_account.login
-}
-
-# Token values end up in state (sensitive) - real setups keep CI tokens in a vault instead.
-resource "sonarqube_user_token" "demo" {
-  for_each        = local.demo_tokens
-  login_name      = sonarqube_user.demo[each.value.login].login_name
-  name            = each.value.name
-  type            = each.value.type
-  project_key     = each.value.project_key
-  expiration_date = each.value.expiration_date
-  # Changing a user's identity provider revokes their tokens: create tokens afterwards.
-  depends_on = [sonarqube_user_external_identity.demo]
-}
+# Instance-wide configuration. Groups and users are not created here: they exist already
+# (local, AD, SCIM) and are referenced by name.
 
 # ---------------------------------------------------------------- permission template
 # Default template = permissions every NEW project gets at creation. The same
@@ -96,7 +7,6 @@ resource "sonarqube_user_token" "demo" {
 resource "sonarqube_permission_template" "default" {
   name        = var.permission_template_name
   description = "Managed by OpenTofu from config/conventions.yaml"
-  # Made the default by sonarqube_permission_template_default below.
 
   lifecycle {
     prevent_destroy = true
@@ -112,7 +22,7 @@ resource "sonarqube_permissions" "template" {
   for_each = var.conventions.standard_groups
   # By name, not ID: the name is known at plan time and survives re-creating the template.
   template_name = sonarqube_permission_template.default.name
-  group_name    = sonarqube_group.demo[each.key].name
+  group_name    = each.key
   permissions   = var.conventions.permission_sets[each.value]
 }
 
@@ -137,7 +47,6 @@ resource "sonarqube_qualitygate_usergroup_association" "this" {
   gatename   = sonarqube_qualitygate.this[each.value.gate].name
   group_name = each.value.group
   login_name = each.value.user
-  depends_on = [sonarqube_group.demo, sonarqube_user.demo]
 }
 
 # ---------------------------------------------------------------- custom rules
@@ -152,6 +61,12 @@ resource "sonarqube_rule" "this" {
   type                 = each.value.type
   status               = each.value.status
   params               = length(each.value.params) == 0 ? null : join(";", [for k, v in each.value.params : "${k}=${v}"])
+
+  lifecycle {
+    # The importer does not read custom_key back (force-new): without this an imported rule
+    # would be replaced, dropping its activations. custom_key is also the for_each key.
+    ignore_changes = [custom_key]
+  }
 }
 
 # ---------------------------------------------------------------- quality profiles
@@ -161,6 +76,13 @@ resource "sonarqube_qualityprofile" "this" {
   language   = each.value.language
   parent     = each.value.parent
   is_default = each.value.is_default
+
+  lifecycle {
+    # The importer does not read parent back (force-new): without this an imported profile
+    # would be replaced, losing its project associations. A changed parent is therefore not
+    # applied to an existing profile - change it in the UI, or recreate the profile on purpose.
+    ignore_changes = [parent]
+  }
 }
 
 resource "sonarqube_qualityprofile_activate_rule" "this" {
@@ -175,7 +97,7 @@ resource "sonarqube_qualityprofile_activate_rule" "this" {
   lifecycle {
     precondition {
       # The provider reads a custom rule's severity from its activation: a different value drifts forever.
-      condition     = each.value.severity == null || !contains([for k, r in var.custom_rules : "${split(":", r.template_key)[0]}:${k}"], each.value.rule)
+      condition     = each.value.severity == null || !contains(local.custom_rule_keys, each.value.rule)
       error_message = "${each.key}: do not set severity when activating a custom rule - set it on the rule in config/rules/ instead."
     }
   }
@@ -193,7 +115,6 @@ resource "sonarqube_qualityprofile_usergroup_association" "this" {
   language     = sonarqube_qualityprofile.this[each.value.profile].language
   group_name   = each.value.group
   login_name   = each.value.user
-  depends_on   = [sonarqube_group.demo, sonarqube_user.demo]
 }
 
 # ---------------------------------------------------------------- instance settings
@@ -224,15 +145,15 @@ resource "sonarqube_new_code_periods" "instance" {
   value = var.instance.new_code_period.value
 }
 
-# Install with tools/bootstrap_sonarqube.py (needs a restart), then the root imports them.
+# Installed plugins exist already; the root imports them (installing needs a restart).
 resource "sonarqube_plugin" "this" {
   for_each = toset(var.instance.plugins)
   key      = each.key
 }
 
-# ---------------------------------------------------------------- DevOps platform integrations
+# ---------------------------------------------------------------- GitHub integration
 resource "sonarqube_alm_github" "this" {
-  for_each       = local.alm_by_type.github
+  for_each       = var.alm
   key            = each.key
   url            = each.value.url
   app_id         = each.value.app_id
@@ -240,25 +161,4 @@ resource "sonarqube_alm_github" "this" {
   client_secret  = var.alm_secrets[each.key].client_secret
   private_key    = var.alm_secrets[each.key].private_key
   webhook_secret = var.alm_secrets[each.key].webhook_secret
-}
-
-resource "sonarqube_alm_gitlab" "this" {
-  for_each              = local.alm_by_type.gitlab
-  key                   = each.key
-  url                   = each.value.url
-  personal_access_token = var.alm_secrets[each.key].personal_access_token
-}
-
-resource "sonarqube_alm_azure" "this" {
-  for_each              = local.alm_by_type.azure
-  key                   = each.key
-  url                   = each.value.url
-  personal_access_token = var.alm_secrets[each.key].personal_access_token
-}
-
-resource "sonarqube_alm_bitbucket" "this" {
-  for_each              = local.alm_by_type.bitbucket
-  key                   = each.key
-  url                   = each.value.url
-  personal_access_token = var.alm_secrets[each.key].personal_access_token
 }

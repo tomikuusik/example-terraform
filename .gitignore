@@ -1,17 +1,42 @@
+# --- secrets and local settings ------------------------------------------------------
+# mise local config: SONAR_TOKEN, GITHUB_TOKEN, TF_VAR_* secrets (.mise.local.toml.example is committed)
+.mise.local.toml
+mise.local.toml
+.mise.*.local.toml
+mise.*.local.toml
 .env
+.env.*
+
+# --- bootstrap: raw SonarQube / GitHub data (setting values may be sensitive), derived data, reports
+.bootstrap/
+
+# --- OpenTofu ------------------------------------------------------------------------
 .terraform/
 *.tfstate
 *.tfstate.*
+.terraform.tfstate.lock.info
 *.tfplan
 plan.json
-legacy/state.json
-plan_report*.csv
-plan_report.xlsx
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+# Modules are not roots: only environments/*/.terraform.lock.hcl is committed.
+modules/*/.terraform.lock.hcl
+# Committed on purpose: environments/main/terraform.auto.tfvars.json (no secrets) and,
+# for the first apply only, environments/main/imports.tf.
+
+# --- Python --------------------------------------------------------------------------
 .venv/
 __pycache__/
-# keep the shared editor schema mappings, ignore the rest of the IDE folders
+*.py[cod]
+.ruff_cache/
+
+# --- editors and OS: keep the shared schema mappings, ignore the rest -----------------
 .idea/*
 !.idea/jsonSchemas.xml
 .vscode/*
 !.vscode/settings.json
-modules/*/.terraform.lock.hcl
+.DS_Store

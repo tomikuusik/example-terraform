@@ -11,6 +11,7 @@
         "items": {
           "enum": [
             "admin",
+            "architectureadmin",
             "codeviewer",
             "issueadmin",
             "scan",
@@ -24,12 +25,7 @@
     "standard_groups": {
       "type": "object",
       "additionalProperties": {
-        "enum": [
-          "admin",
-          "developer",
-          "reader",
-          "scanner"
-        ]
+        "enum": []
       }
     },
     "standard_tags": {
@@ -37,6 +33,10 @@
       "items": {
         "type": "string"
       }
+    },
+    "project_key_pattern": {
+      "type": "string",
+      "description": "Regexp every project key must match (default: any key without spaces)"
     }
   },
   "required": [

@@ -1,8 +1,9 @@
 variable "conventions" {
   description = "Only the part of config/conventions.yaml this module needs."
   type = object({
-    permission_sets = map(list(string))
-    standard_groups = map(string)
+    permission_sets     = map(list(string))
+    standard_groups     = map(string)
+    project_key_pattern = optional(string, "^\\S+$")
   })
 }
 
@@ -24,18 +25,15 @@ variable "config" {
     new_code_period         = optional(object({ type = string, value = optional(string) }))
     binding = optional(object({
       alm                     = string # key in config/alm/
-      alm_type                = string # github, gitlab, azure, bitbucket (resolved by the factory)
-      repository              = optional(string)
-      slug                    = optional(string) # bitbucket
-      project_name            = optional(string) # azure
+      repository              = string # org/repo
       monorepo                = optional(bool, false)
-      summary_comment_enabled = optional(bool) # github
+      summary_comment_enabled = optional(bool)
     }))
   })
 
   validation {
-    condition     = can(regex("^[A-Z][A-Z0-9]*:[a-z0-9][a-z0-9._-]*$", var.config.key))
-    error_message = "Project key must look like 'PAY:checkout' (upper-case prefix, colon, lower-case name)."
+    condition     = can(regex(var.conventions.project_key_pattern, var.config.key))
+    error_message = "Project key '${var.config.key}' does not match project_key_pattern ${var.conventions.project_key_pattern} (config/conventions.yaml)."
   }
   validation {
     condition     = contains(["public", "private"], var.config.visibility)

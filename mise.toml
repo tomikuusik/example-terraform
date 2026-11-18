@@ -1,156 +1,41 @@
-# Only the secrets are masked in task output.
-redactions = ["SONAR_TOKEN", "SONAR_ADMIN_PASSWORD", "TF_VAR_sonar_token", "TF_VAR_secured_settings", "TF_VAR_alm_secrets"]
-
 [tools]
 opentofu = "1.13.9"
 python = "3.14"
 uv = "0.13.8"
-jq = "1.8.2"
 pre-commit = "4.7.0"
 
+# SONAR_HOST, SONAR_TOKEN, TF_VAR_* and GITHUB_TOKEN come from .mise.local.toml
+# (git-ignored; see .mise.local.toml.example for what to set).
 [env]
 UV_PYTHON = "3.14"
-# Loads SONAR_HOST / SONAR_TOKEN written by `mise run sonar:bootstrap`.
-_.file = ".env"
-TF_VAR_sonar_host = "{{ env.SONAR_HOST | default(value='http://localhost:9000') }}"
-TF_VAR_sonar_token = "{{ env.SONAR_TOKEN | default(value='') }}"
 
-# ---------------------------------------------------------------- local SonarQube
-[tasks."sonar:up"]
-description = "Start local SonarQube + Postgres (needs vm.max_map_count >= 524288 on Linux)"
-run = "docker compose up -d --wait"
+# ---------------------------------------------------------------- bootstrap from an existing SonarQube
+[tasks.bootstrap]
+description = "Read-only bootstrap from an existing SonarQube + GitHub: mise run bootstrap -- all|fetch|transform|generate|imports (tools/README.md)"
+run = "tools/bootstrap.sh"
 
-[tasks."sonar:down"]
-description = "Stop local SonarQube (keeps data volumes)"
-run = "docker compose down"
-
-[tasks."sonar:bootstrap"]
-description = "Wait for SonarQube, set admin password, create a token, write .env"
-run = "uv run tools/bootstrap_sonarqube.py"
-
-[tasks."sonar:seed"]
-description = "Example data: scan examples/sources/* into the managed projects (run after demo:apply)"
-run = """
-#!/usr/bin/env bash
-set -euo pipefail
-for dir in examples/sources/*/; do
-  name=$(basename "$dir")
-  echo "--- scanning $name"
-  # Read-only source mount: the scanner writes its work dir to /tmp inside the container.
-  docker compose --profile seed run --rm scanner \
-    -Dsonar.projectBaseDir="/usr/src/$name" -Dsonar.working.directory="/tmp/scannerwork-$name"
-done
-echo "Done - open $SONAR_HOST/projects"
-"""
-
-[tasks."demo:up"]
-description = "Everything for a populated local SonarQube: up, bootstrap, apply, seed"
-run = [
-  "mise run sonar:up",
-  "mise run sonar:bootstrap",
-  "mise run demo:apply",
-  "mise run sonar:seed",
-]
-
-# ---------------------------------------------------------------- checks (no SonarQube needed)
+# ---------------------------------------------------------------- day to day
+# No plan / apply tasks on purpose: OpenTofu is only run by hand (see README "Day to day").
 [tasks.schemas]
 description = "Regenerate schemas/ and the issue form dropdowns from config/ + projects/"
-run = "uv run tools/gen_schema.py"
+run = "uv run python -m tools.generate.schemas"
 
-[tasks."data:generate"]
-description = "Example data at scale: (re)generate ~1000 projects + ~100 gates, then the schemas. Other sizes: uv run tools/gen_example_data.py --help"
-run = ["uv run tools/gen_example_data.py", "uv run tools/gen_schema.py"]
-
+# ---------------------------------------------------------------- checks
 [tasks.check]
 description = "Run all pre-commit hooks on all files"
 run = "pre-commit run --all-files"
 
 [tasks.validate]
-description = "tofu validate every root (init -backend=false, no SonarQube needed)"
+description = "tofu validate environments/main (init -backend=false: no state, no SonarQube)"
+dir = "environments/main"
+run = ["tofu init -backend=false -input=false >/dev/null", "tofu validate -no-color"]
+
+[tasks."tools:test"]
+description = "Run every --self-test in tools/ (no SonarQube or GitHub needed)"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
-for d in environments/demo environments/test-overlay legacy; do
-  tofu -chdir="$d" init -backend=false -input=false >/dev/null
-  tofu -chdir="$d" validate -no-color | sed "s|^|$d: |"
+for m in lib.common lib.sonar_ids transform.github_properties transform.match_projects generate.config generate.imports ci.issue_to_project; do
+  printf '%-30s ' "$m"; uv run python -m "tools.$m" --self-test
 done
-"""
-
-[tasks.test]
-description = "tofu test with mocked provider (tests/*.tftest.hcl, no SonarQube needed)"
-# Each test file targets one module; tofu test runs inside that module's directory.
-run = """
-#!/usr/bin/env bash
-set -euo pipefail
-for pair in project:project project-factory:project_factory platform:platform views:views; do
-  m=${pair%%:*}; t=${pair##*:}
-  tofu -chdir="modules/$m" init -backend=false -input=false >/dev/null
-  tofu -chdir="modules/$m" test -test-directory=../../tests -filter="../../tests/$t.tftest.hcl"
-done
-"""
-
-# ---------------------------------------------------------------- demo environment
-[tasks."demo:init"]
-dir = "environments/demo"
-run = "tofu init -input=false"
-
-[tasks."demo:plan"]
-description = "Plan the demo environment (writes plan.tfplan + plan.json)"
-depends = ["demo:init"]
-dir = "environments/demo"
-run = [
-  "tofu plan -input=false -var-file=demo.tfvars -out=plan.tfplan",
-  "tofu show -json plan.tfplan > plan.json",
-]
-
-[tasks."demo:apply"]
-description = "Apply the demo environment"
-depends = ["demo:init"]
-dir = "environments/demo"
-run = "tofu apply -input=false -var-file=demo.tfvars -auto-approve"
-
-[tasks.show]
-description = "Print the resolved config of one project, e.g. `mise run show -- PAY:billing`"
-run = "tools/show_project.sh"
-
-# ---------------------------------------------------------------- migration demo
-[tasks."legacy:apply"]
-description = "Create projects the old, naive way (legacy/ root, own local state)"
-dir = "legacy"
-run = ["tofu init -input=false", "tofu apply -input=false -auto-approve"]
-
-[tasks."legacy:copy-state"]
-description = "Simulate the existing state: copy legacy state into environments/demo"
-run = """
-#!/usr/bin/env bash
-set -euo pipefail
-if [ -s environments/demo/terraform.tfstate ]; then
-  echo "environments/demo already has state - run 'mise run clean' first." >&2; exit 1
-fi
-cp legacy/terraform.tfstate environments/demo/terraform.tfstate
-echo "Copied legacy/terraform.tfstate -> environments/demo/terraform.tfstate"
-"""
-
-[tasks."migrate:generate"]
-description = "Generate migration_moved.tf / migration_imports.tf from legacy state + demo plan"
-run = [
-  "tofu -chdir=legacy show -json > legacy/state.json",
-  "uv run tools/gen_migration.py --legacy-state legacy/state.json --plan environments/demo/plan.json --out-dir environments/demo",
-]
-
-[tasks."migrate:clean"]
-description = "Remove the generated migration files after a successful apply"
-run = "rm -f environments/demo/migration_moved.tf environments/demo/migration_imports.tf"
-
-# ---------------------------------------------------------------- cleanup
-[tasks.clean]
-description = "Throw the demo away: wipe SonarQube volumes and all local state (see README 'Cleaning up')"
-run = """
-#!/usr/bin/env bash
-set -euo pipefail
-docker compose down -v
-rm -f environments/*/terraform.tfstate* legacy/terraform.tfstate* \
-      environments/demo/plan.tfplan environments/demo/plan.json legacy/state.json \
-      environments/demo/migration_*.tf plan_report*.csv plan_report.xlsx
-echo "SonarQube data and local state removed. Next: mise run sonar:up && mise run sonar:bootstrap"
 """

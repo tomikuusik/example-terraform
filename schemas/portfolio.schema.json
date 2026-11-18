@@ -41,16 +41,14 @@
       "uniqueItems": true,
       "items": {
         "type": "string",
-        "pattern": "^[A-Z][A-Z0-9]*:[a-z0-9][a-z0-9._-]*$"
+        "pattern": "^\\S+$"
       }
     },
     "applications": {
       "type": "array",
       "uniqueItems": true,
       "items": {
-        "enum": [
-          "acme-payments"
-        ]
+        "enum": []
       }
     }
   },

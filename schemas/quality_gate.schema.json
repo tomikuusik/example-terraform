@@ -10,7 +10,7 @@
     },
     "is_default": {
       "type": "boolean",
-      "description": "Exactly one gate must be the default"
+      "description": "At most one gate may be the default (none: the built-in default stays)"
     },
     "conditions": {
       "type": "array",

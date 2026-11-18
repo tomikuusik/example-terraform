@@ -1,0 +1,63 @@
+locals {
+  teams = {
+    for f in fileset(var.data_path, "*/_team.yml") :
+    dirname(f) => yamldecode(file("${var.data_path}/${f}"))
+  }
+
+  # Grouped with "..." so duplicate keys don't crash here; they are reported by the output precondition.
+  files_by_key = {
+    for f in fileset(var.data_path, "*/*.yaml") :
+    yamldecode(file("${var.data_path}/${f}")).key => merge(yamldecode(file("${var.data_path}/${f}")), { _file = f })...
+  }
+  duplicate_keys = { for k, v in local.files_by_key : k => [for p in v : p._file] if length(v) > 1 }
+
+  # Precedence: _team.yml -> project file (+ data_merges).
+  layers = {
+    for key, files in local.files_by_key :
+    key => [lookup(local.teams, dirname(files[0]._file), {}), files[0]]
+  }
+
+  # Project properties carried as SonarQube tags: "<prefix><value>", lower-cased, characters
+  # SonarQube does not allow in tags replaced by "-".
+  property_tag_prefixes = { sof_code = "sof-", service_id = "service-" }
+
+  projects = {
+    for key, l in local.layers : key => {
+      key        = key
+      name       = l[1].name
+      team       = dirname(l[1]._file)
+      file       = l[1]._file
+      sof_code   = lookup(l[1], "sof_code", null)
+      service_id = lookup(l[1], "service_id", null)
+      # Scalars: the last layer that sets a value wins.
+      visibility   = lookup(merge(l...), "visibility", "private")
+      quality_gate = lookup(merge(l...), "quality_gate", null)
+      # Maps: merged key by key in the same order.
+      quality_profiles = merge([for x in l : lookup(x, "quality_profiles", {})]...)
+      settings         = merge([for x in l : lookup(x, "settings", {})]...)
+      user_roles       = merge([for x in l : lookup(x, "user_roles", {})]...)
+      links            = merge([for x in l : lookup(x, "links", {})]...)
+      main_branch      = lookup(merge(l...), "main_branch", null)
+      new_code_period  = lookup(merge(l...), "new_code_period", null)
+      binding          = lookup(merge(l...), "binding", null)
+      group_roles      = merge(var.data_merges.group_roles, [for x in l : lookup(x, "group_roles", {})]...)
+      # Tags: every layer + data_merges + property tags, lower-cased, de-duplicated, sorted.
+      tags = sort(distinct([
+        for t in flatten(concat(
+          var.data_merges.tags,
+          [for x in l : lookup(x, "tags", [])],
+          [for prop, prefix in local.property_tag_prefixes : "${prefix}${lookup(l[1], prop, "")}" if lookup(l[1], prop, null) != null],
+        )) : replace(lower(t), "/[^a-z0-9._+#-]/", "-")
+      ]))
+      exclude_standard_groups = distinct(flatten([for x in l : lookup(x, "exclude_standard_groups", [])]))
+    }
+  }
+
+  unknown_refs = flatten([
+    for key, p in local.projects : concat(
+      p.quality_gate == null || contains(keys(var.quality_gate_names), coalesce(p.quality_gate, "-")) ? [] : ["${key}: unknown quality_gate '${p.quality_gate}'"],
+      [for lang, slug in p.quality_profiles : "${key}: unknown quality profile '${lang}: ${slug}'" if !contains(keys(lookup(var.quality_profile_names, lang, {})), slug)],
+      p.binding == null || contains(var.alm_keys, try(p.binding.alm, "-")) ? [] : ["${key}: unknown binding.alm '${try(p.binding.alm, "")}' (see config/alm/)"],
+    )
+  ])
+}

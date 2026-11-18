@@ -1,7 +1,0 @@
-# yaml-language-server: $schema=../../schemas/application.schema.json
-# Needs Developer edition or above - skipped with a warning on Community Build.
-name: ACME Payments
-description: All payment services in one view.
-visibility: private
-tags: [team-payments]
-projects: ["PAY:checkout", "PAY:billing"]

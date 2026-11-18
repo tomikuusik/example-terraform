@@ -47,19 +47,19 @@ repos:
   - repo: local
     hooks:
       - id: gen-schema-check
-        name: schemas + issue form up to date (gen_schema.py --check)
+        name: schemas + issue form up to date (tools/generate/schemas.py --check)
         language: system
-        entry: uv run tools/gen_schema.py --check
+        entry: uv run python -m tools.generate.schemas --check
         pass_filenames: false
-        files: ^(config/|projects/|schemas/|tools/gen_schema\.py|\.github/ISSUE_TEMPLATE/)
+        files: ^(config/|projects/|schemas/|tools/generate/schemas\.py|\.github/ISSUE_TEMPLATE/)
       - id: tofu-fmt
         name: tofu fmt -check -recursive
         language: system
         entry: tofu fmt -check -recursive
         pass_filenames: false
-        files: \.(tf|tftest\.hcl)$
+        files: \.tf$
       - id: tofu-validate
-        name: tofu validate (all roots, -backend=false)
+        name: tofu validate (environments/main, -backend=false)
         language: system
         entry: mise run validate
         pass_filenames: false

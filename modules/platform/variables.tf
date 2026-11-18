@@ -1,9 +1,10 @@
 variable "conventions" {
   description = "Decoded config/conventions.yaml."
   type = object({
-    permission_sets = map(list(string))
-    standard_groups = map(string)
-    standard_tags   = list(string)
+    permission_sets     = map(list(string))
+    standard_groups     = map(string)
+    standard_tags       = list(string)
+    project_key_pattern = optional(string, "^\\S+$") # regexp every project key must match
   })
 }
 
@@ -17,8 +18,9 @@ variable "quality_gates" {
   }))
 
   validation {
-    condition     = length([for g in var.quality_gates : g if g.is_default]) == 1
-    error_message = "Exactly one quality gate must have is_default: true."
+    # 0 = a built-in gate ("Sonar way") stays the default.
+    condition     = length([for g in var.quality_gates : g if g.is_default]) <= 1
+    error_message = "At most one quality gate may have is_default: true."
   }
 }
 
@@ -40,7 +42,6 @@ variable "quality_profiles" {
 variable "permission_template_name" {
   description = "Name of the default permission template applied to newly created projects."
   type        = string
-  default     = "ACME Default"
 }
 
 variable "instance" {
@@ -87,61 +88,22 @@ variable "custom_rules" {
 }
 
 variable "alm" {
-  description = "DevOps platform integration key => decoded config/alm/<key>.yaml."
+  description = "GitHub integration key => decoded config/alm/<key>.yaml."
   type = map(object({
-    type      = string
     url       = string
-    app_id    = optional(string) # github only
-    client_id = optional(string) # github only
+    app_id    = string
+    client_id = string
   }))
   default = {}
-
-  validation {
-    condition     = alltrue([for a in values(var.alm) : contains(["github", "gitlab", "azure", "bitbucket"], a.type)])
-    error_message = "alm type must be github, gitlab, azure or bitbucket."
-  }
 }
 
 variable "alm_secrets" {
-  description = "Integration key => secrets (from TF_VAR_alm_secrets). github: client_secret, private_key, webhook_secret; others: personal_access_token."
+  description = "GitHub integration key => secrets (from TF_VAR_alm_secrets)."
   type = map(object({
-    client_secret         = optional(string)
-    private_key           = optional(string)
-    webhook_secret        = optional(string)
-    personal_access_token = optional(string)
+    client_secret  = string
+    private_key    = string
+    webhook_secret = optional(string)
   }))
   default   = {}
   sensitive = true
-}
-
-# --- demo only: real setups get groups/users from AD/SCIM/SSO ----------------
-variable "demo_groups" {
-  description = "DEMO ONLY. Extra groups to create besides the standard groups (e.g. team groups)."
-  type        = list(string)
-  default     = []
-}
-
-variable "demo_users" {
-  description = "DEMO ONLY. Non-local (SSO-style) users: login => groups, external identity, tokens."
-  type = map(object({
-    name              = optional(string)
-    email             = optional(string)
-    groups            = optional(list(string), [])
-    external_identity = optional(object({ provider = string, id = string }))
-    tokens = optional(map(object({
-      type            = optional(string, "USER_TOKEN") # USER_TOKEN, GLOBAL_ANALYSIS_TOKEN, PROJECT_ANALYSIS_TOKEN
-      project_key     = optional(string)
-      expiration_date = optional(string)
-    })), {})
-  }))
-  default = {}
-}
-
-variable "demo_service_account" {
-  description = "DEMO ONLY. Login added to the service group so it gets project admin via the template. Real setups add the CI/OpenTofu service account in AD."
-  type = object({
-    login = string
-    group = string
-  })
-  default = null
 }

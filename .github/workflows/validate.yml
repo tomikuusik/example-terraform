@@ -16,7 +16,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
-      # Schemas per data folder, gen_schema --check, tofu fmt + validate (same hooks as locally).
+      # Schemas per data folder, schemas up to date, tofu fmt + validate (same hooks as locally).
       - run: mise run check
-      # tofu test with mock_provider - no SonarQube involved.
-      - run: mise run test
+      # Built-in checks of the scripts - no SonarQube or GitHub involved.
+      - run: mise run tools:test

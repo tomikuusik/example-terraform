@@ -1,8 +1,0 @@
-# yaml-language-server: $schema=../../schemas/portfolio.schema.json
-# Needs Enterprise edition or above - skipped with a warning on Community Build.
-name: ACME All Managed
-description: Every project OpenTofu manages, by tag.
-visibility: private
-selection_mode: TAGS
-tags: [managed-by-opentofu]
-applications: [acme-payments]

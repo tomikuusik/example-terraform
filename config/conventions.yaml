@@ -1,14 +1,5 @@
 # yaml-language-server: $schema=../schemas/conventions.schema.json
-# Single source of truth for permission conventions.
-# Used by the default permission template (modules/platform) AND every project
-# (modules/project-factory) - change it here once, both follow.
-permission_sets:
-  admin: [admin, codeviewer, issueadmin, scan, securityhotspotadmin, user]
-  developer: [codeviewer, issueadmin, scan, securityhotspotadmin, user]
-  reader: [codeviewer, user]
-  scanner: [codeviewer, scan, user]
-standard_groups:
-  ACME.SonarQube Admin: admin
-  ACME.SonarQube Developer: developer
-  ACME.SonarQube Service: admin
-standard_tags: [managed-by-opentofu]
+# Skeleton - replaced by tools/generate/config.py (mise run bootstrap -- generate).
+permission_sets: {}
+standard_groups: {}
+standard_tags: []

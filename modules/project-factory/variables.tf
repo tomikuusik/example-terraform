@@ -6,45 +6,11 @@ variable "data_path" {
 variable "conventions" {
   description = "Decoded config/conventions.yaml."
   type = object({
-    permission_sets = map(list(string))
-    standard_groups = map(string)
-    standard_tags   = list(string)
+    permission_sets     = map(list(string))
+    standard_groups     = map(string)
+    standard_tags       = list(string)
+    project_key_pattern = optional(string, "^\\S+$") # regexp every project key must match
   })
-}
-
-# Same shape for defaults and overrides; unset attributes are ignored.
-variable "data_defaults" {
-  description = "Lowest precedence: used when neither _team.yml nor the project file sets a value."
-  type = object({
-    visibility       = optional(string)
-    quality_gate     = optional(string)
-    quality_profiles = optional(map(string))
-    tags             = optional(list(string))
-    group_roles      = optional(map(string))
-    user_roles       = optional(map(string))
-    settings         = optional(map(string))
-    links            = optional(map(string))
-    main_branch      = optional(string)
-    new_code_period  = optional(object({ type = string, value = optional(string) }))
-  })
-  default = {}
-}
-
-variable "data_overrides" {
-  description = "Highest precedence: wins over _team.yml and the project file."
-  type = object({
-    visibility       = optional(string)
-    quality_gate     = optional(string)
-    quality_profiles = optional(map(string))
-    tags             = optional(list(string))
-    group_roles      = optional(map(string))
-    user_roles       = optional(map(string))
-    settings         = optional(map(string))
-    links            = optional(map(string))
-    main_branch      = optional(string)
-    new_code_period  = optional(object({ type = string, value = optional(string) }))
-  })
-  default = {}
 }
 
 variable "data_merges" {
@@ -66,10 +32,10 @@ variable "quality_profile_names" {
   type        = map(map(string))
 }
 
-variable "alm_types" {
-  description = "DevOps platform integration key => type, from module.platform.alm_types."
-  type        = map(string)
-  default     = {}
+variable "alm_keys" {
+  description = "Keys of the managed GitHub integrations, from module.platform.alm_keys."
+  type        = list(string)
+  default     = []
 }
 
 variable "bindings_enabled" {
