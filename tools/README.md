@@ -120,7 +120,10 @@ example-2): it matches every planned delete to a planned create of the same type
 `identity = ["project"]` for projects, `["group_name|login_name", "project_key|template_name"]`
 for permissions - and writes `moved` blocks into `environments/main/moved.tf` (an `import` +
 `removed { destroy = false }` into `moved_imports.tf` where a move would still replace).
-Deletes without a rule or a single partner are listed and the tool exits 1. `--dry-run`
+Deletes without a rule or a single partner are listed and the tool exits 1 - unless a
+`[[forget]]` rule matches their old values (e.g. the built-in "Sonar way" gate / profiles and
+assignments to them, which the generated data does not manage): those get
+`removed { lifecycle { destroy = false } }` in `moved.tf` - they stay in SonarQube, unmanaged. `--dry-run`
 prints instead of writing; `--config` takes your own rules file.
 
 ## Project permissions and the standard

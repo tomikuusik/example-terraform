@@ -103,3 +103,25 @@ identity = ["project"]
 
 [types.sonarqube_azure_binding]
 identity = ["project"]
+
+# ---- deletes that are not moves, but must not be destroyed either
+# [[forget]]: an unmatched delete whose OLD values match every `where` regex is forgotten
+# (removed { lifecycle { destroy = false } }) instead of reported: the object stays in SonarQube,
+# no longer managed. Only works when the old resource address is gone from the configuration.
+# Built-in "Sonar way" gate / profiles and assignments to them: the generated data does not
+# manage built-ins, an older setup may have.
+[[forget]]
+type  = "sonarqube_qualitygate"
+where = { name = "Sonar way" }
+
+[[forget]]
+type  = "sonarqube_qualitygate_project_association"
+where = { gatename = "Sonar way" }
+
+[[forget]]
+type  = "sonarqube_qualityprofile"
+where = { name = "Sonar way.*" }
+
+[[forget]]
+type  = "sonarqube_qualityprofile_project_association"
+where = { quality_profile = "Sonar way.*" }
