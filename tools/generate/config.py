@@ -22,7 +22,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from tools.lib.common import dump_yaml, load_yaml
+from tools.lib.common import keep_history, dump_yaml, load_yaml
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG = {
@@ -482,6 +482,8 @@ def write(conv: Converter, tfvars: dict, out: Path, env_dir: Path, report: Path,
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text("\n".join(lines))
     write_needs_rename(conv, report.parent / "needs_rename.csv")
+    keep_history(report)
+    keep_history(report.parent / "needs_rename.csv")
 
 
 def write_needs_rename(conv: Converter, path: Path) -> None:

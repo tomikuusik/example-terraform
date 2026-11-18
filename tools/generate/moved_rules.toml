@@ -105,7 +105,8 @@ identity = ["project"]
 identity = ["project"]
 
 # ---- deletes that are not moves, but must not be destroyed either
-# [[forget]]: an unmatched delete whose OLD values match every `where` regex is forgotten
+# [[forget]]: an unmatched delete matching a rule (`type` / `provider` regexes, `where` regexes on
+# the OLD values - every key a rule has must match) is forgotten
 # (removed { lifecycle { destroy = false } }) instead of reported: the object stays in SonarQube,
 # no longer managed. Only works when the old resource address is gone from the configuration.
 # Built-in "Sonar way" gate / profiles and assignments to them: the generated data does not
@@ -125,3 +126,9 @@ where = { name = "Sonar way.*" }
 [[forget]]
 type  = "sonarqube_qualityprofile_project_association"
 where = { quality_profile = "Sonar way.*" }
+
+# Everything of another provider the new code does not use (e.g. an in-house provider from
+# Artifactory) - `provider` is a regex on the provider address in the plan, `type` / `where`
+# are optional then. Fill in yours and uncomment:
+# [[forget]]
+# provider = "artifactory\\.acme\\.example/.*"

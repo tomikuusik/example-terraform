@@ -2,7 +2,7 @@
 what is imported, moved, created, updated, replaced or deleted. Offline - reads the plan JSON
 you produced yourself (`tofu show -json plan.tfplan > plan.json`).
 
-  uv run python -m tools.report.plan_csv                       # environments/main/plan.json -> plan.csv
+  uv run python -m tools.report.plan_csv                       # environments/main/plan.json -> .bootstrap/reports/plan.csv
   uv run python -m tools.report.plan_csv --plan x.json --out x.csv
   uv run python -m tools.report.plan_csv --self-test
 
@@ -19,10 +19,12 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from tools.lib.common import keep_history
+
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG = {
     "plan": "environments/main/plan.json",
-    "out": "environments/main/plan.csv",
+    "out": ".bootstrap/reports/plan.csv",
 }
 ORDER = ["delete", "replace", "create", "update", "import", "move", "read", "no-op"]
 COLUMNS = ["change", "address", "module", "type", "key", "project", "import_id", "moved_from", "changed", "replace_because", "reason"]
@@ -123,6 +125,7 @@ def main() -> None:
         return self_test()
     data = rows(json.loads(Path(args.plan).read_text()))
     write_csv(data, Path(args.out))
+    keep_history(Path(args.out))
     print(f"{len(data)} resources: {summary(data)}")
     print(f"-> {args.out}")
 

@@ -4,11 +4,26 @@ No script-specific logic here."""
 import contextlib
 import io
 import os
+import shutil
 import sys
+import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
 import yaml
+
+
+REPORTS = Path(".bootstrap/reports")  # every tool's report lands here (git-ignored)
+RUN_STAMP = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%M%SZ")
+
+
+def keep_history(path: Path) -> Path:
+    """Copy a just-written report to <its folder>/history/<run time>/: the reports are
+    overwritten on every run, the history keeps each run for a later audit."""
+    dest = Path(path).parent / "history" / RUN_STAMP
+    dest.mkdir(parents=True, exist_ok=True)
+    return Path(shutil.copy2(path, dest / Path(path).name))
 
 
 def log(msg: str) -> None:
@@ -106,6 +121,10 @@ def self_test() -> None:
     with contextlib.redirect_stderr(err):  # not a terminal: one line per 10%
         assert list(progress([1, 2, 3], "x")) == [1, 2, 3] and list(progress(iter([]), "x", 0)) == []
     assert err.getvalue() == "  x 1/3\n  x 2/3\n  x 3/3\n", err.getvalue()
+    with tempfile.TemporaryDirectory() as tmp:
+        report = Path(tmp, "r.md")
+        report.write_text("x")
+        assert keep_history(report).read_text() == "x" and keep_history(report).parent.parent.name == "history"
     print("self-test ok")
 
 

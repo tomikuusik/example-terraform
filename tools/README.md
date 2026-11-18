@@ -11,9 +11,9 @@ re-run on its own.
 (`lib.common --self-test` checks it); GitHub is read with `gh api --method GET` and no
 request body (`fetch.github --self-test` checks the command). No script runs `tofu`;
 `report/plan_csv.py` and `generate/moved.py` only read a plan JSON you produced. The only
-writes are local files: `.bootstrap/`, `config/`, `projects/`, `schemas/`, the issue form,
-`environments/main/terraform.auto.tfvars.json`, `imports.tf`, `moved.tf`, `moved_imports.tf`
-and `plan.csv`.
+writes are local files: `.bootstrap/` (incl. every report, see "Audit trail"), `config/`,
+`projects/`, `schemas/`, the issue form, `environments/main/terraform.auto.tfvars.json`,
+`imports.tf`, `moved.tf` and `moved_imports.tf`.
 
 | Group | Rule |
 |---|---|
@@ -34,7 +34,7 @@ and `plan.csv`.
 | `generate/schemas.py` | `config/`, `projects/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
 | `generate/imports.py` | the data files (`config/`, `projects/`) + raw SonarQube - **no plan** | `environments/main/imports.tf` |
 | `generate/moved.py` | **your** `environments/main/plan.json` + `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf` (+ `moved_imports.tf`) |
-| `report/plan_csv.py` | **your** `environments/main/plan.json` | `environments/main/plan.csv` (one row per resource) |
+| `report/plan_csv.py` | **your** `environments/main/plan.json` | `.bootstrap/reports/plan.csv` (one row per resource) |
 | `ci/issue_to_project.py` | parsed issue form (`$ISSUE_JSON`) | `projects/<team>/<KEY>.yaml` |
 | `lib/common.py` | - | YAML in/out, dotenv, read-only SonarQube API client |
 | `lib/sonar_ids.py` | - | provider import ID formats, what can safely be created instead |
@@ -101,7 +101,7 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    Updates are expected only where the importer does not read a value back (project
    settings, custom rule params), for tags derived from `sof_code` / `service_id`, and for
    secured settings (written from `TF_VAR_secured_settings`).
-5. **Review as a spreadsheet** - `mise run plan:csv` → `environments/main/plan.csv`, one row
+5. **Review as a spreadsheet** - `mise run plan:csv` → `.bootstrap/reports/plan.csv`, one row
    per resource: `change` (import, move, create, update, replace, delete - combined like
    `import, update`), address, module, type, key, project, import ID, moved from, the
    **names** of changed attributes (never values - they may be secret), what forces a
@@ -121,9 +121,37 @@ example-2): it matches every planned delete to a planned create of the same type
 for permissions - and writes `moved` blocks into `environments/main/moved.tf` (an `import` +
 `removed { destroy = false }` into `moved_imports.tf` where a move would still replace).
 Deletes without a rule or a single partner are listed and the tool exits 1 - unless a
-`[[forget]]` rule matches their old values (e.g. the built-in "Sonar way" gate / profiles and
-assignments to them, which the generated data does not manage): those get
-`removed { lifecycle { destroy = false } }` in `moved.tf` - they stay in SonarQube, unmanaged. `--dry-run`
+`[[forget]]` rule matches: those get `removed { lifecycle { destroy = false } }` in `moved.tf`
+and stay as they are, unmanaged. A rule matches by `type` and/or `provider` (regexes) and
+optional `where` (regexes on the old values). Defaults: the built-in "Sonar way" gate /
+profiles and assignments to them (the generated data does not manage built-ins). For
+resources of **another provider** the new code does not use (e.g. an in-house one), one rule
+covers all of them - uncomment and adapt the example at the end of the rules file:
+
+```toml
+[[forget]]
+provider = "artifactory\\.acme\\.example/.*"   # provider address as in the plan
+```
+
+That provider must stay installable (mirror + token) until the apply that forgets its
+resources: `tofu init` installs it for everything still in the state, even with no
+`required_providers` entry left (checked with OpenTofu 1.13.9).
+
+## Audit trail: `.bootstrap/reports/`
+
+Every tool writes its report here (git-ignored - values may be sensitive), and a copy of each
+run to `.bootstrap/reports/history/<UTC time>/`, so earlier runs can be audited later:
+
+| File | From | What |
+|---|---|---|
+| `match.md` | `transform/match_projects.py` | GitHub ↔ SonarQube: by binding, by key pattern, conflicts, unmatched |
+| `config.md` | `generate/config.py` | where each project went and why, what is left as is / not managed, permissions that differ, secrets to provide |
+| `needs_rename.csv` | `generate/config.py` | gates / profiles with `/` in the name (their associations are left out) |
+| `imports.csv` | `generate/imports.py` | every resource of the first apply: `import` (with ID), `idempotent`, `new`, `conflict` |
+| `plan.csv` | `report/plan_csv.py` | your plan, one row per resource: import / move / create / update / replace / delete (attribute names only) |
+| `moved.md` | `generate/moved.py` | moved, imported instead of moved, forgotten (with the rule and provider), unmatched |
+
+The plan JSON itself is not copied: it contains attribute values, including sensitive ones. `--dry-run`
 prints instead of writing; `--config` takes your own rules file.
 
 ## Project permissions and the standard

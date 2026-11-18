@@ -26,7 +26,7 @@ import json
 import re
 from pathlib import Path
 
-from tools.lib.common import load_yaml
+from tools.lib.common import keep_history, load_yaml
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG = {
@@ -179,6 +179,7 @@ def main() -> None:
                                                          for line in (f"## {title} ({len(items)})", "", *[f"- {i}" for i in items], "")]))):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         Path(path).write_text(text)
+    keep_history(Path(args.report))
     print(", ".join(f"{len(v)} {k.split(' (')[0].lower()}" for k, v in report.items()))
     print(f"-> {args.out}, {args.report}")
 

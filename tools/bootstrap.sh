@@ -36,7 +36,7 @@ Next, by hand (the tools never run OpenTofu):
   mise exec -- tofu init
   mise exec -- tofu plan -out=plan.tfplan
   mise exec -- tofu show -json plan.tfplan > plan.json
-  cd ../.. && mise run plan:csv  # -> $ROOT/plan.csv: expect imports, and creates only for the "new" objects
+  cd ../.. && mise run plan:csv  # -> .bootstrap/reports/plan.csv: expect the counts generate printed
 EOF
 }
 

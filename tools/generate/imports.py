@@ -20,12 +20,13 @@ the idempotent + new set, and every import block was used.
 """
 
 import argparse
+import csv
 import json
 import sys
 from collections import Counter
 from pathlib import Path
 
-from tools.lib.common import load_yaml
+from tools.lib.common import REPORTS, keep_history, load_yaml
 from tools.lib.sonar_ids import IDEMPOTENT_CREATE, NO_IMPORTER, import_id
 
 # ---------------------------------------------------------------- config (CLI flags override)
@@ -293,6 +294,14 @@ def main() -> None:
     path = out_dir / CONFIG["file_name"]
     path.write_text(render(result["import"]))
     print(f"wrote {path}")
+    audit = REPORTS / "imports.csv"  # every resource and what happens to it in the first apply
+    audit.parent.mkdir(parents=True, exist_ok=True)
+    with audit.open("w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(["class", "address", "import_id"])
+        w.writerows([("import", a, iid) for a, iid in result["import"]] + [(k, a, "") for k in ("idempotent", "new", "conflict") for a in result[k]])
+    keep_history(audit)
+    print(f"audit: {audit}")
     print(", ".join(f"{len(v)} {k}" for k, v in result.items()))
     for kind in ("new", "conflict"):
         types = Counter(a.rsplit(".", 2)[-2].split("[")[0] if "." in a else a for a in result[kind])
