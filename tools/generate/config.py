@@ -5,9 +5,11 @@ variables of the root module. Offline - no SonarQube access.
   uv run python -m tools.generate.config --self-test
 
 Inputs: raw SonarQube data (tools/fetch/sonarqube.py) and, if present, the per-project
-sof_code / service_id (tools/transform/match_projects.py). Mapping rules (team folders,
-permission set names, what to skip) come from bootstrap.yaml. Everything that cannot be
-expressed in the data files is listed in .bootstrap/reports/config.md - read it before planning.
+sof_code / service_id (tools/transform/match_projects.py). Folders: projects/s<service_id>/,
+projects/_cleanup/ (no analysis within cleanup_after_days), projects/_unowned/ (no GitHub
+repository, or one without service_id). Every project is generated. Settings: bootstrap.yaml.
+Everything that cannot be expressed in the data files is listed in .bootstrap/reports/config.md -
+read it before planning.
 """
 
 import argparse
@@ -15,6 +17,7 @@ import json
 import re
 import sys
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 from tools.lib.common import dump_yaml, load_yaml
@@ -30,10 +33,7 @@ CONFIG = {
 }
 # Used for every key bootstrap.yaml does not set (see the comments there).
 DEFAULTS = {
-    "team_rules": [{"match": r"^([A-Za-z][A-Za-z0-9_.-]*):", "folder": r"team_\1"}],
-    "fallback_folder": "area_unsorted",
-    "folder_names": {},
-    "skip_projects": [],
+    "cleanup_after_days": 180,
     "project_key_pattern": r"^\S+$",
     "permission_set_names": {
         "admin": ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"],
@@ -48,6 +48,9 @@ DEFAULTS = {
     "manage_alm": False,
     "skip_settings": ["sonar.core.id", "sonar.core.startTime"],
 }
+# Folders: s<service_id> per service; the two below collect projects that need a decision.
+CLEANUP = "_cleanup"  # no analysis within cleanup_after_days (or never analyzed)
+UNOWNED = "_unowned"  # no matching GitHub repository, or one without service_id
 HEADER = "# Generated from SonarQube by tools/generate/config.py - edit freely afterwards.\n"
 # Same as modules/project-factory property_tag_prefixes: these tags come from the fields.
 PROPERTY_TAG_PREFIXES = {"sof_code": "sof-", "service_id": "service-"}
@@ -66,7 +69,9 @@ def clean_folder(name: str) -> str:
 class Converter:
     def __init__(self, snap: dict, cfg: dict, properties: dict | None = None):
         self.snap, self.cfg = snap, cfg
-        self.properties = properties or {}  # project key => {sof_code, service_id}
+        self.properties = properties or {}  # matched project key => {sof_code?, service_id?}
+        fetched = snap["instance.json"].get("fetched_at")  # "recent" is relative to the fetch
+        self.now = datetime.fromisoformat(fetched) if fetched else datetime.now(timezone.utc)
         self.files: dict[str, tuple[object, str]] = {}  # relative path -> (data, schema path)
         self.report: dict[str, list[str]] = {}
         self.perm_sets = {name: sorted(p) for name, p in cfg["permission_set_names"].items()}
@@ -213,14 +218,24 @@ class Converter:
         return tpl["name"], standard
 
     # ------------------------------------------------------------ projects
-    def folder(self, key: str) -> str:
-        for rule in self.cfg["team_rules"]:
-            if m := re.search(rule["match"], key):
-                name = clean_folder(m.expand(rule["folder"]))
-                break
-        else:
-            name = self.cfg["fallback_folder"]
-        return self.cfg["folder_names"].get(name, name)
+    def folder(self, p: dict) -> str:
+        """_cleanup before _unowned before s<service_id> (a stale project is a cleanup candidate even if owned)."""
+        key, last = p["key"], p.get("lastAnalysisDate")
+        if last is None:
+            self.note("Folder _cleanup", f"{key}: never analyzed")
+            return CLEANUP
+        age = (self.now - datetime.strptime(last, "%Y-%m-%dT%H:%M:%S%z")).days
+        if age > self.cfg["cleanup_after_days"]:
+            self.note("Folder _cleanup", f"{key}: last analysis {last[:10]} ({age} days before the fetch)")
+            return CLEANUP
+        props = self.properties.get(key)
+        if props is None:
+            self.note("Folder _unowned", f"{key}: no GitHub repository {key.replace(':', '/', 1)}")
+            return UNOWNED
+        if not props.get("service_id"):
+            self.note("Folder _unowned", f"{key}: GitHub repository has no service_id")
+            return UNOWNED
+        return clean_folder("s" + props["service_id"])
 
     def project(self, p: dict, gates: dict, profiles: dict, standard: dict[str, str]) -> dict:
         key = p["key"]
@@ -352,21 +367,26 @@ class Converter:
         self.instance()
         template, standard = self.conventions()
 
+        # Every project is generated, so all of them can be imported - none may be missing.
+        if unreadable := self.snap.get("unreadable.json", []):
+            sys.exit(f"{len(unreadable)} project(s) the token cannot read ({', '.join(unreadable[:5])}, ...): "
+                     "give it Browse on every project and fetch again")
         folders: dict[str, list[dict]] = {}
-        skip = [re.compile(x) for x in self.cfg["skip_projects"]]
         for p in sorted(self.snap["projects.json"], key=lambda x: x["key"]):
-            if any(r.search(p["key"]) for r in skip):
-                self.note("Not managed", f"project {p['key']} (skip_projects)")
-                continue
-            folders.setdefault(self.folder(p["key"]), []).append(self.project(p, gates, profiles, standard))
-        for key in self.snap.get("unreadable.json", []):
-            self.note("Not managed", f"project {key}: the token cannot read it (needs Browse)")
+            folders.setdefault(self.folder(p), []).append(self.project(p, gates, profiles, standard))
         for folder, projects in sorted(folders.items()):
-            team = self.team_defaults(projects) if (self.cfg["factor_team_defaults"]
-                                                     and len(projects) >= self.cfg["min_projects_for_team_defaults"]) else {}
-            self.emit(f"projects/{folder}/_team.yml", team, "team")
+            # Shared values go to _team.yml only for service folders: a project moved out of
+            # _cleanup / _unowned must not silently lose values it shared with its neighbours.
+            factor = (self.cfg["factor_team_defaults"] and not folder.startswith("_")
+                      and len(projects) >= self.cfg["min_projects_for_team_defaults"])
+            self.emit(f"projects/{folder}/_team.yml", self.team_defaults(projects) if factor else {}, "team")
             for p in projects:
-                self.emit(f"projects/{folder}/{p['key'].replace(':', '_')}.yaml", p, "project")
+                path = f"projects/{folder}/{p['key'].replace(':', '_')}.yaml"
+                if path in self.files:  # e.g. "a:b" and "a_b"
+                    sys.exit(f"two projects map to {path} - rename one of the keys first")
+                self.emit(path, p, "project")
+        self.note("Folders", f"{len(folders.get(CLEANUP, []))} in {CLEANUP}, {len(folders.get(UNOWNED, []))} in {UNOWNED}, "
+                  f"{sum(len(v) for k, v in folders.items() if not k.startswith('_'))} in {sum(1 for k in folders if not k.startswith('_'))} service folders")
 
         self.views(inst["edition"])
         self.emit("config/conventions.yaml", {
@@ -407,11 +427,14 @@ def load_settings(path: str | None) -> dict:
 
 
 def self_test() -> None:
+    recent = "2026-11-01T10:00:00+0000"
     proj = lambda key, **kw: {"key": key, "name": key, "visibility": "private", "tags": [], "quality_gate": {"name": "Sonar way", "default": True},  # noqa: E731
                               "quality_profiles": [], "groups": [{"name": "Devs", "permissions": ["codeviewer", "user"]}], "users": [],
-                              "settings": [], "links": [], "branches": [{"name": "main", "isMain": True}], "new_code_period": None, "binding": None} | kw
+                              "settings": [], "links": [], "branches": [{"name": "main", "isMain": True}], "new_code_period": None,
+                              "binding": None, "lastAnalysisDate": recent} | kw
     snap = {
-        "instance.json": {"edition": "developer", "settings": [{"key": "sonar.core.id", "value": "x"}, {"key": "sonar.a", "value": "1"}],
+        "instance.json": {"edition": "developer", "fetched_at": "2026-11-18T00:00:00+00:00",
+                          "settings": [{"key": "sonar.core.id", "value": "x"}, {"key": "sonar.a", "value": "1"}],
                           "secured_set": ["sonar.x.secured"], "new_code_period": {"type": "PREVIOUS_VERSION"}, "plugins": []},
         "permissions.json": {"defaults": [{"qualifier": "TRK", "templateId": "t1"}], "templates": [
             {"id": "t1", "name": "Default template", "groups": [{"name": "Admins", "permissions": ["admin", "user"]}], "users": []}]},
@@ -425,39 +448,54 @@ def self_test() -> None:
                               "java:C": {"inherit": "NONE", "severity": "MAJOR", "default_severity": "MINOR", "params": {"max": "5"}, "default_params": {"max": "9"}}}}],
         "rules.json": [], "alm.json": {"github": [{"key": "gh", "url": "u", "appId": "1", "clientId": "c"}], "gitlab": [{"key": "gl"}]},
         "projects.json": [
-            proj("A:one", quality_gate={"name": "Strict Gate", "default": False}, tags=["x", "y", "sof-s1"],
+            proj("org:one", quality_gate={"name": "Strict Gate", "default": False}, tags=["x", "y", "sof-s1"],
                  quality_profiles=[{"language": "java", "name": "My Java", "isDefault": False}]),
-            proj("A:two", tags=["x"], users=[{"login": "ci", "permissions": ["scan", "user", "codeviewer"]}]),
-            proj("lonely", groups=[{"name": "Admins", "permissions": ["admin", "user"]}], visibility="public",
+            proj("org:two", tags=["x"], users=[{"login": "ci", "permissions": ["scan", "user", "codeviewer"]}]),
+            proj("org:old", lastAnalysisDate="2025-01-01T00:00:00+0000"),
+            proj("org:never", lastAnalysisDate=None),
+            proj("org:nosvc", tags=["x"]),
+            proj("lonely", groups=[{"name": "Admins", "permissions": ["admin", "user"]}], visibility="public", tags=["x"],
                  branches=[{"name": "master", "isMain": True}], binding={"alm": "github", "key": "gh", "repository": "o/r", "monorepo": False}),
         ],
     }
-    conv = Converter(snap, load_settings(None), {"A:one": {"sof_code": "S1", "service_id": "42"}})
+    props = {"org:one": {"sof_code": "S1", "service_id": "42"}, "org:two": {"service_id": "42"},
+             "org:old": {"service_id": "42"}, "org:nosvc": {"sof_code": "S9"}}
+    conv = Converter(snap, load_settings(None), props)
     tfvars = conv.run()
     f = {k: v[0] for k, v in conv.files.items()}
     assert tfvars == {"permission_template_name": "Default template", "edition": "developer"}, tfvars
     assert f["config/instance.yaml"]["settings"] == {"sonar.a": "1"}, f["config/instance.yaml"]
     assert f["config/quality_profiles/java/my-java.yaml"]["rules"] == {
         "activate": {"java:C": {"severity": "MAJOR", "params": {"max": "5"}}}, "deactivate": ["java:B"]}
-    assert f["projects/team_a/_team.yml"] == {"tags": ["x"], "group_roles": {"Devs": "reader"}, "exclude_standard_groups": ["Admins"]}, f["projects/team_a/_team.yml"]
+    # folders: s<service_id>; stale or never analyzed -> _cleanup (even with a service_id); no repo / no service_id -> _unowned
+    projects = sorted(k for k in f if k.startswith("projects/") and not k.endswith("_team.yml"))
+    assert projects == ["projects/_cleanup/org_never.yaml", "projects/_cleanup/org_old.yaml", "projects/_unowned/lonely.yaml",
+                        "projects/_unowned/org_nosvc.yaml", "projects/s42/org_one.yaml", "projects/s42/org_two.yaml"], projects
+    assert f["projects/s42/_team.yml"] == {"tags": ["x"], "group_roles": {"Devs": "reader"}, "exclude_standard_groups": ["Admins"]}, f["projects/s42/_team.yml"]
+    assert f["projects/_unowned/_team.yml"] == {} and f["projects/_cleanup/_team.yml"] == {}, "no team defaults in _ folders"
     # sof_code / service_id from the match; the existing sof-s1 tag is not repeated in tags
-    assert f["projects/team_a/A_one.yaml"] == {"key": "A:one", "name": "A:one", "sof_code": "S1", "service_id": "42", "tags": ["y"],
-                                               "quality_gate": "strict-gate", "quality_profiles": {"java": "my-java"}}, f["projects/team_a/A_one.yaml"]
-    assert f["projects/team_a/A_two.yaml"]["user_roles"] == {"ci": "scanner"}
+    assert f["projects/s42/org_one.yaml"] == {"key": "org:one", "name": "org:one", "sof_code": "S1", "service_id": "42", "tags": ["y"],
+                                              "quality_gate": "strict-gate", "quality_profiles": {"java": "my-java"}}, f["projects/s42/org_one.yaml"]
+    assert f["projects/s42/org_two.yaml"]["user_roles"] == {"ci": "scanner"}
     # public: implicit user/codeviewer on both sides, so the standard "Admins" grant is not repeated
-    assert f["projects/area_unsorted/lonely.yaml"] == {"key": "lonely", "name": "lonely", "visibility": "public",
-                                                        "main_branch": "master"}, f["projects/area_unsorted/lonely.yaml"]
+    assert f["projects/_unowned/lonely.yaml"] == {"key": "lonely", "name": "lonely", "visibility": "public", "tags": ["x"],
+                                                   "main_branch": "master"}, f["projects/_unowned/lonely.yaml"]
     assert f["config/conventions.yaml"]["standard_groups"] == {"Admins": "set-admin-user"}
     assert "config/alm/gh.yaml" not in f and sum("gh" in x or "gl" in x for x in conv.report["Not managed"]) == 2
     managed = Converter(snap, load_settings(None) | {"manage_alm": True})
     managed.run()
     g = {k: v[0] for k, v in managed.files.items()}
     assert g["config/alm/gh.yaml"] == {"url": "u", "app_id": "1", "client_id": "c"}, g["config/alm/gh.yaml"]
-    assert g["projects/area_unsorted/lonely.yaml"]["binding"] == {"alm": "gh", "repository": "o/r", "monorepo": False}
+    assert g["projects/_unowned/lonely.yaml"]["binding"] == {"alm": "gh", "repository": "o/r", "monorepo": False}
+    try:  # an unreadable project would be missing from the data -> refuse
+        Converter(snap | {"unreadable.json": ["org:hidden"]}, load_settings(None)).run()
+        raise AssertionError("unreadable projects must stop the generation")
+    except SystemExit:
+        pass
     with tempfile.TemporaryDirectory() as tmp:
         write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
-        assert (Path(tmp) / "projects/team_a/A_one.yaml").read_text().startswith(HEADER)
-        assert "../../schemas/project.schema.json" in (Path(tmp) / "projects/team_a/A_one.yaml").read_text()
+        assert (Path(tmp) / "projects/s42/org_one.yaml").read_text().startswith(HEADER)
+        assert "../../schemas/project.schema.json" in (Path(tmp) / "projects/s42/org_one.yaml").read_text()
         try:
             write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
             raise AssertionError("second write without --force must refuse")

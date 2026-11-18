@@ -14,6 +14,7 @@ import argparse
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 
 from tools.lib.common import Sonar
@@ -34,6 +35,9 @@ def export_instance(api: Sonar) -> dict:
     nav = api.get("navigation/global")
     return {
         "version": nav.get("version"),
+        # Reference time for "recent analysis" (tools/generate/config.py), so a re-run of
+        # generate on the same data gives the same result.
+        "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "edition": nav.get("edition") or "community",
         # Global settings; "inherited": true means "still the default value".
         "settings": api.get("settings/values")["settings"],
@@ -139,10 +143,12 @@ def view_keys(api: Sonar, qualifier: str) -> list[str]:
 
 
 def export_all(api: Sonar, workers: int) -> dict[str, object]:
-    keys = [p["key"] for p in api.pages("projects/search", "components", qualifiers="TRK")]
+    # lastAnalysisDate is only in this listing (absent = never analyzed).
+    listed = {p["key"]: p.get("lastAnalysisDate") for p in api.pages("projects/search", "components", qualifiers="TRK")}
+    keys = list(listed)
     print(f"{len(keys)} projects ...", file=sys.stderr)
     with ThreadPoolExecutor(workers) as pool:
-        projects = list(pool.map(lambda k: export_project(api, k), keys))
+        projects = list(pool.map(lambda k: export_project(api, k) | {"lastAnalysisDate": listed[k]}, keys))
     return {
         "instance.json": export_instance(api),
         "permissions.json": export_permissions(api),

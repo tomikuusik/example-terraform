@@ -35,7 +35,7 @@ description = "Run every --self-test in tools/ (no SonarQube or GitHub needed)"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
-for m in lib.common lib.sonar_ids transform.github_properties transform.match_projects generate.config generate.imports ci.issue_to_project; do
+for m in lib.common lib.sonar_ids fetch.github transform.github_properties transform.match_projects generate.config generate.imports ci.issue_to_project; do
   printf '%-30s ' "$m"; uv run python -m "tools.$m" --self-test
 done
 """

@@ -14,9 +14,10 @@ TF_VAR_sonar_host = "{{ env.SONAR_HOST }}"
 TF_VAR_sonar_token = "{{ env.SONAR_TOKEN }}"
 
 # --- GitHub (optional) -----------------------------------------------------------------
-# Token for tools/fetch/github.py: read access to the org custom properties. Without it,
-# `gh auth token` is used. Not needed with NO_GITHUB=1.
-# GITHUB_TOKEN = "replace-me"
+# tools/fetch/github.py calls `gh api`, which uses your `gh auth login` by default. Set a token
+# only to override it: read access to the org custom properties. Not needed with NO_GITHUB=1.
+# GH_TOKEN = "replace-me"              # github.com
+# GH_ENTERPRISE_TOKEN = "replace-me"   # GitHub Enterprise Server (github.host in bootstrap.yaml)
 
 # --- secrets OpenTofu writes to SonarQube (required once config/ lists them) ----------
 # The SonarQube API never returns secret values: take them from your vault.

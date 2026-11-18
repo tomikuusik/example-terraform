@@ -5,8 +5,9 @@
   uv run python -m tools.transform.github_properties --self-test
 
 Which GitHub custom property holds which value is set in bootstrap.yaml
-(github.properties: {sof_code: <property name>, service_id: <property name>}). Repositories
-with none of them are left out; multi-value properties are reported and skipped.
+(github.properties: {sof_code: <property name>, service_id: <property name>}). Every
+repository is kept - one without the properties maps to {} - so the match can tell "no repo"
+from "repo without service_id". Multi-value properties are reported and skipped.
 """
 
 import argparse
@@ -37,8 +38,7 @@ def parse(repos: list[dict], properties: dict[str, str]) -> tuple[dict[str, dict
                 problems.append(f"{org}/{name}: {prop} has several values {value} - skipped")
             elif value not in (None, ""):
                 fields[field] = str(value)
-        if fields:
-            out[f"{org}:{name}"] = fields
+        out[f"{org}:{name}"] = fields
     return out, problems
 
 
@@ -51,7 +51,7 @@ def self_test() -> None:
                                                               {"property_name": "svc", "value": None}]},
     ]
     got, problems = parse(repos, {"sof_code": "sof", "service_id": "svc"})
-    assert got == {"acme:pay": {"sof_code": "SOF-1", "service_id": "42"}}, got
+    assert got == {"acme:pay": {"sof_code": "SOF-1", "service_id": "42"}, "acme:none": {}, "acme:multi": {}}, got
     assert len(problems) == 1 and "acme/multi" in problems[0], problems
     print("self-test ok")
 
@@ -72,7 +72,7 @@ def main() -> None:
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")
-    print(f"{len(repos)} repositories, {len(result)} with {' / '.join(properties)} -> {out}")
+    print(f"{len(repos)} repositories, {sum(1 for v in result.values() if 'service_id' in v)} with service_id -> {out}")
     for line in problems:
         print(f"  {line}")
 

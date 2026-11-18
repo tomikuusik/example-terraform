@@ -3,26 +3,22 @@
 
 # --- GitHub (tools/fetch/github.py, tools/transform/github_properties.py) -------------
 github:
-  api_url: https://api.github.com   # GitHub Enterprise Server: https://<host>/api/v3
+  host: github.com                  # GitHub Enterprise Server: your host name
   orgs: []                          # orgs whose repository custom properties are fetched
   # project field => name of the GitHub custom property that holds it
   properties:
     sof_code: sof_code
     service_id: service_id
 # A SonarQube project gets a repository's values when its key is exactly <org>:<repo_name>.
+# Fetched with `gh api` (authentication: `gh auth login`, or GH_TOKEN in .mise.local.toml).
 
 # --- where each project goes (tools/generate/config.py) ------------------------------
-# First rule whose `match` regexp matches the project key wins. `folder` may use the
-# groups of the match (\1, \g<name>); the result is lower-cased and every character
-# outside a-z, 0-9 and _ becomes "_".
-team_rules:
-  - match: '^([A-Za-z][A-Za-z0-9_.-]*):'   # my-org:my-repo -> team_my_org
-    folder: 'team_\1'
-fallback_folder: area_unsorted        # keys no rule matches
-folder_names: {}                      # rename after the rules, e.g. {team_my_org: team_payments}
-
-# Projects to leave unmanaged (regexps on the key). They are listed in the report.
-skip_projects: []
+# Every SonarQube project is generated (so all can be imported), into exactly one folder:
+#   projects/_cleanup/       no analysis within cleanup_after_days of the fetch, or never analyzed
+#   projects/_unowned/       no GitHub repository <org>/<repo_name> for key <org>:<repo_name>,
+#                            or the repository has no service_id
+#   projects/s<service_id>/  everything else, one folder per service
+cleanup_after_days: 180
 
 # Written to config/conventions.yaml. Existing keys cannot be changed by importing, so the
 # default accepts any key; tighten it later for NEW projects if you want a convention.
@@ -42,7 +38,7 @@ ignore_groups: [Anyone]
 
 # --- data layout ---------------------------------------------------------------------
 standard_tags: []              # tags every project must carry (conventions.yaml standard_tags)
-factor_team_defaults: true     # values shared by every project of a folder go to _team.yml
+factor_team_defaults: true     # values shared by every project of a s<service_id> folder go to its _team.yml
 min_projects_for_team_defaults: 2
 
 # --- what to manage ------------------------------------------------------------------

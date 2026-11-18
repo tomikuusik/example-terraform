@@ -6,9 +6,10 @@ defaults (CLI flags override them), and the ones with real logic have a `--self-
 They talk to each other only through files, so every step can be run, inspected and
 re-run on its own.
 
-**Strictly read-only.** SonarQube and GitHub are only read: both API clients use
+**Strictly read-only.** SonarQube and GitHub are only read. The SonarQube client uses
 `lib/common.py`'s `ReadOnlySession`, which refuses every HTTP method but GET / HEAD
-(`lib.common --self-test` checks it). No script runs `tofu`; `generate/imports.py` only
+(`lib.common --self-test` checks it); GitHub is read with `gh api --method GET` and no
+request body (`fetch.github --self-test` checks the command). No script runs `tofu`; `generate/imports.py` only
 reads a plan JSON you produced. The only writes are local files: `.bootstrap/`, `config/`,
 `projects/`, `schemas/`, the issue form, `environments/main/terraform.auto.tfvars.json` and
 `environments/main/imports.tf`.
@@ -24,7 +25,7 @@ reads a plan JSON you produced. The only writes are local files: `.bootstrap/`, 
 | Script | Reads | Writes |
 |---|---|---|
 | `fetch/sonarqube.py` | SonarQube Web API (read-only) | `.bootstrap/raw/sonarqube/*.json` |
-| `fetch/github.py` | GitHub `GET /orgs/<org>/properties/values` (read-only) | `.bootstrap/raw/github/<org>.json` |
+| `fetch/github.py` | `gh api --method GET --paginate orgs/<org>/properties/values` (read-only) | `.bootstrap/raw/github/<org>.json` |
 | `transform/github_properties.py` | `.bootstrap/raw/github/` | `.bootstrap/derived/github_properties.json` (`<org>:<repo>` → `sof_code`, `service_id`) |
 | `transform/match_projects.py` | raw SonarQube projects + GitHub properties | `.bootstrap/derived/project_properties.json`, `.bootstrap/reports/match.md` |
 | `generate/config.py` | raw SonarQube + project properties + `bootstrap.yaml` | `config/`, `projects/`, `environments/main/terraform.auto.tfvars.json`, `.bootstrap/reports/config.md` |
@@ -47,14 +48,26 @@ the variables from `.mise.local.toml` - see the table in the [README](../README.
 Scripts never read a dotenv file; run directly, they need the variables exported.
 
 1. **`fetch`** - `SONAR_HOST` / `SONAR_TOKEN` from the environment (admin token with Browse on every
-   project; unreadable projects are listed in `unreadable.json`). GitHub token from
-   `GITHUB_TOKEN`, else `gh auth token`. Orgs: `github.orgs` in `bootstrap.yaml`.
+   project; unreadable projects are listed in `unreadable.json` and stop `generate`, because
+   every project must be imported). Also records each project's last analysis date and the
+   fetch time. GitHub is read with `gh api` (your `gh auth login`, or `GH_TOKEN`); orgs and
+   host from `bootstrap.yaml`.
 2. **`transform`** - which GitHub custom property holds `sof_code` / `service_id` is set in
    `bootstrap.yaml` (`github.properties`). A SonarQube project gets a repository's values when
    its key is **exactly** `<org>:<repo_name>`; `reports/match.md` lists the rest, including keys
    that differ only in upper/lower case. `NO_GITHUB=1` skips GitHub entirely.
-3. **`generate`** - refuses to overwrite existing data files unless `FORCE=1` (it never deletes).
-   `reports/config.md` lists what stays unmanaged and which secrets you must provide.
+3. **`generate`** - writes **every** SonarQube project, each into exactly one folder (first rule wins):
+
+   | Folder | When |
+   |---|---|
+   | `projects/_cleanup/` | never analyzed, or the last analysis is more than `cleanup_after_days` (default 180) before the fetch |
+   | `projects/_unowned/` | no GitHub repository for the key, or the repository has no `service_id` |
+   | `projects/s<service_id>/` | otherwise; values shared by all its projects go to its `_team.yml` |
+
+   `_cleanup/` and `_unowned/` get no shared defaults, so a file can be moved out of them
+   without changing the project. Refuses to overwrite existing data files unless `FORCE=1`
+   (it never deletes). `reports/config.md` lists why each project landed in `_cleanup` /
+   `_unowned`, what stays unmanaged and which secrets you must provide.
 4. **Plan - by hand.** In `environments/main`: `mise exec -- tofu init`,
    `mise exec -- tofu plan -out=plan.tfplan`, `mise exec -- tofu show -json plan.tfplan > plan.json`.
    Against an empty state, everything is a create.
@@ -80,7 +93,7 @@ overwrites file by file with `FORCE=1`. After the first apply, delete
 
 | Where | What |
 |---|---|
-| `bootstrap.yaml` | GitHub API URL, orgs, property names; team folder rules and renames, projects to skip, key pattern, permission set names, ignored groups, `standard_tags`, team defaults, `manage_alm`, skipped settings |
-| `.mise.local.toml` | `SONAR_HOST`, `SONAR_TOKEN`, `TF_VAR_sonar_host`, `TF_VAR_sonar_token`, `GITHUB_TOKEN`, `TF_VAR_secured_settings`, `TF_VAR_alm_secrets` |
+| `bootstrap.yaml` | GitHub host, orgs, property names; `cleanup_after_days`, key pattern, permission set names, ignored groups, `standard_tags`, team defaults, `manage_alm`, skipped settings |
+| `.mise.local.toml` | `SONAR_HOST`, `SONAR_TOKEN`, `TF_VAR_sonar_host`, `TF_VAR_sonar_token`, `GH_TOKEN` (optional), `TF_VAR_secured_settings`, `TF_VAR_alm_secrets` |
 | `tools/bootstrap.sh` environment | `SETTINGS` (default `bootstrap.yaml`), `PLAN` (default `environments/main/plan.json`), `FORCE=1`, `NO_GITHUB=1` |
 | `CONFIG` in each script / CLI flags | input and output paths, `--workers` (parallel SonarQube requests, default 8) |

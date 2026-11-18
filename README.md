@@ -14,7 +14,7 @@ only. Every `tofu plan` / `apply` is run by hand.
 
 ```bash
 cp .mise.local.toml.example .mise.local.toml && mise trust   # then fill it in (see below)
-$EDITOR bootstrap.yaml            # github.orgs, property names, team folder rules
+$EDITOR bootstrap.yaml            # github.orgs, property names, cleanup_after_days
 mise run bootstrap -- all         # fetch -> transform -> generate (read-only, local files only)
 ```
 
@@ -28,7 +28,7 @@ All connection details and secrets are environment variables, defined in `.mise.
 | `SONAR_HOST` | yes | fetch, your tofu runs | URL of the SonarQube instance |
 | `SONAR_TOKEN` | yes | fetch, your tofu runs | admin token: *Administer System* + Browse on every project |
 | `TF_VAR_sonar_host`, `TF_VAR_sonar_token` | yes | your tofu runs (provider) | keep as in the example: `"{{ env.SONAR_HOST }}"` / `"{{ env.SONAR_TOKEN }}"` |
-| `GITHUB_TOKEN` | no | `tools/fetch/github.py` | read access to the orgs' custom properties; default: `gh auth token` |
+| `GH_TOKEN` | no | `tools/fetch/github.py` (via `gh api`) | read access to the orgs' custom properties; default: your `gh auth login` (GitHub Enterprise: `GH_ENTERPRISE_TOKEN`) |
 | `TF_VAR_secured_settings` | once `config/instance.yaml` lists `secured_settings` | your tofu runs | JSON map `{"<key>.secured": "<value>"}` - the API never returns these values |
 | `TF_VAR_alm_secrets` | only with `manage_alm: true` | your tofu runs | JSON `{"<alm key>": {"client_secret", "private_key", "webhook_secret"}}` |
 
@@ -62,7 +62,7 @@ Details: [tools/README.md](tools/README.md).
 
 | Path | What |
 |---|---|
-| `bootstrap.yaml` | bootstrap settings: GitHub orgs and property names, team folder rules, permission set names, what to skip |
+| `bootstrap.yaml` | bootstrap settings: GitHub host, orgs and property names, `cleanup_after_days`, permission set names |
 | `config/conventions.yaml` | permission sets, standard groups (→ set; also the default permission template), standard tags, `project_key_pattern` |
 | `config/instance.yaml` | global settings, secured setting keys (values via `TF_VAR_secured_settings`), new-code period, plugins |
 | `config/quality_gates/<slug>.yaml` | one gate per file; at most one `is_default` (none: the built-in default stays) |
@@ -70,8 +70,10 @@ Details: [tools/README.md](tools/README.md).
 | `config/rules/<key>.yaml` | custom rules (instances of template rules) |
 | `config/alm/<key>.yaml` | GitHub integration (only with `manage_alm: true`); secrets via `TF_VAR_alm_secrets` |
 | `config/applications/`, `config/portfolios/` | Developer / Enterprise edition only |
-| `projects/<team>/_team.yml` | defaults for every project in the folder |
-| `projects/<team>/<KEY>.yaml` | one project; file name = key with `:` → `_` |
+| `projects/s<service_id>/` | the projects of one service (from the GitHub match); `_team.yml` = defaults for every project in the folder |
+| `projects/_cleanup/` | no analysis within `cleanup_after_days` (or never analyzed) - candidates for deletion |
+| `projects/_unowned/` | no GitHub repository `<org>/<repo>` for key `<org>:<repo>`, or one without `service_id` |
+| `projects/<folder>/<KEY>.yaml` | one project; file name = key with `:` → `_`. Every SonarQube project gets a file, so all of them are imported |
 | `schemas/` | **generated** JSON Schemas + issue form dropdowns (`mise run schemas`) |
 | `environments/main/` | the root module ([README](environments/main/README.md)) |
 | `modules/platform` | permission template, gates, profiles, custom rules, settings, plugins, GitHub integration |
@@ -87,7 +89,7 @@ Until the first `generate`, `config/` holds an empty skeleton so CI can validate
 ## Project files
 
 ```yaml
-# projects/team_my_org/my-org_billing.yaml
+# projects/s4711/my-org_billing.yaml
 key: my-org:billing          # matches GitHub repo my-org/billing
 name: Billing Service
 sof_code: SOF-12             # from GitHub custom properties -> tag sof-sof-12
@@ -115,7 +117,10 @@ Standard groups from `conventions.yaml` are on every project unless listed in
 
 - **Add a project:** a new file under `projects/<team>/` (or the issue form → PR flow),
   `tofu plan` / `tofu apply` by hand in `environments/main` (`mise exec -- tofu ...`).
-- **Add a gate, profile or team folder:** add the file / folder, `mise run schemas`.
+- **Add a gate, profile or service folder:** add the file / folder, `mise run schemas`.
+- **Sort out `_cleanup` / `_unowned`:** move a file into its `s<service_id>/` folder (the state
+  address is the key, so moving changes nothing but the folder defaults), or delete the project
+  (below). `.bootstrap/reports/config.md` says why each project landed there.
 - **Delete a project:** `sonarqube_project` has `prevent_destroy`; remove it from the state
   first (`tofu -chdir=environments/main state rm 'module.project_factory.module.project["KEY"]'`),
   then delete the file and, if wanted, the project in SonarQube.
