@@ -9,10 +9,11 @@ github:
   properties:
     sof_code: sof_code
     service_id: service_id
-  # Which SonarQube key belongs to which repository (tools/transform/match_projects.py):
-  # regexes on the key, tried in order; group `repo` = repository name, optional group `org`
-  # = its org. The first pattern that finds a repository decides. Ambiguous matches are kept
-  # and flagged (projects/_conflict/, .bootstrap/reports/match.md).
+  # Which SonarQube project belongs to which repository (tools/transform/match_projects.py):
+  # 1. its GitHub binding in SonarQube, if it has one (strongest - the key is not looked at);
+  # 2. otherwise these regexes on the key, tried in order; group `repo` = repository name,
+  #    optional group `org` = its org. The first pattern that finds a repository decides.
+  # Ambiguous matches are kept and flagged (projects/_conflict/, .bootstrap/reports/match.md).
   match:
     ignore_case: true
     key_patterns:
@@ -56,6 +57,13 @@ min_projects_for_team_defaults: 2
 # OpenTofu would try to CREATE existing ones and fail. Leave false to keep the integration
 # and the repository bindings unmanaged (listed in the report).
 manage_alm: false
+# Projects WITHOUT a binding that the key patterns matched to exactly one repository get a
+# suggested_binding (.bootstrap/reports/match.md). true = write it into the project file as
+# a real binding, so the next plan creates it (needs manage_alm: true). Existing bindings are
+# never replaced; conflicts get none.
+add_matched_bindings: false
+# GitHub integration for those bindings; empty = the only GitHub integration in SonarQube.
+matched_binding_alm:
 # Global settings never written to config/instance.yaml (server-generated).
 skip_settings:
   - sonar.core.id

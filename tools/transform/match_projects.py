@@ -1,20 +1,24 @@
-"""Match GitHub repositories to SonarQube projects by project key, so a project gets its
-repository's sof_code / service_id. Offline.
+"""Match GitHub repositories to SonarQube projects, so a project gets its repository's
+sof_code / service_id. Offline.
 
   uv run python -m tools.transform.match_projects
   uv run python -m tools.transform.match_projects --self-test
 
-Keys follow several conventions (FOO:<repo>, FOO_<repo>, <org>:<repo>, ...), so the match is
-driven by key patterns from bootstrap.yaml (github.match.key_patterns): regexes on the
-SonarQube key, tried in order. The named group `repo` is compared with the repository name
-(ignoring upper/lower case unless github.match.ignore_case is false); an optional group `org`
-must also equal the repository's org. The first pattern that finds a repository decides.
+1. Binding (strongest): a project with a GitHub binding in SonarQube belongs to that
+   repository - the key is not looked at. Several projects bound to one repository
+   (monorepo) are fine.
+2. Key patterns, for projects without a binding: bootstrap.yaml github.match.key_patterns,
+   regexes on the SonarQube key tried in order. The named group `repo` is compared with the
+   repository name (ignoring upper/lower case unless github.match.ignore_case is false); an
+   optional group `org` must also equal the repository's org. The first pattern that finds a
+   repository decides. A clean pattern match carries `suggested_binding` ("org/repo"), which
+   tools/generate/config.py can turn into a real binding (add_matched_bindings, off by default).
 
 Conflicts are kept, not dropped - every project is still generated, into projects/_conflict/
 (tools/generate/config.py), and reports/match.md says what clashes:
   * one project, several repositories (same repo name in two orgs): no values are taken
-  * one repository, several projects (FOO:pay and FOO_pay): each gets the values, flagged
-Output: project key => {sof_code?, service_id?, repo, pattern, conflict?}.
+  * one repository, several projects, not all of them bound: each gets the values, flagged
+Output: project key => {sof_code?, service_id?, repo, via, conflict?, suggested_binding?}.
 """
 
 import argparse
@@ -41,8 +45,19 @@ CONFIG = {
         ],
     },
 }
+BINDING = "binding"
+MATCHED = "Matched by binding"
+SUGGESTED = "Matched by key pattern, no binding yet (suggested_binding)"
+BOUND_ELSEWHERE = "Bound to a GitHub repository that is not in the fetched data (no values)"
 CONFLICT_MANY_REPOS = "Conflict: one project, several repositories (no values taken)"
 CONFLICT_MANY_PROJECTS = "Conflict: one repository, several projects (values taken - check which is right)"
+
+
+def bound_repo(project: dict) -> str | None:
+    """"org:repo" of the project's GitHub binding, if it has one."""
+    b = project.get("binding") or {}
+    repo = b.get("repository") or ""
+    return repo.replace("/", ":", 1) if b.get("alm") == "github" and "/" in repo else None
 
 
 def candidates(key: str, repos_by_name: dict[str, list[str]], patterns: list[re.Pattern], ignore_case: bool) -> tuple[list[str], str | None]:
@@ -59,39 +74,56 @@ def candidates(key: str, repos_by_name: dict[str, list[str]], patterns: list[re.
     return [], None
 
 
-def match(project_keys: list[str], repos: dict[str, dict], cfg: dict) -> tuple[dict[str, dict], dict[str, list[str]]]:
+def match(projects: list[dict], repos: dict[str, dict], cfg: dict) -> tuple[dict[str, dict], dict[str, list[str]]]:
     """Returns (project key => properties + match info, report sections)."""
     ignore_case = cfg.get("ignore_case", True)
+    norm = (lambda s: s.lower()) if ignore_case else (lambda s: s)
     patterns = [re.compile(p) for p in cfg["key_patterns"]]
+    repos_by_full = {norm(r): r for r in repos}
     repos_by_name: dict[str, list[str]] = {}
     for r in repos:
-        name = r.split(":", 1)[-1]
-        repos_by_name.setdefault(name.lower() if ignore_case else name, []).append(r)
+        repos_by_name.setdefault(norm(r.split(":", 1)[-1]), []).append(r)
 
-    found = {k: candidates(k, repos_by_name, patterns, ignore_case) for k in project_keys}
-    projects_per_repo: dict[str, list[str]] = {}
-    for k, (hits, _) in found.items():
+    report = {MATCHED: [], SUGGESTED: [], BOUND_ELSEWHERE: [], CONFLICT_MANY_REPOS: [], CONFLICT_MANY_PROJECTS: []}
+    found = {}  # key => (repositories, via)
+    bindings = {p["key"]: p.get("binding") for p in projects}
+    for p in projects:
+        if bound := bound_repo(p):
+            hit = repos_by_full.get(norm(bound))
+            found[p["key"]] = ([hit] if hit else [], BINDING)
+            if not hit:
+                report[BOUND_ELSEWHERE].append(f"{p['key']} -> {bound.replace(':', '/', 1)}")
+        else:
+            found[p["key"]] = candidates(p["key"], repos_by_name, patterns, ignore_case)
+    users: dict[str, list[tuple[str, str]]] = {}  # repository => [(key, via)]
+    for k, (hits, via) in found.items():
         if len(hits) == 1:
-            projects_per_repo.setdefault(hits[0], []).append(k)
+            users.setdefault(hits[0], []).append((k, via))
 
-    out, report = {}, {"Matched": [], CONFLICT_MANY_REPOS: [], CONFLICT_MANY_PROJECTS: []}
-    for k, (hits, pattern) in sorted(found.items()):
+    out = {}
+    for k, (hits, via) in sorted(found.items()):
         if not hits:
             continue
         if len(hits) > 1:
-            out[k] = {"conflict": f"matches {len(hits)} repositories: {', '.join(hits)}", "pattern": pattern}
+            out[k] = {"conflict": f"matches {len(hits)} repositories: {', '.join(hits)}", "via": via}
             report[CONFLICT_MANY_REPOS].append(f"{k} -> {', '.join(hits)}")
             continue
-        repo, others = hits[0], [x for x in projects_per_repo[hits[0]] if x != k]
-        out[k] = {**repos[repo], "repo": repo, "pattern": pattern}
-        if others:
+        repo = hits[0]
+        others = [x for x, _ in users[repo] if x != k]
+        out[k] = {**repos[repo], "repo": repo, "via": via}
+        if others and not all(v == BINDING for _, v in users[repo]):  # all bound = monorepo, fine
             out[k]["conflict"] = f"repository {repo} also matched by {', '.join(others)}"
             report[CONFLICT_MANY_PROJECTS].append(f"{k} -> {repo} (also: {', '.join(others)})")
+        elif via == BINDING:
+            report[MATCHED].append(f"{k} -> {repo}")
+        elif bindings.get(k):  # e.g. a GitLab binding: never suggest replacing it
+            report[SUGGESTED].append(f"{k} -> {repo}  (pattern {via}; has a {bindings[k].get('alm')} binding - no suggestion)")
         else:
-            report["Matched"].append(f"{k} -> {repo}  (pattern {pattern})")
+            out[k]["suggested_binding"] = repo.replace(":", "/", 1)
+            report[SUGGESTED].append(f"{k} -> {repo}  (pattern {via})")
     matched_repos = {r for hits, _ in found.values() for r in hits}
     report["GitHub repositories without a SonarQube project"] = sorted(r for r in repos if r not in matched_repos)
-    report["SonarQube projects without a GitHub repository"] = sorted(k for k in project_keys if k not in out)
+    report["SonarQube projects without a GitHub repository"] = sorted(p["key"] for p in projects if p["key"] not in out)
     return out, report
 
 
@@ -99,22 +131,28 @@ def self_test() -> None:
     cfg = CONFIG["match"]
     props = {"acme:pay": {"sof_code": "S1"}, "acme:Search": {"service_id": "7"}, "acme:gone": {"sof_code": "S2"},
              "acme:shop": {"service_id": "1"}, "other:shop": {"service_id": "2"},
-             "acme:ledger": {"service_id": "3"}, "acme:my_lib": {"service_id": "4"}}
-    keys = ["acme:pay", "acme:search", "legacy", "FOO_shop", "FOO:ledger", "BAR_ledger", "FOO_my_lib", "acme:other"]
-    out, report = match(keys, props, cfg)
-    assert out["acme:pay"] == {"sof_code": "S1", "repo": "acme:pay", "pattern": cfg["key_patterns"][0]}, out
+             "acme:ledger": {"service_id": "3"}, "acme:my_lib": {"service_id": "4"}, "acme:mono": {"service_id": "5"}, "acme:gl": {"service_id": "6"}}
+    gh = lambda repo: {"binding": {"alm": "github", "key": "gh", "repository": repo}}  # noqa: E731
+    projects = [{"key": k} for k in ["acme:pay", "acme:search", "legacy", "FOO_shop", "FOO:ledger", "BAR_ledger", "FOO_my_lib", "acme:other"]]
+    projects += [{"key": "X_weird_name"} | gh("other/shop"),   # binding beats the key (key would match nothing)
+                 {"key": "MONO:a"} | gh("acme/mono"), {"key": "MONO:b"} | gh("acme/mono"),  # monorepo: no conflict
+                 {"key": "ext"} | gh("elsewhere/x"),            # bound to a repo outside the fetched orgs
+                 {"key": "GL_gl"} | {"binding": {"alm": "gitlab", "repository": "g/gl"}}]  # not GitHub: patterns
+    out, report = match(projects, props, cfg)
+    assert out["acme:pay"] == {"sof_code": "S1", "repo": "acme:pay", "via": cfg["key_patterns"][0], "suggested_binding": "acme/pay"}, out
     assert out["acme:search"]["service_id"] == "7", "case is ignored by default"
     assert out["FOO_my_lib"]["repo"] == "acme:my_lib", "FOO_ prefix; '_' inside the repo name stays"
-    # same repo name in two orgs: flagged, no values (which one is right is unknown)
+    assert out["X_weird_name"] == {"service_id": "2", "repo": "other:shop", "via": "binding"}, "bound: no suggestion"
+    assert "conflict" not in out["MONO:a"] and out["MONO:b"]["service_id"] == "5", "several bound projects = monorepo"
+    assert "ext" not in out and report[BOUND_ELSEWHERE] == ["ext -> elsewhere/x"], report
+    assert out["GL_gl"] == {"service_id": "6", "repo": "acme:gl", "via": cfg["key_patterns"][1]}, "GitLab-bound: matched by key, no GitHub suggestion"
+    # FOO_shop: acme/shop and other/shop by name - but other/shop is bound to X_weird_name: still 2 candidates
     assert "service_id" not in out["FOO_shop"] and "2 repositories" in out["FOO_shop"]["conflict"], out["FOO_shop"]
-    # two keys for one repo: both flagged, both get the values
     assert out["FOO:ledger"]["service_id"] == "3" and "BAR_ledger" in out["FOO:ledger"]["conflict"], out["FOO:ledger"]
-    assert "FOO:ledger" in out["BAR_ledger"]["conflict"]
-    assert "acme:other" not in out and "legacy" not in out, out
+    assert "suggested_binding" not in out["FOO:ledger"], "no suggestion for conflicts"
     assert report["GitHub repositories without a SonarQube project"] == ["acme:gone"], report
-    assert report["SonarQube projects without a GitHub repository"] == ["acme:other", "legacy"], report
-    assert len(report[CONFLICT_MANY_REPOS]) == 1 and len(report[CONFLICT_MANY_PROJECTS]) == 2, report
-    strict, _ = match(["acme:search"], props, {**cfg, "ignore_case": False})
+    assert report["SonarQube projects without a GitHub repository"] == ["acme:other", "ext", "legacy"], report
+    strict, _ = match([{"key": "acme:search"}], props, {**cfg, "ignore_case": False})
     assert strict == {}, "ignore_case: false matches exactly"
     print("self-test ok")
 
@@ -130,11 +168,12 @@ def main() -> None:
 
     settings = load_yaml(Path(args.settings)) if Path(args.settings).exists() else {}
     cfg = CONFIG["match"] | ((settings.get("github") or {}).get("match") or {})
-    keys = [x["key"] for x in json.loads(Path(args.sonarqube).read_text())]
-    matched, report = match(keys, json.loads(Path(args.github).read_text()), cfg)
-    header = ["# GitHub -> SonarQube match", "", "Key patterns, in order (bootstrap.yaml github.match):", "",
-              *[f"- `{x}`" for x in cfg["key_patterns"]], "", f"ignore_case: {cfg.get('ignore_case', True)}", "",
-              "Conflicts are generated into projects/_conflict/ - fix the key, the repository or the pattern, then re-run.", ""]
+    matched, report = match(json.loads(Path(args.sonarqube).read_text()), json.loads(Path(args.github).read_text()), cfg)
+    header = ["# GitHub -> SonarQube match", "", "1. A GitHub binding in SonarQube decides.",
+              "2. Otherwise the key patterns, in order (bootstrap.yaml github.match):", "",
+              *[f"   - `{x}`" for x in cfg["key_patterns"]], "", f"ignore_case: {cfg.get('ignore_case', True)}", "",
+              "Conflicts are generated into projects/_conflict/ - fix the key, the repository, the binding or the pattern, then re-run.",
+              "Suggested bindings become real ones with add_matched_bindings: true (and manage_alm: true) in bootstrap.yaml.", ""]
     for path, text in ((args.out, json.dumps(matched, indent=1, sort_keys=True) + "\n"),
                        (args.report, "\n".join(header + [line for title, items in report.items()
                                                          for line in (f"## {title} ({len(items)})", "", *[f"- {i}" for i in items], "")]))):

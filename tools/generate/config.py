@@ -47,6 +47,10 @@ DEFAULTS = {
     "factor_team_defaults": True,
     "min_projects_for_team_defaults": 2,
     "manage_alm": False,
+    # Write a GitHub binding into projects that have none but were matched to a repository by
+    # key pattern (suggested_binding, tools/transform/match_projects.py). Needs manage_alm.
+    "add_matched_bindings": False,
+    "matched_binding_alm": None,  # GitHub integration key; None = the only GitHub integration
     "skip_settings": ["sonar.core.id", "sonar.core.startTime"],
 }
 # Folders: s<service_id> per service; the two below collect projects that need a decision.
@@ -311,7 +315,20 @@ class Converter:
                     d["binding"]["summary_comment_enabled"] = b["summaryCommentEnabled"]
             else:
                 self.note("Left as is", f"{key}: GitHub binding to {b.get('key')} (manage_alm is false)")
+        elif self.cfg["add_matched_bindings"] and (repo := self.properties.get(key, {}).get("suggested_binding")):
+            alm = self.cfg["matched_binding_alm"] or self.only_github_alm()
+            if not self.cfg["manage_alm"]:
+                self.note("Bindings not added", f"{key}: {repo} - add_matched_bindings needs manage_alm: true")
+            elif not alm:
+                self.note("Bindings not added", f"{key}: {repo} - set matched_binding_alm (no single GitHub integration)")
+            else:
+                d["binding"] = {"alm": alm, "repository": repo}
+                self.note("Bindings added from the match", f"{key}: {repo} (new - the plan creates it)")
         return d
+
+    def only_github_alm(self) -> str | None:
+        keys = [a["key"] for a in self.snap["alm.json"].get("github", [])]
+        return keys[0] if len(keys) == 1 else None
 
     def team_defaults(self, projects: list[dict]) -> dict:
         """Values every project of the folder shares; removed from the projects."""
@@ -469,7 +486,7 @@ def self_test() -> None:
                  branches=[{"name": "master", "isMain": True}], binding={"alm": "github", "key": "gh", "repository": "o/r", "monorepo": False}),
         ],
     }
-    props = {"org:one": {"sof_code": "S1", "service_id": "42"}, "org:two": {"service_id": "42"},
+    props = {"org:one": {"sof_code": "S1", "service_id": "42", "suggested_binding": "org/one"}, "org:two": {"service_id": "42"},
              "org:old": {"service_id": "42"}, "org:nosvc": {"sof_code": "S9"},
              "FOO_dup": {"service_id": "42", "repo": "org:dup", "conflict": "repository org:dup also matched by FOO:dup"},
              "FOO:dup": {"service_id": "42", "repo": "org:dup", "conflict": "repository org:dup also matched by FOO_dup"}}
@@ -488,7 +505,7 @@ def self_test() -> None:
                         "projects/_unowned/org_nosvc.yaml", "projects/s42/org_one.yaml", "projects/s42/org_two.yaml"], projects
     assert f["projects/s42/_team.yml"] == {"tags": ["x"], "group_roles": {"Devs": "reader"}, "exclude_standard_groups": ["Admins"]}, f["projects/s42/_team.yml"]
     assert f["projects/_unowned/_team.yml"] == {} and f["projects/_cleanup/_team.yml"] == {}, "no team defaults in _ folders"
-    # sof_code / service_id from the match; the existing sof-s1 tag is not repeated in tags
+    # sof_code / service_id from the match (its suggested_binding is opt-in: no binding here); the existing sof-s1 tag is not repeated in tags
     assert f["projects/s42/org_one.yaml"] == {"key": "org:one", "name": "org:one", "sof_code": "S1", "service_id": "42", "tags": ["y"],
                                               "quality_gate": "strict-gate", "quality_profiles": {"java": "my-java"}}, f["projects/s42/org_one.yaml"]
     assert f["projects/s42/org_two.yaml"]["user_roles"] == {"ci": "scanner"}
@@ -504,6 +521,14 @@ def self_test() -> None:
     g = {k: v[0] for k, v in managed.files.items()}
     assert g["config/alm/gh.yaml"] == {"url": "u", "app_id": "1", "client_id": "c"}, g["config/alm/gh.yaml"]
     assert g["projects/_unowned/lonely.yaml"]["binding"] == {"alm": "gh", "repository": "o/r", "monorepo": False}
+    bound = Converter(snap, load_settings(None) | {"manage_alm": True, "add_matched_bindings": True}, props)
+    bound.run()
+    b = {k: v[0] for k, v in bound.files.items()}
+    assert b["projects/s42/org_one.yaml"]["binding"] == {"alm": "gh", "repository": "org/one"}, b["projects/s42/org_one.yaml"]
+    assert b["projects/_unowned/lonely.yaml"]["binding"]["repository"] == "o/r", "an existing binding is never replaced"
+    no_alm = Converter(snap, load_settings(None) | {"add_matched_bindings": True}, props)
+    no_alm.run()
+    assert "binding" not in no_alm.files["projects/s42/org_one.yaml"][0] and no_alm.report["Bindings not added"], "needs manage_alm"
     try:  # an unreadable project would be missing from the data -> refuse
         Converter(snap | {"unreadable.json": ["org:hidden"]}, load_settings(None)).run()
         raise AssertionError("unreadable projects must stop the generation")

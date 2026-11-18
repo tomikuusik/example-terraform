@@ -53,11 +53,15 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    fetch time. GitHub is read with `gh api` (your `gh auth login`, or `GH_TOKEN`); orgs and
    host from `bootstrap.yaml`.
 2. **`transform`** - which GitHub custom property holds `sof_code` / `service_id` is set in
-   `bootstrap.yaml` (`github.properties`). Which key belongs to which repository is set by
-   `github.match.key_patterns`: regexes on the SonarQube key, tried in order, whose `repo`
-   group is compared with the repository name (case-insensitive unless `ignore_case: false`;
-   an optional `org` group must equal the org). Defaults: `<org>:<repo>`, `FOO:<repo>` /
-   `FOO_<repo>`, `<repo>`. **Conflicts** - one key matching a repo name in several orgs, or
+   `bootstrap.yaml` (`github.properties`). Which project belongs to which repository:
+   **its GitHub binding** in SonarQube if it has one (strongest; several projects bound to
+   one repository = monorepo, fine); otherwise `github.match.key_patterns`: regexes on the
+   SonarQube key, tried in order, whose `repo` group is compared with the repository name
+   (case-insensitive unless `ignore_case: false`; an optional `org` group must equal the org).
+   Defaults: `<org>:<repo>`, `FOO:<repo>` / `FOO_<repo>`, `<repo>`. A clean key-pattern match
+   of an unbound project carries a `suggested_binding`; with `add_matched_bindings: true`
+   (off by default, needs `manage_alm: true`) `generate` writes it as a real binding, which
+   the next plan creates (`imports` lists it as new). **Conflicts** - one key matching a repo name in several orgs, or
    several keys (`FOO:pay`, `FOO_pay`) matching one repository - are kept and flagged
    (`conflict` in `project_properties.json`, own sections in `reports/match.md`).
    `NO_GITHUB=1` skips GitHub entirely.
