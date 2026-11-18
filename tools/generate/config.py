@@ -14,6 +14,7 @@ read it before planning.
 """
 
 import argparse
+import csv
 import json
 import re
 import sys
@@ -51,6 +52,10 @@ DEFAULTS = {
     # key pattern (suggested_binding, tools/transform/match_projects.py). Needs manage_alm.
     "add_matched_bindings": False,
     "matched_binding_alm": None,  # GitHub integration key; None = the only GitHub integration
+    # Projects whose standard-group permissions differ from the default template (older
+    # template, manual changes): false = keep their current permissions (written per project),
+    # true = give them the standard ones, so a change in conventions.yaml reaches every project.
+    "follow_standard_permissions": False,
     "skip_settings": ["sonar.core.id", "sonar.core.startTime"],
 }
 # Folders: s<service_id> per service; the two below collect projects that need a decision.
@@ -81,6 +86,10 @@ class Converter:
         self.files: dict[str, tuple[object, str]] = {}  # relative path -> (data, schema path)
         self.report: dict[str, list[str]] = {}
         self.perm_sets = {name: sorted(p) for name, p in cfg["permission_set_names"].items()}
+        self.creator_perms: set[str] = set()  # what the default template grants the project creator
+        # The provider splits association IDs on "/": a gate / profile whose name contains one
+        # cannot be associated (read fails: "Project '...' not found"). (kind, name, language) -> keys
+        self.needs_rename: dict[tuple[str, str, str], list[str]] = {}
 
     def note(self, section: str, line: str) -> None:
         self.report.setdefault(section, []).append(line)
@@ -216,6 +225,10 @@ class Converter:
                 standard[g["name"]] = self.set_name(g["permissions"])
         for u in tpl["users"]:
             self.note("Not managed", f"template '{tpl['name']}': user {u['login']} ({', '.join(u['permissions'])}) - templates only grant to groups here")
+        self.creator_perms = {x["key"] for x in tpl.get("permissions", []) if x.get("withProjectCreator")}
+        if self.creator_perms:
+            self.note("Not managed", f"template '{tpl['name']}': project creator gets {', '.join(sorted(self.creator_perms))} - "
+                      "these per-project creator grants are left as they are")
         if tpl.get("projectKeyPattern"):
             self.note("Not managed", f"template '{tpl['name']}': projectKeyPattern {tpl['projectKeyPattern']}")
         for t in perms["templates"]:
@@ -259,14 +272,20 @@ class Converter:
             d["tags"] = tags
         gate = p["quality_gate"]
         if not gate.get("default"):
-            if gate["name"] in gates:
+            if "/" in gate["name"]:
+                self.needs_rename.setdefault(("quality_gate", gate["name"], ""), []).append(key)
+                self.note("Left as is", f"{key}: gate '{gate['name']}' contains '/' - rename it (reports/needs_rename.csv)")
+            elif gate["name"] in gates:
                 d["quality_gate"] = gates[gate["name"]]
             else:
                 self.note("Left as is", f"{key}: built-in gate '{gate['name']}' (assignment not managed)")
         for prof in p["quality_profiles"]:
             if prof["isDefault"]:
                 continue
-            if (prof["language"], prof["name"]) in profiles:
+            if "/" in prof["name"]:
+                self.needs_rename.setdefault(("quality_profile", prof["name"], prof["language"]), []).append(key)
+                self.note("Left as is", f"{key}: profile '{prof['name']}' ({prof['language']}) contains '/' - rename it (reports/needs_rename.csv)")
+            elif (prof["language"], prof["name"]) in profiles:
                 d.setdefault("quality_profiles", {})[prof["language"]] = profiles[(prof["language"], prof["name"])]
             else:
                 self.note("Left as is", f"{key}: built-in profile '{prof['name']}' ({prof['language']}) (assignment not managed)")
@@ -274,12 +293,29 @@ class Converter:
         implicit = IMPLICIT_PUBLIC if public else set()
         groups = {g["name"]: set(g["permissions"]) | implicit for g in p["groups"] if g["name"] not in self.cfg["ignore_groups"]}
         # A standard group with its standard permissions comes from data_merges - not written.
-        if roles := {g: self.set_name(perms) for g, perms in sorted(groups.items())
-                     if g not in standard or perms != set(self.perm_sets[standard[g]]) | implicit}:
+        follow = self.cfg["follow_standard_permissions"]
+        differs = {g: perms for g, perms in groups.items() if g in standard and perms != set(self.perm_sets[standard[g]]) | implicit}
+        missing = sorted(g for g in standard if g not in groups)
+        if follow:
+            for g, perms in sorted(differs.items()):
+                self.note("Permissions set to the standard", f"{key}: {g}: {', '.join(sorted(perms))} -> {standard[g]}")
+            for g in missing:
+                self.note("Permissions set to the standard", f"{key}: {g}: (none) -> {standard[g]}")
+        elif differs or missing:
+            self.note("Permissions differ from the standard (kept)",
+                      f"{key}: " + "; ".join([f"{g}: {', '.join(sorted(perms))}" for g, perms in sorted(differs.items())] + [f"{g}: (none)" for g in missing]))
+        if roles := {g: self.set_name(perms) for g, perms in sorted(groups.items()) if g not in standard or (g in differs and not follow)}:
             d["group_roles"] = roles
-        if missing := sorted(g for g in standard if g not in groups):
+        if missing and not follow:
             d["exclude_standard_groups"] = missing
-        if users := {u["login"]: self.set_name(set(u["permissions"]) | implicit) for u in p["users"]}:
+        users = {}
+        for u in p["users"]:
+            perms = set(u["permissions"]) | implicit
+            if self.creator_perms and perms == self.creator_perms | implicit:
+                self.note("Left as is", f"{key}: user {u['login']} - the template's project-creator grant (not managed)")
+            else:
+                users[u["login"]] = self.set_name(perms)
+        if users:
             d["user_roles"] = dict(sorted(users.items()))
 
         settings = {}
@@ -445,6 +481,18 @@ def write(conv: Converter, tfvars: dict, out: Path, env_dir: Path, report: Path,
         lines += [f"## {section} ({len(items)})", "", *[f"- {i}" for i in items], ""]
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text("\n".join(lines))
+    write_needs_rename(conv, report.parent / "needs_rename.csv")
+
+
+def write_needs_rename(conv: Converter, path: Path) -> None:
+    """Gates / profiles whose name contains '/': their project associations were left out.
+    Rename them in SonarQube (UI, or api/qualitygates/rename, api/qualityprofiles/rename), then
+    fetch + generate again - the associations come back."""
+    with path.open("w", newline="", encoding="utf-8-sig") as f:  # BOM: Excel opens UTF-8 correctly
+        w = csv.writer(f)
+        w.writerow(["kind", "name", "language", "suggested_name", "projects", "project_keys"])
+        for (kind, name, lang), keys in sorted(conv.needs_rename.items()):
+            w.writerow([kind, name, lang, name.replace("/", "-"), len(keys), " ".join(sorted(keys))])
 
 
 def load_settings(path: str | None) -> dict:
@@ -543,6 +591,32 @@ def self_test() -> None:
             raise AssertionError("second write without --force must refuse")
         except SystemExit:
             pass
+    # names with '/' (provider splits association IDs on '/'), the template's creator grant, drifted permissions
+    import copy
+    snap2 = copy.deepcopy(snap)
+    snap2["permissions.json"]["templates"][0]["permissions"] = [{"key": "admin", "withProjectCreator": True}]
+    snap2["projects.json"] = [
+        proj("slash:g", quality_gate={"name": "Team A/B", "default": False}, groups=[{"name": "Admins", "permissions": ["admin", "user"]}],
+             quality_profiles=[{"language": "java", "name": "Java/Strict", "isDefault": False}]),
+        proj("creator:p", groups=[{"name": "Admins", "permissions": ["admin", "user"]}], users=[{"login": "alice", "permissions": ["admin"]}]),
+        proj("drift:p", groups=[{"name": "Admins", "permissions": ["user"]}]),
+    ]
+    keep = Converter(snap2, load_settings(None))
+    keep.run()
+    k = {path: v[0] for path, v in keep.files.items()}
+    slash = k["projects/_unowned/slash_g.yaml"]
+    assert "quality_gate" not in slash and "quality_profiles" not in slash, slash
+    assert keep.needs_rename == {("quality_gate", "Team A/B", ""): ["slash:g"], ("quality_profile", "Java/Strict", "java"): ["slash:g"]}, keep.needs_rename
+    assert "user_roles" not in k["projects/_unowned/creator_p.yaml"], "the template's creator grant is not pinned per project"
+    assert "Admins" in k["projects/_unowned/drift_p.yaml"]["group_roles"] and keep.report["Permissions differ from the standard (kept)"], "default: drift kept"
+    follow = Converter(snap2, load_settings(None) | {"follow_standard_permissions": True})
+    follow.run()
+    assert "group_roles" not in follow.files["projects/_unowned/drift_p.yaml"][0], "follow: the standard applies"
+    assert follow.report["Permissions set to the standard"] == ["drift:p: Admins: user -> set-admin-user"], follow.report["Permissions set to the standard"]
+    with tempfile.TemporaryDirectory() as tmp:
+        write_needs_rename(keep, Path(tmp, "n.csv"))
+        rows = Path(tmp, "n.csv").read_text(encoding="utf-8-sig").splitlines()
+        assert rows[1:] == ["quality_gate,Team A/B,,Team A-B,1,slash:g", "quality_profile,Java/Strict,java,Java-Strict,1,slash:g"], rows
     print("self-test ok")
 
 

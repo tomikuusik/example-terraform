@@ -64,6 +64,15 @@ manage_alm: false
 add_matched_bindings: false
 # GitHub integration for those bindings; empty = the only GitHub integration in SonarQube.
 matched_binding_alm:
+# Project permissions. The standard groups come from the default permission template
+# (config/conventions.yaml standard_groups) and apply to every project that does not differ,
+# so changing them there changes every such project. Projects whose standard groups DIFFER
+# (an older template, manual changes) are listed in .bootstrap/reports/config.md:
+#   false = keep their current permissions (written per project, not following the standard)
+#   true  = give them the standard permissions on the next apply (review the report first)
+# The template's project-creator grant (the user who created a project) is never pinned per
+# project and stays as it is in SonarQube.
+follow_standard_permissions: false
 # Global settings never written to config/instance.yaml (server-generated).
 skip_settings:
   - sonar.core.id

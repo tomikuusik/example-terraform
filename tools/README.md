@@ -123,6 +123,47 @@ for permissions - and writes `moved` blocks into `environments/main/moved.tf` (a
 Deletes without a rule or a single partner are listed and the tool exits 1. `--dry-run`
 prints instead of writing; `--config` takes your own rules file.
 
+## Project permissions and the standard
+
+`generate` takes the **standard groups** from the default permission template
+(`config/conventions.yaml` `standard_groups`). Every project whose standard groups have exactly
+those permissions gets **nothing written** for them: the factory adds them to every project
+(`data_merges`), so changing `standard_groups` changes all those projects at once.
+
+- **The project creator.** If the template grants the project creator permissions (the
+  "Project Creators" entry, e.g. `admin`), every project has that user with those
+  permissions. They are recognised, not written per project, and stay as they are in
+  SonarQube (`config.md` "Left as is").
+- **Projects that differ** (an older template, manual changes) are listed in `config.md`.
+  `follow_standard_permissions: false` (default) keeps their permissions, written per project
+  (`group_roles` / `exclude_standard_groups`). `true` gives them the standard on the next
+  apply; `config.md` "Permissions set to the standard" lists every change (`group: current ->
+  standard`). Projects whose key contains `:` cannot import permissions (the provider's import
+  ID splits on `:`), so there the first apply only *adds* the missing permissions and the
+  second removes the extra ones (plan, apply, plan, apply - `plan:csv` shows what is left;
+  from the provider source: its create only adds, its update applies the difference - not yet tested).
+
+## Troubleshooting
+
+**`resourceSonarqubeQualityGateProjectAssociationRead: Project '...' not found`** - two causes:
+
+1. **The gate name contains `/`.** The provider (v0.16.30) builds the ID as `<gate>/<project>`
+   and splits it on `/`, so "Team A/B" + `PAY:x` reads project `B`. Not fixable by an import ID;
+   a created association fails the same way on every later plan. The same split breaks
+   **quality profile** associations whose profile name contains `/` (silently: the association
+   disappears from the state and is planned again every time). `generate` therefore leaves
+   those associations out (they stay as they are in SonarQube) and lists the names in
+   **`.bootstrap/reports/needs_rename.csv`** (kind, name, language, suggested name, projects).
+   Rename them in SonarQube (UI, or `api/qualitygates/rename` / `api/qualityprofiles/rename`),
+   then `fetch` + `generate` again - the associations come back. Then rename the slug in
+   `config/` too if you want.
+2. **The project does not exist under that key** (deleted or renamed after the fetch). The
+   provider fails instead of dropping it. Fetch again shortly before planning; for an
+   existing state, `tofu state rm` the project's resources or fix the key.
+
+Other ID formats are safe: main branches (`release/1.0`), bindings (`org/repo`) and links
+split only on the first `/`, and project keys cannot contain `/`.
+
 ## Settings
 
 | Where | What |
