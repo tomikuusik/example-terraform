@@ -1,11 +1,32 @@
 """Helpers shared by the scripts in tools/ (`from tools.lib.common import ...`).
 No script-specific logic here."""
 
+import contextlib
+import io
 import os
+import sys
 from pathlib import Path
 
 import requests
 import yaml
+
+
+def log(msg: str) -> None:
+    """Progress/status on stderr, so stdout stays clean for results."""
+    print(msg, file=sys.stderr, flush=True)
+
+
+def progress(items, label: str, total: int | None = None):
+    """Yield items and show `label i/total` on stderr: one updating line on a terminal, a line
+    per 10% otherwise (CI logs). Counts after each item is processed."""
+    total = len(items) if total is None else total
+    tty, every = sys.stderr.isatty(), max(1, total // 10)
+    for i, item in enumerate(items, 1):
+        yield item
+        if tty:
+            print(f"\r  {label} {i}/{total}", end="\n" if i == total else "", file=sys.stderr, flush=True)
+        elif i % every == 0 or i == total:
+            log(f"  {label} {i}/{total}")
 
 
 def load_yaml(path: Path):
@@ -81,6 +102,10 @@ def self_test() -> None:
         except PermissionError:
             pass
     assert isinstance(Sonar("http://127.0.0.1:9", "t").session, ReadOnlySession)
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):  # not a terminal: one line per 10%
+        assert list(progress([1, 2, 3], "x")) == [1, 2, 3] and list(progress(iter([]), "x", 0)) == []
+    assert err.getvalue() == "  x 1/3\n  x 2/3\n  x 3/3\n", err.getvalue()
     print("self-test ok")
 
 

@@ -5,7 +5,7 @@ tools/transform/github_properties.py parses the files.
   uv run python -m tools.fetch.github                 # orgs from bootstrap.yaml
   uv run python -m tools.fetch.github --org my-org    # one org
 
-Runs `gh api --method GET --paginate --slurp orgs/<org>/properties/values` and writes the
+Runs `gh api --method GET --paginate --jq '.[]' orgs/<org>/properties/values` and writes the
 response unchanged (all pages joined) - a list of {repository_name, repository_full_name,
 properties: [{property_name, value}]} - to <out>/<org>.json.
 Authentication is gh's own: `gh auth login`, or GH_TOKEN / GITHUB_TOKEN (GitHub
@@ -18,7 +18,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from tools.lib.common import load_yaml
+from tools.lib.common import load_yaml, log
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG = {
@@ -30,7 +30,7 @@ CONFIG = {
 
 def gh_command(org: str, host: str) -> list[str]:
     """--method GET is explicit: gh switches to POST when fields are given, never here."""
-    return ["gh", "api", "--method", "GET", "--hostname", host, "--paginate", "--slurp",
+    return ["gh", "api", "--method", "GET", "--hostname", host, "--paginate", "--jq", ".[]",
             "-H", "X-GitHub-Api-Version: 2022-11-28", f"orgs/{org}/properties/values?per_page=100"]
 
 
@@ -41,7 +41,7 @@ def fetch_org(org: str, host: str) -> list[dict]:
         raise SystemExit("`gh` not found - install the GitHub CLI (https://cli.github.com)") from None
     except subprocess.CalledProcessError as e:
         raise SystemExit(f"gh api failed for org {org}: {e.stderr.strip()}") from None
-    return [repo for page in json.loads(r.stdout) for repo in page]  # --slurp: one list per page
+    return [json.loads(line) for line in r.stdout.splitlines() if line]  # --jq '.[]': one repo per line
 
 
 def self_test() -> None:
@@ -68,7 +68,8 @@ def main() -> None:
         raise SystemExit(f"no orgs: set github.orgs in {args.settings} or pass --org")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    for org in orgs:
+    for i, org in enumerate(orgs, 1):
+        log(f"github org {org} ({i}/{len(orgs)}) ...")
         repos = fetch_org(org, gh.get("host") or CONFIG["host"])
         (out / f"{org}.json").write_text(json.dumps(repos, indent=1, sort_keys=True) + "\n")
         print(f"{org}: {len(repos)} repositories -> {out / f'{org}.json'}")

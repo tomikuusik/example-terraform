@@ -23,7 +23,7 @@ SETTINGS="${SETTINGS:-bootstrap.yaml}"
 ROOT=environments/main
 PLAN="${PLAN:-$ROOT/plan.json}"
 
-py() { uv run python -m "tools.$1" "${@:2}"; }
+py() { echo "==> tools.$1" >&2; uv run python -m "tools.$1" "${@:2}"; }  # progress: one header per tool
 need_env() {  # fail early with a hint instead of deep inside the API client
   local missing=()
   for v in SONAR_HOST SONAR_TOKEN; do [[ -n "${!v:-}" ]] || missing+=("$v"); done

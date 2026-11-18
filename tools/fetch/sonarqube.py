@@ -12,12 +12,15 @@ keep .bootstrap/ out of git (it is ignored).
 
 import argparse
 import json
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
-from tools.lib.common import Sonar
+import truststore
+
+from tools.lib.common import Sonar, log, progress
+
+truststore.inject_into_ssl()  # use the OS certificate store (company CA / TLS-inspecting proxy)
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG = {
@@ -61,7 +64,7 @@ def export_permissions(api: Sonar) -> dict:
 
 def export_gates(api: Sonar) -> list:
     gates = api.get("qualitygates/list")["qualitygates"]
-    for g in gates:
+    for g in progress(gates, "quality gates"):
         g["conditions"] = api.get("qualitygates/show", name=g["name"]).get("conditions", [])
         if not g.get("isBuiltIn"):  # built-in gates have no editors (the API answers 400)
             g["groups"] = api.pages("qualitygates/search_groups", "groups", ps=100, gateName=g["name"], selected="selected")
@@ -93,7 +96,7 @@ def export_profiles(api: Sonar) -> list:
     profiles = api.get("qualityprofiles/search")["profiles"]
     keys_needed = {p["key"] for p in profiles if not p["isBuiltIn"]}
     keys_needed |= {p["parentKey"] for p in profiles if not p["isBuiltIn"] and p.get("parentKey")}
-    for p in profiles:
+    for p in progress(profiles, "quality profiles"):
         if p["key"] in keys_needed:
             p["active_rules"] = active_rules(api, p["key"])
         if not p["isBuiltIn"]:
@@ -106,7 +109,7 @@ def export_profiles(api: Sonar) -> list:
 def export_rules(api: Sonar) -> list:
     """Custom rules = instances of template rules."""
     custom = []
-    for t in api.pages("rules/search", "rules", is_template="true", f="lang"):
+    for t in progress(api.pages("rules/search", "rules", is_template="true", f="lang"), "rule templates"):
         custom += api.pages("rules/search", "rules", template_key=t["key"],
                             f="name,mdDesc,severity,status,params,templateKey,lang")
     return custom
@@ -146,19 +149,25 @@ def export_all(api: Sonar, workers: int) -> dict[str, object]:
     # lastAnalysisDate is only in this listing (absent = never analyzed).
     listed = {p["key"]: p.get("lastAnalysisDate") for p in api.pages("projects/search", "components", qualifiers="TRK")}
     keys = list(listed)
-    print(f"{len(keys)} projects ...", file=sys.stderr)
+    log(f"projects ({len(keys)}, {workers} in parallel)")
     with ThreadPoolExecutor(workers) as pool:
-        projects = list(pool.map(lambda k: export_project(api, k) | {"lastAnalysisDate": listed[k]}, keys))
-    return {
-        "instance.json": export_instance(api),
-        "permissions.json": export_permissions(api),
-        "quality_gates.json": export_gates(api),
-        "quality_profiles.json": export_profiles(api),
-        "rules.json": export_rules(api),
-        "alm.json": api.get_or_none("alm_settings/list_definitions") or {},
+        projects = list(progress(pool.map(lambda k: export_project(api, k) | {"lastAnalysisDate": listed[k]}, keys), "projects", len(keys)))
+    areas = {
+        "instance.json": lambda: export_instance(api),
+        "permissions.json": lambda: export_permissions(api),
+        "quality_gates.json": lambda: export_gates(api),
+        "quality_profiles.json": lambda: export_profiles(api),
+        "rules.json": lambda: export_rules(api),
+        "alm.json": lambda: api.get_or_none("alm_settings/list_definitions") or {},
         # Developer / Enterprise edition only - empty on Community Build.
-        "applications.json": [api.get("applications/show", application=k)["application"] for k in view_keys(api, "APP")],
-        "portfolios.json": [api.get("views/show", key=k) for k in view_keys(api, "VW")],
+        "applications.json": lambda: [api.get("applications/show", application=k)["application"] for k in view_keys(api, "APP")],
+        "portfolios.json": lambda: [api.get("views/show", key=k) for k in view_keys(api, "VW")],
+    }
+    out = {}
+    for name, fetch in areas.items():
+        log(name.removesuffix(".json").replace("_", " "))
+        out[name] = fetch()
+    return out | {
         "projects.json": [p for p in projects if not p.get("unreadable")],
         "unreadable.json": [p["key"] for p in projects if p.get("unreadable")],
     }
