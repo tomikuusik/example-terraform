@@ -41,10 +41,12 @@ def main() -> None:
     assert not valid(instance, {"plugins": ["x"]}), "plugins belong to the deployment"
     assert "rule.schema.json" not in schemas, "custom rules are made in the UI"
 
-    # Values the SonarQube API (26.11) refuses: they would fail the apply.
+    # Values the SonarQube API (26.11) or the provider cannot handle: they would fail the apply.
     conventions = schemas["conventions.schema.json"]
     assert valid(conventions, {"permission_sets": {"dev": ["user", "scan"]}, "standard_groups": {}, "standard_tags": []})
     assert not valid(conventions, {"permission_sets": {"a": ["admin", "architectureadmin"]}, "standard_groups": {}, "standard_tags": []}), "never granted"
+    login = project["properties"]["user_roles"]["propertyNames"]
+    assert jsonschema.Draft7Validator(login).is_valid("ci-bot") and not jsonschema.Draft7Validator(login).is_valid("User.Mixed"), "provider bug"
     assert valid(instance, {"settings": {"sonar.a": "1"}}) and not valid(instance, {"settings": {"sonar.multi-quality-mode.enabled": "true"}}), "API v2 only"
 
 

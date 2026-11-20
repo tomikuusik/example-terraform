@@ -41,7 +41,10 @@
     },
     "user_roles": {
       "type": "object",
-      "description": "login => permission set",
+      "description": "login => permission set; lower-case logins only (the provider cannot read others back)",
+      "propertyNames": {
+        "pattern": "^[^A-Z]+$"
+      },
       "additionalProperties": {
         "enum": [],
         "description": "Permission set from config/conventions.yaml"
