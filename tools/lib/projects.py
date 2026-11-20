@@ -49,5 +49,10 @@ def state_rm(key: str) -> str:
 
 
 def append(path: Path, comment: str, block: str) -> None:
+    """Append a moved block. Earlier blocks moving away from its target (a rename back) are dropped:
+    that address is in the configuration again, and OpenTofu refuses the plan ("Moved object still exists")."""
     old = path.read_text() if path.exists() else ""
+    to = re.search(r"^  to   = (.+)$", block, re.M)
+    if to:
+        old = re.sub(rf"(?:^# [^\n]*\n)?^moved {{\n  from = {re.escape(to[1])}\n  to   = [^\n]+\n}}\n\n?", "", old, flags=re.M)
     path.write_text(old + ("\n" if old else "") + f"# {comment}\n" + block)
