@@ -29,7 +29,7 @@ All connection details and secrets are environment variables, defined in `.mise.
 | Variable | Required | Used by | Value |
 |---|---|---|---|
 | `SONAR_HOST` | yes | fetch, your tofu runs | URL of the SonarQube instance |
-| `SONAR_TOKEN` | yes | fetch, your tofu runs | admin token: *Administer System* + Browse on every project |
+| `SONAR_TOKEN` | yes | fetch, your tofu runs | admin token: *Administer System* + Browse on every project, new ones too: the default template must grant it to a group of the token's user, and no other template's key pattern may match |
 | `TF_VAR_sonar_host`, `TF_VAR_sonar_token` | yes | your tofu runs (provider) | keep as in the example: `"{{ env.SONAR_HOST }}"` / `"{{ env.SONAR_TOKEN }}"` |
 | `GH_TOKEN` | no | `bootstrap/fetch/github.py` (via `gh api`) | read access to the orgs' custom properties; default: your `gh auth login` (GitHub Enterprise: `GH_ENTERPRISE_TOKEN`) |
 | `TF_VAR_secured_settings` | once `config/instance.yaml` lists `secured_settings` | your tofu runs | JSON map `{"<key>.secured": "<value>"}` - the API never returns these values |
@@ -143,6 +143,17 @@ Standard groups from `conventions.yaml` are on every project unless listed in
 
 Checks: `mise run check` (pre-commit: schemas, generated files up to date, ruff, mypy, `tofu fmt`,
 `tofu validate`), `mise run tools:test` (every `test_*.py`). CI runs both.
+
+### When a plan fails after a change in the UI
+
+The provider errors on some objects changed outside OpenTofu instead of planning a fix:
+
+| Error | Cause | Fix |
+|---|---|---|
+| `No quality gate has been found for name X` | gate renamed in the UI (gates are read by name) | rename it back in the UI |
+| `Project 'X' not found` (reading an association) | project deleted in the UI | `tofu state rm 'module.project_factory.module.project["X"]'`; the plan recreates it (its history is gone) |
+| `User with login 'X' is not found` | user deactivated | remove their `user_roles` entries |
+| `Insufficient privileges` reading a project just created | the token's user has no Browse on it (template, above) | grant it, then `tofu untaint` the project: it exists, a replace would hit `prevent_destroy` |
 
 ## Limits
 
