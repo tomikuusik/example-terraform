@@ -57,18 +57,56 @@ fake snapshot. After a refactor, compare two runs' `OUT=` folders with `diff -r`
 (the body of `GET /orgs/{org}/properties/values`, property names `sof_code` / `service_id`). It does not know this
 repo; this branch only uses its instance, its credentials and those files.
 
-```bash
-# .mise.local.toml: SONAR_HOST = "http://localhost:9110", SONAR_TOKEN = a token of your own (tokens die with a reset):
-curl -s -u admin:admin -X POST localhost:9110/api/user_tokens/generate -d name=iac-example   # -> "token"
-NO_GITHUB=1 mise run bootstrap -- fetch
-mkdir -p .bootstrap/raw/github && cp ../sonarqube-iac-testbed/seed/out/github/*.json .bootstrap/raw/github/
-mise run bootstrap -- transform
-FORCE=1 mise run bootstrap -- generate
-# plan + apply by hand (README), then day 2, once: (cd ../sonarqube-iac-testbed && mise run seed -- --drift); plan again
-```
+Do not reset or reseed the instance while someone else uses it. Steps, from this repository on `experiment`:
 
-Run it in a separate worktree (`git worktree add ../iac-live experiment`) so 2000+ fake project files and
-the state never reach a commit. Do not reset or reseed the instance while someone else uses it.
+1. **A throwaway worktree**, so 2000+ generated project files, `imports.tf` and the state never reach a commit.
+   `--detach` because `experiment` is already checked out here:
+
+   ```bash
+   git worktree add --detach ../iac-live experiment && cd ../iac-live
+   ```
+
+2. **`.mise.local.toml`** (git-ignored, so the worktree has none): copy `.mise.local.toml.example`, set
+   `SONAR_HOST = "http://localhost:9110"` and `SONAR_TOKEN` to a token of your own (tokens die with a reset), then
+   `mise trust`. Keep the example's fake `TF_VAR_secured_settings`: the testbed's one secured setting is that key.
+
+   ```bash
+   curl -s -u admin:admin -X POST localhost:9110/api/user_tokens/generate -d name=iac-live-$(date +%s) | jq -r .token
+   ```
+
+3. **Browse on every project**, which the token needs ([fetch](#bootstrapping-step-by-step)), once per instance. `admin` cannot browse
+   most private projects there. A group of its own, ignored by the bootstrap, grants it without adding anything to
+   the generated data (about 2 min for ~2000 projects):
+
+   ```bash
+   A="-u admin:admin"; H=localhost:9110
+   curl -s $A -X POST $H/api/user_groups/create -d name=iac-bootstrap
+   curl -s $A -X POST $H/api/user_groups/add_user -d name=iac-bootstrap -d login=admin
+   for p in 1 2 3 4 5 6 7 8; do curl -s $A "$H/api/projects/search?ps=500&p=$p&visibility=private&qualifiers=TRK" | jq -r '.components[].key'; done |
+     xargs -P 8 -I{} curl -s -o /dev/null $A -X POST $H/api/permissions/add_group \
+       -d groupName=iac-bootstrap -d permission=user --data-urlencode projectKey={}
+   mkdir -p .bootstrap && cp bootstrap/bootstrap.yaml .bootstrap/settings.yaml   # .bootstrap/ is git-ignored
+   sed -i 's/^ignore_groups: \[Anyone\]/ignore_groups: [Anyone, iac-bootstrap]/' .bootstrap/settings.yaml
+   ```
+
+4. **Bootstrap**, with the testbed's fake GitHub files in place of `fetch.github`. `fetch` writes
+   `unreadable.json`; it must be `[]`:
+
+   ```bash
+   export SETTINGS=.bootstrap/settings.yaml
+   NO_GITHUB=1 mise run bootstrap -- fetch
+   mkdir -p .bootstrap/raw/github && cp ../sonarqube-iac-testbed/seed/out/github/*.json .bootstrap/raw/github/
+   mise run bootstrap -- transform
+   FORCE=1 mise run bootstrap -- generate          # prints the expected first plan: N import, M idempotent
+   ```
+
+   Unscanned, every project lands in `projects/_cleanup/` (never analyzed).
+
+5. **Plan, then apply** by hand ([step 4 below](#bootstrapping-step-by-step)), and compare with what `generate`
+   printed: `mise run plan:csv`. The plan takes ~7 min; it must show 0 to destroy and only the updates listed there.
+6. **Day 2**, once per seed: `(cd ../sonarqube-iac-testbed && mise run seed -- --drift)`, then plan again.
+
+Done: `cd - && git worktree remove --force ../iac-live` (the state goes with it).
 
 ## Bootstrapping, step by step
 
@@ -133,8 +171,8 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    | `sonarqube_permission_template` `description` | the module sets "Managed by OpenTofu from config/conventions.yaml" - a real, intended change |
    | `sonarqube_secured_setting` | written from `TF_VAR_secured_settings` (the API never returns the value) |
 
-   On the testbed's first plan these were all the updates (1644 tags, 15 `prevent_reactivation`,
-   1 description) once the permission fixes were in.
+   On the testbed's first plan (2222 projects) these were all the updates: 1834 tags, 1178 `setting`,
+   16 `prevent_reactivation`, 1 description, plus one template permission adding `architectureadmin` (SQ-19).
 5. **Review as a spreadsheet** - `mise run plan:csv` → `.reports/plan.csv`, one row
    per resource: `change` (import, move, create, update, replace, delete - combined like
    `import, update`), address, module, type, key, project, import ID, moved from, the
