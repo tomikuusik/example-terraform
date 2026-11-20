@@ -43,8 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | SQ-12 | Live-run unknowns: deactivated logins, deprecated rules, MQR mode | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| SQ-16 | `architectureadmin` hidden on projects: every project differs from the standard | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-17 | Multi-value settings are not managed | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-18 | First-plan updates not explained yet | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
@@ -58,26 +56,6 @@ Rules:
 | **Why** | Each is a likely real-world failure the self-tests cannot show. |
 | **Notes** | Waits on a fresh testbed seed, then bootstrap + apply + `--drift` + plan. Found on the way (fixed): setting and mixed-case login imports fail on 26.11; public projects' implicit permissions. |
 | **Done when** | Each answered; fixes or guards filed. |
-
-### SQ-16: `architectureadmin` hidden on projects: every project differs from the standard
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `permissions/groups?projectKey=` never lists `architectureadmin`, `template_groups` does: generate reports all projects as differing and writes per-project `group_roles` without it. |
-| **Why** | On the testbed all 2200 projects landed in "Permissions differ"; the platform module would also plan the template grant every time. |
-| **Notes** | Filtering `permissions/groups?permission=architectureadmin&projectKey=` does find the group. Decide: compare without it, or fetch it per project with that filter. |
-| **Done when** | A standard project is not reported as differing, and the second plan has no permission updates. |
-
-### SQ-17: Multi-value settings are not managed
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | Model settings with `values` (e.g. `sonar.exclusions`, `sonar.coverage.exclusions`) and field sets (`sonar.issue.ignore.multicriteria`) in the data and the modules. |
-| **Why** | Common and important (what is analysed at all); on the testbed 450+ project exclusion settings and 114 issue-ignore rules stayed unmanaged. |
-| **Notes** | The provider's `sonarqube_setting` has `values` and `field_values`. |
-| **Done when** | Both kinds round-trip: in the data, applied, and no diff in the next plan. |
 
 ### SQ-18: First-plan updates not explained yet
 

@@ -151,6 +151,9 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
                     "sonarqube_qualityprofile_usergroup_association", {"profile_name": p["name"], attr: x})
     for key in {**(inst.get("settings") or {}), **(tfvars.get("instance_settings") or {})}:
         add(f"{P}sonarqube_setting.this{idx(key)}", "sonarqube_setting", {"key": key})
+    for kind, name in (("multi_settings", "multi"), ("field_settings", "fields")):
+        for key in inst.get(kind) or {}:
+            add(f"{P}sonarqube_setting.{name}{idx(key)}", "sonarqube_setting", {"key": key})
     for key in inst.get("secured_settings") or []:
         add(f"{P}sonarqube_secured_setting.this{idx(key)}", "sonarqube_secured_setting", {"key": key})
     if inst.get("new_code_period"):
@@ -183,8 +186,9 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
         for lang, slug in merged("quality_profiles").items():
             add(f"{pre}sonarqube_qualityprofile_project_association.this{idx(lang)}", "sonarqube_qualityprofile_project_association",
                 {"project": key, "language": lang, "quality_profile": profile_names.get((lang, slug), slug)})
-        # Like modules/project: on a public project codeviewer + user are implicit, a grant of only those is left out.
-        implicit = {"codeviewer", "user"} if last("visibility") == "public" else set()
+        # Like modules/project: not granted where SonarQube does not list them (codeviewer + user on a public
+        # project, architectureadmin anywhere); a grant of only those is left out.
+        implicit = ({"codeviewer", "user"} if last("visibility") == "public" else set()) | {"architectureadmin"}
         granted = lambda set_name: set((conv.get("permission_sets") or {}).get(set_name, [])) - implicit  # noqa: E731
         for g, set_name in {**standard, **merged("group_roles")}.items():
             if g not in excluded and granted(set_name):

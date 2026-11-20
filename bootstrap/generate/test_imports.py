@@ -22,7 +22,7 @@ def main() -> None:
     })
     files = {
         "config/conventions.yaml": {"permission_sets": {"dev": ["user", "scan"], "view": ["codeviewer", "user"]}, "standard_groups": {"Devs": "dev", "Ops": "dev"}, "standard_tags": []},
-        "config/instance.yaml": {"settings": {"sonar.a": "1"}, "plugins": ["x"]},
+        "config/instance.yaml": {"settings": {"sonar.a": "1"}, "multi_settings": {"sonar.m": ["a"]}, "plugins": ["x"]},
         "config/quality_gates/g.yaml": {"name": "Gate G", "editors": {"groups": ["Leads"]}},
         "config/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}}},
         "config/alm/gh.yaml": {"url": "u", "app_id": "1", "client_id": "c"},
@@ -59,6 +59,7 @@ def main() -> None:
     assert imported["module.platform.sonarqube_qualityprofile.this[\"java/p\"]"] == "PK"
     assert imported["module.platform.sonarqube_permission_template.default"] == "T1"
     assert 'module.platform.sonarqube_setting.this["sonar.a"]' in r["idempotent"], "setting imports fail on 26.11: created instead"
+    assert 'module.platform.sonarqube_setting.multi["sonar.m"]' in r["new"], "SQ-17: multi-value instance settings have their own address"
     new = set(r["new"])
     assert PROJECT.format('"A:new"') + ".sonarqube_project.this" in new and f"{x}sonarqube_github_binding.this[0]" in new, r["new"]
     assert r["conflict"] == ['module.platform.sonarqube_alm_github.this["gh"]'], r["conflict"]

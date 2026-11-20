@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from bootstrap.generate.config.context import Converter, slug, webhook
+from bootstrap.lib.snapshot import split_settings
 from tools.lib.common import Json
 
 
@@ -107,17 +108,18 @@ def alm(c: Converter) -> None:
 
 def instance(c: Converter) -> None:
     inst = c.snap["instance.json"]
-    settings = {}
+    managed = []
     for s in inst["settings"]:
         if s.get("inherited") or s["key"] in c.cfg["skip_settings"]:
             continue
-        if "value" not in s:
-            c.note("Not managed", f"global setting {s['key']}: multi-value settings are not modelled")
-        elif not re.match(r"^(sonar|provisioning)\.", s["key"]):
+        if not re.match(r"^(sonar|provisioning)\.", s["key"]):
             c.note("Not managed", f"global setting {s['key']}: key outside sonar.* / provisioning.*")
         else:
-            settings[s["key"]] = s["value"]
-    data = {"settings": settings, "secured_settings": sorted(inst.get("secured_set", []))}
+            managed.append(s)
+    kinds, unknown = split_settings(managed)
+    for k in unknown:
+        c.note("Not managed", f"global setting {k}: no value, values or fieldValues")
+    data = {"settings": kinds.pop("settings", {}), **kinds, "secured_settings": sorted(inst.get("secured_set", []))}
     for key in data["secured_settings"]:
         c.note("Secrets to provide", f"TF_VAR_secured_settings[\"{key}\"] - the API never returns the value")
     if ncp := inst.get("new_code_period"):

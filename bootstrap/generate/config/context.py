@@ -41,6 +41,7 @@ HEADER = "# Generated from SonarQube at the bootstrap - this file is the source 
 # Same as modules/project-factory property_tag_prefixes: these tags come from the fields.
 PROPERTY_TAG_PREFIXES = {"sof_code": "sof-", "service_id": "service-"}
 IMPLICIT_PUBLIC = {"user", "codeviewer"}  # implicit for everyone on public projects
+PROJECT_UNLISTED = {"architectureadmin"}  # never listed on a project by permissions/groups (SonarQube 26.11)
 DATA_DIRS = ["projects", *(f"config/{d}" for d in ("quality_gates", "quality_profiles", "rules", "alm", "applications", "portfolios"))]
 
 

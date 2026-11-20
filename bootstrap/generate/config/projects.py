@@ -3,8 +3,18 @@
 import re
 from datetime import datetime
 
-from bootstrap.generate.config.context import CLEANUP, CONFLICT, IMPLICIT_PUBLIC, PROPERTY_TAG_PREFIXES, UNOWNED, Converter, clean_folder, webhook
-from bootstrap.lib.snapshot import main_branch, project_period
+from bootstrap.generate.config.context import (
+    CLEANUP,
+    CONFLICT,
+    IMPLICIT_PUBLIC,
+    PROJECT_UNLISTED,
+    PROPERTY_TAG_PREFIXES,
+    UNOWNED,
+    Converter,
+    clean_folder,
+    webhook,
+)
+from bootstrap.lib.snapshot import main_branch, project_period, split_settings
 from tools.lib.common import Json
 
 
@@ -66,7 +76,9 @@ def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[s
     groups = {g["name"]: set(g["permissions"]) | implicit for g in p["groups"] if g["name"] not in c.cfg["ignore_groups"]}
     # A standard group with its standard permissions comes from data_merges - not written.
     follow = c.cfg["follow_standard_permissions"]
-    differs = {g: perms for g, perms in groups.items() if g in standard and perms != set(c.perm_sets[standard[g]]) | implicit}
+    # architectureadmin is never listed on a project (the module does not grant it there either)
+    differs = {g: perms for g, perms in groups.items()
+               if g in standard and perms != (set(c.perm_sets[standard[g]]) - PROJECT_UNLISTED) | implicit}
     missing = sorted(g for g in standard if g not in groups)
     if follow:
         for g, perms in sorted(differs.items()):
@@ -90,14 +102,14 @@ def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[s
     if users:
         d["user_roles"] = dict(sorted(users.items()))
 
-    settings = {}
+    managed = [s for s in p["settings"] if s["key"].startswith("sonar.") and not s["key"].endswith(".secured")]
     for s in p["settings"]:
-        if "value" not in s or not s["key"].startswith("sonar.") or s["key"].endswith(".secured"):
-            c.note("Not managed", f"{key}: setting {s['key']} (multi-value, secured or outside sonar.*)")
-        else:
-            settings[s["key"]] = s["value"]
-    if settings:
-        d["settings"] = settings
+        if s not in managed:
+            c.note("Not managed", f"{key}: setting {s['key']} (secured or outside sonar.*)")
+    kinds, unknown = split_settings(managed)
+    for k in unknown:
+        c.note("Not managed", f"{key}: setting {k} (no value, values or fieldValues)")
+    d.update(kinds)
     links = {}
     for link in p["links"]:
         if not link.get("name") or link["name"] in links:
@@ -151,7 +163,7 @@ def team_defaults(c: Converter, projects: list[Json]) -> Json:
         vals = [p.get(k) for p in projects]
         if vals[0] is not None and all(v == vals[0] for v in vals):
             team[k] = vals[0]
-    for k in ("quality_profiles", "group_roles", "user_roles", "settings"):
+    for k in ("quality_profiles", "group_roles", "user_roles", "settings", "multi_settings", "field_settings"):
         common = list(projects[0].get(k, {}).items())  # (key, value) pairs, order kept
         for p in projects[1:]:
             common = [i for i in common if i in p.get(k, {}).items()]

@@ -1,4 +1,4 @@
-from bootstrap.lib.snapshot import project_period
+from bootstrap.lib.snapshot import project_period, split_settings
 
 
 def main() -> None:
@@ -10,6 +10,10 @@ def main() -> None:
     assert project_period(on_main) == {"branchKey": "trunk", "type": "NUMBER_OF_DAYS", "value": "90"}, "26.11: stored on the main branch"
     assert project_period({"new_code_period": {"inherited": True}, "branches": [{"name": "main", "isMain": True}]}) is None
     assert project_period({}) is None
+    got = split_settings([{"key": "a", "value": "1"}, {"key": "b", "values": ["x", "y"]},
+                          {"key": "c", "fieldValues": [{"ruleKey": "r", "resourceKey": "**"}]}, {"key": "d"}])
+    assert got == ({"settings": {"a": "1"}, "multi_settings": {"b": ["x", "y"]},
+                    "field_settings": {"c": [{"ruleKey": "r", "resourceKey": "**"}]}}, ["d"]), got
 
 
 if __name__ == "__main__":

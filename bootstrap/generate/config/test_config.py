@@ -16,7 +16,8 @@ def main() -> None:
                               "binding": None, "lastAnalysisDate": recent} | kw
     snap: Json = {
         "instance.json": {"edition": "developer", "fetched_at": "2026-11-18T00:00:00+00:00",
-                          "settings": [{"key": "sonar.core.id", "value": "x"}, {"key": "sonar.a", "value": "1"}],
+                          "settings": [{"key": "sonar.core.id", "value": "x"}, {"key": "sonar.a", "value": "1"},
+                                       {"key": "sonar.global.exclusions", "values": ["**/gen/**"]}],
                           "secured_set": ["sonar.x.secured"], "new_code_period": {"type": "PREVIOUS_VERSION"}, "plugins": [],
                           "webhooks": [{"name": "ci", "url": "https://u:pw@ci.acme.example/hook?t=x", "hasSecret": True}]},
         "permissions.json": {"defaults": [{"qualifier": "TRK", "templateId": "t1"}], "templates": [
@@ -36,6 +37,8 @@ def main() -> None:
             proj("org:one", quality_gate={"name": "Strict Gate", "default": False}, tags=["x", "y", "sof-s1"],
                  quality_profiles=[{"language": "java", "name": "My Java", "isDefault": False}]),
             proj("org:two", tags=["x"], users=[{"login": "ci", "permissions": ["scan", "user", "codeviewer"]}],
+                 settings=[{"key": "sonar.exclusions", "values": ["**/gen/**", "**/*.min.js"]},
+                           {"key": "sonar.issue.ignore.multicriteria", "fieldValues": [{"ruleKey": "java:S1", "resourceKey": "**/old/**"}]}],
                  webhooks=[{"name": "jira", "url": "https://jira.acme.example/x"}],
                  branch_new_code_periods=[{"projectKey": "org:two", "branchKey": "release", "type": "NUMBER_OF_DAYS", "value": "30"},
                                           {"projectKey": "org:two", "branchKey": "main", "type": "NUMBER_OF_DAYS", "value": "14"}]),
@@ -57,6 +60,7 @@ def main() -> None:
     f = {k: v[0] for k, v in conv.files.items()}
     assert tfvars == {"permission_template_name": "Default template", "edition": "developer"}, tfvars
     assert f["config/instance.yaml"]["settings"] == {"sonar.a": "1"}, f["config/instance.yaml"]
+    assert f["config/instance.yaml"]["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"
     assert f["config/quality_profiles/java/my-java.yaml"]["rules"] == {
         "activate": {"java:C": {"severity": "MAJOR", "params": {"max": "5"}}}, "deactivate": ["java:B"]}
     # folders: s<service_id>; stale or never analyzed -> _cleanup (even with a service_id); ambiguous match -> _conflict
@@ -86,6 +90,16 @@ def main() -> None:
     # 26.11 keeps a project-level period on the main branch: it is the project's, not a branch's
     assert f["projects/s42/org_two.yaml"]["new_code_period"] == {"type": "NUMBER_OF_DAYS", "value": "14"}, f["projects/s42/org_two.yaml"]
     assert not any("branch main" in x for x in nm), nm
+    two = f["projects/s42/org_two.yaml"]  # SQ-17: multi-value and field-set settings are managed
+    assert two["multi_settings"] == {"sonar.exclusions": ["**/gen/**", "**/*.min.js"]}, two
+    assert two["field_settings"] == {"sonar.issue.ignore.multicriteria": [{"ruleKey": "java:S1", "resourceKey": "**/old/**"}]}, two
+    # SQ-16: the template grants architectureadmin, a project never lists it: still the standard
+    snap4 = copy.deepcopy(snap)
+    snap4["permissions.json"]["templates"][0]["groups"] = [{"name": "Admins", "permissions": ["admin", "architectureadmin", "user"]}]
+    snap4["projects.json"] = [proj("std:p", groups=[{"name": "Admins", "permissions": ["admin", "user"]}])]
+    arch = Converter(snap4, load_settings(None))
+    convert(arch)
+    assert "group_roles" not in arch.files["projects/_unowned/std_p.yaml"][0] and "Permissions differ from the standard (kept)" not in arch.report
     assert "config/alm/gh.yaml" not in f and sum("integration gh" in x or "integration gl" in x for x in conv.report["Not managed"]) == 2
     managed = Converter(snap, load_settings(None) | {"manage_alm": True})
     convert(managed)
