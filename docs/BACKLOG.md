@@ -42,9 +42,21 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| SQ-21 | Stop managing profile rules, custom rules, gate editors and plugins | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-20 | Platform data as HCL; environments with overlays and extra projects | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
 
 ## Items
+
+### SQ-21: Stop managing profile rules, custom rules, gate editors and plugins
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
+| **What** | Remove rule activations / deactivations, `sonarqube_rule` (`config/rules/`), gate `editors` and `sonarqube_plugin` from modules, schemas, bootstrap generate + imports, tests, docs; the report lists them as not managed. |
+| **Why** | Real profiles hold 400–600 activations, break on rule deprecations / upgrades and clash with profile editors' UI edits; gate editors' edits are reverted; plugins need a restart and belong to the deployment. |
+| **Notes** | Decided: OpenTofu creates a profile (name, language, parent, default, editors, project associations), its rules are tuned in the UI; gates stay fully in code. Do before SQ-20 (smaller platform module). |
+| **Done when** | `check` + `tools:test` pass; generated data has no `rules` in profiles, no `config/rules/`, no gate editors, no plugins; a plan has none of those resources; docs updated. |
+
 
 ### SQ-20: Platform data as HCL; environments with overlays and extra projects
 
