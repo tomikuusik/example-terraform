@@ -50,6 +50,26 @@ mise run bootstrap:try -- <snapshot dir> [settings.yaml]   # offline dry run in 
 of the snapshot does not get exactly one file. Use it to try settings, or at scale on a large
 fake snapshot. After a refactor, compare two runs' `OUT=` folders with `diff -r`.
 
+## Against the testbed
+
+[`../sonarqube-iac-testbed`](../sonarqube-iac-testbed) runs a throwaway SonarQube with messy fake data
+(`localhost:9110`, login `admin` / `admin`) and writes fake GitHub custom properties to `seed/out/github/<org>.json`
+(the body of `GET /orgs/{org}/properties/values`, property names `sof_code` / `service_id`). It does not know this
+repo; this branch only uses its instance, its credentials and those files.
+
+```bash
+# .mise.local.toml: SONAR_HOST = "http://localhost:9110", SONAR_TOKEN = a token of your own (tokens die with a reset):
+curl -s -u admin:admin -X POST localhost:9110/api/user_tokens/generate -d name=iac-example   # -> "token"
+NO_GITHUB=1 mise run bootstrap -- fetch
+mkdir -p .bootstrap/raw/github && cp ../sonarqube-iac-testbed/seed/out/github/*.json .bootstrap/raw/github/
+mise run bootstrap -- transform
+FORCE=1 mise run bootstrap -- generate
+# plan + apply by hand (README), then day 2, once: (cd ../sonarqube-iac-testbed && mise run seed -- --drift); plan again
+```
+
+Run it in a separate worktree (`git worktree add ../iac-live experiment`) so 2000+ fake project files and
+the state never reach a commit. Do not reset or reseed the instance while someone else uses it.
+
 ## Bootstrapping, step by step
 
 Run everything through mise (`mise run bootstrap -- <step>`): it loads

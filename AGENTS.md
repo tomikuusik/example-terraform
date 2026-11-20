@@ -3,8 +3,10 @@
 `sonarqube-iac-example`: OpenTofu manages a SonarQube instance from YAML data files (the source of truth, edited by
 hand or via issue → PR), bootstrapped once, read-only, from an existing instance and GitHub. User docs: [README.md](README.md).
 
-**Test repository**: no production instance or data. Agents may run anything here against a disposable test
-instance: `tofu plan` / `apply` / `import` / `state`, `mise run bootstrap`.
+**Test repository**: no production instance or data. Agents may run anything, here and in
+[`../sonarqube-iac-testbed`](../sonarqube-iac-testbed) and against its instance: `tofu plan` / `apply` / `import` /
+`state`, `mise run bootstrap`, the testbed's own tasks. Branch `experiment` (and branches off it) uses the testbed;
+`main` never refers to it. How: [bootstrap/README.md](bootstrap/README.md#against-the-testbed).
 
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
 - Checks: `mise run check` (schemas, generated files up to date, ruff, mypy, `tofu fmt`, `tofu validate`) and
@@ -16,7 +18,7 @@ instance: `tofu plan` / `apply` / `import` / `state`, `mise run bootstrap`.
   - No tool runs OpenTofu or writes to SonarQube; `bootstrap/` sends GET requests only (enforced). Local files only.
   - Generated files (`schemas/`, `environments/main/terraform.auto.tfvars.json`, `imports.tf`) change only through
     their generator.
-- Secrets: reading and using a test instance's credentials is fine; never commit a value (`.mise.local.toml`, `.env*`,
+- Secrets: reading and using the testbed's credentials is fine; never commit a value (`.mise.local.toml`, `.env*`,
   `*.tfstate*`, `*.tfplan`, `plan.json`, `.bootstrap/raw/` stay git-ignored). Tests use fake data only.
   A committed value: stop, say what and where, recommend rotation.
 - Writing (code, docs, replies): brief, precise, correct terminology. Correct mistakes when you find them, including the user's.

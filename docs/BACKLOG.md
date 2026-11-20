@@ -51,7 +51,7 @@ Rules:
 | | |
 |---|---|
 | **Status** | ![waiting](badges/waiting.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
-| **What** | On a disposable instance seeded with messy data: does apply fail for data naming a deactivated login, for activating a DEPRECATED rule, and with MQR-mode severities? |
+| **What** | On the seeded testbed instance: does apply fail for data naming a deactivated login, for activating a DEPRECATED rule, and with MQR-mode severities? |
 | **Why** | Each is a likely real-world failure the self-tests cannot show. |
-| **Notes** | Waits on a live bootstrap + apply + day-2 drift run. Found on the way (fixed): setting and mixed-case login imports fail on 26.11; public projects' implicit permissions. |
+| **Notes** | Waits on a fresh testbed seed, then bootstrap + apply + `--drift` + plan. Found on the way (fixed): setting and mixed-case login imports fail on 26.11; public projects' implicit permissions. |
 | **Done when** | Each answered; fixes or guards filed. |
