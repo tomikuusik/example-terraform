@@ -32,8 +32,8 @@ All connection details and secrets are environment variables, defined in `.mise.
 | `SONAR_HOST` | yes | your tofu runs | URL of the SonarQube instance |
 | `SONAR_TOKEN` | yes | your tofu runs | admin token: *Administer System* + Browse on every project, new ones too: the default template must grant it to a group of the token's user, and no other template's key pattern may match |
 | `TF_VAR_sonar_host`, `TF_VAR_sonar_token` | yes | your tofu runs (provider) | keep as in the example: `"{{ env.SONAR_HOST }}"` / `"{{ env.SONAR_TOKEN }}"` |
-| `TF_VAR_secured_settings` | once `config/instance.yaml` lists `secured_settings` | your tofu runs | JSON map `{"<key>.secured": "<value>"}` - the API never returns these values |
-| `TF_VAR_alm_secrets` | once `config/alm/` has files | your tofu runs | JSON `{"<alm key>": {"client_secret", "private_key", "webhook_secret"}}` |
+| `TF_VAR_secured_settings` | once `platform/instance.tf` lists `secured_settings` | your tofu runs | JSON map `{"<key>.secured": "<value>"}` - the API never returns these values |
+| `TF_VAR_alm_secrets` | once `platform/alm.tf` has integrations | your tofu runs | JSON `{"<alm key>": {"client_secret", "private_key", "webhook_secret"}}` |
 
 CI needs none of them: `check`, `validate` and `tools:test` run without SonarQube.
 
@@ -41,17 +41,18 @@ CI needs none of them: `check`, `validate` and `tools:test` run without SonarQub
 
 | Path | What |
 |---|---|
-| `config/conventions.yaml` | permission sets, standard groups (→ set; also the default permission template), standard tags, `project_key_pattern` |
-| `config/instance.yaml` | global settings (`settings`, `multi_settings`, `field_settings`), secured setting keys (values via `TF_VAR_secured_settings`), new-code period |
+| `platform/conventions.tf` | permission sets, standard groups (→ set; also the default permission template), standard tags, `project_key_pattern` |
+| `platform/instance.tf` | global settings (`settings`, `multi_settings`, `field_settings`), secured setting keys (values via `TF_VAR_secured_settings`), new-code period |
+| `platform/alm.tf` | GitHub integrations; secrets via `TF_VAR_alm_secrets` |
 | `config/quality_gates/<slug>.yaml` | one gate per file (`-2`, `-3`, … when two names give the same slug); at most one `is_default` (none: the built-in default stays) |
 | `config/quality_profiles/<lang>/<slug>.yaml` | one profile per file (slug clashes as for gates): name, parent, default, editors; its rules are tuned in the UI |
-| `config/alm/<key>.yaml` | GitHub integration; secrets via `TF_VAR_alm_secrets` |
 | `config/applications/`, `config/portfolios/` | Developer / Enterprise edition only |
 | `projects/<team>/` | the projects of one team or service; `_team.yml` = defaults for every project in the folder |
 | `projects/_<name>/` | folders starting with `_` (e.g. projects waiting for an owner) are not offered as teams in the issue form |
 | `projects/<folder>/<KEY>.yaml` | one project; file name = key with `:` → `_` (`__2`, `__3`, … when two keys give the same name; the key inside the file is what counts). |
 | `schemas/` | **generated** JSON Schemas + issue form dropdowns (`mise run schemas`) |
-| `environments/main/` | the root module ([README](environments/main/README.md)) |
+| `environments/<env>/` | one root per SonarQube instance: backend, secrets, and its overlay, extra / excluded / overridden projects ([main](environments/main/README.md), [Environments](#environments)) |
+| `modules/stack` | one instance: reads `config/` and `projects/`, applies the overlay, calls the modules below; `moved.tf` for key renames |
 | `modules/platform` | permission template, gates, profiles, settings, GitHub integration |
 | `modules/project-factory` | reads `projects/`, applies precedence, one `module.project` per key |
 | `modules/project` | one project: tags, settings, permissions, gate, profiles, links, main branch, new-code period, GitHub binding |
@@ -59,8 +60,10 @@ CI needs none of them: `check`, `validate` and `tools:test` run without SonarQub
 | `tools/` | day-to-day tools: schemas, issue form, project rename, plan → CSV ([README](tools/README.md)) |
 | `.github/` | issue form → PR flow, CI validation |
 
-Every directory with `.tf` files has `main.tf`, `locals.tf`, `variables.tf` and `outputs.tf`.
-`config/conventions.yaml` and `config/instance.yaml` start as an empty skeleton, so CI can validate.
+Platform owners edit `platform/` (HCL, literal values only: `tools/schemas.py` reads it, an
+expression fails); gates, profiles, views and projects stay YAML for the issue → PR flow.
+Every module directory has `main.tf`, `locals.tf`, `variables.tf` and `outputs.tf`; `platform/`
+is data only (one file per area + `outputs.tf`). `platform/` starts as an empty skeleton, so CI can validate.
 
 ## Project files
 
@@ -73,7 +76,7 @@ service_id: "4711"           #                                -> tag service-471
 quality_gate: strict         # slug = file name in config/quality_gates/
 quality_profiles: { java: my-java }
 tags: [pci]
-group_roles: { Team Search: reader }   # group => permission set (config/conventions.yaml)
+group_roles: { Team Search: reader }   # group => permission set (platform/conventions.tf)
 user_roles: { ci-billing: scanner }
 exclude_standard_groups: []
 settings: { sonar.dbcleaner.daysBeforeDeletingClosedIssues: "90" }
@@ -83,37 +86,63 @@ field_settings:                                                          # field
 links: { Runbook: https://wiki.example.com/billing }
 main_branch: master
 new_code_period: { type: NUMBER_OF_DAYS, value: "14" }
-binding: { alm: my-github, repository: my-org/billing }   # Developer edition+, alm = file in config/alm/
+binding: { alm: my-github, repository: my-org/billing }   # Developer edition+, alm = key in platform/alm.tf
 ```
 
-**Precedence:** `_team.yml` → project file. Maps (`group_roles`, `settings`, `multi_settings`, ...) merge key by
+**Precedence:** `_team.yml` → project file → the environment's `project_overrides`. Maps (`group_roles`, `settings`, `multi_settings`, ...) merge key by
 key; tags are the union of `standard_tags`, the team's, the project's and the ones derived
 from `sof_code` / `service_id` (lower-cased, characters SonarQube rejects become `-`).
-Standard groups from `conventions.yaml` are on every project unless listed in
+Standard groups from `platform/conventions.tf` are on every project unless listed in
 `exclude_standard_groups`.
 
 ## Day to day
 
 - **Add a project:** a new file under `projects/<team>/` (or the issue form → PR flow),
-  `tofu plan` / `tofu apply` by hand in `environments/main` (`mise exec -- tofu ...`).
+  `tofu plan` / `tofu apply` by hand in each `environments/<env>` (`mise exec -- tofu ...`).
 - **Add a gate, profile or service folder:** add the file / folder, `mise run schemas`.
 - **Move a project to another team:** move its file to the other folder (the state address is
   the key, so moving changes nothing but the folder defaults).
 - **Delete a project:** delete its file and its key in applications / portfolios (or the issue
   form, action `delete`). `sonarqube_project` has `prevent_destroy`, and OpenTofu cannot `removed {}`
   a single module instance, so before the apply remove it from the state
-  (`tofu -chdir=environments/main state rm 'module.project_factory.module.project["KEY"]'`; the PR
+  (`tofu -chdir=environments/<env> state rm 'module.stack.module.project_factory.module.project["KEY"]'`, in each environment; the PR
   says so). The project stays in SonarQube - delete it there if wanted.
 - **A user leaves:** remove their `user_roles` entries in the same change that deactivates them.
   SonarQube drops a deactivated user's grants, so the plan creates them again and the apply
   fails ("User with login '...' is not found").
 - **Rename a project key:** `mise run project:rename -- OLD NEW` (or the issue form, action `rename`): changes the file, its name,
-  the applications / portfolios listing it, and adds a `moved` block from
-  `module.project_factory.module.project["OLD"]` to `["NEW"]`, so the provider renames the key
-  in place; attached permissions / links / associations are recreated.
+  the applications / portfolios listing it, and adds a `moved` block to `modules/stack/moved.tf` from
+  `module.project_factory.module.project["OLD"]` to `["NEW"]` (relative to the stack, so every
+  environment gets it), so the provider renames the key in place; attached permissions / links /
+  associations are recreated.
 
 Checks: `mise run check` (pre-commit: schemas, generated files up to date, ruff, mypy, `tofu fmt`,
-`tofu validate`), `mise run tools:test` (every `test_*.py`). CI runs both.
+`tofu validate` per environment, `tofu test` of the modules with a mock provider), `mise run tools:test`
+(every `test_*.py`). CI runs both.
+
+## Environments
+
+`environments/main` manages the instance the data describes. Another instance (a test one) is a
+copy of that directory with its own backend and secrets; in its `main.tf`, `module "stack"` says
+only what differs:
+
+```hcl
+module "stack" {
+  # ... as in environments/main
+  overlay = {
+    instance = { settings = { "sonar.core.serverBaseURL" = "https://sonar-test.example.com", "sonar.x" = null } }
+    alm      = { github = null }                       # null removes; maps merge per key, lists replace
+  }
+  extra_projects_dirs = ["${path.root}/projects"]     # projects only this environment has, same layout
+  exclude_projects    = ["acme:legacy"]                # not managed here
+  project_overrides   = { "acme:billing" = { quality_gate = "relaxed" } }   # wins over the project file
+}
+```
+
+`platform/conventions.tf` is never overlaid. An unknown key in `exclude_projects` /
+`project_overrides` fails the plan, and so does a key both `projects/` and an extra folder have.
+Excluding a project an environment already manages needs the `state rm` of *Delete a project*.
+CI validates every tracked `environments/*/`.
 
 ### When a plan fails after a change in the UI
 
@@ -122,14 +151,14 @@ The provider errors on some objects changed outside OpenTofu instead of planning
 | Error | Cause | Fix |
 |---|---|---|
 | `No quality gate has been found for name X` | gate renamed in the UI (gates are read by name) | rename it back in the UI |
-| `Project 'X' not found` (reading an association) | project deleted in the UI | `tofu state rm 'module.project_factory.module.project["X"]'`; the plan recreates it (its history is gone) |
+| `Project 'X' not found` (reading an association) | project deleted in the UI | `tofu state rm 'module.stack.module.project_factory.module.project["X"]'`; the plan recreates it (its history is gone) |
 | `User with login 'X' is not found` | user deactivated | remove their `user_roles` entries |
 | `Insufficient privileges` reading a project just created | the token's user has no Browse on it (template, above) | grant it, then `tofu untaint` the project: it exists, a replace would hit `prevent_destroy` |
 
 ## Limits
 
 - Only GitHub is supported as DevOps platform. The provider cannot import a GitHub
-  integration: an existing one stays unmanaged (no file in `config/alm/`), with its bindings.
+  integration: an existing one stays unmanaged (not in `platform/alm.tf`), with its bindings.
 - Only the default project permission template is modelled.
 - The provider uses the v1 Web API, so what only v2 sets cannot be managed (the schemas refuse it):
   the permission `architectureadmin` (listed, never granted) and the setting

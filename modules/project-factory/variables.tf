@@ -1,10 +1,22 @@
-variable "data_path" {
-  description = "Folder with one sub-folder per team/area: <team>/_team.yml and <team>/<KEY>.yaml."
-  type        = string
+variable "data_paths" {
+  description = "Project folders, each with one sub-folder per team/area: <team>/_team.yml and <team>/<KEY>.yaml. A key in two of them fails the plan."
+  type        = list(string)
+}
+
+variable "exclude_projects" {
+  description = "Project keys not managed here (output unknown_selectors lists keys no file has)."
+  type        = list(string)
+  default     = []
+}
+
+variable "project_overrides" {
+  description = "Project key => fields that win over the project file: a last precedence layer."
+  type        = any
+  default     = {}
 }
 
 variable "conventions" {
-  description = "Decoded config/conventions.yaml."
+  description = "platform/conventions.tf."
   type = object({
     permission_sets     = map(list(string))
     standard_groups     = map(string)

@@ -7,7 +7,7 @@ hand or via issue → PR). User docs: [README.md](README.md).
 instance: `tofu plan` / `apply` / `import` / `state`.
 
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
-- Checks: `mise run check` (schemas, generated files up to date, ruff, mypy, `tofu fmt`, `tofu validate`) and
+- Checks: `mise run check` (schemas, generated files up to date, ruff, mypy, `tofu fmt`, `tofu validate`, `tofu test`) and
   `mise run tools:test` (every `test_*.py`). Both run without SonarQube or GitHub.
 - Python: every function typed (`mypy`, in `check`), short modules with one job, the tests in `test_<module>.py`.
 - Every behaviour change gets a check: a case in the touched module's `test_*.py`, or a schema / validate rule.

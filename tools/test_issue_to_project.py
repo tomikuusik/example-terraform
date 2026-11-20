@@ -54,7 +54,7 @@ def main() -> None:
         refused({"action": "delete", "team": "team_y", "key": "my-org:demo2"}, projects, schema)
         _, _, path, cmd = apply_request({"action": "delete", "team": "team_x", "key": "my-org:demo2"}, projects, schema)
         assert not path.exists() and yaml.safe_load(app.read_text())["projects"] == ["other:x"]
-        assert cmd == "tofu -chdir=environments/main state rm 'module.project_factory.module.project[\"my-org:demo2\"]'", cmd
+        assert cmd == "tofu -chdir=environments/<env> state rm 'module.stack.module.project_factory.module.project[\"my-org:demo2\"]'", cmd
 
 
 if __name__ == "__main__":

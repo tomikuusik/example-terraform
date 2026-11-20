@@ -1,5 +1,5 @@
 variable "conventions" {
-  description = "Only the part of config/conventions.yaml this module needs."
+  description = "Only the part of platform/conventions.tf this module needs."
   type = object({
     permission_sets     = map(list(string))
     standard_groups     = map(string)
@@ -26,7 +26,7 @@ variable "config" {
     main_branch             = optional(string)
     new_code_period         = optional(object({ type = string, value = optional(string) }))
     binding = optional(object({
-      alm                     = string # key in config/alm/
+      alm                     = string # key in platform/alm.tf
       repository              = string # org/repo
       monorepo                = optional(bool, false)
       summary_comment_enabled = optional(bool)
@@ -35,7 +35,7 @@ variable "config" {
 
   validation {
     condition     = can(regex(var.conventions.project_key_pattern, var.config.key))
-    error_message = "Project key '${var.config.key}' does not match project_key_pattern ${var.conventions.project_key_pattern} (config/conventions.yaml)."
+    error_message = "Project key '${var.config.key}' does not match project_key_pattern ${var.conventions.project_key_pattern} (platform/conventions.tf)."
   }
   validation {
     condition     = contains(["public", "private"], var.config.visibility)

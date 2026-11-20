@@ -1,5 +1,5 @@
 """Generate JSON Schemas (schemas/*.schema.json) and the GitHub issue form dropdowns
-from config/ and projects/, so editors autocomplete only values that really exist.
+from platform/, config/ and projects/, so editors autocomplete only values that really exist.
 
   uv run python -m tools.schemas           # (re)write the files
   uv run python -m tools.schemas --check   # exit 1 if any generated file is stale (CI / pre-commit)
@@ -13,31 +13,28 @@ from typing import Any
 
 import yaml
 
-from tools.lib.common import Json, load_yaml
+from tools.lib.common import Json
+from tools.lib.platform import load_local
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
+    "platform_dir": "platform",
     "config_dir": "config",
     "projects_dir": "projects",
     "schemas_dir": "schemas",
     "issue_form": ".github/ISSUE_TEMPLATE/sonarqube-project.yml",
 }
-# Project-level permissions the permissions API grants (SonarQube 26.11). It lists architectureadmin
-# too, but never grants it: on a project or template it fails the apply.
-PROJECT_PERMISSIONS = ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
-# Global settings api/settings/set refuses ("use the API v2"), which the provider calls: they fail the apply.
-V2_ONLY_SETTINGS = ["sonar.multi-quality-mode.enabled"]
 # Languages accepted by sonarqube_qualityprofile (provider docs).
 # Suggestions only: the languages an instance has depend on its edition and plugins.
 LANGUAGES = ["cs", "css", "flex", "go", "java", "js", "jsp", "kotlin", "php", "py", "ruby", "scala", "ts", "vbnet", "web", "xml"]
-# Default; config/conventions.yaml project_key_pattern overrides it (same default as the modules).
+# Default; platform/conventions.tf project_key_pattern overrides it (same default as the modules).
 KEY_PATTERN = "^\\S+$"
 # draft-07: best supported by IntelliJ and the VS Code YAML extension.
 SCHEMA_BASE = "http://json-schema.org/draft-07/schema#"
 
 
-def collect(config_dir: Path, projects_dir: Path) -> Json:
-    conv = load_yaml(config_dir / "conventions.yaml")
+def collect(platform_dir: Path, config_dir: Path, projects_dir: Path) -> Json:
+    conv = load_local(platform_dir / "conventions.tf", "conventions")
     profiles = {
         d.name: sorted(p.stem for p in d.glob("*.yaml"))
         for d in sorted((config_dir / "quality_profiles").iterdir())
@@ -51,7 +48,7 @@ def collect(config_dir: Path, projects_dir: Path) -> Json:
         "profiles": profiles,
         # folders starting with _ (e.g. a triage folder) are not teams a request may pick
         "teams": sorted(d.name for d in projects_dir.iterdir() if d.is_dir() and not d.name.startswith("_")),
-        "alm": sorted(p.stem for p in (config_dir / "alm").glob("*.yaml")),
+        "alm": sorted(load_local(platform_dir / "alm.tf", "alm")),
         "applications": sorted(p.stem for p in (config_dir / "applications").glob("*.yaml")),
     }
 
@@ -91,7 +88,7 @@ def obj(properties: Json, required: list[str] | None = None, **extra: Any) -> Js
 
 
 def project_properties(d: Json) -> Json:
-    perm_set = {"enum": d["permission_sets"], "description": "Permission set from config/conventions.yaml"}
+    perm_set = {"enum": d["permission_sets"], "description": "Permission set from platform/conventions.tf"}
     return {
         "visibility": {"enum": ["public", "private"]},
         "quality_gate": {"enum": d["gates"], "description": "Slug = file name in config/quality_gates/"},
@@ -122,7 +119,7 @@ def project_properties(d: Json) -> Json:
         "new_code_period": NEW_CODE_PERIOD,
         "binding": obj(
             {
-                "alm": {"enum": d["alm"], "description": "GitHub integration = file name in config/alm/"},
+                "alm": {"enum": d["alm"], "description": "GitHub integration = key in platform/alm.tf"},
                 "repository": {"type": "string", "pattern": "^[^/]+/[^/]+$", "description": "org/repo"},
                 "monorepo": {"type": "boolean"},
                 "summary_comment_enabled": {"type": "boolean"},
@@ -148,18 +145,6 @@ def build_schemas(d: Json) -> dict[str, Json]:
     # Team folders are not a project field (the folder is the team); listed here for tools/issue_to_project.py.
     project["definitions"] = {"team": {"enum": d["teams"]}}
     team = head("Team defaults (projects/<team>/_team.yml)") | obj(project_properties(d))
-    conventions = head("Conventions (config/conventions.yaml)") | obj(
-        {
-            "permission_sets": {
-                "type": "object",
-                "additionalProperties": {"type": "array", "items": {"enum": PROJECT_PERMISSIONS}, "uniqueItems": True},
-            },
-            "standard_groups": {"type": "object", "additionalProperties": {"enum": d["permission_sets"]}},
-            "standard_tags": {"type": "array", "items": {"type": "string"}},
-            "project_key_pattern": {"type": "string", "description": "Regexp every project key must match (default: any key without spaces)"},
-        },
-        ["permission_sets", "standard_groups", "standard_tags"],
-    )
     gate = head("Quality gate (config/quality_gates/<slug>.yaml)") | obj(
         {
             "name": {"type": "string", "maxLength": 100},
@@ -188,27 +173,6 @@ def build_schemas(d: Json) -> dict[str, Json]:
         },
         ["name", "language", "is_default"],
     )
-    alm = head("GitHub integration (config/alm/<key>.yaml); secrets via TF_VAR_alm_secrets") | obj(
-        {
-            "url": {"type": "string", "format": "uri", "description": "GitHub API URL, e.g. https://api.github.com"},
-            "app_id": {"type": "string"},
-            "client_id": {"type": "string"},
-        },
-        ["url", "app_id", "client_id"],
-    )
-    instance = head("Instance settings (config/instance.yaml)") | obj(
-        {
-            "settings": {"type": "object", "additionalProperties": {"type": "string"},
-                         "propertyNames": {"pattern": "^(sonar|provisioning)\\.", "not": {"enum": V2_ONLY_SETTINGS}}},
-            "multi_settings": MULTI_SETTINGS | {"propertyNames": {"pattern": "^(sonar|provisioning)\\."}},
-            "field_settings": FIELD_SETTINGS | {"propertyNames": {"pattern": "^(sonar|provisioning)\\."}},
-            "secured_settings": {
-                "type": "array", "uniqueItems": True, "description": "Keys only; values via TF_VAR_secured_settings",
-                "items": {"type": "string", "pattern": "\\.secured$"},
-            },
-            "new_code_period": NEW_CODE_PERIOD,
-        }
-    )
     project_list = {"type": "array", "uniqueItems": True, "items": {"type": "string", "pattern": d["key_pattern"]}}
     application = head("Application (config/applications/<key>.yaml) - Developer edition+") | obj(
         {
@@ -236,11 +200,8 @@ def build_schemas(d: Json) -> dict[str, Json]:
     return {
         "project.schema.json": project,
         "team.schema.json": team,
-        "conventions.schema.json": conventions,
         "quality_gate.schema.json": gate,
         "quality_profile.schema.json": profile,
-        "alm.schema.json": alm,
-        "instance.schema.json": instance,
         "application.schema.json": application,
         "portfolio.schema.json": portfolio,
     }
@@ -290,19 +251,20 @@ def build_issue_form(d: Json) -> str:
             text("justification", "Why?", "Context for the reviewer", kind="textarea"),
         ],
     }
-    header = "# GENERATED by tools/schemas.py from config/ and projects/ - do not edit by hand.\n"
+    header = "# GENERATED by tools/schemas.py from platform/, config/ and projects/ - do not edit by hand.\n"
     return header + yaml.safe_dump(form, sort_keys=False, allow_unicode=True, width=200)
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--check", action="store_true", help="do not write; exit 1 if anything is out of date")
+    p.add_argument("--platform-dir", default=CONFIG["platform_dir"])
     p.add_argument("--config-dir", default=CONFIG["config_dir"])
     p.add_argument("--projects-dir", default=CONFIG["projects_dir"])
     p.add_argument("--schemas-dir", default=CONFIG["schemas_dir"])
     p.add_argument("--issue-form", default=CONFIG["issue_form"])
     args = p.parse_args()
-    d = collect(Path(args.config_dir), Path(args.projects_dir))
+    d = collect(Path(args.platform_dir), Path(args.config_dir), Path(args.projects_dir))
     outputs = {Path(args.schemas_dir) / n: json.dumps(s, indent=2) + "\n" for n, s in build_schemas(d).items()}
     outputs[Path(args.issue_form)] = build_issue_form(d)
 

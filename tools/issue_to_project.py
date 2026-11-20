@@ -32,7 +32,7 @@ CONFIG: Json = {
     "env_var": "ISSUE_JSON",
     "projects_dir": "projects",
     "schema": "schemas/project.schema.json",
-    "moved": "environments/main/moved.tf",
+    "moved": "modules/stack/moved.tf",
 }
 ACTIONS = ("create", "update", "rename", "delete")
 KEEP = "(keep / team default)"  # dropdown value meaning "don't set"

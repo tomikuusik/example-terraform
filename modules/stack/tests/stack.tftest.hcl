@@ -1,0 +1,90 @@
+# tofu test (from modules/stack, mise run modules:test): an environment with an overlay, an extra,
+# an excluded and an overridden project. Plan only, against a mock provider - no SonarQube.
+mock_provider "sonarqube" {}
+
+variables {
+  data_dir                 = "tests/data"
+  permission_template_name = "Default template"
+  platform = {
+    conventions = {
+      permission_sets = { reader = ["codeviewer", "user"] }
+      standard_groups = { sonar-users = "reader" }
+      standard_tags   = ["managed"]
+    }
+    instance = {
+      settings         = { "sonar.a" = "1", "sonar.b" = "2" }
+      multi_settings   = { "sonar.m" = ["x"] }
+      secured_settings = []
+    }
+    alm = {
+      gh = { url = "https://api.github.com", app_id = "1", client_id = "c" }
+    }
+  }
+  alm_secrets = { gh = { client_secret = "s", private_key = "k" }, gh2 = { client_secret = "s", private_key = "k" } }
+}
+
+run "main_without_overlay" {
+  command = plan
+
+  assert {
+    condition     = keys(output.projects_resolved) == ["acme:a", "acme:b", "acme:gone"]
+    error_message = "only projects/: ${jsonencode(keys(output.projects_resolved))}"
+  }
+  assert {
+    condition     = output.projects_resolved["acme:a"].quality_gate == "strict" && output.projects_resolved["acme:a"].tags == tolist(["managed", "service-1", "team1"])
+    error_message = "team defaults, standard and property tags: ${jsonencode(output.projects_resolved["acme:a"])}"
+  }
+  assert {
+    condition     = output.instance.settings == { "sonar.a" = "1", "sonar.b" = "2" }
+    error_message = "no overlay: the platform data as is"
+  }
+}
+
+run "environment" {
+  command = plan
+
+  variables {
+    overlay = {
+      instance = { settings = { "sonar.b" = null, "sonar.c" = "3" }, secured_settings = ["x.secured"] }
+      alm      = { gh = null, gh2 = { url = "https://ghe.example.com/api/v3", app_id = "2", client_id = "d" } }
+    }
+    secured_settings    = { "x.secured" = "v" }
+    extra_projects_dirs = ["tests/data/extra"]
+    exclude_projects    = ["acme:gone"]
+    project_overrides   = { "acme:b" = { quality_gate = "relaxed", name = "B (test)" } }
+  }
+
+  assert {
+    condition     = keys(output.projects_resolved) == ["acme:a", "acme:b", "acme:extra"]
+    error_message = "extra in, excluded out: ${jsonencode(keys(output.projects_resolved))}"
+  }
+  assert {
+    condition     = output.projects_resolved["acme:b"].quality_gate == "relaxed" && output.projects_resolved["acme:b"].name == "B (test)"
+    error_message = "the override wins over team defaults and the file: ${jsonencode(output.projects_resolved["acme:b"])}"
+  }
+  assert {
+    condition     = output.projects_resolved["acme:extra"].team == "s2" && output.projects_resolved["acme:extra"].quality_profiles == { java = "my-java" }
+    error_message = "the extra project keeps its own folder: ${jsonencode(output.projects_resolved["acme:extra"])}"
+  }
+  assert {
+    condition     = output.instance.settings == { "sonar.a" = "1", "sonar.c" = "3" } && output.instance.multi_settings == { "sonar.m" = ["x"] }
+    error_message = "maps merge per key, null removes: ${jsonencode(output.instance)}"
+  }
+  assert {
+    condition     = output.instance.secured_settings == tolist(["x.secured"])
+    error_message = "lists replace"
+  }
+  assert {
+    condition     = jsonencode(module.platform.alm_keys) == jsonencode(["gh2"])
+    error_message = "alm: null removes, a new key adds"
+  }
+}
+
+run "unknown_key" {
+  command = plan
+
+  variables {
+    exclude_projects = ["acme:nope"]
+  }
+  expect_failures = [output.projects_resolved]
+}

@@ -1,5 +1,0 @@
-# yaml-language-server: $schema=../schemas/conventions.schema.json
-# Skeleton - fill in (schema: see the yaml-language-server line).
-permission_sets: {}
-standard_groups: {}
-standard_tags: []
