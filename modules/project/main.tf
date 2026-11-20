@@ -77,6 +77,11 @@ resource "sonarqube_permissions" "users" {
       condition     = contains(keys(var.conventions.permission_sets), each.value)
       error_message = "Project ${var.config.key}: user '${each.key}' uses unknown permission set '${each.value}'. Known: ${join(", ", keys(var.conventions.permission_sets))}."
     }
+    precondition {
+      # Provider 0.16.30 cannot read such a grant back: every apply would create it and fail.
+      condition     = lower(each.key) == each.key
+      error_message = "Project ${var.config.key}: user '${each.key}': logins with upper-case letters cannot be managed (provider bug); grant it through a group."
+    }
   }
 }
 

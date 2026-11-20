@@ -106,7 +106,8 @@ def project_properties(d: Json) -> Json:
             "propertyNames": {"examples": d["standard_groups"]},
             "additionalProperties": perm_set,
         },
-        "user_roles": {"type": "object", "description": "login => permission set", "additionalProperties": perm_set},
+        "user_roles": {"type": "object", "description": "login => permission set; lower-case logins only (the provider cannot read others back)",
+                       "propertyNames": {"pattern": "^[^A-Z]+$"}, "additionalProperties": perm_set},
         "exclude_standard_groups": {"type": "array", "items": {"enum": d["standard_groups"]}, "uniqueItems": True},
         "settings": {
             "type": "object",

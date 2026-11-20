@@ -150,6 +150,8 @@ Checks: `mise run check` (pre-commit: schemas, generated files up to date, ruff,
 - The provider uses the v1 Web API, so what only v2 sets cannot be managed (the schemas refuse it):
   the permission `architectureadmin` (listed, never granted) and the setting
   `sonar.multi-quality-mode.enabled` (MQR mode).
+- Project grants to logins with upper-case letters (`user_roles`) are refused: provider 0.16.30
+  creates them but cannot read them back, so every apply would fail. Grant through a group.
 - The modules ignore later changes of a profile's `parent`: the importer cannot read it
   back, and changing it meant destroy + recreate anyway.
 
