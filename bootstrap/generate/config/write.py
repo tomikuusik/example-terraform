@@ -26,7 +26,7 @@ def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path,
     for rel, (data, schema) in conv.files.items():
         path = out / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(dump_locals(schema, data, HEADER) if rel.endswith(".tf") else dump_yaml(data, schema, HEADER))
+        path.write_text(dump_locals(Path(rel).stem, data, HEADER) if rel.endswith(".tf") else dump_yaml(data, schema, HEADER))
     (out / env_dir).mkdir(parents=True, exist_ok=True)
     (out / env_dir / "terraform.auto.tfvars.json").write_text(json.dumps(tfvars, indent=2) + "\n")
     lines = ["# Generation report", "", "From bootstrap/generate/config/. Nothing listed here is changed by OpenTofu.", ""]

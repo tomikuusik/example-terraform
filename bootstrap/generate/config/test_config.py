@@ -6,6 +6,7 @@ from bootstrap.generate.config.context import HEADER, Converter, load_settings
 from bootstrap.generate.config.run import convert
 from bootstrap.generate.config.write import write, write_needs_rename
 from tools.lib.common import Json
+from tools.lib.platform import load_local
 
 
 def main() -> None:
@@ -137,6 +138,7 @@ def main() -> None:
         write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
         assert (Path(tmp) / "projects/s42/org_one.yaml").read_text().startswith(HEADER)
         assert "../../schemas/project.schema.json" in (Path(tmp) / "projects/s42/org_one.yaml").read_text()
+        assert load_local(Path(tmp, "platform/instance.tf"), "instance") == conv.files["platform/instance.tf"][0], "local named after the file"
         try:
             write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
             raise AssertionError("second write without --force must refuse")

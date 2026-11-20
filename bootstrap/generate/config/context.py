@@ -83,7 +83,7 @@ class Converter:
         self.report.setdefault(section, []).append(line)
 
     def emit(self, path: str, data: Any, schema: str) -> None:
-        """A data file: YAML with its schema, or for platform/*.tf the HCL local named `schema`."""
+        """A data file: YAML with its schema; platform/*.tf become the local named after the file."""
         depth = "../" * path.count("/")
         self.files[path] = (data, f"{depth}schemas/{schema}.schema.json")
 
