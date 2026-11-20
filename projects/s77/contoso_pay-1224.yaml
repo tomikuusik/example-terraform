@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:pay-1224
+name: pay-1224 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-169
+service_id: '77'
+tags:
+- c#
+- c++
+- gdpr
+- java17
+quality_profiles:
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  ipynb: ipynb-profile-0-old
+  json: json-profile-9
+  kubernetes: kubernetes-profile-0
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+user_roles:
+  user148: set-issueadmin-user
+links:
+  Runbook: https://example.invalid/1224/0
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

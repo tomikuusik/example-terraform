@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:billing-883
+name: Ünïcødé billing-883
+sof_code: SOF-035
+tags:
+- deprecated
+- gdpr
+- managed
+- tier-1
+quality_gate: gate-12
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/883/0

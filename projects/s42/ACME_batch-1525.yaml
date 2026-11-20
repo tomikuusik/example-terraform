@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_batch-1525
+name: Ünïcødé batch-1525
+sof_code: SOF-361
+service_id: '42'
+quality_profiles:
+  cs: cs-profile-1
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-9
+  jsp: jsp-profile-10
+  py: py-profile-16
+  terraform: terraform-profile-18
+  text: text-profile-19
+  ts: ts-profile-0
+user_roles:
+  user043: set-issueadmin-user

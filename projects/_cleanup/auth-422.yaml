@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: auth-422
+name: auth-422 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-227
+service_id: '67'
+visibility: public
+tags:
+- legacy
+- managed
+quality_gate: gate-8
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner

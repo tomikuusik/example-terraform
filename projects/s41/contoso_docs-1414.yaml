@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:docs-1414
+name: Docs 1414
+sof_code: SOF-154
+service_id: '41'
+visibility: public
+tags:
+- gdpr
+quality_gate: gate-15-2
+user_roles:
+  jenkins: scanner

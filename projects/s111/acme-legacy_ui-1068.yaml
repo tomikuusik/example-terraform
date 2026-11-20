@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:ui-1068
+name: acme-legacy:ui-1068
+sof_code: SOF-055
+service_id: '111'
+tags:
+- deprecated
+quality_profiles:
+  cs: cs-profile-1
+  go: go-profile-6
+  java: java-profile-0
+  js: js-profile-12
+  php: php-profile-15
+  py: py-profile-16
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+user_roles:
+  user026: set-scan
+  user044: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/1068/1
+  Docs: https://example.invalid/1068/0
+main_branch: trunk

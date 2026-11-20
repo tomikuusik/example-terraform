@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: billing-1243
+name: billing-1243
+sof_code: SOF-356
+service_id: '24'
+visibility: public
+tags:
+- managed
+- tier-2
+quality_gate: gate-48-2
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  java: java-profile-0
+  jsp: jsp-profile-34
+  terraform: terraform-profile-18
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+user_roles:
+  jenkins: scanner
+main_branch: master
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

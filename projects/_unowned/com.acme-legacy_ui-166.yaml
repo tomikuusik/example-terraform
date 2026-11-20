@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.acme-legacy:ui-166
+name: ui-166 long long long long long long long long long long long long long long
+  long
+tags:
+- c#
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user036: developer
+  user118: developer
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+new_code_period:
+  type: PREVIOUS_VERSION

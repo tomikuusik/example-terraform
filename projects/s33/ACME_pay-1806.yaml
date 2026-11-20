@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_pay-1806
+name: Pay 1806
+sof_code: SOF-083
+service_id: '33'
+quality_gate: gate-42-2
+group_roles:
+  old-team: set-codeviewer
+  team-core-34: reader
+user_roles:
+  jenkins: set-scan
+  user089: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*

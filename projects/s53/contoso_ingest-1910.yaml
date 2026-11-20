@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:ingest-1910
+name: ingest-1910 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-279
+service_id: '53'
+tags:
+- gdpr
+- team-x
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user036: set-issueadmin-user
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

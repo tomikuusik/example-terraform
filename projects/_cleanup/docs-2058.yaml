@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: docs-2058
+name: docs-2058 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-079
+service_id: '108'
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user018: set-issueadmin-user
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

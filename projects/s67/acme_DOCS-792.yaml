@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:DOCS-792
+name: docs-792 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-137
+service_id: '67'
+tags:
+- team-x
+quality_gate: gate-21
+quality_profiles:
+  cs: cs-profile-1
+  docker: docker-profile-4
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  jsp: jsp-profile-10
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  py: py-profile-16
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user067: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/*'
+  sonar.coverage.exclusions:
+  - '**/test/**'

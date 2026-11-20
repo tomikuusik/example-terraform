@@ -1,0 +1,31 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_fraud-603
+name: ACME_fraud-603
+quality_gate: l-gacy-gate-51
+quality_profiles:
+  css: css-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  java: java-profile-0
+  js: js-profile-12
+  kotlin: kotlin-profile-13
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user116: developer
+  user134: developer
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481

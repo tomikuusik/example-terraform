@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:api-746
+name: Api 746
+sof_code: SOF-013
+service_id: '80'
+tags:
+- pci
+user_roles:
+  user100: set-issueadmin-user
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+links:
+  Runbook: https://example.invalid/746/0
+  Docs: https://example.invalid/746/1
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

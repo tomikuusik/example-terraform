@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:BILLING-1409
+name: Ünïcødé billing-1409
+sof_code: SOF-283
+service_id: '6'
+quality_profiles:
+  docker: docker-profile-4
+  java: java-profile-0
+  json: json-profile-9
+  kubernetes: kubernetes-profile-0
+  terraform: terraform-profile-18
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+links:
+  Runbook: https://example.invalid/1409/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

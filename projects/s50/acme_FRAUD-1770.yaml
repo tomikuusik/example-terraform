@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:FRAUD-1770
+name: acme:FRAUD-1770
+sof_code: SOF-311
+service_id: '50'
+tags:
+- java17
+- team-x
+group_roles:
+  old-team: set-codeviewer
+  team-docs-33: reader
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+main_branch: master

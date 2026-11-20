@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.Acme-Labs:pay-435
+name: Pay 435
+tags:
+- team-x
+- with.dot
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/435/0
+  Runbook: https://example.invalid/435/1
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

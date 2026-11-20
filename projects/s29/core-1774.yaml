@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: core-1774
+name: Core 1774
+sof_code: SOF-150
+service_id: '29'
+visibility: public
+tags:
+- with.dot
+quality_gate: gate-30
+user_roles:
+  jenkins: scanner
+  user095: developer
+main_branch: master
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

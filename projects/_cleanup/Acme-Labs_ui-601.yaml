@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:ui-601
+name: Ui 601
+sof_code: SOF-048
+service_id: '42'
+quality_gate: gate-23
+quality_profiles:
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  js: js-profile-12
+  kotlin: kotlin-profile-13
+  ts: ts-profile-0
+  web: web-profile-7
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan

@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_risk-1327
+name: Risk 1327
+sof_code: SOF-378
+service_id: '62'
+visibility: public
+tags:
+- c#
+- deprecated
+- team-x
+- tier-1
+user_roles:
+  jenkins: scanner
+  user017: developer
+  user062: developer
+links:
+  Runbook: https://example.invalid/1327/0
+main_branch: develop

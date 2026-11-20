@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_docs-1273
+name: ACME_docs-1273
+sof_code: SOF-268
+service_id: '94'
+tags:
+- java17
+- team-x
+user_roles:
+  user024: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+links:
+  Runbook: https://example.invalid/1273/1

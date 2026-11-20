@@ -1,0 +1,33 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:API-1796
+name: Api 1796
+tags:
+- gdpr
+- pci
+quality_gate: gate-16
+quality_profiles:
+  cs: cs-profile-25
+  ipynb: ipynb-profile-0
+  jsp: jsp-profile-34
+  php: php-profile-15
+  py: py-profile-16
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user121: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'

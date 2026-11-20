@@ -1,0 +1,31 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.acme:api-1364
+name: Ünïcødé api-1364
+tags:
+- deprecated
+- team-x
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user043: set-scan
+  user144: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Docs: https://example.invalid/1364/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

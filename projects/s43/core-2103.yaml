@@ -1,0 +1,10 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: core-2103
+name: core-2103
+sof_code: SOF-337
+service_id: '43'
+user_roles:
+  user027: developer
+  user079: developer
+main_branch: master

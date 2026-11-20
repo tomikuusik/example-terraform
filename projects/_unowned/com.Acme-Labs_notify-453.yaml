@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.Acme-Labs:notify-453
+name: com.Acme-Labs:notify-453
+tags:
+- java17
+- managed
+- pci
+- tier-1
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user017: set-scan
+  user069: set-scan
+links:
+  Runbook: https://example.invalid/453/2
+  Docs: https://example.invalid/453/0

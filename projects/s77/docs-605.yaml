@@ -1,0 +1,32 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: docs-605
+name: docs-605
+sof_code: SOF-153
+service_id: '77'
+tags:
+- c#
+- java17
+quality_profiles:
+  cs: cs-profile-1
+  docker: docker-profile-4
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  py: py-profile-16
+  text: text-profile-19
+user_roles:
+  user030: set-scan
+  user106: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+links:
+  Runbook: https://example.invalid/605/1
+  Docs: https://example.invalid/605/2
+main_branch: master

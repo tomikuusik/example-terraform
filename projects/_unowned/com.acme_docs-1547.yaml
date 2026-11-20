@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.acme:docs-1547
+name: Docs 1547
+visibility: public
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  cs: cs-profile-25
+  java: java-profile-0
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/1547/0

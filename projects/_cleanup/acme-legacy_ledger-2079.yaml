@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:ledger-2079
+name: Ünïcødé ledger-2079
+sof_code: SOF-099
+service_id: '10'
+tags:
+- pci
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/2079/0

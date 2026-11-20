@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:cart-1572
+name: cart-1572 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-082
+service_id: '30'
+visibility: public
+tags:
+- c#
+- deprecated
+- pci
+- tier-2
+quality_gate: gate-25
+quality_profiles:
+  cs: cs-profile-1
+  docker: docker-profile-4
+  js: js-profile-12
+  php: php-profile-15
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+user_roles:
+  jenkins: scanner
+  user069: developer
+  user127: developer

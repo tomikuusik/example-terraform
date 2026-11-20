@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:NOTIFY-250
+name: Notify 250
+sof_code: SOF-074
+service_id: '9'
+tags:
+- team-x
+- with.dot
+quality_gate: gate-15-2
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+main_branch: master

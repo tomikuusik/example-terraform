@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:core-1388
+name: Ünïcødé core-1388
+sof_code: SOF-229
+service_id: '70'
+tags:
+- deprecated
+- with.dot
+user_roles:
+  user015: set-scan
+  user054: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

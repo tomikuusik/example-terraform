@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_auth-349
+name: Auth 349
+sof_code: SOF-227
+service_id: '58'
+visibility: public
+tags:
+- deprecated
+- gdpr
+- java17
+- managed
+user_roles:
+  jenkins: scanner
+  user065: developer
+main_branch: develop

@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ledger-1564
+name: Ledger 1564
+sof_code: SOF-240
+service_id: '96'
+tags:
+- c#
+- managed
+quality_gate: gate-29
+quality_profiles:
+  docker: docker-profile-4
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  terraform: terraform-profile-18
+  text: text-profile-19
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user086: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'

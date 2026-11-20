@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs_SEARCH-290
+name: Acme-Labs_SEARCH-290
+sof_code: SOF-331
+service_id: '84'
+visibility: public
+quality_gate: l-gacy-gate-8
+user_roles:
+  jenkins: scanner
+  user118: scanner

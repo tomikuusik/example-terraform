@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:core-1466-feature-login
+name: Acme-Labs:core-1466-feature-login
+tags:
+- c++
+quality_gate: gate-4
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/1490/1

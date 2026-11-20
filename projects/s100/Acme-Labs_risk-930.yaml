@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:risk-930
+name: risk-930 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-022
+service_id: '100'
+tags:
+- pci
+quality_gate: gate-8
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

@@ -1,0 +1,31 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:fraud-1560
+name: acme:fraud-1560
+sof_code: SOF-396
+service_id: '29'
+tags:
+- c++
+- java17
+quality_gate: gate-11
+quality_profiles:
+  java: java-profile-0
+  json: json-profile-9
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  py: py-profile-16
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user036: developer
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

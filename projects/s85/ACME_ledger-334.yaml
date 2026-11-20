@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ledger-334
+name: ACME_ledger-334
+sof_code: SOF-248
+service_id: '85'
+quality_gate: gate-13
+multi_settings:
+  sonar.exclusions:
+  - '**/*'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/334/0

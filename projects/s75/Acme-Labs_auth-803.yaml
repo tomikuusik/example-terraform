@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:auth-803
+name: Ünïcødé auth-803
+sof_code: SOF-327
+service_id: '75'
+quality_gate: gate-58
+group_roles:
+  team-auth-2: reader
+user_roles:
+  user069: developer
+  user078: developer
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

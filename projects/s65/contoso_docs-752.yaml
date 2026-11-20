@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:docs-752
+name: contoso:docs-752
+sof_code: SOF-345
+service_id: '65'
+quality_gate: gate-31
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/752/0

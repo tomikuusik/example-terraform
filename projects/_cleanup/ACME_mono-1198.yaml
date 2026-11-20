@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_mono-1198
+name: mono-1198 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-138
+service_id: '48'
+tags:
+- java17
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user064: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/1198/0

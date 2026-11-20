@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_core-1147
+name: Core 1147
+sof_code: SOF-056
+service_id: '42'
+tags:
+- c#
+- pci
+- tier-1
+- tier-2
+quality_profiles:
+  py: py-profile-16
+  text: text-profile-19
+  ts: ts-profile-0
+group_roles:
+  team-risk-72: reader
+user_roles:
+  user080: set-issueadmin-user
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/1147/1
+  Docs: https://example.invalid/1147/0

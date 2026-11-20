@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:billing-2120
+name: acme:billing-2120
+sof_code: SOF-212
+service_id: '14'
+quality_gate: gate-13
+quality_profiles:
+  css: css-profile-0
+  docker: docker-profile-4
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  java: java-profile-0
+  js: js-profile-12
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/2120/1
+new_code_period:
+  type: PREVIOUS_VERSION

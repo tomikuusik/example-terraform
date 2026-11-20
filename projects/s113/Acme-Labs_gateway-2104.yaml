@@ -1,0 +1,7 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:gateway-2104
+name: Acme-Labs:gateway-2104
+sof_code: SOF-074
+service_id: '113'
+main_branch: master

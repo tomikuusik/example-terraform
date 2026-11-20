@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:pay-263
+name: Ünïcødé pay-263
+sof_code: SOF-051
+service_id: '49'
+visibility: public
+user_roles:
+  jenkins: scanner
+  user086: developer
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Docs: https://example.invalid/263/2
+main_branch: master

@@ -1,0 +1,35 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_search-707
+name: Search 707
+tags:
+- c++
+- legacy
+- pci
+- tier-1
+quality_gate: gate-10
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  go: go-profile-6
+  java: java-profile-0
+  json: json-profile-9
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/707/0

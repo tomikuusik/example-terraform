@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_ingest-2065
+name: Ünïcødé ingest-2065
+sof_code: SOF-328
+service_id: '11'
+quality_gate: gate-57
+quality_profiles:
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  php: php-profile-15
+  terraform: terraform-profile-18
+  web: web-profile-7
+group_roles:
+  team-fraud-71: reader
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'

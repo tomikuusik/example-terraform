@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: cart-4
+name: Ünïcødé cart-4
+sof_code: SOF-119
+service_id: '106'
+visibility: public
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:ledger-1165
+name: Ledger 1165
+sof_code: SOF-230
+service_id: '38'
+visibility: public
+tags:
+- legacy
+- managed
+- tier-1
+- with.dot
+quality_gate: gate-42-2
+user_roles:
+  jenkins: scanner
+  user013: developer
+  user143: developer
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

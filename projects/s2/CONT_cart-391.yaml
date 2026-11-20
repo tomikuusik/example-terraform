@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_cart-391
+name: Ünïcødé cart-391
+sof_code: SOF-081
+service_id: '2'
+tags:
+- c#
+- c++
+- gdpr
+- legacy
+quality_profiles:
+  css: css-profile-0
+  jsp: jsp-profile-10
+  py: py-profile-16
+  terraform: terraform-profile-18
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481

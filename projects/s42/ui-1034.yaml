@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ui-1034
+name: ui-1034 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-060
+service_id: '42'
+group_roles:
+  team-batch-17: reader
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

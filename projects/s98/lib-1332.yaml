@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: lib-1332
+name: lib-1332 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-057
+service_id: '98'
+tags:
+- gdpr
+- legacy
+- managed
+- with.dot
+quality_gate: gate-36-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/1332/0
+  Runbook: https://example.invalid/1332/2

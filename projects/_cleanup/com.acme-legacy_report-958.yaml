@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.acme-legacy:report-958
+name: Report 958
+tags:
+- c++
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user005: set-scan
+links:
+  Runbook: https://example.invalid/958/0

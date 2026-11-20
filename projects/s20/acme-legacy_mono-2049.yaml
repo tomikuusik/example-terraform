@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:mono-2049
+name: Ünïcødé mono-2049
+sof_code: SOF-069
+service_id: '20'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  cs: cs-profile-1
+  java: java-profile-0
+  js: js-profile-12
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+  web: web-profile-7
+user_roles:
+  user079: developer
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

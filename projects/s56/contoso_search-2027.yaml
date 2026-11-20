@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:search-2027
+name: contoso:search-2027
+sof_code: SOF-359
+service_id: '56'
+visibility: public
+tags:
+- c++
+quality_gate: gate-7
+user_roles:
+  jenkins: scanner

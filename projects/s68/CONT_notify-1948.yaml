@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_notify-1948
+name: Notify 1948
+sof_code: SOF-133
+service_id: '68'
+tags:
+- gdpr
+- pci
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cs: cs-profile-25
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  web: web-profile-31
+user_roles:
+  user054: set-scan
+  user115: set-scan

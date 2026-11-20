@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ledger-1129
+name: Ünïcødé ledger-1129
+sof_code: SOF-034
+service_id: '49'
+quality_profiles:
+  css: css-profile-0-2
+  go: go-profile-30
+  java: java-profile-0
+  json: json-profile-33
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  text: text-profile-19
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'

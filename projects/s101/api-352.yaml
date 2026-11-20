@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: api-352
+name: api-352
+sof_code: SOF-136
+service_id: '101'
+tags:
+- java17
+- pci
+quality_gate: gate-30
+quality_profiles:
+  js: js-profile-12
+  php: php-profile-15
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'

@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:LIB-1986
+name: Lib 1986
+sof_code: SOF-318
+service_id: '77'
+quality_gate: gate-13
+links:
+  Runbook: https://example.invalid/1986/2
+  Docs: https://example.invalid/1986/0
+main_branch: trunk

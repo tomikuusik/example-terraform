@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: docs-932
+name: docs-932
+sof_code: SOF-176
+service_id: '47'
+visibility: public
+quality_gate: gate-27
+user_roles:
+  jenkins: scanner
+links:
+  Runbook: https://example.invalid/932/2

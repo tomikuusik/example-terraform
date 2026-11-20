@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_cart-1888
+name: CONT_cart-1888
+sof_code: SOF-104
+service_id: '43'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  go: go-profile-30
+  ipynb: ipynb-profile-0
+  js: js-profile-12
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/1888/0
+main_branch: develop
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

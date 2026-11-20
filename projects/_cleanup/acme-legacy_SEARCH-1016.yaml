@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:SEARCH-1016
+name: Ünïcødé search-1016
+sof_code: SOF-206
+service_id: '38'
+tags:
+- c++
+quality_gate: gate-48
+quality_profiles:
+  docker: docker-profile-4
+  java: java-profile-0
+  json: json-profile-9
+  kotlin: kotlin-profile-13
+  text: text-profile-19
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user065: set-scan
+links:
+  Runbook: https://example.invalid/1016/0

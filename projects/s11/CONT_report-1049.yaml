@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_report-1049
+name: CONT_report-1049
+sof_code: SOF-216
+service_id: '11'
+quality_gate: gate-33
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

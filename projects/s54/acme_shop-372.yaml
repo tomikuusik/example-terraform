@@ -1,0 +1,8 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:shop-372
+name: acme:shop-372
+sof_code: SOF-349
+service_id: '54'
+user_roles:
+  user090: set-issueadmin-user

@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:SHOP-547
+name: shop-547 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-290
+service_id: '100'
+tags:
+- gdpr
+- java17
+- managed
+- pci
+quality_gate: gate-46
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+links:
+  Runbook: https://example.invalid/547/0

@@ -1,0 +1,8 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:UI-887
+name: ui-887 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-118
+service_id: '100'
+quality_gate: gate-46

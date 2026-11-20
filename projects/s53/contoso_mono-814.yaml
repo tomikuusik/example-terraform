@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:mono-814
+name: contoso:mono-814
+sof_code: SOF-049
+service_id: '53'
+visibility: public
+tags:
+- c#
+- legacy
+- tier-1
+- with.dot
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.exclusions:
+  - '**/*'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+new_code_period:
+  type: PREVIOUS_VERSION

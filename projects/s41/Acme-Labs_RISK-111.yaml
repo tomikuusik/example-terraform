@@ -1,0 +1,36 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:RISK-111
+name: Risk 111
+sof_code: SOF-388
+service_id: '41'
+tags:
+- java17
+- legacy
+- managed
+- tier-2
+quality_gate: gate-41-2
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  json: json-profile-9
+  kubernetes: kubernetes-profile-0
+  text: text-profile-19
+group_roles:
+  old-team: set-codeviewer
+  team-gateway-22: reader
+user_roles:
+  jenkins: set-scan
+  user082: set-scan
+  user138: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+links:
+  Runbook: https://example.invalid/111/0

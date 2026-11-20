@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:cart-812
+name: Cart 812
+sof_code: SOF-398
+service_id: '18'
+tags:
+- c#
+- deprecated
+- pci
+- tier-2
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  ipynb: ipynb-profile-0
+  json: json-profile-33
+  kubernetes: kubernetes-profile-0
+  vbnet: vbnet-profile-21
+links:
+  Runbook: https://example.invalid/812/0
+  Docs: https://example.invalid/812/2

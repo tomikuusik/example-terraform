@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:gateway-457
+name: Gateway 457
+sof_code: SOF-234
+service_id: '30'
+tags:
+- c#
+- java17
+- tier-2
+- with.dot
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/457/2
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

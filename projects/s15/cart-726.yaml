@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: cart-726
+name: Cart 726
+sof_code: SOF-217
+service_id: '15'
+visibility: public
+tags:
+- c#
+quality_gate: gate-53
+user_roles:
+  jenkins: scanner

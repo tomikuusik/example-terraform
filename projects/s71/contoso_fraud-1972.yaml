@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:fraud-1972
+name: Fraud 1972
+sof_code: SOF-390
+service_id: '71'
+tags:
+- tier-1
+user_roles:
+  user045: developer
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

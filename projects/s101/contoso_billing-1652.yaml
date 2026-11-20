@@ -1,0 +1,36 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:billing-1652
+name: Billing 1652
+sof_code: SOF-384
+service_id: '101'
+tags:
+- deprecated
+- java17
+quality_gate: gate-5-2
+quality_profiles:
+  docker: docker-profile-4
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-9
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  py: py-profile-16
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+group_roles:
+  team-report-14: reader
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+links:
+  Runbook: https://example.invalid/1652/0

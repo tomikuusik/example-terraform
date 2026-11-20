@@ -1,5 +1,4 @@
-# GitHub integrations: key => { url, app_id, client_id }; secrets via TF_VAR_alm_secrets.
-# Literal values only (tools/schemas.py reads the keys). Environments may overlay it.
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
 locals {
   alm = {}
 }

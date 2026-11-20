@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:docs-688
+name: Docs 688
+sof_code: SOF-082
+service_id: '12'
+visibility: public
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

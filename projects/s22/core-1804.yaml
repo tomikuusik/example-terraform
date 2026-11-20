@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: core-1804
+name: Ünïcødé core-1804
+sof_code: SOF-020
+service_id: '22'
+tags:
+- c#
+- team-x
+links:
+  Docs: https://example.invalid/1804/0

@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_billing-1136
+name: Billing 1136
+sof_code: SOF-365
+service_id: '63'
+tags:
+- java17
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  java: java-profile-0
+  kotlin: kotlin-profile-13
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user040: set-issueadmin-user
+  user095: set-issueadmin-user
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

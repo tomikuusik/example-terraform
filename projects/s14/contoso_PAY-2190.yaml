@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:PAY-2190
+name: contoso:PAY-2190
+sof_code: SOF-089
+service_id: '14'
+quality_gate: l-gacy-gate-8
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

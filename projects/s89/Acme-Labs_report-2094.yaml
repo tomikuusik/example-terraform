@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:report-2094
+name: Report 2094
+sof_code: SOF-035
+service_id: '89'
+tags:
+- c++
+- gdpr
+- legacy
+- pci
+user_roles:
+  user107: set-issueadmin-user
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/2094/0
+main_branch: develop
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

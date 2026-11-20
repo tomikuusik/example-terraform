@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: notify-2067
+name: notify-2067 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-194
+service_id: '67'
+tags:
+- c#
+- deprecated
+- team-x
+- with.dot
+quality_gate: gate-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

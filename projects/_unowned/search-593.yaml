@@ -1,0 +1,36 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: search-593
+name: search-593
+quality_profiles:
+  cs: cs-profile-25
+  ipynb: ipynb-profile-0
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:risk-473
+name: acme:risk-473
+sof_code: SOF-219
+service_id: '40'
+tags:
+- gdpr
+- managed
+quality_gate: l-gacy-gate-18
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/*'
+  sonar.coverage.exclusions:
+  - '**/test/**'

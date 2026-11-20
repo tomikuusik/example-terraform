@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: core-268
+name: core-268 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-255
+service_id: '111'
+tags:
+- c#
+- managed
+- pci
+- team-x
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+main_branch: trunk

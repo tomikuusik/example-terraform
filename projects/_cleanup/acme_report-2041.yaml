@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:report-2041
+name: Report 2041
+sof_code: SOF-069
+visibility: public
+quality_gate: gate-10-2
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'

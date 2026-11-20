@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: api-2110
+name: Api 2110
+sof_code: SOF-049
+service_id: '85'
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

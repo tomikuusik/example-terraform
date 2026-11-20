@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:docs-143
+name: Acme-Labs:docs-143
+sof_code: SOF-249
+service_id: '100'
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/143/0

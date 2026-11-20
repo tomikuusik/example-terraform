@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_risk-1885
+name: ACME_risk-1885
+sof_code: SOF-326
+service_id: '51'
+tags:
+- c#
+- deprecated
+- legacy
+- pci
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*

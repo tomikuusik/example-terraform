@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.contoso:ui-829
+name: Ui 829
+tags:
+- java17
+- tier-1
+- tier-2
+- with.dot
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

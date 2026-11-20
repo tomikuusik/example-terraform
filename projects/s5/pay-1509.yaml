@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: pay-1509
+name: pay-1509
+sof_code: SOF-045
+service_id: '5'
+tags:
+- legacy
+- tier-1
+quality_gate: gate-36
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+main_branch: master

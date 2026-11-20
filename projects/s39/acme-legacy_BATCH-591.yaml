@@ -1,0 +1,10 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:BATCH-591
+name: Ünïcødé batch-591
+sof_code: SOF-264
+service_id: '39'
+tags:
+- gdpr
+- legacy
+quality_gate: gate-10-2

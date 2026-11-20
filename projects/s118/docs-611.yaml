@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: docs-611
+name: docs-611 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-172
+service_id: '118'
+tags:
+- with.dot
+quality_gate: gate-48
+quality_profiles:
+  ipynb: ipynb-profile-0-old
+  jsp: jsp-profile-10
+  php: php-profile-15
+  py: py-profile-16
+  terraform: terraform-profile-18
+  text: text-profile-19
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'

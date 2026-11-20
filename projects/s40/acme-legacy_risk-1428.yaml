@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:risk-1428
+name: Ünïcødé risk-1428
+sof_code: SOF-345
+service_id: '40'
+visibility: public
+quality_gate: gate-20
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  css: css-profile-0-2
+  docker: docker-profile-28
+  go: go-profile-30
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+user_roles:
+  jenkins: scanner
+  user016: set-codeviewer-issueadmin-user
+  user072: set-codeviewer-issueadmin-user

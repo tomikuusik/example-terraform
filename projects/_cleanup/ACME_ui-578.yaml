@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ui-578
+name: Ui 578
+sof_code: SOF-082
+service_id: '2'
+quality_gate: l-gacy-gate-38
+quality_profiles:
+  cs: cs-profile-25
+  css: css-profile-0-2
+  flex: flex-profile-0
+  json: json-profile-33
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  text: text-profile-19
+  ts: ts-profile-0
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/578/0

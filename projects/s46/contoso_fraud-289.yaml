@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:fraud-289
+name: contoso:fraud-289
+sof_code: SOF-107
+service_id: '46'
+tags:
+- java17
+- tier-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

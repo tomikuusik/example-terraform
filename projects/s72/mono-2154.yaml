@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: mono-2154
+name: Mono 2154
+sof_code: SOF-217
+service_id: '72'
+tags:
+- pci
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

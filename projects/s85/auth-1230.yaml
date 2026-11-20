@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: auth-1230
+name: auth-1230
+sof_code: SOF-182
+service_id: '85'
+quality_gate: gate-14
+quality_profiles:
+  cs: cs-profile-25
+  css: css-profile-0-2
+  docker: docker-profile-28
+  java: java-profile-0
+  php: php-profile-15
+  py: py-profile-16
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  web: web-profile-31
+  xml: xml-profile-22
+user_roles:
+  user078: set-scan
+  user143: set-scan

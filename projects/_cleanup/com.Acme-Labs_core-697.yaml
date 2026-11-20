@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.Acme-Labs:core-697
+name: Ünïcødé core-697
+quality_gate: gate-21
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/*'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/697/0

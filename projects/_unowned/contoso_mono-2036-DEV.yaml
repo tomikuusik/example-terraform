@@ -1,0 +1,38 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso_mono-2036-DEV
+name: report-2073 long long long long long long long long long long long long long
+  long long
+tags:
+- deprecated
+- team-x
+quality_gate: gate-46-2
+quality_profiles:
+  cs: cs-profile-25
+  css: css-profile-0-2
+  flex: flex-profile-0
+  json: json-profile-33
+  kubernetes: kubernetes-profile-0
+  terraform: terraform-profile-18
+  text: text-profile-19
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+  team-cart-18: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user025: set-scan
+  user045: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+links:
+  Runbook: https://example.invalid/2073/2
+  Docs: https://example.invalid/2073/0

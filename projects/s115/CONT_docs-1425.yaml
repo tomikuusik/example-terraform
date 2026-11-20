@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_docs-1425
+name: docs-1425 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-043
+service_id: '115'
+quality_gate: gate-25
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+links:
+  Docs: https://example.invalid/1425/1
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

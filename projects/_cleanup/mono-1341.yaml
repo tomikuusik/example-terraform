@@ -1,0 +1,33 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: mono-1341
+name: mono-1341 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-107
+service_id: '9'
+visibility: public
+tags:
+- c#
+- gdpr
+- java17
+- pci
+quality_gate: gate-11
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-9
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:pay-354
+name: pay-354 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-084
+service_id: '10'
+tags:
+- gdpr
+- java17
+quality_gate: gate-43
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/354/0
+  Docs: https://example.invalid/354/2

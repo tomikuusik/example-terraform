@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_ingest-105
+name: ingest-105 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-100
+service_id: '114'
+tags:
+- c++
+- team-x
+quality_gate: gate-10
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Docs: https://example.invalid/105/0
+  Runbook: https://example.invalid/105/2
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

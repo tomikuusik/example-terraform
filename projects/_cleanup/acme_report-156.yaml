@@ -1,0 +1,32 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:report-156
+name: Ünïcødé report-156
+sof_code: SOF-159
+service_id: '61'
+tags:
+- with.dot
+quality_gate: l-gacy-gate-20
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  cs: cs-profile-1
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  web: web-profile-7
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

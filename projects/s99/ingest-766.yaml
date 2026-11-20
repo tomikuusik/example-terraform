@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ingest-766
+name: ingest-766 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-314
+service_id: '99'
+quality_profiles:
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/766/0

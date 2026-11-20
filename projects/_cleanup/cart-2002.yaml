@@ -1,0 +1,35 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: cart-2002
+name: cart-2002
+sof_code: SOF-055
+service_id: '34'
+tags:
+- deprecated
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cloudformation: cloudformation-profile-27
+  cs: cs-profile-25
+  css: css-profile-0-2
+  js: js-profile-12
+  kotlin: kotlin-profile-13
+  py: py-profile-16
+  terraform: terraform-profile-18
+  text: text-profile-19
+  ts: ts-profile-0
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'

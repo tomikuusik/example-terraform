@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:lib-569
+name: Lib 569
+sof_code: SOF-210
+service_id: '44'
+quality_gate: gate-45-2
+links:
+  Docs: https://example.invalid/569/2
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

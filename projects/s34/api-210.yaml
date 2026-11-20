@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: api-210
+name: Api 210
+sof_code: SOF-211
+service_id: '34'
+tags:
+- legacy
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+new_code_period:
+  type: PREVIOUS_VERSION

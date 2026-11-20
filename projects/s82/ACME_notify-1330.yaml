@@ -1,0 +1,33 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_notify-1330
+name: Notify 1330
+sof_code: SOF-343
+service_id: '82'
+tags:
+- managed
+- tier-2
+quality_gate: gate-16
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cloudformation: cloudformation-profile-27
+  cs: cs-profile-25
+  css: css-profile-0-2
+  docker: docker-profile-28
+  flex: flex-profile-0
+  go: go-profile-30
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

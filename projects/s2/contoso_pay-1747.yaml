@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:pay-1747
+name: pay-1747 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-312
+service_id: '2'
+tags:
+- deprecated
+- java17
+- team-x
+- with.dot
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

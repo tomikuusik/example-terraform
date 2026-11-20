@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.contoso:ingest-59
+name: Ingest 59
+visibility: public
+quality_gate: gate-14
+quality_profiles:
+  java: java-profile-0
+  jsp: jsp-profile-34
+  php: php-profile-15
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+links:
+  Runbook: https://example.invalid/59/2
+  CI: https://example.invalid/59/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

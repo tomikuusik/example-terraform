@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ingest-1048
+name: Ingest 1048
+sof_code: SOF-396
+service_id: '42'
+quality_gate: gate-22
+user_roles:
+  user069: developer
+  user095: developer
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

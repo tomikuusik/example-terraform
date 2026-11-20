@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_report-1613
+name: ACME_report-1613
+sof_code: SOF-192
+service_id: '98'
+quality_gate: gate-26
+quality_profiles:
+  java: java-profile-0
+  json: json-profile-33
+  secrets: secrets-profile-0-old
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+  team-gateway-22: reader
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/1613/0
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

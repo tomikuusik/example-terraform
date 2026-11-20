@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: mono-2090
+name: mono-2090
+sof_code: SOF-033
+service_id: '56'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  css: css-profile-0
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  jsp: jsp-profile-10
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/2090/0
+new_code_period:
+  type: PREVIOUS_VERSION

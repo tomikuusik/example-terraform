@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: pay-2111
+name: pay-2111
+sof_code: SOF-090
+service_id: '50'
+quality_gate: gate-46
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  text: text-profile-19
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+  team-batch-35: reader
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'

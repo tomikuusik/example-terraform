@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:pay-1222
+name: pay-1222 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-337
+service_id: '63'
+quality_gate: gate-16-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+group_roles:
+  old-team: set-codeviewer
+  team-mono-74: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user040: developer
+  user071: developer
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/1222/1
+  CI: https://example.invalid/1222/0

@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:MONO-1513
+name: acme-legacy:MONO-1513
+sof_code: SOF-314
+service_id: '89'
+tags:
+- deprecated
+- gdpr
+- java17
+- team-x

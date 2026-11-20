@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.acme:billing-1815
+name: Ünïcødé billing-1815
+visibility: public
+tags:
+- c++
+- tier-2
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  css: css-profile-0-2
+  go: go-profile-30
+  js: js-profile-12
+  json: json-profile-33
+  py: py-profile-16
+  ts: ts-profile-0
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner

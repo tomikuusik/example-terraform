@@ -1,0 +1,32 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.acme-legacy:ui-816
+name: Ui 816
+tags:
+- with.dot
+quality_gate: gate-5
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  docker: docker-profile-28
+  flex: flex-profile-0
+  go: go-profile-30
+  java: java-profile-0
+  js: js-profile-12
+  jsp: jsp-profile-34
+  kubernetes: kubernetes-profile-0
+  text: text-profile-19
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user041: set-issueadmin-user
+  user043: set-issueadmin-user
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

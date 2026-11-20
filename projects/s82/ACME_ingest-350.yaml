@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ingest-350
+name: Ünïcødé ingest-350
+sof_code: SOF-238
+service_id: '82'
+tags:
+- c#
+- with.dot
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user062: set-scan

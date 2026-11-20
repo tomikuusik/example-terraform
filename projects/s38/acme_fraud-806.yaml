@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:fraud-806
+name: acme:fraud-806
+sof_code: SOF-195
+service_id: '38'
+tags:
+- c++
+- deprecated
+- gdpr
+- legacy
+quality_profiles:
+  docker: docker-profile-28
+  flex: flex-profile-0
+  ipynb: ipynb-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  kotlin: kotlin-profile-13
+  py: py-profile-16
+  text: text-profile-19
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/806/0

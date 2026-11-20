@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:risk-1693
+name: Ünïcødé risk-1693
+sof_code: SOF-173
+service_id: '53'
+visibility: public
+tags:
+- deprecated
+- gdpr
+- java17
+- tier-2
+user_roles:
+  jenkins: scanner
+  user114: developer
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

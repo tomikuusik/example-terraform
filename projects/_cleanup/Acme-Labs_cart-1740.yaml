@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:cart-1740
+name: Ünïcødé cart-1740
+sof_code: SOF-264
+service_id: '33'
+quality_gate: l-gacy-gate-18
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  terraform: terraform-profile-18
+  text: text-profile-19
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1740/0

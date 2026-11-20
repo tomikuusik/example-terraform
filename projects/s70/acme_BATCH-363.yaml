@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:BATCH-363
+name: Ünïcødé batch-363
+sof_code: SOF-159
+service_id: '70'
+tags:
+- c++
+- with.dot
+quality_gate: gate-59
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/363/0

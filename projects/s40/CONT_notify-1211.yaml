@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_notify-1211
+name: Ünïcødé notify-1211
+sof_code: SOF-306
+service_id: '40'
+tags:
+- c#
+- gdpr
+- managed
+- tier-2
+quality_profiles:
+  cs: cs-profile-25
+  js: js-profile-12
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user054: set-scan
+  user106: set-scan

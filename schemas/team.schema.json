@@ -11,13 +11,301 @@
       ]
     },
     "quality_gate": {
-      "enum": [],
+      "enum": [
+        "gate-0",
+        "gate-0-2",
+        "gate-1",
+        "gate-1-2",
+        "gate-10",
+        "gate-10-2",
+        "gate-11",
+        "gate-11-2",
+        "gate-12",
+        "gate-12-a",
+        "gate-13",
+        "gate-13-2",
+        "gate-14",
+        "gate-14-2",
+        "gate-15",
+        "gate-15-2",
+        "gate-16",
+        "gate-16-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "gate-17",
+        "gate-17-b",
+        "gate-18",
+        "gate-19",
+        "gate-19-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "gate-2",
+        "gate-2-2",
+        "gate-20",
+        "gate-21",
+        "gate-21-2",
+        "gate-22",
+        "gate-22-2",
+        "gate-23",
+        "gate-23-2",
+        "gate-24",
+        "gate-24-2",
+        "gate-25",
+        "gate-25-2",
+        "gate-26",
+        "gate-26-2",
+        "gate-27",
+        "gate-27-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "gate-28",
+        "gate-29",
+        "gate-3",
+        "gate-3-2",
+        "gate-30",
+        "gate-31",
+        "gate-31-a",
+        "gate-32",
+        "gate-32-a",
+        "gate-33",
+        "gate-33-old",
+        "gate-34",
+        "gate-34-2",
+        "gate-35",
+        "gate-36",
+        "gate-36-2",
+        "gate-37",
+        "gate-37-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "gate-38",
+        "gate-39",
+        "gate-39-2",
+        "gate-4",
+        "gate-4-old",
+        "gate-40",
+        "gate-40-old",
+        "gate-41",
+        "gate-41-2",
+        "gate-42",
+        "gate-42-2",
+        "gate-43",
+        "gate-44",
+        "gate-44-2",
+        "gate-45",
+        "gate-45-2",
+        "gate-46",
+        "gate-46-2",
+        "gate-47",
+        "gate-47-2",
+        "gate-48",
+        "gate-48-2",
+        "gate-49",
+        "gate-5",
+        "gate-5-2",
+        "gate-50",
+        "gate-50-2",
+        "gate-51",
+        "gate-52",
+        "gate-52-old",
+        "gate-53",
+        "gate-53-a",
+        "gate-54",
+        "gate-54-old",
+        "gate-55",
+        "gate-55-c",
+        "gate-56",
+        "gate-56-2",
+        "gate-57",
+        "gate-57-2",
+        "gate-58",
+        "gate-58-2",
+        "gate-59",
+        "gate-59-b",
+        "gate-6",
+        "gate-6-b",
+        "gate-7",
+        "gate-7-old",
+        "gate-8",
+        "gate-9",
+        "gate-9-2",
+        "l-gacy-g-te",
+        "l-gacy-gate-18",
+        "l-gacy-gate-20",
+        "l-gacy-gate-28",
+        "l-gacy-gate-29",
+        "l-gacy-gate-30",
+        "l-gacy-gate-35",
+        "l-gacy-gate-38",
+        "l-gacy-gate-43",
+        "l-gacy-gate-49",
+        "l-gacy-gate-51",
+        "l-gacy-gate-8",
+        "strict-gate",
+        "strict-gate-2",
+        "team-a-b"
+      ],
       "description": "Slug = file name in config/quality_gates/"
     },
     "quality_profiles": {
       "type": "object",
       "additionalProperties": false,
-      "properties": {},
+      "properties": {
+        "azureresourcemanager": {
+          "enum": [
+            "azureresourcemanager-profile-0",
+            "azureresourcemanager-profile-24",
+            "azureresourcemanager-profile-48"
+          ]
+        },
+        "cloudformation": {
+          "enum": [
+            "cloudformation-profile-27",
+            "cloudformation-profile-3",
+            "cloudformation-profile-51"
+          ]
+        },
+        "cs": {
+          "enum": [
+            "cs-profile-1",
+            "cs-profile-25",
+            "cs-profile-49"
+          ]
+        },
+        "css": {
+          "enum": [
+            "css-profile-0",
+            "css-profile-0-2",
+            "css-profile-1"
+          ]
+        },
+        "docker": {
+          "enum": [
+            "docker-profile-28",
+            "docker-profile-4",
+            "docker-profile-52"
+          ]
+        },
+        "flex": {
+          "enum": [
+            "flex-profile-0",
+            "flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "flex-profile-1"
+          ]
+        },
+        "go": {
+          "enum": [
+            "go-profile-30",
+            "go-profile-54",
+            "go-profile-6"
+          ]
+        },
+        "ipynb": {
+          "enum": [
+            "ipynb-profile-0",
+            "ipynb-profile-0-old",
+            "ipynb-profile-1-b"
+          ]
+        },
+        "java": {
+          "enum": [
+            "java-profile-0",
+            "java-profile-1-c",
+            "java-strict",
+            "my-java",
+            "my-java-2"
+          ]
+        },
+        "js": {
+          "enum": [
+            "company-js",
+            "js-profile-12",
+            "js-profile-36"
+          ]
+        },
+        "json": {
+          "enum": [
+            "json-profile-33",
+            "json-profile-57",
+            "json-profile-9"
+          ]
+        },
+        "jsp": {
+          "enum": [
+            "jsp-profile-10",
+            "jsp-profile-34",
+            "jsp-profile-58"
+          ]
+        },
+        "kotlin": {
+          "enum": [
+            "kotlin-profile-13",
+            "kotlin-profile-37"
+          ]
+        },
+        "kubernetes": {
+          "enum": [
+            "kubernetes-profile-0",
+            "kubernetes-profile-0-2"
+          ]
+        },
+        "php": {
+          "enum": [
+            "php-profile-15",
+            "php-profile-39"
+          ]
+        },
+        "py": {
+          "enum": [
+            "company-py",
+            "py-profile-16",
+            "py-profile-40",
+            "py-strict"
+          ]
+        },
+        "secrets": {
+          "enum": [
+            "secrets-profile-0",
+            "secrets-profile-0-old"
+          ]
+        },
+        "terraform": {
+          "enum": [
+            "terraform-profile-18",
+            "terraform-profile-42"
+          ]
+        },
+        "text": {
+          "enum": [
+            "text-profile-19",
+            "text-profile-43"
+          ]
+        },
+        "ts": {
+          "enum": [
+            "ts-profile-0",
+            "ts-profile-0-2"
+          ]
+        },
+        "vbnet": {
+          "enum": [
+            "vbnet-profile-21",
+            "vbnet-profile-45"
+          ]
+        },
+        "web": {
+          "enum": [
+            "web-profile-31",
+            "web-profile-55",
+            "web-profile-7"
+          ]
+        },
+        "xml": {
+          "enum": [
+            "empty",
+            "xml-profile-22",
+            "xml-profile-46"
+          ]
+        },
+        "yaml": {
+          "enum": [
+            "yaml-profile-0-b",
+            "yaml-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ]
+        }
+      },
       "description": "language: profile slug (file name in config/quality_profiles/<language>/)"
     },
     "tags": {
@@ -32,10 +320,25 @@
       "type": "object",
       "description": "SonarQube group => permission set",
       "propertyNames": {
-        "examples": []
+        "examples": [
+          "Developers",
+          "sonar-administrators",
+          "sonar-users"
+        ]
       },
       "additionalProperties": {
-        "enum": [],
+        "enum": [
+          "admin",
+          "developer",
+          "reader",
+          "scanner",
+          "set-codeviewer",
+          "set-codeviewer-issueadmin-securityhotspotadmin-user",
+          "set-codeviewer-issueadmin-user",
+          "set-issueadmin-user",
+          "set-scan",
+          "set-scan-user"
+        ],
         "description": "Permission set from platform/conventions.tf"
       }
     },
@@ -46,14 +349,29 @@
         "pattern": "^[^A-Z]+$"
       },
       "additionalProperties": {
-        "enum": [],
+        "enum": [
+          "admin",
+          "developer",
+          "reader",
+          "scanner",
+          "set-codeviewer",
+          "set-codeviewer-issueadmin-securityhotspotadmin-user",
+          "set-codeviewer-issueadmin-user",
+          "set-issueadmin-user",
+          "set-scan",
+          "set-scan-user"
+        ],
         "description": "Permission set from platform/conventions.tf"
       }
     },
     "exclude_standard_groups": {
       "type": "array",
       "items": {
-        "enum": []
+        "enum": [
+          "Developers",
+          "sonar-administrators",
+          "sonar-users"
+        ]
       },
       "uniqueItems": true
     },

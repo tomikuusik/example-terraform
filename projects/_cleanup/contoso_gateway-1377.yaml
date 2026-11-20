@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:gateway-1377
+name: contoso:gateway-1377
+sof_code: SOF-171
+service_id: '15'
+group_roles:
+  old-team: set-codeviewer
+  team-auth-2: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

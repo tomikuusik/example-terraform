@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: gateway-1333
+name: gateway-1333 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-188
+service_id: '78'
+tags:
+- managed
+quality_gate: gate-33
+group_roles:
+  old-team: set-codeviewer
+  team-mono-63: reader
+user_roles:
+  jenkins: set-scan
+  user013: set-issueadmin-user
+  user062: set-issueadmin-user
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/1333/0
+new_code_period:
+  type: PREVIOUS_VERSION

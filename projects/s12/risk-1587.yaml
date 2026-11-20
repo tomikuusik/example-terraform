@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: risk-1587
+name: risk-1587 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-235
+service_id: '12'
+tags:
+- deprecated
+- team-x
+quality_gate: gate-14
+quality_profiles:
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  java: java-profile-0
+  json: json-profile-9
+  kotlin: kotlin-profile-13
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user010: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/1587/0

@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:shop-2114
+name: Ünïcødé shop-2114
+sof_code: SOF-386
+service_id: '72'
+tags:
+- c++
+- legacy
+- managed
+- tier-2
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cloudformation: cloudformation-profile-27
+  cs: cs-profile-25
+  json: json-profile-33
+  php: php-profile-15
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/2114/0

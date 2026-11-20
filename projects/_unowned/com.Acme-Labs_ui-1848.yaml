@@ -1,0 +1,34 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.Acme-Labs:ui-1848
+name: com.Acme-Labs:ui-1848
+quality_profiles:
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  java: java-profile-0
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/1848/0
+main_branch: master

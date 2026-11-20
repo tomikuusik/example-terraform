@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:risk-648
+name: Risk 648
+sof_code: SOF-294
+service_id: '116'
+tags:
+- with.dot
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/648/0

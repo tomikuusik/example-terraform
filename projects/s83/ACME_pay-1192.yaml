@@ -1,0 +1,33 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_pay-1192
+name: pay-1192 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-051
+service_id: '83'
+tags:
+- java17
+- with.dot
+quality_profiles:
+  css: css-profile-0-2
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+links:
+  Runbook: https://example.invalid/1192/0

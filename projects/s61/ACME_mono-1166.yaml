@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_mono-1166
+name: Ünïcødé mono-1166
+sof_code: SOF-244
+service_id: '61'
+quality_gate: gate-8
+group_roles:
+  team-pay-67: reader
+user_roles:
+  user034: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/1166/0

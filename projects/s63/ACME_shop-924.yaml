@@ -1,0 +1,10 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_shop-924
+name: Ünïcødé shop-924
+sof_code: SOF-320
+service_id: '63'
+quality_gate: gate-49
+links:
+  Runbook: https://example.invalid/924/2
+  Docs: https://example.invalid/924/0

@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:INGEST-1793
+name: acme-legacy:INGEST-1793
+sof_code: SOF-294
+service_id: '77'
+tags:
+- gdpr
+quality_gate: gate-3-2
+quality_profiles:
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  go: go-profile-6
+  js: js-profile-12
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  web: web-profile-7
+  xml: xml-profile-22
+user_roles:
+  user124: developer
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Docs: https://example.invalid/1793/0
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

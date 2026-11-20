@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_batch-851
+name: Batch 851
+sof_code: SOF-159
+service_id: '37'
+tags:
+- managed
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+main_branch: master
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

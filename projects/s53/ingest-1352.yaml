@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ingest-1352
+name: Ingest 1352
+sof_code: SOF-387
+service_id: '53'
+tags:
+- deprecated
+- java17
+- team-x
+- with.dot
+quality_gate: l-gacy-gate-8
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user148: developer
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

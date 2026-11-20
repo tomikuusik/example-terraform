@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_auth-1953
+name: Auth 1953
+sof_code: SOF-288
+service_id: '59'
+quality_gate: gate-37
+quality_profiles:
+  docker: docker-profile-28
+  flex: flex-profile-0
+  json: json-profile-33
+  kubernetes: kubernetes-profile-0
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+  ts: ts-profile-0
+main_branch: master

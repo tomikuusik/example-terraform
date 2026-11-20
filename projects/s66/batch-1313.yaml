@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: batch-1313
+name: Ünïcødé batch-1313
+sof_code: SOF-352
+service_id: '66'
+quality_gate: gate-13
+group_roles:
+  team-ingest-31: reader
+links:
+  Runbook: https://example.invalid/1313/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

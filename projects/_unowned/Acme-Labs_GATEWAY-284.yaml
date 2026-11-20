@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:GATEWAY-284
+name: Gateway 284
+tags:
+- deprecated
+- managed
+- pci
+- tier-2
+quality_gate: gate-50
+group_roles:
+  old-team: set-codeviewer
+  team-ledger-51: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

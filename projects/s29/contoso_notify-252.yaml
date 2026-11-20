@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:notify-252
+name: notify-252 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-226
+service_id: '29'
+tags:
+- c#
+quality_gate: gate-1-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user088: developer

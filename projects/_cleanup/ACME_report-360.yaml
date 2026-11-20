@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_report-360
+name: ACME_report-360
+quality_gate: gate-40-old
+quality_profiles:
+  cs: cs-profile-25
+  go: go-profile-30
+  js: js-profile-12
+  json: json-profile-33
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+  team-shop-13: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

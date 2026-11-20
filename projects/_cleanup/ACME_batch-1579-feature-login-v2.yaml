@@ -1,0 +1,36 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_batch-1579-feature-login-v2
+name: Ünïcødé billing-1622
+visibility: public
+quality_gate: gate-45
+quality_profiles:
+  cs: cs-profile-25
+  docker: docker-profile-28
+  go: go-profile-30
+  js: js-profile-12
+  json: json-profile-33
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+  web: web-profile-31
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/1622/1
+  Docs: https://example.invalid/1622/0

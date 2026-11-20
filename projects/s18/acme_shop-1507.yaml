@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:shop-1507
+name: acme:shop-1507
+sof_code: SOF-269
+service_id: '18'
+tags:
+- deprecated
+quality_gate: gate-45-2
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'

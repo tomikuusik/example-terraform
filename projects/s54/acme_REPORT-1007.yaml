@@ -1,0 +1,31 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:REPORT-1007
+name: Ünïcødé report-1007
+sof_code: SOF-005
+service_id: '54'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cloudformation: cloudformation-profile-27
+  cs: cs-profile-25
+  css: css-profile-0-2
+  go: go-profile-30
+  json: json-profile-33
+  jsp: jsp-profile-34
+  php: php-profile-15
+  py: py-profile-16
+  terraform: terraform-profile-18
+user_roles:
+  user030: set-scan
+  user053: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'

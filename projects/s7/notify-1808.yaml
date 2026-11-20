@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: notify-1808
+name: notify-1808 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-260
+service_id: '7'
+tags:
+- team-x
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  cs: cs-profile-1
+  css: css-profile-0
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

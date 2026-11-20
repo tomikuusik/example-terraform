@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:SEARCH-867
+name: Search 867
+sof_code: SOF-386
+tags:
+- team-x
+quality_gate: gate-38
+quality_profiles:
+  go: go-profile-30
+  java: java-profile-0
+  kubernetes: kubernetes-profile-0
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/867/2
+  Docs: https://example.invalid/867/0

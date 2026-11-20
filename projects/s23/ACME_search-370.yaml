@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_search-370
+name: Ünïcødé search-370
+sof_code: SOF-332
+service_id: '23'
+tags:
+- with.dot
+quality_gate: gate-15-2
+quality_profiles:
+  jsp: jsp-profile-10
+  php: php-profile-15
+  py: py-profile-16
+  text: text-profile-19
+  xml: xml-profile-22
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

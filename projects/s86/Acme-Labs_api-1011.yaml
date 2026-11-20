@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:api-1011
+name: Ünïcødé api-1011
+sof_code: SOF-340
+service_id: '86'
+quality_gate: gate-34
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/1011/0
+  Runbook: https://example.invalid/1011/1
+main_branch: master
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:CART-380
+name: Cart 380
+sof_code: SOF-183
+service_id: '93'
+tags:
+- legacy
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/380/1
+  CI: https://example.invalid/380/2
+  Runbook: https://example.invalid/380/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

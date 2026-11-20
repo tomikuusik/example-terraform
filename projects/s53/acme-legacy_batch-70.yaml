@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:batch-70
+name: Ünïcødé batch-70
+sof_code: SOF-009
+service_id: '53'
+tags:
+- gdpr
+- team-x
+- tier-1
+- with.dot
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

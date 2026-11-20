@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:fraud-1585
+name: Acme-Labs:fraud-1585
+sof_code: SOF-284
+service_id: '101'
+tags:
+- c#
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  css: css-profile-0-2
+  flex: flex-profile-0
+  go: go-profile-30
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  py: py-profile-16
+  vbnet: vbnet-profile-21
+links:
+  Runbook: https://example.invalid/1585/0
+main_branch: master

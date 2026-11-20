@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:docs-487
+name: Ünïcødé docs-487
+sof_code: SOF-359
+service_id: '32'
+quality_gate: gate-33-old
+quality_profiles:
+  cs: cs-profile-25
+  css: css-profile-0-2
+  flex: flex-profile-0
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*

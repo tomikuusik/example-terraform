@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:cart-1432
+name: Ünïcødé cart-1432
+sof_code: SOF-259
+service_id: '13'
+tags:
+- managed
+- tier-1
+quality_gate: gate-53
+quality_profiles:
+  cs: cs-profile-25
+  css: css-profile-0-2
+  java: java-profile-0
+  json: json-profile-33
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  py: py-profile-16
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user011: developer

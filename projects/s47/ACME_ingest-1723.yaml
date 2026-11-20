@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ingest-1723
+name: ingest-1723 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-210
+service_id: '47'
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user029: developer
+  user068: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Docs: https://example.invalid/1723/2
+  Runbook: https://example.invalid/1723/1
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

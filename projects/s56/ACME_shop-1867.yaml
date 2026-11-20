@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_shop-1867
+name: Ünïcødé shop-1867
+sof_code: SOF-169
+service_id: '56'
+visibility: public
+tags:
+- java17
+quality_gate: gate-11-2
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'

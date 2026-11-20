@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:ledger-15
+name: Ünïcødé ledger-15
+sof_code: SOF-110
+service_id: '76'
+quality_gate: l-gacy-gate-43
+quality_profiles:
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  js: js-profile-12
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/15/2
+  Runbook: https://example.invalid/15/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

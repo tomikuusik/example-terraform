@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:lib-571
+name: Lib 571
+sof_code: SOF-016
+service_id: '99'
+visibility: public
+tags:
+- c++
+- tier-1
+user_roles:
+  jenkins: scanner
+links:
+  Runbook: https://example.invalid/571/0

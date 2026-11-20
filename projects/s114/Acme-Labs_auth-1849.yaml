@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:auth-1849
+name: Acme-Labs:auth-1849
+sof_code: SOF-394
+service_id: '114'
+quality_gate: gate-41
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user117: set-scan
+  user118: set-scan
+main_branch: master

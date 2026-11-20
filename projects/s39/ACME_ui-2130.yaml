@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ui-2130
+name: Ui 2130
+sof_code: SOF-051
+service_id: '39'
+tags:
+- pci
+- tier-2
+user_roles:
+  user072: set-issueadmin-user
+links:
+  Docs: https://example.invalid/2130/0
+main_branch: master

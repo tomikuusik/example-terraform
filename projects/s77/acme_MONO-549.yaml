@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:MONO-549
+name: mono-549 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-197
+service_id: '77'
+tags:
+- c++
+- deprecated
+user_roles:
+  user111: set-issueadmin-user
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/549/2

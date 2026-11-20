@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: report-606
+name: report-606 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-325
+service_id: '74'
+quality_gate: gate-48-2
+quality_profiles:
+  css: css-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  ipynb: ipynb-profile-0-old
+  js: js-profile-12
+  json: json-profile-9
+group_roles:
+  old-team: set-codeviewer
+  team-docs-24: reader
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'

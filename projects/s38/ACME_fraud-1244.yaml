@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_fraud-1244
+name: ACME_fraud-1244
+sof_code: SOF-339
+service_id: '38'
+quality_gate: gate-22-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+main_branch: trunk

@@ -1,0 +1,39 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:mono-1522
+name: Ünïcødé mono-1522
+sof_code: SOF-305
+service_id: '13'
+quality_gate: l-gacy-gate-43
+quality_profiles:
+  flex: flex-profile-0
+  go: go-profile-30
+  ipynb: ipynb-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/*'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/1522/1
+  CI: https://example.invalid/1522/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

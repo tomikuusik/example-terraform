@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_ingest-1104
+name: CONT_ingest-1104
+sof_code: SOF-122
+service_id: '17'
+user_roles:
+  user005: set-issueadmin-user
+  user099: set-issueadmin-user
+links:
+  Runbook: https://example.invalid/1104/2
+  Docs: https://example.invalid/1104/1
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

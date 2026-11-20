@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: report-310
+name: report-310
+sof_code: SOF-118
+service_id: '107'
+tags:
+- c++
+- tier-1
+- with.dot
+quality_profiles:
+  jsp: jsp-profile-34
+  secrets: secrets-profile-0-old
+user_roles:
+  user027: developer
+links:
+  Runbook: https://example.invalid/310/0
+  Docs: https://example.invalid/310/1

@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:shop-1229
+name: Ünïcødé shop-1229
+sof_code: SOF-321
+service_id: '81'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  docker: docker-profile-4
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  jsp: jsp-profile-10
+  xml: xml-profile-22
+links:
+  Docs: https://example.invalid/1229/0

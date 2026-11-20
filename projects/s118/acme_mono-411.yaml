@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:mono-411
+name: Ünïcødé mono-411
+sof_code: SOF-378
+service_id: '118'
+tags:
+- deprecated
+- managed
+- pci
+- team-x
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

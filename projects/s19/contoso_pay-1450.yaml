@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:pay-1450
+name: pay-1450 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-200
+service_id: '19'
+quality_gate: gate-54
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  ipynb: ipynb-profile-0-old
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1450/0

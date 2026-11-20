@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_mono-366
+name: Ünïcødé mono-366
+sof_code: SOF-311
+service_id: '104'
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user030: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

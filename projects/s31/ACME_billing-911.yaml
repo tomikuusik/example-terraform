@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_billing-911
+name: ACME_billing-911
+sof_code: SOF-003
+service_id: '31'
+tags:
+- tier-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/911/2
+  Runbook: https://example.invalid/911/1

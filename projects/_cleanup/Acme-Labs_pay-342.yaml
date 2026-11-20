@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:pay-342
+name: Acme-Labs:pay-342
+sof_code: SOF-108
+service_id: '15'
+tags:
+- gdpr
+- legacy
+quality_gate: l-gacy-gate-18
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+links:
+  Docs: https://example.invalid/342/2

@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_notify-750
+name: Ünïcødé notify-750
+sof_code: SOF-336
+service_id: '117'
+tags:
+- deprecated
+- pci
+- tier-2
+user_roles:
+  user039: developer
+links:
+  Runbook: https://example.invalid/750/0

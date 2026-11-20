@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:lib-692
+name: Acme-Labs:lib-692
+sof_code: SOF-103
+service_id: '30'
+visibility: public
+tags:
+- deprecated
+- legacy
+- team-x
+- with.dot
+quality_gate: gate-45-2
+user_roles:
+  jenkins: scanner
+links:
+  Runbook: https://example.invalid/692/0
+new_code_period:
+  type: PREVIOUS_VERSION

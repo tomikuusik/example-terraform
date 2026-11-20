@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:RISK-35-v2
+name: Ünïcødé api-71
+quality_profiles:
+  java: java-profile-0
+  php: php-profile-15
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user017: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/71/0

@@ -1,0 +1,10 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: search-325
+name: Search 325
+sof_code: SOF-352
+service_id: '100'
+tags:
+- legacy
+- pci
+quality_gate: gate-16

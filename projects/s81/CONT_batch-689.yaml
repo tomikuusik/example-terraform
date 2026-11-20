@@ -1,0 +1,6 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_batch-689
+name: Ünïcødé batch-689
+sof_code: SOF-229
+service_id: '81'

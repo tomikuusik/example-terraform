@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ui-120
+name: ui-120
+sof_code: SOF-300
+service_id: '78'
+tags:
+- c#
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user039: set-issueadmin-user
+  user144: set-issueadmin-user
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

@@ -1,0 +1,34 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_search-296
+name: CONT_search-296
+sof_code: SOF-081
+service_id: '39'
+tags:
+- c#
+- c++
+- tier-1
+- with.dot
+quality_gate: gate-45
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  go: go-profile-30
+  ipynb: ipynb-profile-0
+  json: json-profile-33
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+group_roles:
+  old-team: set-codeviewer
+  team-report-29: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/296/1
+  Docs: https://example.invalid/296/0

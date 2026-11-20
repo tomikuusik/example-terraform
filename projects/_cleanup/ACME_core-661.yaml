@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_core-661
+name: core-661 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-031
+service_id: '101'
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user074: set-scan
+  user128: set-scan
+links:
+  Docs: https://example.invalid/661/2
+  Runbook: https://example.invalid/661/0

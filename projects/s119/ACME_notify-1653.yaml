@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_notify-1653
+name: ACME_notify-1653
+sof_code: SOF-135
+service_id: '119'
+tags:
+- c#
+quality_gate: l-gacy-gate-30
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: shop-1249
+name: Shop 1249
+sof_code: SOF-281
+service_id: '119'
+visibility: public
+tags:
+- c#
+- java17
+- legacy
+- tier-2
+quality_gate: gate-19
+user_roles:
+  jenkins: scanner

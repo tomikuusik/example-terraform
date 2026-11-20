@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:RISK-1863
+name: Risk 1863
+sof_code: SOF-384
+service_id: '84'
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user024: set-issueadmin-user
+  user059: set-issueadmin-user

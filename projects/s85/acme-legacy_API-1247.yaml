@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:API-1247
+name: Ünïcødé api-1247
+sof_code: SOF-007
+service_id: '85'
+tags:
+- c#
+- managed
+- team-x
+- tier-1
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  jsp: jsp-profile-10
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'

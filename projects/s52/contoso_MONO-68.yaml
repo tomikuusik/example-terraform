@@ -1,0 +1,33 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:MONO-68
+name: mono-68 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-149
+service_id: '52'
+visibility: public
+tags:
+- deprecated
+- legacy
+- tier-2
+- with.dot
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.exclusions:
+  - '**/*'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+links:
+  Runbook: https://example.invalid/68/1
+  Docs: https://example.invalid/68/2

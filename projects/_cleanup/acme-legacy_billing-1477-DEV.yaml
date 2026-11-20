@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:billing-1477-DEV
+name: Report 1479
+tags:
+- deprecated
+- gdpr
+- pci
+- tier-2
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan

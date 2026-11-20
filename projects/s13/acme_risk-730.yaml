@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:risk-730
+name: Ünïcødé risk-730
+sof_code: SOF-100
+service_id: '13'
+tags:
+- gdpr
+- tier-2
+quality_gate: gate-0-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/730/0

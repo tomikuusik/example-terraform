@@ -1,0 +1,40 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:ingest-167
+name: Ünïcødé ingest-167
+sof_code: SOF-207
+quality_gate: gate-7-old
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  docker: docker-profile-4
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-9
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/167/0
+  Docs: https://example.invalid/167/1
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

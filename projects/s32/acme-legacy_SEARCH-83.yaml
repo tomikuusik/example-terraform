@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:SEARCH-83
+name: Ünïcødé search-83
+sof_code: SOF-233
+service_id: '32'
+tags:
+- tier-1
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  css: css-profile-0-2
+  go: go-profile-30
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  js: js-profile-12
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  py: py-profile-16
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/83/2
+main_branch: master
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: fraud-2026
+name: Fraud 2026
+sof_code: SOF-299
+service_id: '52'
+quality_profiles:
+  docker: docker-profile-4
+  go: go-profile-6
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+  text: text-profile-19
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: report-712
+name: report-712
+sof_code: SOF-246
+service_id: '101'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cloudformation: cloudformation-profile-27
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  py: py-profile-16
+  terraform: terraform-profile-18
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+main_branch: master
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

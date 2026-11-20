@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:BATCH-790
+name: Ünïcødé batch-790
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  cs: cs-profile-25
+  ipynb: ipynb-profile-0
+  json: json-profile-33
+  jsp: jsp-profile-34
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user061: developer
+links:
+  Runbook: https://example.invalid/790/0

@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ui-1150
+name: Ui 1150
+sof_code: SOF-138
+service_id: '10'
+visibility: public
+quality_gate: gate-16-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+quality_profiles:
+  cs: cs-profile-1
+  docker: docker-profile-4
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  web: web-profile-7
+user_roles:
+  jenkins: scanner

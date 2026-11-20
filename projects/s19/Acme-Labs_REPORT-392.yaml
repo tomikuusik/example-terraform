@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:REPORT-392
+name: Ünïcødé report-392
+sof_code: SOF-222
+service_id: '19'
+visibility: public
+quality_gate: gate-23
+quality_profiles:
+  docker: docker-profile-4
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  go: go-profile-6
+  java: java-profile-0
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  text: text-profile-19
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+user_roles:
+  jenkins: scanner
+  user079: developer
+  user128: developer

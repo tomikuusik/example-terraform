@@ -1,0 +1,37 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:FRAUD-1712_copy
+name: Auth 1743
+tags:
+- c#
+- c++
+- java17
+- team-x
+quality_gate: gate-48
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  docker: docker-profile-4
+  go: go-profile-6
+  java: java-profile-0
+  kotlin: kotlin-profile-13
+  text: text-profile-19
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'

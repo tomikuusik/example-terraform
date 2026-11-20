@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: api-880
+name: Api 880
+sof_code: SOF-122
+service_id: '27'
+visibility: public
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+  user109: developer
+  user124: developer
+links:
+  CI: https://example.invalid/880/0
+new_code_period:
+  type: PREVIOUS_VERSION

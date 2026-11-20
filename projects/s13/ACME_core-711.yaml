@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_core-711
+name: Core 711
+sof_code: SOF-021
+service_id: '13'
+visibility: public
+quality_gate: gate-26-2
+user_roles:
+  jenkins: scanner
+  user064: developer

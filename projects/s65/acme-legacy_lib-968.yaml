@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:lib-968
+name: Ünïcødé lib-968
+sof_code: SOF-043
+service_id: '65'
+quality_gate: gate-13-2
+user_roles:
+  user074: set-issueadmin-user
+  user086: set-issueadmin-user
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'

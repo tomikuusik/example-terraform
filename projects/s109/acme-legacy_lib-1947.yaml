@@ -1,0 +1,10 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:lib-1947
+name: Lib 1947
+sof_code: SOF-274
+service_id: '109'
+visibility: public
+quality_gate: gate-13-2
+user_roles:
+  jenkins: scanner

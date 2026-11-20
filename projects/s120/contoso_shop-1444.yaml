@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:shop-1444
+name: Ünïcødé shop-1444
+sof_code: SOF-275
+service_id: '120'
+tags:
+- deprecated
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  css: css-profile-0
+  docker: docker-profile-4
+  java: java-profile-0
+  jsp: jsp-profile-10
+  py: py-profile-16
+  web: web-profile-7
+user_roles:
+  user131: developer
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+links:
+  Docs: https://example.invalid/1444/1
+  Runbook: https://example.invalid/1444/2
+main_branch: develop
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:fraud-1371
+name: fraud-1371 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-192
+service_id: '64'
+tags:
+- managed
+- tier-1
+quality_gate: gate-20
+links:
+  Docs: https://example.invalid/1371/1

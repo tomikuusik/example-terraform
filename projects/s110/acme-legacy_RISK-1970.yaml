@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:RISK-1970
+name: Ünïcødé risk-1970
+sof_code: SOF-096
+service_id: '110'
+visibility: public
+tags:
+- c#
+- c++
+- legacy
+- managed
+user_roles:
+  jenkins: scanner
+  user148: set-codeviewer-issueadmin-user
+links:
+  Docs: https://example.invalid/1970/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

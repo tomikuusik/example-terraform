@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_auth-1451
+name: ACME_auth-1451
+sof_code: SOF-054
+service_id: '49'
+quality_gate: gate-48-2
+quality_profiles:
+  cs: cs-profile-1
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  text: text-profile-19
+  ts: ts-profile-0
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user041: set-issueadmin-user
+main_branch: master

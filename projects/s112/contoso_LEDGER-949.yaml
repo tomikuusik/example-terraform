@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:LEDGER-949
+name: Ünïcødé ledger-949
+sof_code: SOF-041
+service_id: '112'
+visibility: public
+tags:
+- deprecated
+- tier-2
+quality_gate: gate-42-2
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/949/0
+main_branch: trunk

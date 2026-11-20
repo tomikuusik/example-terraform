@@ -1,0 +1,34 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:BILLING-1903
+name: Billing 1903
+sof_code: SOF-054
+tags:
+- c++
+- java17
+- team-x
+- tier-1
+quality_gate: l-gacy-gate-28
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user122: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+new_code_period:
+  type: PREVIOUS_VERSION

@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_pay-326
+name: Pay 326
+sof_code: SOF-367
+service_id: '83'
+tags:
+- pci
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/326/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

@@ -1,0 +1,32 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ledger-1661
+name: Ledger 1661
+sof_code: SOF-253
+service_id: '112'
+tags:
+- deprecated
+- java17
+- team-x
+- with.dot
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+  team-fraud-71: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user040: developer
+  user069: developer
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/1661/2
+  Runbook: https://example.invalid/1661/1
+  CI: https://example.invalid/1661/0

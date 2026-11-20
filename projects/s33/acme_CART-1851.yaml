@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:CART-1851
+name: cart-1851 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-383
+service_id: '33'
+tags:
+- java17
+- tier-2
+quality_gate: gate-3
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+main_branch: master
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:ingest-461
+name: Ünïcødé ingest-461
+sof_code: SOF-269
+tags:
+- with.dot
+quality_gate: l-gacy-gate-18
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  css: css-profile-0
+  docker: docker-profile-4
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  go: go-profile-6
+  js: js-profile-12
+  json: json-profile-9
+  text: text-profile-19
+  web: web-profile-7
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan

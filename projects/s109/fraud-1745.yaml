@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: fraud-1745
+name: fraud-1745 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-057
+service_id: '109'
+visibility: public
+user_roles:
+  jenkins: scanner
+links:
+  Runbook: https://example.invalid/1745/2
+  Docs: https://example.invalid/1745/0

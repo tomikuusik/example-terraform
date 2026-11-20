@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: report-43
+name: Report 43
+sof_code: SOF-017
+service_id: '30'
+tags:
+- tier-2
+quality_gate: gate-31
+group_roles:
+  old-team: set-codeviewer
+  team-batch-62: reader
+user_roles:
+  jenkins: set-scan
+  user043: set-issueadmin-user

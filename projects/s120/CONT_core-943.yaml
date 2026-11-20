@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_core-943
+name: Ünïcødé core-943
+sof_code: SOF-045
+service_id: '120'
+tags:
+- java17
+- tier-1
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  docker: docker-profile-4
+  go: go-profile-6
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

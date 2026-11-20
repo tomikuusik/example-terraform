@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_docs-311
+name: Ünïcødé docs-311
+sof_code: SOF-043
+service_id: '116'
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user055: developer
+main_branch: trunk

@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:RISK-1549
+name: risk-1549 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-231
+service_id: '83'
+tags:
+- java17
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1549/0
+main_branch: trunk

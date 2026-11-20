@@ -1,0 +1,7 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_batch-254
+name: Ünïcødé batch-254
+sof_code: SOF-372
+service_id: '44'
+quality_gate: gate-57

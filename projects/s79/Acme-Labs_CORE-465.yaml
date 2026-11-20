@@ -1,0 +1,34 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:CORE-465
+name: Core 465
+sof_code: SOF-238
+service_id: '79'
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  docker: docker-profile-4
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  js: js-profile-12
+  json: json-profile-9
+  jsp: jsp-profile-10
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+links:
+  Runbook: https://example.invalid/465/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

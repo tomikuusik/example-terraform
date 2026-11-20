@@ -1,0 +1,31 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: billing-727-DEV
+name: report-731 long long long long long long long long long long long long long
+  long long
+tags:
+- gdpr
+- java17
+quality_gate: gate-50-2
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  go: go-profile-6
+  java: java-profile-0
+  terraform: terraform-profile-18
+  text: text-profile-19
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+main_branch: master

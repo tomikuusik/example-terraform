@@ -1,0 +1,35 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:gateway-1535
+name: gateway-1535 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-373
+service_id: '40'
+tags:
+- managed
+quality_gate: gate-5-2
+quality_profiles:
+  cs: cs-profile-1
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Docs: https://example.invalid/1535/0
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

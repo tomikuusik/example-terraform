@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: batch-927
+name: batch-927 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-265
+service_id: '24'
+quality_gate: gate-45
+quality_profiles:
+  flex: flex-profile-0
+  go: go-profile-30
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  py: py-profile-16
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

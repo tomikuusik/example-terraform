@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:auth-612
+name: acme-legacy:auth-612
+sof_code: SOF-240
+service_id: '55'
+quality_profiles:
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  terraform: terraform-profile-18
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user144: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/612/0
+  Runbook: https://example.invalid/612/2
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

@@ -1,0 +1,31 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_core-542
+name: core-542 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-241
+service_id: '22'
+visibility: public
+tags:
+- java17
+- pci
+quality_gate: gate-1
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  css: css-profile-0-2
+  docker: docker-profile-28
+  go: go-profile-30
+  json: json-profile-33
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+links:
+  Docs: https://example.invalid/542/2
+  CI: https://example.invalid/542/0

@@ -1,0 +1,33 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:search-2182
+name: Search 2182
+sof_code: SOF-353
+service_id: '43'
+visibility: public
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  docker: docker-profile-28
+  flex: flex-profile-0
+  ipynb: ipynb-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  php: php-profile-15
+  py: py-profile-16
+  text: text-profile-19
+  web: web-profile-31
+  xml: xml-profile-22
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/2182/0

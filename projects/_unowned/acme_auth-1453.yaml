@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:auth-1453
+name: acme:auth-1453
+tags:
+- gdpr
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  docker: docker-profile-4
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/1453/0

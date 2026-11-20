@@ -1,0 +1,9 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:DOCS-993
+name: Ünïcødé docs-993
+sof_code: SOF-254
+service_id: '92'
+tags:
+- legacy
+quality_gate: gate-24

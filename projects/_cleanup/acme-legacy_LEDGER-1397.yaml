@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:LEDGER-1397
+name: Ünïcødé ledger-1397
+sof_code: SOF-295
+service_id: '43'
+tags:
+- deprecated
+- legacy
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/1397/2
+  Runbook: https://example.invalid/1397/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

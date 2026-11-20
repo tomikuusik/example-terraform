@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ledger-127
+name: ledger-127
+sof_code: SOF-047
+service_id: '76'
+tags:
+- deprecated
+- managed
+- pci
+- with.dot
+quality_gate: gate-5-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user138: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/127/0
+new_code_period:
+  type: PREVIOUS_VERSION

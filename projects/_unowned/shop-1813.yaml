@@ -1,0 +1,35 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: shop-1813
+name: shop-1813 long long long long long long long long long long long long long long
+  long
+visibility: public
+tags:
+- deprecated
+- gdpr
+- pci
+- team-x
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  go: go-profile-6
+  java: java-profile-0
+  web: web-profile-7
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+links:
+  Runbook: https://example.invalid/1813/0
+  Docs: https://example.invalid/1813/1
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

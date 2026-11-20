@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:RISK-30
+name: Ünïcødé risk-30
+sof_code: SOF-377
+service_id: '115'
+tags:
+- deprecated
+- managed
+- team-x
+- tier-1
+group_roles:
+  team-cart-28: reader
+links:
+  Runbook: https://example.invalid/30/0

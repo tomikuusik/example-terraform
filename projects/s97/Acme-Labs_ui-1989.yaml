@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:ui-1989
+name: Ünïcødé ui-1989
+sof_code: SOF-187
+service_id: '97'
+quality_gate: gate-27
+quality_profiles:
+  flex: flex-profile-0
+  ipynb: ipynb-profile-0
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+user_roles:
+  user044: developer
+  user089: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/1989/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

@@ -1,0 +1,35 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_search-508
+name: CONT_search-508
+sof_code: SOF-380
+service_id: '91'
+tags:
+- deprecated
+- managed
+- pci
+- tier-2
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  cs: cs-profile-1
+  css: css-profile-0
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  js: js-profile-12
+  terraform: terraform-profile-18
+  text: text-profile-19
+group_roles:
+  team-report-48: reader
+user_roles:
+  user009: set-issueadmin-user
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/508/1
+  Docs: https://example.invalid/508/2
+main_branch: master

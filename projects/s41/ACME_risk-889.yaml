@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_risk-889
+name: ACME_risk-889
+sof_code: SOF-014
+service_id: '41'
+tags:
+- legacy
+- tier-1
+quality_gate: gate-7
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+new_code_period:
+  type: PREVIOUS_VERSION

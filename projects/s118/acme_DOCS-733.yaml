@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:DOCS-733
+name: docs-733 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-100
+service_id: '118'
+visibility: public
+quality_profiles:
+  docker: docker-profile-4
+  jsp: jsp-profile-10
+  kubernetes: kubernetes-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+user_roles:
+  jenkins: scanner
+  user062: developer
+  user110: developer
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

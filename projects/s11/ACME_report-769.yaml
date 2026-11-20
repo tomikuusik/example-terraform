@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_report-769
+name: ACME_report-769
+sof_code: SOF-039
+service_id: '11'
+quality_gate: gate-51
+quality_profiles:
+  ipynb: ipynb-profile-0
+  kubernetes: kubernetes-profile-0
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Docs: https://example.invalid/769/1
+  Runbook: https://example.invalid/769/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

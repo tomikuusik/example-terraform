@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ledger-584
+name: Ünïcødé ledger-584
+sof_code: SOF-035
+service_id: '5'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  cs: cs-profile-1
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  go: go-profile-6
+  java: java-profile-0
+  js: js-profile-12
+  py: py-profile-16
+  text: text-profile-19
+user_roles:
+  user089: set-issueadmin-user
+  user116: set-issueadmin-user
+multi_settings:
+  sonar.exclusions:
+  - '**/*'
+links:
+  Docs: https://example.invalid/584/0
+  Runbook: https://example.invalid/584/1
+main_branch: develop

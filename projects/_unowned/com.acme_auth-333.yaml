@@ -1,0 +1,34 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.acme:auth-333
+name: auth-333 long long long long long long long long long long long long long long
+  long
+tags:
+- c++
+- deprecated
+quality_profiles:
+  cs: cs-profile-25
+  css: css-profile-0-2
+  flex: flex-profile-0
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  secrets: secrets-profile-0-old
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user002: developer
+  user055: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'

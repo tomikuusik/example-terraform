@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:ledger-393
+name: Ünïcødé ledger-393
+sof_code: SOF-212
+service_id: '1'
+user_roles:
+  user009: set-scan
+  user088: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/393/0
+  Runbook: https://example.invalid/393/2

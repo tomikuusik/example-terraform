@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:gateway-86
+name: contoso:gateway-86
+sof_code: SOF-142
+service_id: '62'
+tags:
+- gdpr
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user125: set-issueadmin-user
+links:
+  Docs: https://example.invalid/86/0
+  Runbook: https://example.invalid/86/1

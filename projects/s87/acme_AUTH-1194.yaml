@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:AUTH-1194
+name: Auth 1194
+sof_code: SOF-262
+service_id: '87'
+tags:
+- c#
+- java17
+- pci
+- team-x
+quality_profiles:
+  css: css-profile-0-2
+  go: go-profile-30
+  php: php-profile-15
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+main_branch: develop

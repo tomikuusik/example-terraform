@@ -1,0 +1,34 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_ledger-488
+name: Ledger 488
+sof_code: SOF-001
+visibility: public
+tags:
+- legacy
+quality_gate: gate-56
+quality_profiles:
+  cs: cs-profile-25
+  flex: flex-profile-0
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  jsp: jsp-profile-34
+  php: php-profile-15
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+  xml: xml-profile-22
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/488/0

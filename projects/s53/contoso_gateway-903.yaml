@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:gateway-903
+name: contoso:gateway-903
+sof_code: SOF-064
+service_id: '53'
+tags:
+- c++
+- deprecated
+- managed
+- pci
+quality_gate: gate-46-2
+quality_profiles:
+  css: css-profile-0
+  docker: docker-profile-4
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  json: json-profile-9
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'

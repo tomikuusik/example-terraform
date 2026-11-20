@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.Acme-Labs:fraud-1296
+name: Fraud 1296
+quality_gate: gate-25-2
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cloudformation: cloudformation-profile-27
+  cs: cs-profile-25
+  css: css-profile-0-2
+  docker: docker-profile-28
+  js: js-profile-12
+  terraform: terraform-profile-18
+  text: text-profile-19
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

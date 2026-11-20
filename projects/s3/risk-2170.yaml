@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: risk-2170
+name: Risk 2170
+sof_code: SOF-013
+service_id: '3'
+tags:
+- deprecated
+- java17
+- pci
+- tier-1
+user_roles:
+  user100: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

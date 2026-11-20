@@ -1,0 +1,8 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: fraud-1108
+name: fraud-1108
+sof_code: SOF-053
+service_id: '115'
+tags:
+- deprecated

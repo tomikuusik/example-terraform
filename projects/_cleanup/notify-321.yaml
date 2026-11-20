@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: notify-321
+name: Notify 321
+sof_code: SOF-280
+service_id: '79'
+tags:
+- deprecated
+- legacy
+- managed
+- team-x
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  CI: https://example.invalid/321/1
+  Runbook: https://example.invalid/321/2

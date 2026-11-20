@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_billing-274
+name: Billing 274
+sof_code: SOF-146
+service_id: '7'
+tags:
+- c#
+- deprecated
+- gdpr
+- team-x
+quality_gate: gate-5
+group_roles:
+  old-team: set-codeviewer
+  team-ingest-4: reader
+user_roles:
+  jenkins: set-scan
+  user080: set-scan
+main_branch: master

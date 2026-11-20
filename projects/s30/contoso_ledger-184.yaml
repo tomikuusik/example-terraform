@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:ledger-184
+name: Ledger 184
+sof_code: SOF-185
+service_id: '30'
+tags:
+- c#
+- deprecated
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user141: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'

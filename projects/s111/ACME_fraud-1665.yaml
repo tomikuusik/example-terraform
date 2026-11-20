@@ -1,0 +1,10 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_fraud-1665
+name: fraud-1665 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-245
+service_id: '111'
+group_roles:
+  team-auth-69: reader
+main_branch: master

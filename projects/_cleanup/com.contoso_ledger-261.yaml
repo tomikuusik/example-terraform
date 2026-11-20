@@ -1,0 +1,32 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.contoso:ledger-261
+name: Ledger 261
+tags:
+- team-x
+quality_gate: gate-37-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  css: css-profile-0
+  js: js-profile-12
+  json: json-profile-9
+  jsp: jsp-profile-10
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+  terraform: terraform-profile-18
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Docs: https://example.invalid/261/2
+  CI: https://example.invalid/261/0

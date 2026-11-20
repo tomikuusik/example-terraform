@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme_mono-1162
+name: acme_mono-1162
+sof_code: SOF-177
+service_id: '86'
+tags:
+- c++
+- deprecated
+- legacy
+- pci
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_mono-1459
+name: Ünïcødé mono-1459
+sof_code: SOF-041
+service_id: '24'
+visibility: public
+tags:
+- c#
+- pci
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+  user001: set-codeviewer-issueadmin-user
+  user064: set-codeviewer-issueadmin-user
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+links:
+  CI: https://example.invalid/1459/0

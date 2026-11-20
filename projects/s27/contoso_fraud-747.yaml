@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:fraud-747
+name: Fraud 747
+sof_code: SOF-172
+service_id: '27'
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  docker: docker-profile-28
+  flex: flex-profile-0
+  go: go-profile-30
+  js: js-profile-12
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

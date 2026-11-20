@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.acme-legacy:fraud-1146
+name: fraud-1146 long long long long long long long long long long long long long
+  long long
+quality_gate: l-gacy-gate-30
+quality_profiles:
+  cs: cs-profile-1
+  ipynb: ipynb-profile-0-old
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  terraform: terraform-profile-18
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan

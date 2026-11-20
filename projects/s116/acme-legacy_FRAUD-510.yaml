@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:FRAUD-510
+name: fraud-510 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-040
+service_id: '116'
+tags:
+- team-x
+quality_gate: gate-33-old
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_notify-505
+name: Notify 505
+sof_code: SOF-162
+service_id: '49'
+quality_gate: gate-10-2
+group_roles:
+  old-team: set-codeviewer
+  team-pay-19: reader
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+links:
+  Docs: https://example.invalid/505/0
+  Runbook: https://example.invalid/505/2
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

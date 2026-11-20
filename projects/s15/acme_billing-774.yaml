@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:billing-774
+name: Ünïcødé billing-774
+sof_code: SOF-271
+service_id: '15'
+tags:
+- tier-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user123: set-issueadmin-user
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+links:
+  Runbook: https://example.invalid/774/0
+  Docs: https://example.invalid/774/1
+main_branch: master

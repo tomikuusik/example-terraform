@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_risk-772
+name: risk-772 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-168
+service_id: '38'
+quality_profiles:
+  docker: docker-profile-28
+  flex: flex-profile-0
+  java: java-profile-0
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+  team-ingest-57: reader
+user_roles:
+  jenkins: set-scan

@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:auth-931
+name: Auth 931
+sof_code: SOF-380
+service_id: '79'
+tags:
+- c#
+- gdpr
+quality_gate: gate-24
+group_roles:
+  old-team: set-codeviewer
+  team-auth-52: reader
+user_roles:
+  jenkins: set-scan
+  user019: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+main_branch: master

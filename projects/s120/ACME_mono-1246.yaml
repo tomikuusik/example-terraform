@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_mono-1246
+name: mono-1246 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-023
+service_id: '120'
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  css: css-profile-0-2
+  docker: docker-profile-28
+  flex: flex-profile-0
+  go: go-profile-30
+  js: js-profile-12
+  json: json-profile-33
+  jsp: jsp-profile-34
+  php: php-profile-15
+  terraform: terraform-profile-18
+user_roles:
+  user026: set-issueadmin-user
+  user032: set-issueadmin-user
+links:
+  Runbook: https://example.invalid/1246/2
+  Docs: https://example.invalid/1246/1
+main_branch: master

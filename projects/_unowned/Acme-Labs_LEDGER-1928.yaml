@@ -1,0 +1,32 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:LEDGER-1928
+name: ledger-1928 long long long long long long long long long long long long long
+  long long
+quality_profiles:
+  css: css-profile-0-2
+  docker: docker-profile-28
+  ipynb: ipynb-profile-0
+  js: js-profile-12
+  jsp: jsp-profile-34
+  terraform: terraform-profile-18
+  text: text-profile-19
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user076: set-scan
+  user132: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481

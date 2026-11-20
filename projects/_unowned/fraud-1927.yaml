@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: fraud-1927
+name: fraud-1927 long long long long long long long long long long long long long
+  long long
+visibility: public
+quality_gate: gate-42
+quality_profiles:
+  go: go-profile-30
+  ipynb: ipynb-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  jsp: jsp-profile-34
+  kubernetes: kubernetes-profile-0
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+links:
+  Runbook: https://example.invalid/1927/1

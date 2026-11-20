@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:report-283
+name: Report 283
+sof_code: SOF-364
+service_id: '19'
+tags:
+- team-x
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  ipynb: ipynb-profile-0
+  js: js-profile-12
+  jsp: jsp-profile-34
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+group_roles:
+  old-team: set-codeviewer
+  team-report-37: reader
+user_roles:
+  jenkins: set-scan
+  user131: set-scan
+  user139: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

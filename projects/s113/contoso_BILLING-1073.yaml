@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:BILLING-1073
+name: Billing 1073
+sof_code: SOF-273
+service_id: '113'
+quality_profiles:
+  cs: cs-profile-1
+  java: java-profile-0
+  json: json-profile-9
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.Acme-Labs:api-74
+name: Ünïcødé api-74
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  flex: flex-profile-0
+  js: js-profile-12
+  kubernetes: kubernetes-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/74/1
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

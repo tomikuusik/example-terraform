@@ -1,0 +1,10 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:BATCH-607
+name: acme:BATCH-607
+sof_code: SOF-138
+service_id: '71'
+tags:
+- tier-1
+new_code_period:
+  type: PREVIOUS_VERSION

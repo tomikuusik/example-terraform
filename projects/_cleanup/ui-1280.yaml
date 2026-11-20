@@ -1,0 +1,32 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ui-1280
+name: Ünïcødé ui-1280
+sof_code: SOF-278
+tags:
+- c++
+- legacy
+quality_profiles:
+  css: css-profile-0
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  js: js-profile-12
+  kubernetes: kubernetes-profile-0
+  text: text-profile-19
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+main_branch: master

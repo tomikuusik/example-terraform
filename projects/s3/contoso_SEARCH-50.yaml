@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:SEARCH-50
+name: Search 50
+sof_code: SOF-274
+service_id: '3'
+quality_gate: gate-10
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*

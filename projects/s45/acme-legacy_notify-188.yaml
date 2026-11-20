@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:notify-188
+name: acme-legacy:notify-188
+sof_code: SOF-062
+service_id: '45'
+quality_gate: gate-38
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  js: js-profile-12
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+  team-pay-19: reader
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/188/1
+  Runbook: https://example.invalid/188/2
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:NOTIFY-832
+name: acme-legacy:NOTIFY-832
+sof_code: SOF-097
+service_id: '1'
+tags:
+- java17
+- tier-2
+quality_gate: gate-33-old
+user_roles:
+  user075: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Docs: https://example.invalid/832/0
+  Runbook: https://example.invalid/832/2

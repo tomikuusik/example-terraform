@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:MONO-1727
+name: Mono 1727
+sof_code: SOF-359
+service_id: '65'
+tags:
+- pci
+- team-x
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Docs: https://example.invalid/1727/0

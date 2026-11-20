@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:docs-1983
+name: Ünïcødé docs-1983
+sof_code: SOF-235
+service_id: '75'
+tags:
+- deprecated
+- managed
+- pci
+- tier-1
+quality_gate: gate-23-2
+quality_profiles:
+  json: json-profile-9
+  kotlin: kotlin-profile-13
+  text: text-profile-19
+  web: web-profile-7
+user_roles:
+  user061: set-issueadmin-user
+  user096: set-issueadmin-user

@@ -1,0 +1,37 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.Acme-Labs:fraud-1008
+name: Ünïcødé fraud-1008
+tags:
+- pci
+quality_gate: l-gacy-gate-20
+quality_profiles:
+  cs: cs-profile-25
+  go: go-profile-30
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/1008/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

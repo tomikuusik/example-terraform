@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:batch-1470
+name: batch-1470 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-021
+service_id: '19'
+tags:
+- deprecated
+- managed
+quality_gate: gate-48-2
+group_roles:
+  old-team: set-codeviewer
+  team-cart-64: reader
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*

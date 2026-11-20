@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_gateway-239
+name: Ünïcødé gateway-239
+sof_code: SOF-356
+service_id: '33'
+tags:
+- c++
+- legacy
+quality_gate: gate-38
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/239/1
+  Docs: https://example.invalid/239/0
+main_branch: develop

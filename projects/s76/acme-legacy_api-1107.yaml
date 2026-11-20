@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:api-1107
+name: api-1107 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-105
+service_id: '76'
+tags:
+- c++
+quality_gate: gate-49
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

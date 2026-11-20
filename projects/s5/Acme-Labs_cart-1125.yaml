@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:cart-1125
+name: Acme-Labs:cart-1125
+sof_code: SOF-088
+service_id: '5'
+tags:
+- java17
+user_roles:
+  user113: set-issueadmin-user
+main_branch: master

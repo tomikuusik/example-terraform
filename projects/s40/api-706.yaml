@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: api-706
+name: Api 706
+sof_code: SOF-060
+service_id: '40'
+visibility: public
+tags:
+- c++
+- deprecated
+- managed
+- tier-2
+user_roles:
+  jenkins: scanner
+  user045: scanner
+links:
+  Runbook: https://example.invalid/706/1
+  Docs: https://example.invalid/706/2
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

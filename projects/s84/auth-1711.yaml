@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: auth-1711
+name: Auth 1711
+sof_code: SOF-108
+service_id: '84'
+quality_gate: gate-6
+quality_profiles:
+  go: go-profile-6
+  kotlin: kotlin-profile-13
+  py: py-profile-16
+  text: text-profile-19
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

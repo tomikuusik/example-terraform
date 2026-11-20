@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ingest-1407
+name: ACME_ingest-1407
+sof_code: SOF-003
+service_id: '95'
+tags:
+- gdpr
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cs: cs-profile-25
+  css: css-profile-0-2
+  docker: docker-profile-28
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  json: json-profile-33
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+user_roles:
+  user108: developer
+  user139: developer
+links:
+  Runbook: https://example.invalid/1407/0
+new_code_period:
+  type: PREVIOUS_VERSION

@@ -1,0 +1,30 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:NOTIFY-171
+name: Ünïcødé notify-171
+sof_code: SOF-388
+service_id: '118'
+tags:
+- tier-2
+quality_profiles:
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user127: developer
+  user144: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ui-471
+name: ui-471 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-218
+service_id: '54'
+tags:
+- deprecated
+- legacy
+- tier-2
+- with.dot
+user_roles:
+  user008: set-scan

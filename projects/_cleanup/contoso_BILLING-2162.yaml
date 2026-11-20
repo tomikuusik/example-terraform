@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:BILLING-2162
+name: contoso:BILLING-2162
+sof_code: SOF-211
+service_id: '108'
+tags:
+- c#
+- legacy
+- managed
+- pci
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/2162/1
+  Runbook: https://example.invalid/2162/0
+  CI: https://example.invalid/2162/2
+new_code_period:
+  type: PREVIOUS_VERSION

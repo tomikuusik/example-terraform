@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:ledger-1392
+name: Acme-Labs:ledger-1392
+sof_code: SOF-314
+service_id: '32'
+tags:
+- tier-2
+quality_gate: gate-47-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+links:
+  Docs: https://example.invalid/1392/0

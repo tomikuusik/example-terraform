@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_search-724
+name: Search 724
+sof_code: SOF-243
+service_id: '81'
+quality_profiles:
+  cs: cs-profile-1
+  java: java-profile-0
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  py: py-profile-16
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+links:
+  Runbook: https://example.invalid/724/0
+  Docs: https://example.invalid/724/2
+main_branch: master

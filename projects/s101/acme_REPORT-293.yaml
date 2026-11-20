@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:REPORT-293
+name: Ünïcødé report-293
+sof_code: SOF-093
+service_id: '101'
+tags:
+- c++
+- managed
+- pci
+- tier-1
+quality_gate: gate-23
+group_roles:
+  team-gateway-25: reader
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/293/0

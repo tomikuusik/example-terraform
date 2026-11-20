@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_search-2044
+name: CONT_search-2044
+sof_code: SOF-320
+service_id: '110'
+quality_profiles:
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  js: js-profile-12
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

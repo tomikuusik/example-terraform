@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:NOTIFY-2048
+name: Notify 2048
+sof_code: SOF-191
+service_id: '92'
+tags:
+- legacy
+quality_profiles:
+  cs: cs-profile-1
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-9
+  jsp: jsp-profile-10
+  php: php-profile-15
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+  web: web-profile-7

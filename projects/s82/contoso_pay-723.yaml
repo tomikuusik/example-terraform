@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:pay-723
+name: Ünïcødé pay-723
+sof_code: SOF-014
+service_id: '82'
+quality_gate: gate-40
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cloudformation: cloudformation-profile-27
+  flex: flex-profile-0
+  js: js-profile-12
+  jsp: jsp-profile-34
+  py: py-profile-16
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user137: set-scan
+links:
+  Runbook: https://example.invalid/723/0
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

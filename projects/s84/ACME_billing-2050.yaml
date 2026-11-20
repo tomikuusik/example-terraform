@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_billing-2050
+name: Ünïcødé billing-2050
+sof_code: SOF-190
+service_id: '84'
+quality_profiles:
+  docker: docker-profile-4
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  js: js-profile-12
+  jsp: jsp-profile-10
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+main_branch: master

@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_gateway-1326
+name: gateway-1326 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-178
+service_id: '7'
+tags:
+- c++
+- with.dot
+quality_profiles:
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  ipynb: ipynb-profile-0-old
+  js: js-profile-12
+  json: json-profile-9
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

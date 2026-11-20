@@ -1,0 +1,10 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:BILLING-1233
+name: billing-1233 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-226
+service_id: '77'
+links:
+  Runbook: https://example.invalid/1233/1
+  Docs: https://example.invalid/1233/0

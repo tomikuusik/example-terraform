@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:api-1449
+name: Api 1449
+sof_code: SOF-397
+service_id: '43'
+tags:
+- with.dot
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cs: cs-profile-25
+  flex: flex-profile-0
+  go: go-profile-30
+  json: json-profile-33
+  php: php-profile-15
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+group_roles:
+  team-notify-65: reader
+user_roles:
+  user029: set-issueadmin-user
+links:
+  Runbook: https://example.invalid/1449/0

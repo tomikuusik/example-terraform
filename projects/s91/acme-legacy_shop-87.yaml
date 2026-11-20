@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:shop-87
+name: Ünïcødé shop-87
+sof_code: SOF-162
+service_id: '91'
+tags:
+- deprecated
+- tier-1
+user_roles:
+  user137: developer
+links:
+  Runbook: https://example.invalid/87/0
+main_branch: master

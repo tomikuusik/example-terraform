@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:gateway-512
+name: Ünïcødé gateway-512
+sof_code: SOF-285
+service_id: '87'
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/512/0
+  Docs: https://example.invalid/512/2
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

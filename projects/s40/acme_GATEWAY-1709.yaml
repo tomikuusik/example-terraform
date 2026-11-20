@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:GATEWAY-1709
+name: Ünïcødé gateway-1709
+sof_code: SOF-064
+service_id: '40'
+visibility: public
+user_roles:
+  jenkins: scanner
+links:
+  Runbook: https://example.invalid/1709/1
+  Docs: https://example.invalid/1709/2

@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:fraud-133
+name: fraud-133 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-136
+service_id: '19'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cs: cs-profile-25
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'

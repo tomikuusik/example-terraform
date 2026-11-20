@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:gateway-1328
+name: Acme-Labs:gateway-1328
+sof_code: SOF-392
+service_id: '36'
+tags:
+- pci
+links:
+  Docs: https://example.invalid/1328/1
+  Runbook: https://example.invalid/1328/0

@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_shop-1044
+name: shop-1044 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-173
+service_id: '6'
+tags:
+- deprecated
+- gdpr
+- tier-1
+- with.dot
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  css: css-profile-0-2
+  flex: flex-profile-0
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  terraform: terraform-profile-18
+  text: text-profile-19
+  xml: xml-profile-22

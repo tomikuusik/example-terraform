@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: pay-2098
+name: pay-2098
+sof_code: SOF-024
+service_id: '120'
+visibility: public
+tags:
+- c++
+- tier-2
+quality_gate: gate-15-2
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

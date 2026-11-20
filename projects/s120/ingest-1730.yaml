@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ingest-1730
+name: Ingest 1730
+sof_code: SOF-054
+service_id: '120'
+user_roles:
+  user137: developer
+links:
+  Docs: https://example.invalid/1730/1
+  Runbook: https://example.invalid/1730/0

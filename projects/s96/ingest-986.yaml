@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ingest-986
+name: Ünïcødé ingest-986
+sof_code: SOF-260
+service_id: '96'
+visibility: public
+tags:
+- c#
+- gdpr
+- legacy
+- pci
+user_roles:
+  jenkins: scanner
+links:
+  Runbook: https://example.invalid/986/0

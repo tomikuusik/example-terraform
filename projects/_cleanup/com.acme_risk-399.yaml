@@ -1,0 +1,33 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.acme:risk-399
+name: Ünïcødé risk-399
+tags:
+- c#
+- c++
+- deprecated
+- with.dot
+quality_profiles:
+  cs: cs-profile-25
+  flex: flex-profile-0
+  json: json-profile-33
+  jsp: jsp-profile-34
+  php: php-profile-15
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+  team-core-59: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/399/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:ledger-1300
+name: Ledger 1300
+sof_code: SOF-394
+service_id: '79'
+quality_gate: gate-31
+quality_profiles:
+  cs: cs-profile-1
+  docker: docker-profile-4
+  js: js-profile-12
+  json: json-profile-9
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/*'

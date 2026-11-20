@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.Acme-Labs:mono-583-old
+name: Shop 588
+quality_profiles:
+  cs: cs-profile-25
+  js: js-profile-12
+  json: json-profile-33
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+main_branch: master

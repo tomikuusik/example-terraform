@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:docs-1026
+name: docs-1026 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-170
+service_id: '80'
+tags:
+- c#
+- c++
+- managed
+- tier-2
+links:
+  Runbook: https://example.invalid/1026/0
+new_code_period:
+  type: PREVIOUS_VERSION

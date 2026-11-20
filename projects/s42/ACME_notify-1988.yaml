@@ -1,0 +1,10 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_notify-1988
+name: notify-1988 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-245
+service_id: '42'
+user_roles:
+  user045: developer
+  user094: developer

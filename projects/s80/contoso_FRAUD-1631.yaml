@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:FRAUD-1631
+name: Ünïcødé fraud-1631
+sof_code: SOF-096
+service_id: '80'
+tags:
+- gdpr
+- pci
+quality_gate: gate-49
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  docker: docker-profile-4
+  java: java-profile-0
+  json: json-profile-9
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  web: web-profile-7
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'

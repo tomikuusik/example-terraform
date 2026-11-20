@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:INGEST-920
+name: Ingest 920
+sof_code: SOF-233
+service_id: '51'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  cs: cs-profile-1
+  css: css-profile-0
+  docker: docker-profile-4
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-9
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user142: set-issueadmin-user

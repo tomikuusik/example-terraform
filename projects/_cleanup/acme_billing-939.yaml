@@ -1,0 +1,37 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:billing-939
+name: Billing 939
+sof_code: SOF-296
+service_id: '75'
+visibility: public
+tags:
+- c++
+- java17
+- pci
+- team-x
+quality_gate: gate-58-2
+quality_profiles:
+  css: css-profile-0-2
+  docker: docker-profile-28
+  js: js-profile-12
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  text: text-profile-19
+  ts: ts-profile-0
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+links:
+  Docs: https://example.invalid/939/0

@@ -1,0 +1,9 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: cart-2124
+name: cart-2124
+sof_code: SOF-341
+service_id: '60'
+tags:
+- pci
+main_branch: master

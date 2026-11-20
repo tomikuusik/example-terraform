@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: notify-1627
+name: notify-1627 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-070
+service_id: '34'
+tags:
+- pci
+- tier-2
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/1627/2
+  Docs: https://example.invalid/1627/0

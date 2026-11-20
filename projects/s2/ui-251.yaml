@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ui-251
+name: ui-251 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-151
+service_id: '2'
+visibility: public
+quality_gate: gate-37-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+user_roles:
+  jenkins: scanner

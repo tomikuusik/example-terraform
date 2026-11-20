@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: lib-751
+name: Lib 751
+sof_code: SOF-058
+service_id: '72'
+tags:
+- team-x
+- tier-1
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

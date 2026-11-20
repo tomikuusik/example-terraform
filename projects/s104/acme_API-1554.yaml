@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:API-1554
+name: acme:API-1554
+sof_code: SOF-360
+service_id: '104'
+tags:
+- pci
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

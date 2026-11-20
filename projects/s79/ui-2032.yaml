@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ui-2032
+name: Ünïcødé ui-2032
+sof_code: SOF-104
+service_id: '79'
+visibility: public
+tags:
+- legacy
+- tier-1
+quality_gate: gate-47-2
+user_roles:
+  jenkins: scanner

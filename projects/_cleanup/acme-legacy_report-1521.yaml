@@ -1,0 +1,44 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:report-1521
+name: acme-legacy:report-1521
+sof_code: SOF-202
+service_id: '32'
+quality_profiles:
+  docker: docker-profile-28
+  go: go-profile-30
+  java: java-profile-0
+  php: php-profile-15
+  terraform: terraform-profile-18
+  text: text-profile-19
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+links:
+  Docs: https://example.invalid/1521/2
+  Runbook: https://example.invalid/1521/1
+main_branch: master
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

@@ -1,0 +1,30 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:fraud-1931
+name: Ünïcødé fraud-1931
+sof_code: SOF-272
+service_id: '58'
+tags:
+- deprecated
+- gdpr
+- java17
+- with.dot
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  css: css-profile-0-2
+  docker: docker-profile-28
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  json: json-profile-33
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1931/0
+  Docs: https://example.invalid/1931/1

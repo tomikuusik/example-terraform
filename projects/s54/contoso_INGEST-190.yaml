@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:INGEST-190
+name: Ingest 190
+sof_code: SOF-046
+service_id: '54'
+tags:
+- java17
+- legacy
+- tier-1
+- with.dot
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  docker: docker-profile-4
+  go: go-profile-6
+  java: java-profile-0
+  js: js-profile-12
+  kotlin: kotlin-profile-13
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'

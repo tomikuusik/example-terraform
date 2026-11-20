@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: core-1894
+name: Ünïcødé core-1894
+sof_code: SOF-090
+service_id: '51'
+tags:
+- gdpr
+- team-x
+quality_gate: gate-33-old
+user_roles:
+  user059: developer

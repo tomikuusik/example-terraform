@@ -1,0 +1,37 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:notify-222
+name: notify-222 long long long long long long long long long long long long long
+  long long
+tags:
+- c#
+- managed
+- tier-1
+- tier-2
+quality_gate: l-gacy-gate-18
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  css: css-profile-0-2
+  docker: docker-profile-28
+  flex: flex-profile-0
+  go: go-profile-30
+  jsp: jsp-profile-34
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+group_roles:
+  old-team: set-codeviewer
+  team-report-54: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+main_branch: trunk

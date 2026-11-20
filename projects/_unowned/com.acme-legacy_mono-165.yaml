@@ -1,0 +1,30 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.acme-legacy:mono-165
+name: com.acme-legacy:mono-165
+tags:
+- java17
+- managed
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  css: css-profile-0-2
+  docker: docker-profile-28
+  json: json-profile-33
+  php: php-profile-15
+group_roles:
+  old-team: set-codeviewer
+  team-gateway-73: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user134: set-scan
+  user137: set-scan
+links:
+  Runbook: https://example.invalid/165/1
+  Docs: https://example.invalid/165/2
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/team.schema.json
+quality_profiles:
+  kotlin: kotlin-profile-13
+  py: py-profile-16
+  web: web-profile-7
+  xml: xml-profile-22
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users

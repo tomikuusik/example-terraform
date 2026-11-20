@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_gateway-1283
+name: Gateway 1283
+sof_code: SOF-065
+service_id: '97'
+tags:
+- managed
+- pci
+quality_gate: gate-47-2
+quality_profiles:
+  docker: docker-profile-4
+  ipynb: ipynb-profile-0-old
+  json: json-profile-9
+  kotlin: kotlin-profile-13
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+  xml: xml-profile-22
+user_roles:
+  user016: developer
+  user099: developer

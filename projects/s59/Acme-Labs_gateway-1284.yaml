@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:gateway-1284
+name: Gateway 1284
+sof_code: SOF-202
+service_id: '59'
+tags:
+- c++
+- java17
+- pci
+- tier-2
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  java: java-profile-0
+  js: js-profile-12
+  py: py-profile-16
+  terraform: terraform-profile-18
+  web: web-profile-7
+group_roles:
+  team-report-29: reader
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'

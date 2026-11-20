@@ -1,0 +1,38 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: cart-1260
+name: Ünïcødé cart-1260
+sof_code: SOF-349
+service_id: '58'
+tags:
+- managed
+quality_gate: gate-33-old
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  docker: docker-profile-28
+  flex: flex-profile-0
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+  team-billing-27: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user009: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

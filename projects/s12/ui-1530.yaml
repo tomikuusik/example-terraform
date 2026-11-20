@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ui-1530
+name: ui-1530 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-287
+service_id: '12'
+quality_gate: gate-2-2
+quality_profiles:
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

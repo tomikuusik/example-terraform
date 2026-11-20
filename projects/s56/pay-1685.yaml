@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: pay-1685
+name: pay-1685 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-147
+service_id: '56'
+tags:
+- team-x
+- tier-1
+quality_profiles:
+  docker: docker-profile-4
+  go: go-profile-6
+  json: json-profile-9
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+  team-gateway-68: reader
+user_roles:
+  jenkins: set-scan
+main_branch: trunk

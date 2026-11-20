@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:mono-520
+name: Ünïcødé mono-520
+sof_code: SOF-327
+service_id: '50'
+quality_gate: gate-42-2
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user080: set-scan
+  user113: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/*'
+links:
+  Docs: https://example.invalid/520/0

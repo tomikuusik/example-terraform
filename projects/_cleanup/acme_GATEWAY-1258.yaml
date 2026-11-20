@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:GATEWAY-1258
+name: gateway-1258 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-268
+service_id: '60'
+visibility: public
+quality_profiles:
+  css: css-profile-0-2
+  docker: docker-profile-28
+  go: go-profile-30
+  java: java-profile-0
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/1258/2
+  Docs: https://example.invalid/1258/1

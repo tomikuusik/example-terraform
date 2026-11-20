@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_mono-1783
+name: mono-1783 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-380
+service_id: '33'
+tags:
+- deprecated
+- with.dot
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cloudformation: cloudformation-profile-27
+  css: css-profile-0-2
+  java: java-profile-0
+  php: php-profile-15
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+main_branch: master

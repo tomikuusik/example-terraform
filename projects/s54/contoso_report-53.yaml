@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:report-53
+name: report-53 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-285
+service_id: '54'
+tags:
+- c++
+- deprecated
+quality_gate: gate-59
+group_roles:
+  team-fraud-53: reader
+user_roles:
+  user009: set-scan
+  user092: set-scan

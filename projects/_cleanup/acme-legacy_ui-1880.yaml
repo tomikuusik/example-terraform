@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:ui-1880
+name: ui-1880 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-102
+service_id: '63'
+quality_gate: gate-27
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+links:
+  Runbook: https://example.invalid/1880/2
+main_branch: master

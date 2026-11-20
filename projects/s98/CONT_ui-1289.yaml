@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_ui-1289
+name: ui-1289 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-363
+service_id: '98'
+visibility: public
+quality_profiles:
+  docker: docker-profile-28
+  go: go-profile-30
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  text: text-profile-19
+  ts: ts-profile-0
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'

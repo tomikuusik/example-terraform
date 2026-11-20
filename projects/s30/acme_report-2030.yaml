@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:report-2030
+name: acme:report-2030
+sof_code: SOF-350
+service_id: '30'
+tags:
+- tier-1
+quality_gate: gate-2-2
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  json: json-profile-33
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

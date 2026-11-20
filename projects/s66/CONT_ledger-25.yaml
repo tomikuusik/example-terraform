@@ -1,0 +1,10 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_ledger-25
+name: Ünïcødé ledger-25
+sof_code: SOF-074
+service_id: '66'
+tags:
+- pci
+links:
+  Runbook: https://example.invalid/25/2

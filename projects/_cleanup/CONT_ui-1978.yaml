@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_ui-1978
+name: ui-1978 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-108
+service_id: '70'
+tags:
+- tier-2
+quality_profiles:
+  cs: cs-profile-25
+  docker: docker-profile-28
+  jsp: jsp-profile-34
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1978/0

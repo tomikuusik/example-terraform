@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:AUTH-429
+name: contoso:AUTH-429
+sof_code: SOF-252
+service_id: '93'
+tags:
+- c#
+- gdpr
+- java17
+- managed
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'

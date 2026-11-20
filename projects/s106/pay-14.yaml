@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: pay-14
+name: Ünïcødé pay-14
+sof_code: SOF-063
+service_id: '106'
+tags:
+- legacy
+- team-x
+quality_gate: gate-33-old
+group_roles:
+  old-team: set-codeviewer
+  team-lib-8: reader
+user_roles:
+  jenkins: set-scan
+  user129: set-scan
+  user139: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/14/0

@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_lib-1725
+name: Ünïcødé lib-1725
+sof_code: SOF-287
+service_id: '58'
+quality_gate: l-gacy-gate-51
+quality_profiles:
+  cs: cs-profile-1
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  kubernetes: kubernetes-profile-0
+  text: text-profile-19
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user002: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/1725/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

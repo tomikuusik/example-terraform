@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:search-913
+name: Ünïcødé search-913
+sof_code: SOF-195
+service_id: '1'
+quality_gate: gate-27-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cloudformation: cloudformation-profile-27
+  css: css-profile-0-2
+  flex: flex-profile-0
+  ipynb: ipynb-profile-0
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+user_roles:
+  user124: developer
+links:
+  Runbook: https://example.invalid/913/0
+main_branch: trunk

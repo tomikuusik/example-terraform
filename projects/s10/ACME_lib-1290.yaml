@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_lib-1290
+name: Lib 1290
+sof_code: SOF-072
+service_id: '10'
+visibility: public
+user_roles:
+  jenkins: scanner
+links:
+  Runbook: https://example.invalid/1290/1

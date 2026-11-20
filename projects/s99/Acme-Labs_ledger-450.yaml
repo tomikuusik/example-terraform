@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:ledger-450
+name: ledger-450 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-364
+service_id: '99'
+quality_profiles:
+  css: css-profile-0
+  java: java-profile-0
+  json: json-profile-9
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user062: set-issueadmin-user
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/450/0

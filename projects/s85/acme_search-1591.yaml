@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:search-1591
+name: search-1591 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-124
+service_id: '85'
+quality_gate: gate-9
+quality_profiles:
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  json: json-profile-9
+  jsp: jsp-profile-10
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/1591/1
+  Docs: https://example.invalid/1591/0

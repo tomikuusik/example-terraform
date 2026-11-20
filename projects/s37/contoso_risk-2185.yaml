@@ -1,0 +1,30 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:risk-2185
+name: Risk 2185
+sof_code: SOF-059
+service_id: '37'
+quality_gate: l-gacy-gate-43
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  java: java-profile-0
+  json: json-profile-9
+  jsp: jsp-profile-10
+  php: php-profile-15
+  text: text-profile-19
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

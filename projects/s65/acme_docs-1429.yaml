@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:docs-1429
+name: Docs 1429
+sof_code: SOF-282
+service_id: '65'
+tags:
+- c#
+- deprecated
+- pci
+- team-x
+quality_profiles:
+  css: css-profile-0-2
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  js: js-profile-12
+  jsp: jsp-profile-34
+  kubernetes: kubernetes-profile-0
+  text: text-profile-19
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+main_branch: master

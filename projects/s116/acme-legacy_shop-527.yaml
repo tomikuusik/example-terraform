@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:shop-527
+name: Ünïcødé shop-527
+sof_code: SOF-046
+service_id: '116'
+quality_gate: gate-47
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/527/0
+main_branch: master

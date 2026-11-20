@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:gateway-991
+name: contoso:gateway-991
+sof_code: SOF-031
+service_id: '35'
+visibility: public
+quality_profiles:
+  css: css-profile-0-2
+  flex: flex-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  kubernetes: kubernetes-profile-0
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+user_roles:
+  jenkins: scanner
+links:
+  Runbook: https://example.invalid/991/0
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

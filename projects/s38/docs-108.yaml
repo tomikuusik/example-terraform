@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: docs-108
+name: Ünïcødé docs-108
+sof_code: SOF-260
+service_id: '38'
+tags:
+- c#
+- java17
+- team-x
+- tier-1
+quality_profiles:
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  json: json-profile-9
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

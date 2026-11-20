@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/team.schema.json
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+tags:
+- deprecated
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users

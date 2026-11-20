@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_shop-1285
+name: ACME_shop-1285
+sof_code: SOF-161
+service_id: '14'
+quality_gate: gate-34
+quality_profiles:
+  go: go-profile-30
+  ipynb: ipynb-profile-0
+  jsp: jsp-profile-34
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+  team-batch-62: reader
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'

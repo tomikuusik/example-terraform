@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:auth-1135
+name: Auth 1135
+sof_code: SOF-338
+service_id: '79'
+quality_profiles:
+  docker: docker-profile-28
+  js: js-profile-12
+  json: json-profile-33
+  terraform: terraform-profile-18
+  text: text-profile-19
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1135/0

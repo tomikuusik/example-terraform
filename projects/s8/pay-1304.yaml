@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: pay-1304
+name: pay-1304 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-229
+service_id: '8'
+tags:
+- managed
+- with.dot
+user_roles:
+  user016: set-scan
+main_branch: master

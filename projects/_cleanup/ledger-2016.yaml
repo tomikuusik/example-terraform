@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ledger-2016
+name: Ledger 2016
+sof_code: SOF-279
+service_id: '111'
+visibility: public
+tags:
+- c#
+- java17
+- managed
+- with.dot
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+links:
+  Runbook: https://example.invalid/2016/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

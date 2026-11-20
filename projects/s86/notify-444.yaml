@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: notify-444
+name: Ünïcødé notify-444
+sof_code: SOF-086
+service_id: '86'
+visibility: public
+tags:
+- java17
+- managed
+- team-x
+- tier-2
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  docker: docker-profile-4
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  web: web-profile-7
+user_roles:
+  jenkins: scanner
+  user149: set-codeviewer-issueadmin-user
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+main_branch: trunk
+new_code_period:
+  type: PREVIOUS_VERSION

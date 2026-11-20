@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_api-1209
+name: Ünïcødé api-1209
+sof_code: SOF-281
+service_id: '39'
+quality_gate: gate-33
+quality_profiles:
+  css: css-profile-0-2
+  flex: flex-profile-0
+  go: go-profile-30
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  php: php-profile-15
+  xml: xml-profile-22
+user_roles:
+  user026: set-scan
+  user036: set-scan
+links:
+  Runbook: https://example.invalid/1209/0

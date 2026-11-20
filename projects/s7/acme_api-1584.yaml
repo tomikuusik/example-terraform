@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:api-1584
+name: acme:api-1584
+sof_code: SOF-131
+service_id: '7'
+quality_gate: gate-50
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  docker: docker-profile-4
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  go: go-profile-6
+  jsp: jsp-profile-10
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user033: developer
+links:
+  Docs: https://example.invalid/1584/1
+  Runbook: https://example.invalid/1584/2

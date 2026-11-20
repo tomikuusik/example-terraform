@@ -1,0 +1,35 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.Acme-Labs:batch-242
+name: Ünïcødé batch-242
+tags:
+- deprecated
+quality_gate: gate-59
+quality_profiles:
+  css: css-profile-0
+  java: java-profile-0
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+  ts: ts-profile-0
+  web: web-profile-7
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/242/0
+  Docs: https://example.invalid/242/2

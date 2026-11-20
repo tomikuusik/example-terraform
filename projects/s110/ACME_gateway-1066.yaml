@@ -1,0 +1,33 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_gateway-1066
+name: gateway-1066 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-143
+service_id: '110'
+tags:
+- gdpr
+- java17
+- tier-1
+- with.dot
+quality_gate: gate-23-2
+quality_profiles:
+  go: go-profile-30
+  terraform: terraform-profile-18
+  text: text-profile-19
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/1066/0
+main_branch: master
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: docs-178
+name: docs-178 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-026
+service_id: '88'
+tags:
+- java17
+quality_gate: gate-45-2
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan

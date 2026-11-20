@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:PAY-48
+name: Ünïcødé pay-48
+sof_code: SOF-296
+service_id: '115'
+tags:
+- c#
+- tier-1
+quality_profiles:
+  java: java-profile-0
+  json: json-profile-9
+  jsp: jsp-profile-10
+  kubernetes: kubernetes-profile-0
+  text: text-profile-19
+  web: web-profile-7
+group_roles:
+  team-report-55: reader
+links:
+  Docs: https://example.invalid/48/0

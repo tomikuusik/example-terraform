@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_search-1423
+name: Search 1423
+sof_code: SOF-257
+tags:
+- java17
+- tier-2
+group_roles:
+  old-team: set-codeviewer
+  team-billing-27: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/1423/2
+  Docs: https://example.invalid/1423/1
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

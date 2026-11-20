@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_auth-47
+name: ACME_auth-47
+sof_code: SOF-307
+service_id: '110'
+tags:
+- c++
+- gdpr
+- legacy
+- tier-2
+quality_profiles:
+  css: css-profile-0-2
+  docker: docker-profile-28
+  flex: flex-profile-0
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  ts: ts-profile-0
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/47/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

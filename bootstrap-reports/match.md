@@ -1,0 +1,2628 @@
+# GitHub -> SonarQube match
+
+1. A GitHub binding in SonarQube decides.
+2. Otherwise the key patterns, in order (bootstrap.yaml github.match):
+
+   - `^(?P<org>[^:]+):(?P<repo>[^:]+)$`
+   - `^[A-Za-z0-9]+[:_](?P<repo>.+)$`
+   - `^(?P<repo>.+)$`
+
+ignore_case: True
+
+Conflicts are generated into projects/_conflict/ - fix the key, the repository, the binding or the pattern, then re-run.
+Suggested bindings become real ones with add_matched_bindings: true (and manage_alm: true) in bootstrap.yaml.
+
+## Matched by binding (0)
+
+
+## Matched by key pattern, no binding yet (suggested_binding) (1400)
+
+- ACME_api-1209 -> acme:acme_api-1209  (pattern ^(?P<repo>.+)$)
+- ACME_api-1220 -> Acme-Labs:acme_api-1220  (pattern ^(?P<repo>.+)$)
+- ACME_api-1240 -> Acme-Labs:acme_api-1240  (pattern ^(?P<repo>.+)$)
+- ACME_api-1324 -> acme-legacy:acme_api-1324  (pattern ^(?P<repo>.+)$)
+- ACME_api-1841 -> Acme-Labs:acme_api-1841  (pattern ^(?P<repo>.+)$)
+- ACME_api-1922 -> Acme-Labs:acme_api-1922  (pattern ^(?P<repo>.+)$)
+- ACME_api-2024 -> Acme-Labs:acme_api-2024  (pattern ^(?P<repo>.+)$)
+- ACME_api-2046 -> Acme-Labs:acme_api-2046  (pattern ^(?P<repo>.+)$)
+- ACME_api-207 -> acme-legacy:acme_api-207  (pattern ^(?P<repo>.+)$)
+- ACME_api-32 -> Acme-Labs:acme_api-32  (pattern ^(?P<repo>.+)$)
+- ACME_api-550 -> acme-legacy:acme_api-550  (pattern ^(?P<repo>.+)$)
+- ACME_auth-1170 -> acme:acme_auth-1170  (pattern ^(?P<repo>.+)$)
+- ACME_auth-1370 -> Acme-Labs:acme_auth-1370  (pattern ^(?P<repo>.+)$)
+- ACME_auth-1411 -> acme:acme_auth-1411  (pattern ^(?P<repo>.+)$)
+- ACME_auth-1451 -> acme-legacy:acme_auth-1451  (pattern ^(?P<repo>.+)$)
+- ACME_auth-163 -> acme:acme_auth-163  (pattern ^(?P<repo>.+)$)
+- ACME_auth-1714 -> acme:acme_auth-1714  (pattern ^(?P<repo>.+)$)
+- ACME_auth-1953 -> acme:acme_auth-1953  (pattern ^(?P<repo>.+)$)
+- ACME_auth-2010 -> acme:acme_auth-2010  (pattern ^(?P<repo>.+)$)
+- ACME_auth-292 -> acme:acme_auth-292  (pattern ^(?P<repo>.+)$)
+- ACME_auth-349 -> Acme-Labs:acme_auth-349  (pattern ^(?P<repo>.+)$)
+- ACME_auth-47 -> acme:acme_auth-47  (pattern ^(?P<repo>.+)$)
+- ACME_auth-501 -> Acme-Labs:acme_auth-501  (pattern ^(?P<repo>.+)$)
+- ACME_auth-592 -> acme-legacy:acme_auth-592  (pattern ^(?P<repo>.+)$)
+- ACME_auth-843 -> acme-legacy:acme_auth-843  (pattern ^(?P<repo>.+)$)
+- ACME_auth-850 -> acme:acme_auth-850  (pattern ^(?P<repo>.+)$)
+- ACME_batch-1029 -> acme:acme_batch-1029  (pattern ^(?P<repo>.+)$)
+- ACME_batch-1481 -> Acme-Labs:acme_batch-1481  (pattern ^(?P<repo>.+)$)
+- ACME_batch-1525 -> acme-legacy:acme_batch-1525  (pattern ^(?P<repo>.+)$)
+- ACME_batch-1579 -> acme-legacy:acme_batch-1579  (pattern ^(?P<repo>.+)$)
+- ACME_batch-161 -> Acme-Labs:acme_batch-161  (pattern ^(?P<repo>.+)$)
+- ACME_batch-1660 -> contoso:acme_batch-1660  (pattern ^(?P<repo>.+)$)
+- ACME_batch-248 -> Acme-Labs:acme_batch-248  (pattern ^(?P<repo>.+)$)
+- ACME_batch-254 -> acme:acme_batch-254  (pattern ^(?P<repo>.+)$)
+- ACME_batch-851 -> acme-legacy:acme_batch-851  (pattern ^(?P<repo>.+)$)
+- ACME_billing-1001 -> acme:acme_billing-1001  (pattern ^(?P<repo>.+)$)
+- ACME_billing-1136 -> Acme-Labs:acme_billing-1136  (pattern ^(?P<repo>.+)$)
+- ACME_billing-1219 -> acme:acme_billing-1219  (pattern ^(?P<repo>.+)$)
+- ACME_billing-1491 -> acme-legacy:acme_billing-1491  (pattern ^(?P<repo>.+)$)
+- ACME_billing-1700 -> Acme-Labs:acme_billing-1700  (pattern ^(?P<repo>.+)$)
+- ACME_billing-2050 -> acme:acme_billing-2050  (pattern ^(?P<repo>.+)$)
+- ACME_billing-2063 -> Acme-Labs:acme_billing-2063  (pattern ^(?P<repo>.+)$)
+- ACME_billing-274 -> Acme-Labs:acme_billing-274  (pattern ^(?P<repo>.+)$)
+- ACME_billing-543 -> contoso:acme_billing-543  (pattern ^(?P<repo>.+)$)
+- ACME_billing-876 -> acme-legacy:acme_billing-876  (pattern ^(?P<repo>.+)$)
+- ACME_billing-911 -> Acme-Labs:acme_billing-911  (pattern ^(?P<repo>.+)$)
+- ACME_cart-1086 -> acme-legacy:acme_cart-1086  (pattern ^(?P<repo>.+)$)
+- ACME_cart-1113 -> Acme-Labs:acme_cart-1113  (pattern ^(?P<repo>.+)$)
+- ACME_cart-1144 -> Acme-Labs:acme_cart-1144  (pattern ^(?P<repo>.+)$)
+- ACME_cart-1185 -> acme-legacy:acme_cart-1185  (pattern ^(?P<repo>.+)$)
+- ACME_cart-1272 -> acme-legacy:acme_cart-1272  (pattern ^(?P<repo>.+)$)
+- ACME_cart-1379 -> acme-legacy:acme_cart-1379  (pattern ^(?P<repo>.+)$)
+- ACME_cart-1658 -> acme:acme_cart-1658  (pattern ^(?P<repo>.+)$)
+- ACME_cart-1971 -> acme-legacy:acme_cart-1971  (pattern ^(?P<repo>.+)$)
+- ACME_core-1147 -> Acme-Labs:acme_core-1147  (pattern ^(?P<repo>.+)$)
+- ACME_core-1190 -> acme-legacy:acme_core-1190  (pattern ^(?P<repo>.+)$)
+- ACME_core-1208 -> acme:acme_core-1208  (pattern ^(?P<repo>.+)$)
+- ACME_core-1797 -> acme:acme_core-1797  (pattern ^(?P<repo>.+)$)
+- ACME_core-430 -> acme:acme_core-430  (pattern ^(?P<repo>.+)$)
+- ACME_core-542 -> Acme-Labs:acme_core-542  (pattern ^(?P<repo>.+)$)
+- ACME_core-661 -> acme:acme_core-661  (pattern ^(?P<repo>.+)$)
+- ACME_core-699 -> Acme-Labs:acme_core-699  (pattern ^(?P<repo>.+)$)
+- ACME_core-711 -> acme:acme_core-711  (pattern ^(?P<repo>.+)$)
+- ACME_core-891 -> acme-legacy:acme_core-891  (pattern ^(?P<repo>.+)$)
+- ACME_core-988 -> Acme-Labs:acme_core-988  (pattern ^(?P<repo>.+)$)
+- ACME_docs-1273 -> acme:acme_docs-1273  (pattern ^(?P<repo>.+)$)
+- ACME_docs-1357 -> acme:acme_docs-1357  (pattern ^(?P<repo>.+)$)
+- ACME_docs-1485 -> Acme-Labs:acme_docs-1485  (pattern ^(?P<repo>.+)$)
+- ACME_docs-1593 -> acme-legacy:acme_docs-1593  (pattern ^(?P<repo>.+)$)
+- ACME_docs-2167 -> acme:acme_docs-2167  (pattern ^(?P<repo>.+)$)
+- ACME_docs-311 -> acme:acme_docs-311  (pattern ^(?P<repo>.+)$)
+- ACME_docs-454 -> acme:acme_docs-454  (pattern ^(?P<repo>.+)$)
+- ACME_docs-94 -> Acme-Labs:acme_docs-94  (pattern ^(?P<repo>.+)$)
+- ACME_fraud-1228 -> Acme-Labs:acme_fraud-1228  (pattern ^(?P<repo>.+)$)
+- ACME_fraud-1241 -> Acme-Labs:acme_fraud-1241  (pattern ^(?P<repo>.+)$)
+- ACME_fraud-1244 -> Acme-Labs:acme_fraud-1244  (pattern ^(?P<repo>.+)$)
+- ACME_fraud-1569 -> Acme-Labs:acme_fraud-1569  (pattern ^(?P<repo>.+)$)
+- ACME_fraud-1638 -> acme:acme_fraud-1638  (pattern ^(?P<repo>.+)$)
+- ACME_fraud-1665 -> acme-legacy:acme_fraud-1665  (pattern ^(?P<repo>.+)$)
+- ACME_fraud-1780 -> acme-legacy:acme_fraud-1780  (pattern ^(?P<repo>.+)$)
+- ACME_fraud-1925 -> acme:acme_fraud-1925  (pattern ^(?P<repo>.+)$)
+- ACME_fraud-2116 -> acme:acme_fraud-2116  (pattern ^(?P<repo>.+)$)
+- ACME_fraud-524 -> acme:acme_fraud-524  (pattern ^(?P<repo>.+)$)
+- ACME_gateway-1066 -> Acme-Labs:acme_gateway-1066  (pattern ^(?P<repo>.+)$)
+- ACME_gateway-1283 -> acme-legacy:acme_gateway-1283  (pattern ^(?P<repo>.+)$)
+- ACME_gateway-1326 -> acme-legacy:acme_gateway-1326  (pattern ^(?P<repo>.+)$)
+- ACME_gateway-1562 -> Acme-Labs:acme_gateway-1562  (pattern ^(?P<repo>.+)$)
+- ACME_gateway-1980 -> acme-legacy:acme_gateway-1980  (pattern ^(?P<repo>.+)$)
+- ACME_gateway-1984 -> Acme-Labs:acme_gateway-1984  (pattern ^(?P<repo>.+)$)
+- ACME_gateway-239 -> acme-legacy:acme_gateway-239  (pattern ^(?P<repo>.+)$)
+- ACME_gateway-685 -> acme-legacy:acme_gateway-685  (pattern ^(?P<repo>.+)$)
+- ACME_gateway-781 -> Acme-Labs:acme_gateway-781  (pattern ^(?P<repo>.+)$)
+- ACME_gateway-877 -> acme-legacy:acme_gateway-877  (pattern ^(?P<repo>.+)$)
+- ACME_ingest-1048 -> acme:acme_ingest-1048  (pattern ^(?P<repo>.+)$)
+- ACME_ingest-1390 -> acme-legacy:acme_ingest-1390  (pattern ^(?P<repo>.+)$)
+- ACME_ingest-1407 -> acme:acme_ingest-1407  (pattern ^(?P<repo>.+)$)
+- ACME_ingest-1464 -> acme:acme_ingest-1464  (pattern ^(?P<repo>.+)$)
+- ACME_ingest-1723 -> acme:acme_ingest-1723  (pattern ^(?P<repo>.+)$)
+- ACME_ingest-1736 -> acme:acme_ingest-1736  (pattern ^(?P<repo>.+)$)
+- ACME_ingest-350 -> acme-legacy:acme_ingest-350  (pattern ^(?P<repo>.+)$)
+- ACME_ingest-439 -> acme:acme_ingest-439  (pattern ^(?P<repo>.+)$)
+- ACME_ingest-893 -> acme-legacy:acme_ingest-893  (pattern ^(?P<repo>.+)$)
+- ACME_ledger-1129 -> acme-legacy:acme_ledger-1129  (pattern ^(?P<repo>.+)$)
+- ACME_ledger-1564 -> acme-legacy:acme_ledger-1564  (pattern ^(?P<repo>.+)$)
+- ACME_ledger-1832 -> Acme-Labs:acme_ledger-1832  (pattern ^(?P<repo>.+)$)
+- ACME_ledger-2034 -> Acme-Labs:acme_ledger-2034  (pattern ^(?P<repo>.+)$)
+- ACME_ledger-2069 -> Acme-Labs:acme_ledger-2069  (pattern ^(?P<repo>.+)$)
+- ACME_ledger-334 -> Acme-Labs:acme_ledger-334  (pattern ^(?P<repo>.+)$)
+- ACME_ledger-51 -> acme:acme_ledger-51  (pattern ^(?P<repo>.+)$)
+- ACME_ledger-584 -> Acme-Labs:acme_ledger-584  (pattern ^(?P<repo>.+)$)
+- ACME_ledger-596 -> acme:acme_ledger-596  (pattern ^(?P<repo>.+)$)
+- ACME_ledger-798 -> acme-legacy:acme_ledger-798  (pattern ^(?P<repo>.+)$)
+- ACME_ledger-831 -> acme:acme_ledger-831  (pattern ^(?P<repo>.+)$)
+- ACME_ledger-936 -> acme-legacy:acme_ledger-936  (pattern ^(?P<repo>.+)$)
+- ACME_ledger-966 -> acme:acme_ledger-966  (pattern ^(?P<repo>.+)$)
+- ACME_lib-1123 -> acme:acme_lib-1123  (pattern ^(?P<repo>.+)$)
+- ACME_lib-1191 -> Acme-Labs:acme_lib-1191  (pattern ^(?P<repo>.+)$)
+- ACME_lib-1239 -> acme:acme_lib-1239  (pattern ^(?P<repo>.+)$)
+- ACME_lib-1290 -> acme:acme_lib-1290  (pattern ^(?P<repo>.+)$)
+- ACME_lib-1725 -> acme:acme_lib-1725  (pattern ^(?P<repo>.+)$)
+- ACME_lib-1951 -> Acme-Labs:acme_lib-1951  (pattern ^(?P<repo>.+)$)
+- ACME_lib-2033 -> Acme-Labs:acme_lib-2033  (pattern ^(?P<repo>.+)$)
+- ACME_lib-2091 -> Acme-Labs:acme_lib-2091  (pattern ^(?P<repo>.+)$)
+- ACME_lib-2107 -> Acme-Labs:acme_lib-2107  (pattern ^(?P<repo>.+)$)
+- ACME_lib-2173 -> acme:acme_lib-2173  (pattern ^(?P<repo>.+)$)
+- ACME_lib-369 -> acme:acme_lib-369  (pattern ^(?P<repo>.+)$)
+- ACME_lib-594 -> acme-legacy:acme_lib-594  (pattern ^(?P<repo>.+)$)
+- ACME_lib-740 -> acme-legacy:acme_lib-740  (pattern ^(?P<repo>.+)$)
+- ACME_lib-926 -> Acme-Labs:acme_lib-926  (pattern ^(?P<repo>.+)$)
+- ACME_lib-935 -> acme-legacy:acme_lib-935  (pattern ^(?P<repo>.+)$)
+- ACME_mono-1166 -> acme-legacy:acme_mono-1166  (pattern ^(?P<repo>.+)$)
+- ACME_mono-1198 -> acme:acme_mono-1198  (pattern ^(?P<repo>.+)$)
+- ACME_mono-1246 -> acme-legacy:acme_mono-1246  (pattern ^(?P<repo>.+)$)
+- ACME_mono-125 -> acme-legacy:acme_mono-125  (pattern ^(?P<repo>.+)$)
+- ACME_mono-1301 -> acme-legacy:acme_mono-1301  (pattern ^(?P<repo>.+)$)
+- ACME_mono-1367 -> contoso:acme_mono-1367  (pattern ^(?P<repo>.+)$)
+- ACME_mono-1783 -> acme:acme_mono-1783  (pattern ^(?P<repo>.+)$)
+- ACME_mono-2077 -> acme-legacy:acme_mono-2077  (pattern ^(?P<repo>.+)$)
+- ACME_mono-2102 -> acme:acme_mono-2102  (pattern ^(?P<repo>.+)$)
+- ACME_mono-37 -> acme-legacy:acme_mono-37  (pattern ^(?P<repo>.+)$)
+- ACME_mono-635 -> acme:acme_mono-635  (pattern ^(?P<repo>.+)$)
+- ACME_mono-861 -> Acme-Labs:acme_mono-861  (pattern ^(?P<repo>.+)$)
+- ACME_notify-103 -> acme-legacy:acme_notify-103  (pattern ^(?P<repo>.+)$)
+- ACME_notify-123 -> contoso:acme_notify-123  (pattern ^(?P<repo>.+)$)
+- ACME_notify-1330 -> Acme-Labs:acme_notify-1330  (pattern ^(?P<repo>.+)$)
+- ACME_notify-134 -> acme-legacy:acme_notify-134  (pattern ^(?P<repo>.+)$)
+- ACME_notify-138 -> Acme-Labs:acme_notify-138  (pattern ^(?P<repo>.+)$)
+- ACME_notify-1531 -> contoso:acme_notify-1531  (pattern ^(?P<repo>.+)$)
+- ACME_notify-1653 -> acme:acme_notify-1653  (pattern ^(?P<repo>.+)$)
+- ACME_notify-1722 -> acme-legacy:acme_notify-1722  (pattern ^(?P<repo>.+)$)
+- ACME_notify-1758 -> acme-legacy:acme_notify-1758  (pattern ^(?P<repo>.+)$)
+- ACME_notify-1988 -> acme-legacy:acme_notify-1988  (pattern ^(?P<repo>.+)$)
+- ACME_notify-431 -> acme:acme_notify-431  (pattern ^(?P<repo>.+)$)
+- ACME_notify-458 -> Acme-Labs:acme_notify-458  (pattern ^(?P<repo>.+)$)
+- ACME_notify-504 -> acme-legacy:acme_notify-504  (pattern ^(?P<repo>.+)$)
+- ACME_notify-978 -> acme-legacy:acme_notify-978  (pattern ^(?P<repo>.+)$)
+- ACME_pay-1153 -> Acme-Labs:acme_pay-1153  (pattern ^(?P<repo>.+)$)
+- ACME_pay-1192 -> acme-legacy:acme_pay-1192  (pattern ^(?P<repo>.+)$)
+- ACME_pay-13 -> acme:acme_pay-13  (pattern ^(?P<repo>.+)$)
+- ACME_pay-1619 -> Acme-Labs:acme_pay-1619  (pattern ^(?P<repo>.+)$)
+- ACME_pay-1768 -> acme:acme_pay-1768  (pattern ^(?P<repo>.+)$)
+- ACME_pay-1806 -> acme:acme_pay-1806  (pattern ^(?P<repo>.+)$)
+- ACME_pay-241 -> acme:acme_pay-241  (pattern ^(?P<repo>.+)$)
+- ACME_pay-265 -> acme-legacy:acme_pay-265  (pattern ^(?P<repo>.+)$)
+- ACME_pay-623 -> acme-legacy:acme_pay-623  (pattern ^(?P<repo>.+)$)
+- ACME_report-1014 -> acme-legacy:acme_report-1014  (pattern ^(?P<repo>.+)$)
+- ACME_report-1110 -> acme:acme_report-1110  (pattern ^(?P<repo>.+)$)
+- ACME_report-1130 -> acme-legacy:acme_report-1130  (pattern ^(?P<repo>.+)$)
+- ACME_report-1436 -> Acme-Labs:acme_report-1436  (pattern ^(?P<repo>.+)$)
+- ACME_report-1488 -> acme:acme_report-1488  (pattern ^(?P<repo>.+)$)
+- ACME_report-1520 -> Acme-Labs:acme_report-1520  (pattern ^(?P<repo>.+)$)
+- ACME_report-1599 -> acme:acme_report-1599  (pattern ^(?P<repo>.+)$)
+- ACME_report-1613 -> acme-legacy:acme_report-1613  (pattern ^(?P<repo>.+)$)
+- ACME_report-1698 -> Acme-Labs:acme_report-1698  (pattern ^(?P<repo>.+)$)
+- ACME_report-1860 -> acme:acme_report-1860  (pattern ^(?P<repo>.+)$)
+- ACME_report-446 -> acme-legacy:acme_report-446  (pattern ^(?P<repo>.+)$)
+- ACME_report-481 -> acme-legacy:acme_report-481  (pattern ^(?P<repo>.+)$)
+- ACME_report-769 -> Acme-Labs:acme_report-769  (pattern ^(?P<repo>.+)$)
+- ACME_risk-1368 -> acme-legacy:acme_risk-1368  (pattern ^(?P<repo>.+)$)
+- ACME_risk-1421 -> acme:acme_risk-1421  (pattern ^(?P<repo>.+)$)
+- ACME_risk-149 -> acme-legacy:acme_risk-149  (pattern ^(?P<repo>.+)$)
+- ACME_risk-1885 -> acme:acme_risk-1885  (pattern ^(?P<repo>.+)$)
+- ACME_risk-1993 -> acme-legacy:acme_risk-1993  (pattern ^(?P<repo>.+)$)
+- ACME_risk-772 -> acme:acme_risk-772  (pattern ^(?P<repo>.+)$)
+- ACME_risk-889 -> Acme-Labs:acme_risk-889  (pattern ^(?P<repo>.+)$)
+- ACME_risk-90 -> Acme-Labs:acme_risk-90  (pattern ^(?P<repo>.+)$)
+- ACME_search-1084 -> acme:acme_search-1084  (pattern ^(?P<repo>.+)$)
+- ACME_search-128 -> acme-legacy:acme_search-128  (pattern ^(?P<repo>.+)$)
+- ACME_search-1406 -> acme-legacy:acme_search-1406  (pattern ^(?P<repo>.+)$)
+- ACME_search-1423 -> Acme-Labs:acme_search-1423  (pattern ^(?P<repo>.+)$)
+- ACME_search-1437 -> Acme-Labs:acme_search-1437  (pattern ^(?P<repo>.+)$)
+- ACME_search-1498 -> acme:acme_search-1498  (pattern ^(?P<repo>.+)$)
+- ACME_search-1689 -> Acme-Labs:acme_search-1689  (pattern ^(?P<repo>.+)$)
+- ACME_search-17 -> acme:acme_search-17  (pattern ^(?P<repo>.+)$)
+- ACME_search-370 -> acme-legacy:acme_search-370  (pattern ^(?P<repo>.+)$)
+- ACME_search-724 -> acme-legacy:acme_search-724  (pattern ^(?P<repo>.+)$)
+- ACME_shop-1044 -> Acme-Labs:acme_shop-1044  (pattern ^(?P<repo>.+)$)
+- ACME_shop-1090 -> acme:acme_shop-1090  (pattern ^(?P<repo>.+)$)
+- ACME_shop-1178 -> acme-legacy:acme_shop-1178  (pattern ^(?P<repo>.+)$)
+- ACME_shop-1285 -> acme-legacy:acme_shop-1285  (pattern ^(?P<repo>.+)$)
+- ACME_shop-1628 -> acme:acme_shop-1628  (pattern ^(?P<repo>.+)$)
+- ACME_shop-1738 -> acme:acme_shop-1738  (pattern ^(?P<repo>.+)$)
+- ACME_shop-1791 -> Acme-Labs:acme_shop-1791  (pattern ^(?P<repo>.+)$)
+- ACME_shop-1867 -> acme:acme_shop-1867  (pattern ^(?P<repo>.+)$)
+- ACME_shop-1917 -> acme:acme_shop-1917  (pattern ^(?P<repo>.+)$)
+- ACME_shop-2175 -> Acme-Labs:acme_shop-2175  (pattern ^(?P<repo>.+)$)
+- ACME_shop-246 -> acme-legacy:acme_shop-246  (pattern ^(?P<repo>.+)$)
+- ACME_shop-838 -> acme:acme_shop-838  (pattern ^(?P<repo>.+)$)
+- ACME_shop-878 -> acme-legacy:acme_shop-878  (pattern ^(?P<repo>.+)$)
+- ACME_shop-924 -> acme-legacy:acme_shop-924  (pattern ^(?P<repo>.+)$)
+- ACME_ui-100 -> acme:acme_ui-100  (pattern ^(?P<repo>.+)$)
+- ACME_ui-1150 -> Acme-Labs:acme_ui-1150  (pattern ^(?P<repo>.+)$)
+- ACME_ui-139 -> acme-legacy:acme_ui-139  (pattern ^(?P<repo>.+)$)
+- ACME_ui-1907 -> Acme-Labs:acme_ui-1907  (pattern ^(?P<repo>.+)$)
+- ACME_ui-2108 -> acme:acme_ui-2108  (pattern ^(?P<repo>.+)$)
+- ACME_ui-2130 -> acme-legacy:acme_ui-2130  (pattern ^(?P<repo>.+)$)
+- ACME_ui-229 -> acme-legacy:acme_ui-229  (pattern ^(?P<repo>.+)$)
+- ACME_ui-237 -> acme-legacy:acme_ui-237  (pattern ^(?P<repo>.+)$)
+- ACME_ui-451 -> Acme-Labs:acme_ui-451  (pattern ^(?P<repo>.+)$)
+- ACME_ui-471 -> acme-legacy:acme_ui-471  (pattern ^(?P<repo>.+)$)
+- ACME_ui-565 -> acme-legacy:acme_ui-565  (pattern ^(?P<repo>.+)$)
+- ACME_ui-578 -> acme:acme_ui-578  (pattern ^(?P<repo>.+)$)
+- ACME_ui-620 -> Acme-Labs:acme_ui-620  (pattern ^(?P<repo>.+)$)
+- ACME_ui-655 -> acme:acme_ui-655  (pattern ^(?P<repo>.+)$)
+- Acme-Labs:API-1343 -> Acme-Labs:api-1343  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:API-173 -> Acme-Labs:api-173  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:API-502 -> Acme-Labs:api-502  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:AUTH-1708 -> Acme-Labs:auth-1708  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:AUTH-2082 -> Acme-Labs:auth-2082  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:AUTH-652 -> Acme-Labs:auth-652  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:BATCH-2197 -> Acme-Labs:batch-2197  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:BILLING-1233 -> Acme-Labs:billing-1233  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:BILLING-1409 -> Acme-Labs:billing-1409  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:BILLING-1487 -> Acme-Labs:billing-1487  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:BILLING-1497 -> Acme-Labs:billing-1497  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:BILLING-1667 -> Acme-Labs:billing-1667  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:CART-380 -> Acme-Labs:cart-380  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:CORE-1417 -> Acme-Labs:core-1417  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:CORE-1670 -> Acme-Labs:core-1670  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:CORE-328 -> Acme-Labs:core-328  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:CORE-39 -> Acme-Labs:core-39  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:CORE-413 -> Acme-Labs:core-413  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:CORE-465 -> Acme-Labs:core-465  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:DOCS-1081 -> Acme-Labs:docs-1081  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:DOCS-1155 -> Acme-Labs:docs-1155  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:DOCS-1206 -> Acme-Labs:docs-1206  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:DOCS-424 -> Acme-Labs:docs-424  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:DOCS-840 -> Acme-Labs:docs-840  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:FRAUD-1460 -> Acme-Labs:fraud-1460  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:FRAUD-708 -> Acme-Labs:fraud-708  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:GATEWAY-1305 -> Acme-Labs:gateway-1305  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:GATEWAY-272 -> Acme-Labs:gateway-272  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:GATEWAY-29 -> Acme-Labs:gateway-29  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:GATEWAY-848 -> Acme-Labs:gateway-848  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:INGEST-1306 -> Acme-Labs:ingest-1306  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:INGEST-1719 -> Acme-Labs:ingest-1719  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:INGEST-1939 -> Acme-Labs:ingest-1939  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:INGEST-718 -> Acme-Labs:ingest-718  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:LEDGER-1043 -> Acme-Labs:ledger-1043  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:LEDGER-255 -> Acme-Labs:ledger-255  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:LIB-1642 -> Acme-Labs:lib-1642  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:LIB-1982 -> Acme-Labs:lib-1982  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:LIB-1986 -> Acme-Labs:lib-1986  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:LIB-427 -> Acme-Labs:lib-427  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:LIB-716 -> Acme-Labs:lib-716  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:MONO-1727 -> Acme-Labs:mono-1727  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:NOTIFY-1362 -> Acme-Labs:notify-1362  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:NOTIFY-1465 -> Acme-Labs:notify-1465  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:NOTIFY-1557 -> Acme-Labs:notify-1557  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:NOTIFY-1597 -> Acme-Labs:notify-1597  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:PAY-1002 -> Acme-Labs:pay-1002  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:PAY-1373 -> Acme-Labs:pay-1373  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:PAY-307 -> Acme-Labs:pay-307  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:PAY-48 -> Acme-Labs:pay-48  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:REPORT-1811 -> Acme-Labs:report-1811  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:REPORT-1892 -> Acme-Labs:report-1892  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:REPORT-392 -> Acme-Labs:report-392  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:REPORT-782 -> Acme-Labs:report-782  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:RISK-111 -> Acme-Labs:risk-111  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:RISK-2126 -> Acme-Labs:risk-2126  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:RISK-30 -> Acme-Labs:risk-30  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:RISK-763 -> Acme-Labs:risk-763  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:SEARCH-1175 -> Acme-Labs:search-1175  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:SEARCH-1575 -> Acme-Labs:search-1575  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:SEARCH-787 -> Acme-Labs:search-787  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:SEARCH-985 -> Acme-Labs:search-985  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:SHOP-1375 -> Acme-Labs:shop-1375  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:SHOP-2143 -> Acme-Labs:shop-2143  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:SHOP-916 -> Acme-Labs:shop-916  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:UI-1087 -> Acme-Labs:ui-1087  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:UI-1682 -> Acme-Labs:ui-1682  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:UI-371 -> Acme-Labs:ui-371  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:UI-386 -> Acme-Labs:ui-386  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:api-1011 -> Acme-Labs:api-1011  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:api-1899 -> Acme-Labs:api-1899  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:api-249 -> Acme-Labs:api-249  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:api-785 -> Acme-Labs:api-785  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:api-862 -> Acme-Labs:api-862  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:auth-1749 -> Acme-Labs:auth-1749  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:auth-1849 -> Acme-Labs:auth-1849  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:auth-2118 -> Acme-Labs:auth-2118  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:auth-2119 -> Acme-Labs:auth-2119  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:auth-2136 -> Acme-Labs:auth-2136  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:auth-803 -> Acme-Labs:auth-803  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:batch-1278 -> Acme-Labs:batch-1278  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:batch-1973 -> Acme-Labs:batch-1973  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:batch-340 -> Acme-Labs:batch-340  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:batch-965 -> Acme-Labs:batch-965  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:billing-175 -> Acme-Labs:billing-175  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:billing-185 -> Acme-Labs:billing-185  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:billing-2028 -> Acme-Labs:billing-2028  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:billing-206 -> Acme-Labs:billing-206  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:billing-63 -> Acme-Labs:billing-63  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:cart-1125 -> Acme-Labs:cart-1125  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:cart-1432 -> Acme-Labs:cart-1432  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:cart-1668 -> Acme-Labs:cart-1668  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:cart-1740 -> Acme-Labs:cart-1740  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:cart-598 -> Acme-Labs:cart-598  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:core-1291 -> Acme-Labs:core-1291  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:core-1466 -> Acme-Labs:core-1466  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:core-1702 -> Acme-Labs:core-1702  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:core-1807 -> Acme-Labs:core-1807  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:core-1857 -> Acme-Labs:core-1857  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:core-2071 -> Acme-Labs:core-2071  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:core-604 -> Acme-Labs:core-604  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:core-945 -> Acme-Labs:core-945  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:docs-1097 -> Acme-Labs:docs-1097  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:docs-1310 -> Acme-Labs:docs-1310  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:docs-141 -> Acme-Labs:docs-141  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:docs-143 -> Acme-Labs:docs-143  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:docs-1635 -> Acme-Labs:docs-1635  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:docs-1983 -> Acme-Labs:docs-1983  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:docs-8 -> Acme-Labs:docs-8  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:docs-823 -> Acme-Labs:docs-823  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:docs-906 -> Acme-Labs:docs-906  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:fraud-1349 -> Acme-Labs:fraud-1349  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:fraud-1359 -> Acme-Labs:fraud-1359  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:fraud-1585 -> Acme-Labs:fraud-1585  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:fraud-1706 -> Acme-Labs:fraud-1706  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:fraud-1931 -> Acme-Labs:fraud-1931  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:fraud-2060 -> Acme-Labs:fraud-2060  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:fraud-2176 -> Acme-Labs:fraud-2176  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:fraud-22 -> Acme-Labs:fraud-22  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:fraud-381 -> Acme-Labs:fraud-381  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:fraud-657 -> Acme-Labs:fraud-657  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:fraud-658 -> Acme-Labs:fraud-658  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:fraud-79 -> Acme-Labs:fraud-79  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:fraud-839 -> Acme-Labs:fraud-839  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:gateway-1069 -> Acme-Labs:gateway-1069  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:gateway-1284 -> Acme-Labs:gateway-1284  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:gateway-131 -> Acme-Labs:gateway-131  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:gateway-1318 -> Acme-Labs:gateway-1318  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:gateway-1328 -> Acme-Labs:gateway-1328  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:gateway-1434 -> Acme-Labs:gateway-1434  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:gateway-1535 -> Acme-Labs:gateway-1535  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:gateway-1756 -> Acme-Labs:gateway-1756  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:gateway-1767 -> Acme-Labs:gateway-1767  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:gateway-2104 -> Acme-Labs:gateway-2104  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:gateway-259 -> Acme-Labs:gateway-259  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:gateway-773 -> Acme-Labs:gateway-773  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:gateway-95 -> Acme-Labs:gateway-95  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ingest-1064 -> Acme-Labs:ingest-1064  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ingest-1345 -> Acme-Labs:ingest-1345  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ingest-1833 -> Acme-Labs:ingest-1833  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ingest-348 -> Acme-Labs:ingest-348  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ledger-1392 -> Acme-Labs:ledger-1392  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ledger-15 -> Acme-Labs:ledger-15  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ledger-1812 -> Acme-Labs:ledger-1812  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ledger-217 -> Acme-Labs:ledger-217  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ledger-450 -> Acme-Labs:ledger-450  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ledger-719 -> Acme-Labs:ledger-719  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ledger-749 -> Acme-Labs:ledger-749  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:lib-1384 -> Acme-Labs:lib-1384  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:lib-1398 -> Acme-Labs:lib-1398  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:lib-1855 -> Acme-Labs:lib-1855  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:lib-1957 -> Acme-Labs:lib-1957  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:lib-318 -> Acme-Labs:lib-318  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:lib-692 -> Acme-Labs:lib-692  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:mono-426 -> Acme-Labs:mono-426  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:mono-54 -> Acme-Labs:mono-54  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:mono-680 -> Acme-Labs:mono-680  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:notify-1210 -> Acme-Labs:notify-1210  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:notify-551 -> Acme-Labs:notify-551  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:pay-1731 -> Acme-Labs:pay-1731  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:pay-342 -> Acme-Labs:pay-342  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:pay-354 -> Acme-Labs:pay-354  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:report-1654 -> Acme-Labs:report-1654  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:report-1790 -> Acme-Labs:report-1790  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:report-2094 -> Acme-Labs:report-2094  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:report-2096 -> Acme-Labs:report-2096  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:report-283 -> Acme-Labs:report-283  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:report-483 -> Acme-Labs:report-483  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:report-629 -> Acme-Labs:report-629  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:risk-1687 -> Acme-Labs:risk-1687  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:risk-198 -> Acme-Labs:risk-198  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:risk-2160 -> Acme-Labs:risk-2160  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:risk-338 -> Acme-Labs:risk-338  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:risk-449 -> Acme-Labs:risk-449  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:risk-930 -> Acme-Labs:risk-930  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:search-1205 -> Acme-Labs:search-1205  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:search-1752 -> Acme-Labs:search-1752  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:search-913 -> Acme-Labs:search-913  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:shop-1111 -> Acme-Labs:shop-1111  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:shop-1506 -> Acme-Labs:shop-1506  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:shop-160 -> Acme-Labs:shop-160  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:shop-2114 -> Acme-Labs:shop-2114  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:shop-562 -> Acme-Labs:shop-562  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:shop-741 -> Acme-Labs:shop-741  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:shop-788 -> Acme-Labs:shop-788  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ui-1100 -> Acme-Labs:ui-1100  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ui-1385 -> Acme-Labs:ui-1385  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ui-1630 -> Acme-Labs:ui-1630  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ui-1760 -> Acme-Labs:ui-1760  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ui-1763 -> Acme-Labs:ui-1763  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ui-1950 -> Acme-Labs:ui-1950  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ui-1989 -> Acme-Labs:ui-1989  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs:ui-601 -> Acme-Labs:ui-601  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- Acme-Labs_API-173-develop -> acme:acme-labs_api-173-develop  (pattern ^(?P<repo>.+)$)
+- Acme-Labs_INGEST-1939 -> contoso:acme-labs_ingest-1939  (pattern ^(?P<repo>.+)$)
+- Acme-Labs_SEARCH-290 -> contoso:acme-labs_search-290  (pattern ^(?P<repo>.+)$)
+- Acme-Labs_gateway-95 -> contoso:acme-labs_gateway-95  (pattern ^(?P<repo>.+)$)
+- Acme-Labs_ingest-1064 -> acme:acme-labs_ingest-1064  (pattern ^(?P<repo>.+)$)
+- CONT_api-1676 -> contoso:cont_api-1676  (pattern ^(?P<repo>.+)$)
+- CONT_api-1929 -> contoso:cont_api-1929  (pattern ^(?P<repo>.+)$)
+- CONT_auth-1427 -> contoso:cont_auth-1427  (pattern ^(?P<repo>.+)$)
+- CONT_auth-1935 -> contoso:cont_auth-1935  (pattern ^(?P<repo>.+)$)
+- CONT_auth-1960 -> contoso:cont_auth-1960  (pattern ^(?P<repo>.+)$)
+- CONT_auth-330 -> contoso:cont_auth-330  (pattern ^(?P<repo>.+)$)
+- CONT_batch-1082 -> contoso:cont_batch-1082  (pattern ^(?P<repo>.+)$)
+- CONT_batch-1340 -> contoso:cont_batch-1340  (pattern ^(?P<repo>.+)$)
+- CONT_batch-1568 -> contoso:cont_batch-1568  (pattern ^(?P<repo>.+)$)
+- CONT_batch-1618 -> contoso:cont_batch-1618  (pattern ^(?P<repo>.+)$)
+- CONT_batch-689 -> contoso:cont_batch-689  (pattern ^(?P<repo>.+)$)
+- CONT_batch-739 -> contoso:cont_batch-739  (pattern ^(?P<repo>.+)$)
+- CONT_billing-1850 -> acme-legacy:cont_billing-1850  (pattern ^(?P<repo>.+)$)
+- CONT_billing-2113 -> contoso:cont_billing-2113  (pattern ^(?P<repo>.+)$)
+- CONT_billing-437 -> contoso:cont_billing-437  (pattern ^(?P<repo>.+)$)
+- CONT_billing-536 -> contoso:cont_billing-536  (pattern ^(?P<repo>.+)$)
+- CONT_cart-1101 -> contoso:cont_cart-1101  (pattern ^(?P<repo>.+)$)
+- CONT_cart-1139 -> acme:cont_cart-1139  (pattern ^(?P<repo>.+)$)
+- CONT_cart-1888 -> contoso:cont_cart-1888  (pattern ^(?P<repo>.+)$)
+- CONT_cart-298 -> contoso:cont_cart-298  (pattern ^(?P<repo>.+)$)
+- CONT_cart-391 -> contoso:cont_cart-391  (pattern ^(?P<repo>.+)$)
+- CONT_cart-662 -> Acme-Labs:cont_cart-662  (pattern ^(?P<repo>.+)$)
+- CONT_cart-938 -> contoso:cont_cart-938  (pattern ^(?P<repo>.+)$)
+- CONT_core-943 -> contoso:cont_core-943  (pattern ^(?P<repo>.+)$)
+- CONT_docs-1157 -> contoso:cont_docs-1157  (pattern ^(?P<repo>.+)$)
+- CONT_docs-1425 -> contoso:cont_docs-1425  (pattern ^(?P<repo>.+)$)
+- CONT_fraud-1548 -> Acme-Labs:cont_fraud-1548  (pattern ^(?P<repo>.+)$)
+- CONT_fraud-581 -> acme-legacy:cont_fraud-581  (pattern ^(?P<repo>.+)$)
+- CONT_gateway-200 -> acme:cont_gateway-200  (pattern ^(?P<repo>.+)$)
+- CONT_gateway-475 -> contoso:cont_gateway-475  (pattern ^(?P<repo>.+)$)
+- CONT_ingest-105 -> contoso:cont_ingest-105  (pattern ^(?P<repo>.+)$)
+- CONT_ingest-11 -> contoso:cont_ingest-11  (pattern ^(?P<repo>.+)$)
+- CONT_ingest-1104 -> contoso:cont_ingest-1104  (pattern ^(?P<repo>.+)$)
+- CONT_ingest-1159 -> contoso:cont_ingest-1159  (pattern ^(?P<repo>.+)$)
+- CONT_ingest-1544 -> contoso:cont_ingest-1544  (pattern ^(?P<repo>.+)$)
+- CONT_ingest-1609 -> contoso:cont_ingest-1609  (pattern ^(?P<repo>.+)$)
+- CONT_ingest-2065 -> contoso:cont_ingest-2065  (pattern ^(?P<repo>.+)$)
+- CONT_ledger-25 -> contoso:cont_ledger-25  (pattern ^(?P<repo>.+)$)
+- CONT_ledger-488 -> contoso:cont_ledger-488  (pattern ^(?P<repo>.+)$)
+- CONT_ledger-997 -> contoso:cont_ledger-997  (pattern ^(?P<repo>.+)$)
+- CONT_lib-1395 -> contoso:cont_lib-1395  (pattern ^(?P<repo>.+)$)
+- CONT_lib-1550 -> contoso:cont_lib-1550  (pattern ^(?P<repo>.+)$)
+- CONT_lib-677 -> contoso:cont_lib-677  (pattern ^(?P<repo>.+)$)
+- CONT_mono-1459 -> contoso:cont_mono-1459  (pattern ^(?P<repo>.+)$)
+- CONT_mono-1570 -> contoso:cont_mono-1570  (pattern ^(?P<repo>.+)$)
+- CONT_mono-366 -> contoso:cont_mono-366  (pattern ^(?P<repo>.+)$)
+- CONT_mono-686 -> contoso:cont_mono-686  (pattern ^(?P<repo>.+)$)
+- CONT_mono-944 -> contoso:cont_mono-944  (pattern ^(?P<repo>.+)$)
+- CONT_notify-1211 -> contoso:cont_notify-1211  (pattern ^(?P<repo>.+)$)
+- CONT_notify-1794 -> contoso:cont_notify-1794  (pattern ^(?P<repo>.+)$)
+- CONT_notify-1890 -> contoso:cont_notify-1890  (pattern ^(?P<repo>.+)$)
+- CONT_notify-1948 -> contoso:cont_notify-1948  (pattern ^(?P<repo>.+)$)
+- CONT_notify-2045 -> contoso:cont_notify-2045  (pattern ^(?P<repo>.+)$)
+- CONT_notify-2171 -> contoso:cont_notify-2171  (pattern ^(?P<repo>.+)$)
+- CONT_notify-345 -> contoso:cont_notify-345  (pattern ^(?P<repo>.+)$)
+- CONT_notify-505 -> contoso:cont_notify-505  (pattern ^(?P<repo>.+)$)
+- CONT_notify-750 -> contoso:cont_notify-750  (pattern ^(?P<repo>.+)$)
+- CONT_pay-1109 -> contoso:cont_pay-1109  (pattern ^(?P<repo>.+)$)
+- CONT_pay-326 -> contoso:cont_pay-326  (pattern ^(?P<repo>.+)$)
+- CONT_pay-892 -> contoso:cont_pay-892  (pattern ^(?P<repo>.+)$)
+- CONT_report-1049 -> contoso:cont_report-1049  (pattern ^(?P<repo>.+)$)
+- CONT_report-1076 -> acme:cont_report-1076  (pattern ^(?P<repo>.+)$)
+- CONT_report-124 -> contoso:cont_report-124  (pattern ^(?P<repo>.+)$)
+- CONT_risk-1327 -> contoso:cont_risk-1327  (pattern ^(?P<repo>.+)$)
+- CONT_search-2044 -> contoso:cont_search-2044  (pattern ^(?P<repo>.+)$)
+- CONT_search-296 -> contoso:cont_search-296  (pattern ^(?P<repo>.+)$)
+- CONT_search-508 -> contoso:cont_search-508  (pattern ^(?P<repo>.+)$)
+- CONT_search-757 -> contoso:cont_search-757  (pattern ^(?P<repo>.+)$)
+- CONT_shop-1339 -> contoso:cont_shop-1339  (pattern ^(?P<repo>.+)$)
+- CONT_shop-1526 -> contoso:cont_shop-1526  (pattern ^(?P<repo>.+)$)
+- CONT_shop-267 -> contoso:cont_shop-267  (pattern ^(?P<repo>.+)$)
+- CONT_shop-377 -> contoso:cont_shop-377  (pattern ^(?P<repo>.+)$)
+- CONT_ui-1022 -> contoso:cont_ui-1022  (pattern ^(?P<repo>.+)$)
+- CONT_ui-1289 -> contoso:cont_ui-1289  (pattern ^(?P<repo>.+)$)
+- CONT_ui-1978 -> contoso:cont_ui-1978  (pattern ^(?P<repo>.+)$)
+- CONT_ui-556 -> contoso:cont_ui-556  (pattern ^(?P<repo>.+)$)
+- CONT_ui-759 -> contoso:cont_ui-759  (pattern ^(?P<repo>.+)$)
+- PAY:checkout -> acme:checkout  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme-legacy:API-1041 -> acme-legacy:api-1041  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:API-1247 -> acme-legacy:api-1247  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:API-1256 -> acme-legacy:api-1256  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:API-150 -> acme-legacy:api-150  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:API-2066 -> acme-legacy:api-2066  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:AUTH-1042 -> acme-legacy:auth-1042  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:BATCH-1079 -> acme-legacy:batch-1079  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:BATCH-591 -> acme-legacy:batch-591  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:BATCH-700 -> acme-legacy:batch-700  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:BATCH-702 -> acme-legacy:batch-702  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:BATCH-717 -> acme-legacy:batch-717  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:BILLING-1683 -> acme-legacy:billing-1683  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:CART-1036 -> acme-legacy:cart-1036  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:CART-1527 -> acme-legacy:cart-1527  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:CART-1766 -> acme-legacy:cart-1766  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:CART-2064 -> acme-legacy:cart-2064  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:CART-784 -> acme-legacy:cart-784  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:CORE-2053 -> acme-legacy:core-2053  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:DOCS-1561 -> acme-legacy:docs-1561  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:DOCS-470 -> acme-legacy:docs-470  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:FRAUD-1966 -> acme-legacy:fraud-1966  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:FRAUD-510 -> acme-legacy:fraud-510  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:GATEWAY-331 -> acme-legacy:gateway-331  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:GATEWAY-645 -> acme-legacy:gateway-645  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:INGEST-1793 -> acme-legacy:ingest-1793  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:INGEST-1934 -> acme-legacy:ingest-1934  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:LEDGER-1397 -> acme-legacy:ledger-1397  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:LEDGER-199 -> acme-legacy:ledger-199  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:LEDGER-954 -> acme-legacy:ledger-954  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:LIB-826 -> acme-legacy:lib-826  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:LIB-849 -> acme-legacy:lib-849  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:MONO-1412 -> acme-legacy:mono-1412  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:MONO-1513 -> acme-legacy:mono-1513  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:MONO-405 -> acme-legacy:mono-405  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:MONO-570 -> acme-legacy:mono-570  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:MONO-614 -> acme-legacy:mono-614  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:NOTIFY-250 -> acme-legacy:notify-250  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:NOTIFY-575 -> acme-legacy:notify-575  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:NOTIFY-832 -> acme-legacy:notify-832  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:NOTIFY-919 -> acme-legacy:notify-919  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:PAY-1184 -> acme-legacy:pay-1184  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:PAY-1346 -> acme-legacy:pay-1346  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:REPORT-189 -> acme-legacy:report-189  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:REPORT-1955 -> acme-legacy:report-1955  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:REPORT-56 -> acme-legacy:report-56  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:REPORT-669 -> acme-legacy:report-669  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:RISK-1705 -> acme-legacy:risk-1705  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:RISK-1863 -> acme-legacy:risk-1863  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:RISK-1970 -> acme-legacy:risk-1970  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:SEARCH-1016 -> acme-legacy:search-1016  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:SEARCH-1200 -> acme-legacy:search-1200  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:SEARCH-83 -> acme-legacy:search-83  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:SEARCH-867 -> acme-legacy:search-867  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:SHOP-1095 -> acme-legacy:shop-1095  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:SHOP-1242 -> acme-legacy:shop-1242  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:SHOP-417 -> acme-legacy:shop-417  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:SHOP-547 -> acme-legacy:shop-547  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:SHOP-641 -> acme-legacy:shop-641  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:SHOP-721 -> acme-legacy:shop-721  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:UI-1023 -> acme-legacy:ui-1023  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:UI-384 -> acme-legacy:ui-384  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:UI-397 -> acme-legacy:ui-397  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:UI-75 -> acme-legacy:ui-75  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:api-1013 -> acme-legacy:api-1013  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:api-1107 -> acme-legacy:api-1107  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:api-1739 -> acme-legacy:api-1739  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:api-359 -> acme-legacy:api-359  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:api-404 -> acme-legacy:api-404  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:api-746 -> acme-legacy:api-746  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:auth-1106 -> acme-legacy:auth-1106  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:auth-1945 -> acme-legacy:auth-1945  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:auth-201 -> acme-legacy:auth-201  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:auth-612 -> acme-legacy:auth-612  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:auth-801 -> acme-legacy:auth-801  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:batch-1137 -> acme-legacy:batch-1137  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:batch-1470 -> acme-legacy:batch-1470  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:batch-1856 -> acme-legacy:batch-1856  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:batch-1949 -> acme-legacy:batch-1949  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:batch-216 -> acme-legacy:batch-216  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:batch-220 -> acme-legacy:batch-220  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:batch-70 -> acme-legacy:batch-70  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:batch-933 -> acme-legacy:batch-933  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:billing-1477 -> acme-legacy:billing-1477  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:billing-1914 -> acme-legacy:billing-1914  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:billing-277 -> acme-legacy:billing-277  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:billing-883 -> acme-legacy:billing-883  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:cart-1021 -> acme-legacy:cart-1021  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:cart-1134 -> acme-legacy:cart-1134  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:cart-1572 -> acme-legacy:cart-1572  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:cart-344 -> acme-legacy:cart-344  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:cart-463 -> acme-legacy:cart-463  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:cart-490 -> acme-legacy:cart-490  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:cart-630 -> acme-legacy:cart-630  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:cart-791 -> acme-legacy:cart-791  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:cart-977 -> acme-legacy:cart-977  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:core-1019 -> acme-legacy:core-1019  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:core-1056 -> acme-legacy:core-1056  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:core-1063 -> acme-legacy:core-1063  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:core-1311 -> acme-legacy:core-1311  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:core-1781 -> acme-legacy:core-1781  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:core-179 -> acme-legacy:core-179  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:core-1802 -> acme-legacy:core-1802  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:core-2089 -> acme-legacy:core-2089  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:core-496 -> acme-legacy:core-496  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:core-901 -> acme-legacy:core-901  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:core-928 -> acme-legacy:core-928  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:docs-2081 -> acme-legacy:docs-2081  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:fraud-1371 -> acme-legacy:fraud-1371  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:fraud-1504 -> acme-legacy:fraud-1504  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:fraud-1566 -> acme-legacy:fraud-1566  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:fraud-80 -> acme-legacy:fraud-80  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:gateway-1158 -> acme-legacy:gateway-1158  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:gateway-1231 -> acme-legacy:gateway-1231  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:gateway-1277 -> acme-legacy:gateway-1277  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:gateway-1293 -> acme-legacy:gateway-1293  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:gateway-1443 -> acme-legacy:gateway-1443  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:gateway-1696 -> acme-legacy:gateway-1696  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:gateway-1801 -> acme-legacy:gateway-1801  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:gateway-457 -> acme-legacy:gateway-457  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:gateway-638 -> acme-legacy:gateway-638  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:gateway-92 -> acme-legacy:gateway-92  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ingest-1348 -> acme-legacy:ingest-1348  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ingest-136 -> acme-legacy:ingest-136  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ingest-1617 -> acme-legacy:ingest-1617  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ingest-167 -> acme-legacy:ingest-167  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ingest-1911 -> acme-legacy:ingest-1911  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ingest-2180 -> acme-legacy:ingest-2180  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ingest-477 -> acme-legacy:ingest-477  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ledger-1235 -> acme-legacy:ledger-1235  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ledger-1891 -> acme-legacy:ledger-1891  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ledger-2079 -> acme-legacy:ledger-2079  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ledger-2195 -> acme-legacy:ledger-2195  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:lib-1269 -> acme-legacy:lib-1269  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:lib-177 -> acme-legacy:lib-177  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:lib-1947 -> acme-legacy:lib-1947  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:lib-208 -> acme-legacy:lib-208  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:lib-232 -> acme-legacy:lib-232  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:lib-959 -> acme-legacy:lib-959  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:lib-968 -> acme-legacy:lib-968  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:mono-1762 -> acme-legacy:mono-1762  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:mono-1782 -> acme-legacy:mono-1782  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:mono-2049 -> acme-legacy:mono-2049  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:mono-2059 -> acme-legacy:mono-2059  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:mono-244 -> acme-legacy:mono-244  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:mono-319 -> acme-legacy:mono-319  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:mono-557 -> acme-legacy:mono-557  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:mono-780 -> acme-legacy:mono-780  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:mono-856 -> acme-legacy:mono-856  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:mono-872 -> acme-legacy:mono-872  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:notify-1462 -> acme-legacy:notify-1462  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:notify-1873 -> acme-legacy:notify-1873  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:notify-188 -> acme-legacy:notify-188  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:notify-1938 -> acme-legacy:notify-1938  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:notify-1959 -> acme-legacy:notify-1959  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:notify-835 -> acme-legacy:notify-835  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:notify-866 -> acme-legacy:notify-866  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:pay-1121 -> acme-legacy:pay-1121  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:pay-1316 -> acme-legacy:pay-1316  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:pay-238 -> acme-legacy:pay-238  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:pay-762 -> acme-legacy:pay-762  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:report-1521 -> acme-legacy:report-1521  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:report-320 -> acme-legacy:report-320  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:report-42 -> acme-legacy:report-42  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:report-532 -> acme-legacy:report-532  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:risk-142 -> acme-legacy:risk-142  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:risk-1428 -> acme-legacy:risk-1428  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:risk-1788 -> acme-legacy:risk-1788  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:risk-2043 -> acme-legacy:risk-2043  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:risk-2123 -> acme-legacy:risk-2123  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:risk-648 -> acme-legacy:risk-648  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:risk-78 -> acme-legacy:risk-78  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:risk-960 -> acme-legacy:risk-960  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:search-1607 -> acme-legacy:search-1607  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:search-1639 -> acme-legacy:search-1639  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:search-1913 -> acme-legacy:search-1913  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:search-2023 -> acme-legacy:search-2023  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:search-66 -> acme-legacy:search-66  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:search-980 -> acme-legacy:search-980  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:shop-1018 -> acme-legacy:shop-1018  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:shop-1361 -> acme-legacy:shop-1361  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:shop-1440 -> acme-legacy:shop-1440  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:shop-147 -> acme-legacy:shop-147  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:shop-1510 -> acme-legacy:shop-1510  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:shop-2003 -> acme-legacy:shop-2003  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:shop-389 -> acme-legacy:shop-389  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:shop-527 -> acme-legacy:shop-527  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:shop-87 -> acme-legacy:shop-87  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:shop-948 -> acme-legacy:shop-948  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ui-1068 -> acme-legacy:ui-1068  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ui-1089 -> acme-legacy:ui-1089  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ui-1634 -> acme-legacy:ui-1634  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ui-1880 -> acme-legacy:ui-1880  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy:ui-2013 -> acme-legacy:ui-2013  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme-legacy_api-746-DEV -> acme:acme-legacy_api-746-dev  (pattern ^(?P<repo>.+)$)
+- acme-legacy_mono-872 -> Acme-Labs:acme-legacy_mono-872  (pattern ^(?P<repo>.+)$)
+- acme:API-1074 -> acme:api-1074  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:API-1234 -> acme:api-1234  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:API-1321 -> acme:api-1321  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:API-1431 -> acme:api-1431  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:API-1554 -> acme:api-1554  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:API-1596 -> acme:api-1596  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:API-1674 -> acme:api-1674  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:API-1826 -> acme:api-1826  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:AUTH-1194 -> acme:auth-1194  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:AUTH-1295 -> acme:auth-1295  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:AUTH-2140 -> acme-legacy:auth-2140  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:BATCH-1936 -> acme-legacy:batch-1936  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:BATCH-363 -> acme:batch-363  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:BATCH-440 -> acme:batch-440  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:BATCH-607 -> acme:batch-607  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:BILLING-1903 -> acme:billing-1903  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:BILLING-373 -> Acme-Labs:billing-373  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:BILLING-523 -> acme:billing-523  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:CART-1420 -> acme:cart-1420  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:CART-1851 -> acme:cart-1851  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:CART-1869 -> acme:cart-1869  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:CORE-1383 -> acme:core-1383  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:CORE-2129 -> acme:core-2129  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:CORE-2144 -> acme:core-2144  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:CORE-278 -> acme:core-278  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:CORE-409 -> acme:core-409  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:CORE-602 -> acme:core-602  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:DOCS-114 -> acme:docs-114  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:DOCS-1734 -> acme:docs-1734  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:DOCS-1792 -> acme:docs-1792  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:DOCS-1995 -> acme:docs-1995  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:DOCS-647 -> acme:docs-647  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:DOCS-733 -> acme-legacy:docs-733  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:DOCS-792 -> acme:docs-792  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:DOCS-993 -> acme:docs-993  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:FRAUD-1770 -> acme:fraud-1770  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:GATEWAY-1176 -> acme:gateway-1176  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:GATEWAY-1376 -> acme:gateway-1376  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:GATEWAY-1394 -> acme:gateway-1394  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:GATEWAY-1502 -> Acme-Labs:gateway-1502  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:GATEWAY-1709 -> acme:gateway-1709  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:GATEWAY-2127 -> acme:gateway-2127  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:GATEWAY-2135 -> acme:gateway-2135  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:GATEWAY-646 -> acme:gateway-646  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:GATEWAY-701 -> acme:gateway-701  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:INGEST-920 -> acme:ingest-920  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:LEDGER-1835 -> acme:ledger-1835  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:LEDGER-2 -> acme:ledger-2  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:LEDGER-256 -> acme:ledger-256  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:LIB-1062 -> acme:lib-1062  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:LIB-1601 -> acme:lib-1601  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:LIB-271 -> acme:lib-271  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:LIB-295 -> acme:lib-295  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:LIB-859 -> acme:lib-859  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:MONO-219 -> acme:mono-219  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:MONO-535 -> acme:mono-535  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:MONO-549 -> acme:mono-549  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:MONO-857 -> acme:mono-857  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:NOTIFY-1399 -> acme:notify-1399  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:NOTIFY-1528 -> acme:notify-1528  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:NOTIFY-171 -> acme:notify-171  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:NOTIFY-1814 -> acme:notify-1814  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:NOTIFY-609 -> acme:notify-609  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:REPORT-1007 -> acme:report-1007  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:REPORT-101 -> acme:report-101  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:REPORT-1071 -> acme:report-1071  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:REPORT-1621 -> acme:report-1621  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:REPORT-293 -> acme:report-293  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:RISK-1024 -> acme:risk-1024  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:SEARCH-1476 -> acme:search-1476  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:SEARCH-1800 -> acme:search-1800  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:SEARCH-1918 -> acme:search-1918  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:SHOP-1626 -> acme:shop-1626  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:SHOP-1817 -> acme:shop-1817  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:SHOP-1871 -> acme:shop-1871  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:SHOP-2198 -> acme:shop-2198  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:SHOP-810 -> acme:shop-810  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:Search -> acme:search  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:UI-879 -> acme:ui-879  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:api-1584 -> acme:api-1584  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:api-1789 -> acme:api-1789  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:api-1878 -> acme:api-1878  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:api-2031 -> acme:api-2031  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:api-285 -> acme:api-285  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:api-443 -> acme:api-443  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:api-469 -> acme:api-469  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:auth-1148 -> acme:auth-1148  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:auth-1555 -> acme:auth-1555  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:auth-1640 -> acme:auth-1640  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:auth-2125 -> acme:auth-2125  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:auth-375 -> acme:auth-375  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:auth-758 -> contoso:auth-758  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:batch-164 -> acme:batch-164  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:batch-2042 -> acme:batch-2042  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:batch-2193 -> acme:batch-2193  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:batch-516 -> acme:batch-516  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:batch-626 -> acme:batch-626  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:batch-705 -> acme:batch-705  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:batch-811 -> acme:batch-811  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:billing -> acme:billing  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:billing-2120 -> acme:billing-2120  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:billing-44 -> acme:billing-44  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:billing-774 -> acme:billing-774  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:billing-799 -> acme:billing-799  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:billing-939 -> acme:billing-939  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:cart-1467 -> acme:cart-1467  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:cart-1715 -> acme:cart-1715  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:cart-2112 -> acme:cart-2112  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:cart-402 -> acme:cart-402  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:cart-812 -> acme:cart-812  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:cart-922 -> Acme-Labs:cart-922  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:core-1181 -> acme:core-1181  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:core-145 -> acme:core-145  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:core-1602 -> acme:core-1602  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:core-1872 -> acme:core-1872  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:core-2099 -> acme:core-2099  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:core-915 -> acme-legacy:core-915  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:docs-1124 -> acme:docs-1124  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:docs-1429 -> acme:docs-1429  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:docs-1616 -> acme:docs-1616  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:docs-1845 -> acme:docs-1845  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:docs-487 -> acme:docs-487  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:docs-688 -> acme:docs-688  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:docs-796 -> acme:docs-796  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:docs-955 -> acme:docs-955  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:empty-svc -> acme:empty-svc  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:fraud-1500 -> acme:fraud-1500  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:fraud-1560 -> acme:fraud-1560  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:fraud-1588 -> acme:fraud-1588  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:fraud-1834 -> acme:fraud-1834  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:fraud-2006 -> acme:fraud-2006  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:fraud-498 -> acme:fraud-498  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:fraud-529 -> acme:fraud-529  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:fraud-794 -> acme:fraud-794  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:fraud-806 -> acme:fraud-806  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:gateway-1422 -> acme:gateway-1422  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:gateway-2083 -> acme-legacy:gateway-2083  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:gateway-2122 -> acme:gateway-2122  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:gateway-279 -> acme:gateway-279  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:gateway-494 -> acme:gateway-494  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:gateway-512 -> acme:gateway-512  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ingest-1252 -> acme:ingest-1252  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ingest-1646 -> acme:ingest-1646  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ingest-1672 -> acme:ingest-1672  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ingest-461 -> acme:ingest-461  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ingest-576 -> Acme-Labs:ingest-576  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:ingest-778 -> acme-legacy:ingest-778  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:ledger-1165 -> acme:ledger-1165  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ledger-1664 -> acme:ledger-1664  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ledger-393 -> acme:ledger-393  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ledger-462 -> acme:ledger-462  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ledger-964 -> acme:ledger-964  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:lib-1400 -> acme:lib-1400  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:lib-1681 -> acme-legacy:lib-1681  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:lib-1862 -> acme:lib-1862  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:lib-1881 -> acme:lib-1881  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:lib-713 -> acme:lib-713  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:mono-1522 -> acme:mono-1522  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:mono-1958 -> acme:mono-1958  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:mono-411 -> acme:mono-411  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:mono-520 -> acme:mono-520  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:mono-651 -> acme:mono-651  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:mono-820 -> acme:mono-820  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:multi -> acme:multi  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:no-svc -> acme:no-svc  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:notify-118 -> acme:notify-118  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:notify-2189 -> acme-legacy:notify-2189  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:notify-240 -> acme:notify-240  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:notify-339 -> acme:notify-339  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:pay-1650 -> Acme-Labs:pay-1650  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:pay-1707 -> acme:pay-1707  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:pay-736 -> acme-legacy:pay-736  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:pay-947 -> acme:pay-947  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:payments -> acme:payments  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:report-156 -> acme:report-156  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:report-1965 -> acme:report-1965  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:report-2030 -> acme:report-2030  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:report-2041 -> acme:report-2041  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:report-323 -> acme:report-323  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:report-415 -> acme:report-415  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:report-714 -> acme:report-714  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:report-846 -> acme:report-846  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:risk-1046 -> acme:risk-1046  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:risk-1142 -> acme:risk-1142  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:risk-1151 -> acme:risk-1151  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:risk-135 -> acme:risk-135  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:risk-2152 -> acme:risk-2152  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:risk-473 -> acme:risk-473  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:risk-730 -> acme:risk-730  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:risk-771 -> acme:risk-771  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:search-116 -> contoso:search-116  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:search-1456 -> acme:search-1456  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:search-1591 -> acme:search-1591  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:search-2000 -> acme:search-2000  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:search-2182 -> acme:search-2182  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:search-383 -> acme:search-383  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:search-466 -> acme:search-466  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:shop-1223 -> Acme-Labs:shop-1223  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- acme:shop-1229 -> acme:shop-1229  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:shop-1360 -> acme:shop-1360  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:shop-1507 -> acme:shop-1507  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:shop-1563 -> acme:shop-1563  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:shop-372 -> acme:shop-372  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:shop-650 -> acme:shop-650  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:shop-941 -> acme:shop-941  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:shop-961 -> acme:shop-961  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ui-112 -> acme:ui-112  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ui-1128 -> acme:ui-1128  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ui-1365 -> acme:ui-1365  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ui-1537 -> acme:ui-1537  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ui-158 -> acme:ui-158  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ui-1651 -> acme:ui-1651  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ui-1786 -> acme:ui-1786  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ui-1937 -> acme:ui-1937  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ui-2165 -> acme:ui-2165  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:ui-538 -> acme:ui-538  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme:unicode -> acme:unicode  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- acme_auth-1453 -> acme:acme_auth-1453  (pattern ^(?P<repo>.+)$)
+- acme_mono-1162 -> Acme-Labs:acme_mono-1162  (pattern ^(?P<repo>.+)$)
+- api-1131 -> acme-legacy:api-1131  (pattern ^(?P<repo>.+)$)
+- api-1216 -> acme:api-1216  (pattern ^(?P<repo>.+)$)
+- api-1401 -> Acme-Labs:api-1401  (pattern ^(?P<repo>.+)$)
+- api-1559 -> Acme-Labs:api-1559  (pattern ^(?P<repo>.+)$)
+- api-1692 -> acme-legacy:api-1692  (pattern ^(?P<repo>.+)$)
+- api-180 -> acme:api-180  (pattern ^(?P<repo>.+)$)
+- api-2057 -> acme-legacy:api-2057  (pattern ^(?P<repo>.+)$)
+- api-210 -> acme:api-210  (pattern ^(?P<repo>.+)$)
+- api-2110 -> Acme-Labs:api-2110  (pattern ^(?P<repo>.+)$)
+- api-234 -> acme:api-234  (pattern ^(?P<repo>.+)$)
+- api-352 -> acme-legacy:api-352  (pattern ^(?P<repo>.+)$)
+- api-492 -> acme:api-492  (pattern ^(?P<repo>.+)$)
+- api-509 -> acme:api-509  (pattern ^(?P<repo>.+)$)
+- api-672 -> contoso:api-672  (pattern ^(?P<repo>.+)$)
+- api-706 -> contoso:api-706  (pattern ^(?P<repo>.+)$)
+- api-880 -> acme:api-880  (pattern ^(?P<repo>.+)$)
+- api-909 -> acme:api-909  (pattern ^(?P<repo>.+)$)
+- auth-1230 -> acme:auth-1230  (pattern ^(?P<repo>.+)$)
+- auth-1245 -> Acme-Labs:auth-1245  (pattern ^(?P<repo>.+)$)
+- auth-1541 -> contoso:auth-1541  (pattern ^(?P<repo>.+)$)
+- auth-1553 -> acme:auth-1553  (pattern ^(?P<repo>.+)$)
+- auth-1669 -> Acme-Labs:auth-1669  (pattern ^(?P<repo>.+)$)
+- auth-1711 -> Acme-Labs:auth-1711  (pattern ^(?P<repo>.+)$)
+- auth-1866 -> acme-legacy:auth-1866  (pattern ^(?P<repo>.+)$)
+- auth-362 -> acme:auth-362  (pattern ^(?P<repo>.+)$)
+- auth-422 -> acme-legacy:auth-422  (pattern ^(?P<repo>.+)$)
+- auth-447 -> acme-legacy:auth-447  (pattern ^(?P<repo>.+)$)
+- auth-663 -> Acme-Labs:auth-663  (pattern ^(?P<repo>.+)$)
+- auth-683 -> acme-legacy:auth-683  (pattern ^(?P<repo>.+)$)
+- auth-755 -> acme-legacy:auth-755  (pattern ^(?P<repo>.+)$)
+- auth-833 -> contoso:auth-833  (pattern ^(?P<repo>.+)$)
+- auth-942 -> Acme-Labs:auth-942  (pattern ^(?P<repo>.+)$)
+- batch-1 -> acme:batch-1  (pattern ^(?P<repo>.+)$)
+- batch-1032 -> contoso:batch-1032  (pattern ^(?P<repo>.+)$)
+- batch-1092 -> contoso:batch-1092  (pattern ^(?P<repo>.+)$)
+- batch-1098 -> contoso:batch-1098  (pattern ^(?P<repo>.+)$)
+- batch-113 -> acme-legacy:batch-113  (pattern ^(?P<repo>.+)$)
+- batch-1313 -> Acme-Labs:batch-1313  (pattern ^(?P<repo>.+)$)
+- batch-1741 -> acme-legacy:batch-1741  (pattern ^(?P<repo>.+)$)
+- batch-1999 -> Acme-Labs:batch-1999  (pattern ^(?P<repo>.+)$)
+- batch-2149 -> acme-legacy:batch-2149  (pattern ^(?P<repo>.+)$)
+- batch-418 -> contoso:batch-418  (pattern ^(?P<repo>.+)$)
+- batch-507 -> acme:batch-507  (pattern ^(?P<repo>.+)$)
+- batch-517 -> acme-legacy:batch-517  (pattern ^(?P<repo>.+)$)
+- batch-927 -> acme:batch-927  (pattern ^(?P<repo>.+)$)
+- batch-934 -> Acme-Labs:batch-934  (pattern ^(?P<repo>.+)$)
+- batch-96 -> Acme-Labs:batch-96  (pattern ^(?P<repo>.+)$)
+- billing-1015 -> contoso:billing-1015  (pattern ^(?P<repo>.+)$)
+- billing-122 -> acme-legacy:billing-122  (pattern ^(?P<repo>.+)$)
+- billing-1243 -> Acme-Labs:billing-1243  (pattern ^(?P<repo>.+)$)
+- billing-1322 -> acme:billing-1322  (pattern ^(?P<repo>.+)$)
+- billing-2151 -> Acme-Labs:billing-2151  (pattern ^(?P<repo>.+)$)
+- billing-493 -> Acme-Labs:billing-493  (pattern ^(?P<repo>.+)$)
+- billing-727 -> contoso:billing-727  (pattern ^(?P<repo>.+)$)
+- billing-99 -> acme:billing-99  (pattern ^(?P<repo>.+)$)
+- cart-1260 -> contoso:cart-1260  (pattern ^(?P<repo>.+)$)
+- cart-2002 -> contoso:cart-2002  (pattern ^(?P<repo>.+)$)
+- cart-2012 -> Acme-Labs:cart-2012  (pattern ^(?P<repo>.+)$)
+- cart-2124 -> acme-legacy:cart-2124  (pattern ^(?P<repo>.+)$)
+- cart-28 -> contoso:cart-28  (pattern ^(?P<repo>.+)$)
+- cart-4 -> acme-legacy:cart-4  (pattern ^(?P<repo>.+)$)
+- cart-554 -> acme:cart-554  (pattern ^(?P<repo>.+)$)
+- cart-597 -> acme-legacy:cart-597  (pattern ^(?P<repo>.+)$)
+- cart-613 -> acme-legacy:cart-613  (pattern ^(?P<repo>.+)$)
+- cart-726 -> acme-legacy:cart-726  (pattern ^(?P<repo>.+)$)
+- com.acme_risk-2133 -> contoso:com.acme_risk-2133  (pattern ^(?P<repo>.+)$)
+- contoso:API-673 -> contoso:api-673  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:AUTH-1516 -> contoso:auth-1516  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:AUTH-1610 -> contoso:auth-1610  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:AUTH-1636 -> contoso:auth-1636  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:AUTH-429 -> contoso:auth-429  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:AUTH-725 -> contoso:auth-725  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:BATCH-140 -> contoso:batch-140  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:BATCH-513 -> contoso:batch-513  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:BATCH-817 -> contoso:batch-817  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:BILLING-1073 -> contoso:billing-1073  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:BILLING-1901 -> contoso:billing-1901  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:BILLING-2162 -> contoso:billing-2162  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:CART-1697 -> contoso:cart-1697  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:CART-2025 -> contoso:cart-2025  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:CART-419 -> contoso:cart-419  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:CART-57 -> contoso:cart-57  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:CART-824 -> contoso:cart-824  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:CART-975 -> contoso:cart-975  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:CORE-1773 -> contoso:core-1773  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:CORE-530 -> contoso:core-530  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:CORE-996 -> contoso:core-996  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:DOCS-600 -> contoso:docs-600  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:DOCS-625 -> acme-legacy:docs-625  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- contoso:FRAUD-1631 -> contoso:fraud-1631  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:FRAUD-902 -> contoso:fraud-902  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:GATEWAY-573 -> contoso:gateway-573  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:INGEST-117 -> contoso:ingest-117  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:INGEST-190 -> contoso:ingest-190  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:INGEST-568 -> contoso:ingest-568  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:LEDGER-1381 -> contoso:ledger-1381  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:LEDGER-949 -> contoso:ledger-949  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:LIB-1085 -> contoso:lib-1085  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:LIB-1882 -> contoso:lib-1882  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:LIB-315 -> contoso:lib-315  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:MONO-1251 -> contoso:mono-1251  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:MONO-1475 -> contoso:mono-1475  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:MONO-2087 -> Acme-Labs:mono-2087  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- contoso:MONO-617 -> contoso:mono-617  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:MONO-68 -> contoso:mono-68  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:NOTIFY-1282 -> contoso:notify-1282  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:NOTIFY-1785 -> contoso:notify-1785  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:NOTIFY-2048 -> contoso:notify-2048  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:NOTIFY-31 -> contoso:notify-31  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:PAY-1312 -> contoso:pay-1312  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:PAY-1415 -> contoso:pay-1415  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:PAY-2078 -> contoso:pay-2078  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:PAY-2137 -> contoso:pay-2137  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:PAY-2190 -> contoso:pay-2190  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:REPORT-1075 -> contoso:report-1075  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:REPORT-1478 -> contoso:report-1478  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:REPORT-176 -> contoso:report-176  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:REPORT-1946 -> contoso:report-1946  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:REPORT-2076 -> contoso:report-2076  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:REPORT-223 -> contoso:report-223  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:REPORT-640 -> contoso:report-640  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:RISK-1549 -> contoso:risk-1549  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:RISK-1846 -> contoso:risk-1846  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:RISK-2155 -> contoso:risk-2155  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:RISK-35 -> contoso:risk-35  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:RISK-572 -> contoso:risk-572  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:SEARCH-1115 -> acme:search-1115  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- contoso:SEARCH-50 -> contoso:search-50  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:SEARCH-804 -> contoso:search-804  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:SEARCH-974 -> contoso:search-974  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:SHOP-1179 -> contoso:shop-1179  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:SHOP-1822 -> contoso:shop-1822  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:SHOP-1861 -> contoso:shop-1861  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:UI-1351 -> contoso:ui-1351  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:UI-1943 -> contoso:ui-1943  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:UI-356 -> contoso:ui-356  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:UI-887 -> contoso:ui-887  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:api-1307 -> Acme-Labs:api-1307  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- contoso:api-1403 -> acme-legacy:api-1403  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- contoso:api-1449 -> contoso:api-1449  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:api-1944 -> contoso:api-1944  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:api-297 -> contoso:api-297  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:api-574 -> contoso:api-574  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:api-815 -> contoso:api-815  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:auth-1103 -> contoso:auth-1103  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:auth-1135 -> contoso:auth-1135  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:auth-1976 -> contoso:auth-1976  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:auth-2166 -> contoso:auth-2166  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:auth-45 -> contoso:auth-45  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:auth-85 -> contoso:auth-85  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:auth-931 -> contoso:auth-931  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:batch-1060 -> contoso:batch-1060  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:batch-12 -> contoso:batch-12  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:batch-1990 -> contoso:batch-1990  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:batch-347 -> contoso:batch-347  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:batch-472 -> contoso:batch-472  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:batch-670 -> contoso:batch-670  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:billing-1652 -> contoso:billing-1652  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:billing-1921 -> contoso:billing-1921  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:billing-398 -> contoso:billing-398  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:billing-416 -> contoso:billing-416  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:billing-503 -> contoso:billing-503  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:cart-1154 -> contoso:cart-1154  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:cart-378 -> contoso:cart-378  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:cart-616 -> contoso:cart-616  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:core-1388 -> contoso:core-1388  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:core-1825 -> contoso:core-1825  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:core-2074 -> contoso:core-2074  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:core-2148 -> contoso:core-2148  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:core-2199 -> contoso:core-2199  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:core-257 -> contoso:core-257  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:core-642 -> contoso:core-642  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:docs-1026 -> contoso:docs-1026  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:docs-1323 -> contoso:docs-1323  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:docs-1414 -> contoso:docs-1414  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:docs-1795 -> contoso:docs-1795  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:docs-752 -> contoso:docs-752  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:fraud-133 -> contoso:fraud-133  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:fraud-1389 -> contoso:fraud-1389  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:fraud-1720 -> contoso:fraud-1720  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:fraud-1733 -> contoso:fraud-1733  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:fraud-1972 -> contoso:fraud-1972  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:fraud-289 -> contoso:fraud-289  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:fraud-52 -> contoso:fraud-52  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:fraud-747 -> contoso:fraud-747  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:gateway-1377 -> contoso:gateway-1377  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:gateway-1645 -> contoso:gateway-1645  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:gateway-2138 -> contoso:gateway-2138  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:gateway-86 -> contoso:gateway-86  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:gateway-903 -> acme:gateway-903  (pattern ^[A-Za-z0-9]+[:_](?P<repo>.+)$)
+- contoso:gateway-991 -> contoso:gateway-991  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ingest-106 -> contoso:ingest-106  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ingest-1543 -> contoso:ingest-1543  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ingest-1659 -> contoso:ingest-1659  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ingest-1755 -> contoso:ingest-1755  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ingest-1910 -> contoso:ingest-1910  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ingest-1915 -> contoso:ingest-1915  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ingest-2011 -> contoso:ingest-2011  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ingest-448 -> contoso:ingest-448  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ledger-1300 -> contoso:ledger-1300  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ledger-1529 -> contoso:ledger-1529  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ledger-184 -> contoso:ledger-184  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ledger-327 -> contoso:ledger-327  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ledger-476 -> contoso:ledger-476  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ledger-884 -> contoso:ledger-884  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:lib-157 -> contoso:lib-157  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:lib-569 -> contoso:lib-569  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:lib-571 -> contoso:lib-571  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:lib-682 -> contoso:lib-682  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:lib-871 -> contoso:lib-871  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:mono-1000 -> contoso:mono-1000  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:mono-1461 -> contoso:mono-1461  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:mono-1675 -> contoso:mono-1675  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:mono-172 -> contoso:mono-172  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:mono-300 -> contoso:mono-300  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:mono-58 -> contoso:mono-58  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:mono-814 -> contoso:mono-814  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:mono-875 -> contoso:mono-875  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:notify-1519 -> contoso:notify-1519  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:notify-1623 -> contoso:notify-1623  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:notify-1769 -> contoso:notify-1769  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:notify-1824 -> contoso:notify-1824  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:notify-252 -> contoso:notify-252  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:notify-460 -> contoso:notify-460  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:notify-671 -> contoso:notify-671  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:notify-777 -> contoso:notify-777  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:notify-888 -> contoso:notify-888  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:notify-992 -> contoso:notify-992  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-1102 -> contoso:pay-1102  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-1222 -> contoso:pay-1222  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-1224 -> contoso:pay-1224  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-1250 -> contoso:pay-1250  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-1450 -> contoso:pay-1450  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-146 -> contoso:pay-146  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-1747 -> contoso:pay-1747  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-2159 -> contoso:pay-2159  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-263 -> contoso:pay-263  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-287 -> contoso:pay-287  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-480 -> contoso:pay-480  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-660 -> contoso:pay-660  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-723 -> contoso:pay-723  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:pay-813 -> contoso:pay-813  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:report-1492 -> contoso:report-1492  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:report-1954 -> contoso:report-1954  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:report-2047 -> contoso:report-2047  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:report-53 -> contoso:report-53  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:report-585 -> contoso:report-585  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:report-618 -> contoso:report-618  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:report-659 -> contoso:report-659  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:report-668 -> contoso:report-668  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:report-684 -> contoso:report-684  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:risk-1693 -> contoso:risk-1693  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:risk-1777 -> contoso:risk-1777  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:risk-1779 -> contoso:risk-1779  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:risk-213 -> contoso:risk-213  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:risk-2185 -> contoso:risk-2185  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:risk-519 -> contoso:risk-519  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:risk-745 -> contoso:risk-745  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:search-0 -> contoso:search-0  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:search-1386 -> contoso:search-1386  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:search-2027 -> contoso:search-2027  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:search-2070 -> contoso:search-2070  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:search-539 -> contoso:search-539  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:shop-1143 -> contoso:shop-1143  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:shop-1338 -> contoso:shop-1338  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:shop-1444 -> contoso:shop-1444  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:shop-196 -> contoso:shop-196  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:shop-91 -> contoso:shop-91  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ui-1091 -> contoso:ui-1091  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso:ui-299 -> contoso:ui-299  (pattern ^(?P<org>[^:]+):(?P<repo>[^:]+)$)
+- contoso_search-539-DEV -> acme-legacy:contoso_search-539-dev  (pattern ^(?P<repo>.+)$)
+- core-1065 -> acme-legacy:core-1065  (pattern ^(?P<repo>.+)$)
+- core-1263 -> contoso:core-1263  (pattern ^(?P<repo>.+)$)
+- core-1508 -> acme-legacy:core-1508  (pattern ^(?P<repo>.+)$)
+- core-1679 -> acme-legacy:core-1679  (pattern ^(?P<repo>.+)$)
+- core-1774 -> Acme-Labs:core-1774  (pattern ^(?P<repo>.+)$)
+- core-1804 -> acme:core-1804  (pattern ^(?P<repo>.+)$)
+- core-1894 -> acme-legacy:core-1894  (pattern ^(?P<repo>.+)$)
+- core-1992 -> acme-legacy:core-1992  (pattern ^(?P<repo>.+)$)
+- core-2103 -> acme-legacy:core-2103  (pattern ^(?P<repo>.+)$)
+- core-268 -> acme-legacy:core-268  (pattern ^(?P<repo>.+)$)
+- core-309 -> Acme-Labs:core-309  (pattern ^(?P<repo>.+)$)
+- core-358 -> contoso:core-358  (pattern ^(?P<repo>.+)$)
+- core-622 -> contoso:core-622  (pattern ^(?P<repo>.+)$)
+- core-73 -> acme:core-73  (pattern ^(?P<repo>.+)$)
+- core-827 -> acme:core-827  (pattern ^(?P<repo>.+)$)
+- core-868 -> contoso:core-868  (pattern ^(?P<repo>.+)$)
+- core-886 -> acme:core-886  (pattern ^(?P<repo>.+)$)
+- docs-102 -> Acme-Labs:docs-102  (pattern ^(?P<repo>.+)$)
+- docs-1059 -> acme:docs-1059  (pattern ^(?P<repo>.+)$)
+- docs-108 -> acme:docs-108  (pattern ^(?P<repo>.+)$)
+- docs-1514 -> acme:docs-1514  (pattern ^(?P<repo>.+)$)
+- docs-178 -> acme-legacy:docs-178  (pattern ^(?P<repo>.+)$)
+- docs-1883 -> contoso:docs-1883  (pattern ^(?P<repo>.+)$)
+- docs-197 -> contoso:docs-197  (pattern ^(?P<repo>.+)$)
+- docs-2015 -> contoso:docs-2015  (pattern ^(?P<repo>.+)$)
+- docs-2058 -> acme:docs-2058  (pattern ^(?P<repo>.+)$)
+- docs-230 -> Acme-Labs:docs-230  (pattern ^(?P<repo>.+)$)
+- docs-26 -> acme-legacy:docs-26  (pattern ^(?P<repo>.+)$)
+- docs-605 -> acme-legacy:docs-605  (pattern ^(?P<repo>.+)$)
+- docs-611 -> contoso:docs-611  (pattern ^(?P<repo>.+)$)
+- docs-627 -> acme-legacy:docs-627  (pattern ^(?P<repo>.+)$)
+- docs-681 -> contoso:docs-681  (pattern ^(?P<repo>.+)$)
+- docs-748 -> contoso:docs-748  (pattern ^(?P<repo>.+)$)
+- docs-932 -> Acme-Labs:docs-932  (pattern ^(?P<repo>.+)$)
+- fraud-1052 -> contoso:fraud-1052  (pattern ^(?P<repo>.+)$)
+- fraud-1077 -> acme:fraud-1077  (pattern ^(?P<repo>.+)$)
+- fraud-1108 -> contoso:fraud-1108  (pattern ^(?P<repo>.+)$)
+- fraud-1268 -> acme:fraud-1268  (pattern ^(?P<repo>.+)$)
+- fraud-1410 -> contoso:fraud-1410  (pattern ^(?P<repo>.+)$)
+- fraud-1744 -> acme:fraud-1744  (pattern ^(?P<repo>.+)$)
+- fraud-1745 -> acme-legacy:fraud-1745  (pattern ^(?P<repo>.+)$)
+- fraud-1932 -> acme-legacy:fraud-1932  (pattern ^(?P<repo>.+)$)
+- fraud-2026 -> acme:fraud-2026  (pattern ^(?P<repo>.+)$)
+- gateway-1163 -> contoso:gateway-1163  (pattern ^(?P<repo>.+)$)
+- gateway-1333 -> acme:gateway-1333  (pattern ^(?P<repo>.+)$)
+- gateway-152 -> acme:gateway-152  (pattern ^(?P<repo>.+)$)
+- gateway-1524 -> Acme-Labs:gateway-1524  (pattern ^(?P<repo>.+)$)
+- gateway-1565 -> contoso:gateway-1565  (pattern ^(?P<repo>.+)$)
+- gateway-19 -> contoso:gateway-19  (pattern ^(?P<repo>.+)$)
+- gateway-2086 -> contoso:gateway-2086  (pattern ^(?P<repo>.+)$)
+- gateway-221 -> acme:gateway-221  (pattern ^(?P<repo>.+)$)
+- gateway-548 -> contoso:gateway-548  (pattern ^(?P<repo>.+)$)
+- gateway-834 -> acme-legacy:gateway-834  (pattern ^(?P<repo>.+)$)
+- ingest-1202 -> contoso:ingest-1202  (pattern ^(?P<repo>.+)$)
+- ingest-1218 -> contoso:ingest-1218  (pattern ^(?P<repo>.+)$)
+- ingest-1352 -> contoso:ingest-1352  (pattern ^(?P<repo>.+)$)
+- ingest-1538 -> Acme-Labs:ingest-1538  (pattern ^(?P<repo>.+)$)
+- ingest-1730 -> contoso:ingest-1730  (pattern ^(?P<repo>.+)$)
+- ingest-1810 -> Acme-Labs:ingest-1810  (pattern ^(?P<repo>.+)$)
+- ingest-182 -> acme-legacy:ingest-182  (pattern ^(?P<repo>.+)$)
+- ingest-1827 -> contoso:ingest-1827  (pattern ^(?P<repo>.+)$)
+- ingest-1859 -> acme:ingest-1859  (pattern ^(?P<repo>.+)$)
+- ingest-1884 -> Acme-Labs:ingest-1884  (pattern ^(?P<repo>.+)$)
+- ingest-2101 -> Acme-Labs:ingest-2101  (pattern ^(?P<repo>.+)$)
+- ingest-432 -> acme-legacy:ingest-432  (pattern ^(?P<repo>.+)$)
+- ingest-6 -> contoso:ingest-6  (pattern ^(?P<repo>.+)$)
+- ingest-634 -> contoso:ingest-634  (pattern ^(?P<repo>.+)$)
+- ingest-766 -> Acme-Labs:ingest-766  (pattern ^(?P<repo>.+)$)
+- ingest-986 -> contoso:ingest-986  (pattern ^(?P<repo>.+)$)
+- ledger-1005 -> Acme-Labs:ledger-1005  (pattern ^(?P<repo>.+)$)
+- ledger-1012 -> contoso:ledger-1012  (pattern ^(?P<repo>.+)$)
+- ledger-1078 -> contoso:ledger-1078  (pattern ^(?P<repo>.+)$)
+- ledger-1118 -> Acme-Labs:ledger-1118  (pattern ^(?P<repo>.+)$)
+- ledger-1189 -> Acme-Labs:ledger-1189  (pattern ^(?P<repo>.+)$)
+- ledger-1199 -> contoso:ledger-1199  (pattern ^(?P<repo>.+)$)
+- ledger-1225 -> contoso:ledger-1225  (pattern ^(?P<repo>.+)$)
+- ledger-127 -> contoso:ledger-127  (pattern ^(?P<repo>.+)$)
+- ledger-1499 -> acme:ledger-1499  (pattern ^(?P<repo>.+)$)
+- ledger-1661 -> contoso:ledger-1661  (pattern ^(?P<repo>.+)$)
+- ledger-1716 -> acme:ledger-1716  (pattern ^(?P<repo>.+)$)
+- ledger-1728 -> contoso:ledger-1728  (pattern ^(?P<repo>.+)$)
+- ledger-1805 -> contoso:ledger-1805  (pattern ^(?P<repo>.+)$)
+- ledger-1904 -> acme:ledger-1904  (pattern ^(?P<repo>.+)$)
+- ledger-2004 -> Acme-Labs:ledger-2004  (pattern ^(?P<repo>.+)$)
+- ledger-2016 -> Acme-Labs:ledger-2016  (pattern ^(?P<repo>.+)$)
+- ledger-499 -> acme-legacy:ledger-499  (pattern ^(?P<repo>.+)$)
+- ledger-515 -> acme-legacy:ledger-515  (pattern ^(?P<repo>.+)$)
+- ledger-768 -> Acme-Labs:ledger-768  (pattern ^(?P<repo>.+)$)
+- lib-1238 -> contoso:lib-1238  (pattern ^(?P<repo>.+)$)
+- lib-1331 -> Acme-Labs:lib-1331  (pattern ^(?P<repo>.+)$)
+- lib-1332 -> contoso:lib-1332  (pattern ^(?P<repo>.+)$)
+- lib-1342 -> Acme-Labs:lib-1342  (pattern ^(?P<repo>.+)$)
+- lib-1539 -> acme-legacy:lib-1539  (pattern ^(?P<repo>.+)$)
+- lib-1819 -> acme:lib-1819  (pattern ^(?P<repo>.+)$)
+- lib-1839 -> contoso:lib-1839  (pattern ^(?P<repo>.+)$)
+- lib-1870 -> acme:lib-1870  (pattern ^(?P<repo>.+)$)
+- lib-1874 -> contoso:lib-1874  (pattern ^(?P<repo>.+)$)
+- lib-2178 -> acme:lib-2178  (pattern ^(?P<repo>.+)$)
+- lib-235 -> acme:lib-235  (pattern ^(?P<repo>.+)$)
+- lib-561 -> contoso:lib-561  (pattern ^(?P<repo>.+)$)
+- lib-751 -> Acme-Labs:lib-751  (pattern ^(?P<repo>.+)$)
+- lib-89 -> acme-legacy:lib-89  (pattern ^(?P<repo>.+)$)
+- mono-1299 -> contoso:mono-1299  (pattern ^(?P<repo>.+)$)
+- mono-1341 -> Acme-Labs:mono-1341  (pattern ^(?P<repo>.+)$)
+- mono-1405 -> acme-legacy:mono-1405  (pattern ^(?P<repo>.+)$)
+- mono-1517 -> acme-legacy:mono-1517  (pattern ^(?P<repo>.+)$)
+- mono-1595 -> acme:mono-1595  (pattern ^(?P<repo>.+)$)
+- mono-1620 -> Acme-Labs:mono-1620  (pattern ^(?P<repo>.+)$)
+- mono-1678 -> acme-legacy:mono-1678  (pattern ^(?P<repo>.+)$)
+- mono-1916 -> acme:mono-1916  (pattern ^(?P<repo>.+)$)
+- mono-204 -> acme:mono-204  (pattern ^(?P<repo>.+)$)
+- mono-2090 -> Acme-Labs:mono-2090  (pattern ^(?P<repo>.+)$)
+- mono-2100 -> contoso:mono-2100  (pattern ^(?P<repo>.+)$)
+- mono-2154 -> acme:mono-2154  (pattern ^(?P<repo>.+)$)
+- mono-270 -> acme-legacy:mono-270  (pattern ^(?P<repo>.+)$)
+- mono-33 -> contoso:mono-33  (pattern ^(?P<repo>.+)$)
+- mono-560 -> acme-legacy:mono-560  (pattern ^(?P<repo>.+)$)
+- notify-1037 -> acme:notify-1037  (pattern ^(?P<repo>.+)$)
+- notify-1486 -> contoso:notify-1486  (pattern ^(?P<repo>.+)$)
+- notify-1496 -> acme-legacy:notify-1496  (pattern ^(?P<repo>.+)$)
+- notify-1582 -> contoso:notify-1582  (pattern ^(?P<repo>.+)$)
+- notify-1594 -> Acme-Labs:notify-1594  (pattern ^(?P<repo>.+)$)
+- notify-1627 -> Acme-Labs:notify-1627  (pattern ^(?P<repo>.+)$)
+- notify-1808 -> acme:notify-1808  (pattern ^(?P<repo>.+)$)
+- notify-1818 -> Acme-Labs:notify-1818  (pattern ^(?P<repo>.+)$)
+- notify-1924 -> Acme-Labs:notify-1924  (pattern ^(?P<repo>.+)$)
+- notify-202 -> acme:notify-202  (pattern ^(?P<repo>.+)$)
+- notify-2067 -> Acme-Labs:notify-2067  (pattern ^(?P<repo>.+)$)
+- notify-2177 -> Acme-Labs:notify-2177  (pattern ^(?P<repo>.+)$)
+- notify-321 -> contoso:notify-321  (pattern ^(?P<repo>.+)$)
+- notify-444 -> acme:notify-444  (pattern ^(?P<repo>.+)$)
+- notify-452 -> contoso:notify-452  (pattern ^(?P<repo>.+)$)
+- notify-479 -> acme:notify-479  (pattern ^(?P<repo>.+)$)
+- notify-586 -> acme-legacy:notify-586  (pattern ^(?P<repo>.+)$)
+- notify-631 -> acme:notify-631  (pattern ^(?P<repo>.+)$)
+- notify-860 -> acme-legacy:notify-860  (pattern ^(?P<repo>.+)$)
+- pay-1304 -> contoso:pay-1304  (pattern ^(?P<repo>.+)$)
+- pay-14 -> contoso:pay-14  (pattern ^(?P<repo>.+)$)
+- pay-1454 -> Acme-Labs:pay-1454  (pattern ^(?P<repo>.+)$)
+- pay-1509 -> acme-legacy:pay-1509  (pattern ^(?P<repo>.+)$)
+- pay-1637 -> acme-legacy:pay-1637  (pattern ^(?P<repo>.+)$)
+- pay-1685 -> Acme-Labs:pay-1685  (pattern ^(?P<repo>.+)$)
+- pay-1764 -> acme:pay-1764  (pattern ^(?P<repo>.+)$)
+- pay-1896 -> contoso:pay-1896  (pattern ^(?P<repo>.+)$)
+- pay-2098 -> contoso:pay-2098  (pattern ^(?P<repo>.+)$)
+- pay-2111 -> acme-legacy:pay-2111  (pattern ^(?P<repo>.+)$)
+- pay-2146 -> acme:pay-2146  (pattern ^(?P<repo>.+)$)
+- pay-558 -> acme:pay-558  (pattern ^(?P<repo>.+)$)
+- pay-693 -> Acme-Labs:pay-693  (pattern ^(?P<repo>.+)$)
+- pay-847 -> acme-legacy:pay-847  (pattern ^(?P<repo>.+)$)
+- report-1093 -> Acme-Labs:report-1093  (pattern ^(?P<repo>.+)$)
+- report-1691 -> acme-legacy:report-1691  (pattern ^(?P<repo>.+)$)
+- report-1823 -> acme:report-1823  (pattern ^(?P<repo>.+)$)
+- report-2068 -> acme:report-2068  (pattern ^(?P<repo>.+)$)
+- report-310 -> Acme-Labs:report-310  (pattern ^(?P<repo>.+)$)
+- report-40 -> Acme-Labs:report-40  (pattern ^(?P<repo>.+)$)
+- report-43 -> acme-legacy:report-43  (pattern ^(?P<repo>.+)$)
+- report-441 -> acme:report-441  (pattern ^(?P<repo>.+)$)
+- report-606 -> acme-legacy:report-606  (pattern ^(?P<repo>.+)$)
+- report-615 -> Acme-Labs:report-615  (pattern ^(?P<repo>.+)$)
+- report-712 -> Acme-Labs:report-712  (pattern ^(?P<repo>.+)$)
+- report-881 -> acme-legacy:report-881  (pattern ^(?P<repo>.+)$)
+- report-898 -> Acme-Labs:report-898  (pattern ^(?P<repo>.+)$)
+- report-900 -> contoso:report-900  (pattern ^(?P<repo>.+)$)
+- risk-1027 -> acme:risk-1027  (pattern ^(?P<repo>.+)$)
+- risk-1140 -> acme:risk-1140  (pattern ^(?P<repo>.+)$)
+- risk-1232 -> acme-legacy:risk-1232  (pattern ^(?P<repo>.+)$)
+- risk-1262 -> Acme-Labs:risk-1262  (pattern ^(?P<repo>.+)$)
+- risk-1482 -> acme:risk-1482  (pattern ^(?P<repo>.+)$)
+- risk-1515 -> acme-legacy:risk-1515  (pattern ^(?P<repo>.+)$)
+- risk-1587 -> acme:risk-1587  (pattern ^(?P<repo>.+)$)
+- risk-2170 -> Acme-Labs:risk-2170  (pattern ^(?P<repo>.+)$)
+- risk-579 -> acme:risk-579  (pattern ^(?P<repo>.+)$)
+- risk-783 -> acme-legacy:risk-783  (pattern ^(?P<repo>.+)$)
+- search-1201 -> acme:search-1201  (pattern ^(?P<repo>.+)$)
+- search-1214 -> contoso:search-1214  (pattern ^(?P<repo>.+)$)
+- search-1445 -> Acme-Labs:search-1445  (pattern ^(?P<repo>.+)$)
+- search-1690 -> Acme-Labs:search-1690  (pattern ^(?P<repo>.+)$)
+- search-1772 -> acme-legacy:search-1772  (pattern ^(?P<repo>.+)$)
+- search-1906 -> acme:search-1906  (pattern ^(?P<repo>.+)$)
+- search-193 -> acme:search-193  (pattern ^(?P<repo>.+)$)
+- search-1994 -> acme:search-1994  (pattern ^(?P<repo>.+)$)
+- search-325 -> acme-legacy:search-325  (pattern ^(?P<repo>.+)$)
+- search-41 -> Acme-Labs:search-41  (pattern ^(?P<repo>.+)$)
+- search-694 -> Acme-Labs:search-694  (pattern ^(?P<repo>.+)$)
+- search-800 -> acme-legacy:search-800  (pattern ^(?P<repo>.+)$)
+- search-865 -> contoso:search-865  (pattern ^(?P<repo>.+)$)
+- search-971 -> contoso:search-971  (pattern ^(?P<repo>.+)$)
+- shop-1249 -> acme:shop-1249  (pattern ^(?P<repo>.+)$)
+- shop-1265 -> acme:shop-1265  (pattern ^(?P<repo>.+)$)
+- shop-1297 -> acme:shop-1297  (pattern ^(?P<repo>.+)$)
+- shop-1350 -> Acme-Labs:shop-1350  (pattern ^(?P<repo>.+)$)
+- shop-1518 -> Acme-Labs:shop-1518  (pattern ^(?P<repo>.+)$)
+- shop-1612 -> acme:shop-1612  (pattern ^(?P<repo>.+)$)
+- shop-1713 -> Acme-Labs:shop-1713  (pattern ^(?P<repo>.+)$)
+- shop-1844 -> Acme-Labs:shop-1844  (pattern ^(?P<repo>.+)$)
+- shop-1895 -> acme-legacy:shop-1895  (pattern ^(?P<repo>.+)$)
+- shop-2035 -> acme-legacy:shop-2035  (pattern ^(?P<repo>.+)$)
+- shop-438 -> Acme-Labs:shop-438  (pattern ^(?P<repo>.+)$)
+- shop-802 -> contoso:shop-802  (pattern ^(?P<repo>.+)$)
+- shop-81 -> acme-legacy:shop-81  (pattern ^(?P<repo>.+)$)
+- shop-899 -> acme:shop-899  (pattern ^(?P<repo>.+)$)
+- ui-1034 -> contoso:ui-1034  (pattern ^(?P<repo>.+)$)
+- ui-120 -> acme:ui-120  (pattern ^(?P<repo>.+)$)
+- ui-1280 -> acme:ui-1280  (pattern ^(?P<repo>.+)$)
+- ui-1408 -> acme:ui-1408  (pattern ^(?P<repo>.+)$)
+- ui-1530 -> acme:ui-1530  (pattern ^(?P<repo>.+)$)
+- ui-1576 -> acme:ui-1576  (pattern ^(?P<repo>.+)$)
+- ui-1847 -> contoso:ui-1847  (pattern ^(?P<repo>.+)$)
+- ui-1854 -> acme:ui-1854  (pattern ^(?P<repo>.+)$)
+- ui-2032 -> acme:ui-2032  (pattern ^(?P<repo>.+)$)
+- ui-2153 -> acme:ui-2153  (pattern ^(?P<repo>.+)$)
+- ui-251 -> acme-legacy:ui-251  (pattern ^(?P<repo>.+)$)
+- ui-754 -> acme:ui-754  (pattern ^(?P<repo>.+)$)
+- ui-923 -> contoso:ui-923  (pattern ^(?P<repo>.+)$)
+
+## Bound to a GitHub repository that is not in the fetched data (no values) (0)
+
+
+## Conflict: one project, several repositories (no values taken) (8)
+
+- ACME_core-1629 -> acme-legacy:acme_core-1629, acme:acme_core-1629
+- ACME_core-329 -> acme-legacy:acme_core-329, acme:acme_core-329
+- ACME_notify-1363 -> Acme-Labs:acme_notify-1363, acme:acme_notify-1363
+- ACME_report-360 -> acme-legacy:acme_report-360, contoso:acme_report-360
+- ACME_ui-894 -> Acme-Labs:acme_ui-894, acme-legacy:acme_ui-894
+- pay-1964 -> Acme-Labs:pay-1964, acme:pay-1964
+- report-1276 -> Acme-Labs:report-1276, acme:report-1276
+- shop -> acme-legacy:shop, acme:shop
+
+## Conflict: one repository, several projects (values taken - check which is right) (16)
+
+- FOO:pay -> acme:pay (also: FOO_pay)
+- FOO_pay -> acme:pay (also: FOO:pay)
+- acme:GATEWAY-1258 -> acme:gateway-1258 (also: acme_GATEWAY-1258)
+- acme:ui-484 -> acme:ui-484 (also: acme_ui-484)
+- acme_GATEWAY-1258 -> acme:gateway-1258 (also: acme:GATEWAY-1258)
+- acme_ui-484 -> acme:ui-484 (also: acme:ui-484)
+- contoso:AUTH-1648 -> contoso:auth-1648 (also: contoso_AUTH-1648)
+- contoso:auth-678 -> contoso:auth-678 (also: contoso_auth-678)
+- contoso:batch-1840 -> contoso:batch-1840 (also: contoso_batch-1840)
+- contoso:fraud-1356 -> contoso:fraud-1356 (also: contoso_fraud-1356)
+- contoso:mono-2036 -> contoso:mono-2036 (also: contoso_mono-2036)
+- contoso_AUTH-1648 -> contoso:auth-1648 (also: contoso:AUTH-1648)
+- contoso_auth-678 -> contoso:auth-678 (also: contoso:auth-678)
+- contoso_batch-1840 -> contoso:batch-1840 (also: contoso:batch-1840)
+- contoso_fraud-1356 -> contoso:fraud-1356 (also: contoso:fraud-1356)
+- contoso_mono-2036 -> contoso:mono-2036 (also: contoso:mono-2036)
+
+## GitHub repositories without a SonarQube project (350)
+
+- Acme-Labs:api-1419
+- Acme-Labs:api-209
+- Acme-Labs:api-732
+- Acme-Labs:api-74
+- Acme-Labs:auth-1463
+- Acme-Labs:auth-1606
+- Acme-Labs:auth-722
+- Acme-Labs:batch-1489
+- Acme-Labs:batch-1536
+- Acme-Labs:batch-1671
+- Acme-Labs:batch-2156
+- Acme-Labs:batch-23
+- Acme-Labs:batch-242
+- Acme-Labs:batch-332
+- Acme-Labs:billing-1132
+- Acme-Labs:billing-1484
+- Acme-Labs:billing-2142
+- Acme-Labs:cart-1161
+- Acme-Labs:cart-2145
+- Acme-Labs:contoso_fraud-1356
+- Acme-Labs:contoso_mono-2036
+- Acme-Labs:core-1117
+- Acme-Labs:core-1344
+- Acme-Labs:core-1902
+- Acme-Labs:docs-955
+- Acme-Labs:fraud-1008
+- Acme-Labs:fraud-1296
+- Acme-Labs:fraud-314
+- Acme-Labs:fraud-72
+- Acme-Labs:fraud-738
+- Acme-Labs:gateway-1439
+- Acme-Labs:gateway-2005
+- Acme-Labs:gateway-744
+- Acme-Labs:ingest-1319
+- Acme-Labs:ingest-1703
+- Acme-Labs:ingest-2097
+- Acme-Labs:ingest-2105
+- Acme-Labs:ingest-351
+- Acme-Labs:ingest-407
+- Acme-Labs:ledger-1287
+- Acme-Labs:ledger-2141
+- Acme-Labs:ledger-552
+- Acme-Labs:ledger-908
+- Acme-Labs:lib-1267
+- Acme-Labs:lib-174
+- Acme-Labs:mono-1133
+- Acme-Labs:mono-119
+- Acme-Labs:mono-1865
+- Acme-Labs:mono-414
+- Acme-Labs:mono-459
+- Acme-Labs:mono-583
+- Acme-Labs:mono-64
+- Acme-Labs:notify-1080
+- Acme-Labs:notify-1112
+- Acme-Labs:notify-1180
+- Acme-Labs:notify-121
+- Acme-Labs:notify-2020
+- Acme-Labs:notify-2080
+- Acme-Labs:notify-453
+- Acme-Labs:notify-546
+- Acme-Labs:pay-1274
+- Acme-Labs:pay-1717
+- Acme-Labs:pay-1900
+- Acme-Labs:pay-435
+- Acme-Labs:report-1030
+- Acme-Labs:report-1598
+- Acme-Labs:report-1991
+- Acme-Labs:report-2168
+- Acme-Labs:report-306
+- Acme-Labs:report-608
+- Acme-Labs:report-628
+- Acme-Labs:risk-1145
+- Acme-Labs:risk-1236
+- Acme-Labs:risk-521
+- Acme-Labs:risk-9
+- Acme-Labs:search-46
+- Acme-Labs:shop-1909
+- Acme-Labs:shop-2157
+- Acme-Labs:shop-587
+- Acme-Labs:shop-76
+- Acme-Labs:ui-1387
+- Acme-Labs:ui-1775
+- Acme-Labs:ui-1848
+- Acme-Labs:ui-890
+- Acme-Labs:ui-897
+- acme-legacy:acme_ui-484
+- acme-legacy:api-1045
+- acme-legacy:api-1053
+- acme-legacy:api-1152
+- acme-legacy:api-912
+- acme-legacy:auth-1003
+- acme-legacy:auth-1452
+- acme-legacy:auth-84
+- acme-legacy:batch-276
+- acme-legacy:batch-365
+- acme-legacy:batch-495
+- acme-legacy:batch-696
+- acme-legacy:billing-1188
+- acme-legacy:billing-1213
+- acme-legacy:billing-294
+- acme-legacy:billing-589
+- acme-legacy:cart-1673
+- acme-legacy:cart-1967
+- acme-legacy:cart-666
+- acme-legacy:contoso_auth-678
+- acme-legacy:core-1902
+- acme-legacy:docs-1382
+- acme-legacy:docs-1605
+- acme-legacy:docs-1905
+- acme-legacy:docs-656
+- acme-legacy:docs-969
+- acme-legacy:fraud-336
+- acme-legacy:fraud-540
+- acme-legacy:fraud-979
+- acme-legacy:gateway-2109
+- acme-legacy:gateway-304
+- acme-legacy:ingest-1404
+- acme-legacy:ingest-1441
+- acme-legacy:ingest-1603
+- acme-legacy:ingest-2131
+- acme-legacy:ingest-262
+- acme-legacy:ledger-1430
+- acme-legacy:ledger-1737
+- acme-legacy:ledger-1828
+- acme-legacy:ledger-1928
+- acme-legacy:ledger-21
+- acme-legacy:ledger-2121
+- acme-legacy:ledger-734
+- acme-legacy:lib-624
+- acme-legacy:mono-1253
+- acme-legacy:mono-1590
+- acme-legacy:mono-165
+- acme-legacy:notify-1055
+- acme-legacy:notify-1058
+- acme-legacy:notify-1396
+- acme-legacy:notify-1998
+- acme-legacy:notify-639
+- acme-legacy:pay-1040
+- acme-legacy:pay-1203
+- acme-legacy:pay-595
+- acme-legacy:report-1057
+- acme-legacy:report-1141
+- acme-legacy:report-1472
+- acme-legacy:report-77
+- acme-legacy:report-958
+- acme-legacy:risk-1416
+- acme-legacy:risk-1471
+- acme-legacy:search-107
+- acme-legacy:search-1469
+- acme-legacy:search-281
+- acme-legacy:search-728
+- acme-legacy:search-98
+- acme-legacy:shop-1088
+- acme-legacy:shop-1167
+- acme-legacy:shop-2017
+- acme-legacy:shop-88
+- acme-legacy:ui-1647
+- acme-legacy:ui-1726
+- acme-legacy:ui-266
+- acme-legacy:ui-282
+- acme-legacy:ui-816
+- acme-legacy:ui-882
+- acme:api-1364
+- acme:api-1494
+- acme:api-1614
+- acme:api-1761
+- acme:api-1889
+- acme:api-227
+- acme:api-691
+- acme:api-785
+- acme:auth-1374
+- acme:auth-312
+- acme:auth-333
+- acme:auth-69
+- acme:batch-1156
+- acme:batch-1372
+- acme:batch-1724
+- acme:batch-195
+- acme:batch-3
+- acme:batch-436
+- acme:batch-486
+- acme:billing-1815
+- acme:billing-2056
+- acme:billing-428
+- acme:cart-1981
+- acme:cart-537
+- acme:core-1308
+- acme:docs-1547
+- acme:docs-1962
+- acme:docs-2132
+- acme:docs-245
+- acme:docs-364
+- acme:docs-760
+- acme:fraud-1173
+- acme:fraud-155
+- acme:gateway-1275
+- acme:gateway-1961
+- acme:gateway-2115
+- acme:gateway-231
+- acme:gateway-455
+- acme:gateway-675
+- acme:gateway-983
+- acme:ingest-1010
+- acme:ingest-1195
+- acme:ingest-1495
+- acme:ingest-205
+- acme:ingest-2186
+- acme:ingest-410
+- acme:ledger-1038
+- acme:ledger-1852
+- acme:ledger-1987
+- acme:ledger-2019
+- acme:ledger-255
+- acme:ledger-288
+- acme:ledger-559
+- acme:lib-1279
+- acme:lib-1868
+- acme:lib-core
+- acme:mono-144
+- acme:mono-1735
+- acme:mono-1912
+- acme:mono-218
+- acme:mono-563
+- acme:notify-186
+- acme:notify-855
+- acme:orphan
+- acme:pay-1025
+- acme:pay-1035
+- acme:pay-1337
+- acme:pay-1680
+- acme:pay-1879
+- acme:pay-528
+- acme:pay-737
+- acme:report-1168
+- acme:report-1969
+- acme:report-864
+- acme:risk-1033
+- acme:risk-2133
+- acme:risk-2164
+- acme:risk-399
+- acme:risk-999
+- acme:search-2093
+- acme:search-62
+- acme:search-710
+- acme:search-913
+- acme:shop-420
+- acme:shop-545
+- acme:shop-562
+- acme:shop-795
+- acme:shop-869
+- acme:ui-1625
+- acme:ui-187
+- acme:ui-2158
+- acme:ui-2191
+- acme:ui-275
+- acme:ui-322
+- acme:ui-385
+- contoso:acme_gateway-1258
+- contoso:api-1221
+- contoso:api-1438
+- contoso:api-526
+- contoso:auth-215
+- contoso:auth-308
+- contoso:batch-1051
+- contoso:batch-1493
+- contoso:batch-2042
+- contoso:batch-2055
+- contoso:batch-224
+- contoso:batch-301
+- contoso:batch-55
+- contoso:batch-717
+- contoso:billing-1096
+- contoso:billing-1695
+- contoso:billing-1718
+- contoso:billing-1977
+- contoso:billing-2174
+- contoso:billing-36
+- contoso:cart-1558
+- contoso:cart-2001
+- contoso:cart-2075
+- contoso:cart-910
+- contoso:cart-937
+- contoso:contoso_auth-1648
+- contoso:contoso_batch-1840
+- contoso:core-1020
+- contoso:core-1898
+- contoso:core-844
+- contoso:docs-1177
+- contoso:docs-1729
+- contoso:docs-1753
+- contoso:docs-191
+- contoso:fraud-1120
+- contoso:fraud-1309
+- contoso:fraud-1551
+- contoso:fraud-1784
+- contoso:fraud-1997
+- contoso:gateway-1031
+- contoso:gateway-1264
+- contoso:gateway-1284
+- contoso:gateway-1532
+- contoso:gateway-1542
+- contoso:gateway-1684
+- contoso:gateway-1759
+- contoso:gateway-442
+- contoso:gateway-789
+- contoso:gateway-793
+- contoso:gateway-821
+- contoso:ingest-1672
+- contoso:ingest-59
+- contoso:ledger-1828
+- contoso:ledger-2188
+- contoso:ledger-261
+- contoso:ledger-690
+- contoso:lib-1546
+- contoso:lib-1982
+- contoso:lib-400
+- contoso:lib-825
+- contoso:mono-341
+- contoso:mono-637
+- contoso:notify-1004
+- contoso:notify-1055
+- contoso:notify-1503
+- contoso:notify-1571
+- contoso:notify-2054
+- contoso:pay-1483
+- contoso:pay-183
+- contoso:pay-1877
+- contoso:pay-394
+- contoso:report-129
+- contoso:report-1829
+- contoso:report-374
+- contoso:report-987
+- contoso:risk-491
+- contoso:risk-531
+- contoso:risk-805
+- contoso:search-2163
+- contoso:search-290
+- contoso:shop-1540
+- contoso:shop-1604
+- contoso:shop-1909
+- contoso:shop-361
+- contoso:shop-534
+- contoso:shop-837
+- contoso:shop-950
+- contoso:ui-1294
+- contoso:ui-1657
+- contoso:ui-1750
+- contoso:ui-2008
+- contoso:ui-674
+- contoso:ui-829
+
+## SonarQube projects without a GitHub repository (820)
+
+- ACME_api-1354
+- ACME_api-1701
+- ACME_api-1922_copy
+- ACME_auth-1126
+- ACME_auth-2072
+- ACME_auth-501-DEV
+- ACME_auth-850_copy
+- ACME_batch-1579-feature-login
+- ACME_batch-1579-feature-login-v2
+- ACME_batch-254_copy
+- ACME_billing-1001-DEV
+- ACME_billing-1334
+- ACME_billing-667
+- ACME_billing-952
+- ACME_billing-967
+- ACME_cart-1144-feature-login
+- ACME_cart-836
+- ACME_core-1047
+- ACME_core-1187
+- ACME_core-1629-feature-login
+- ACME_core-1858
+- ACME_core-317
+- ACME_core-329-release-2.1
+- ACME_core-542-v2
+- ACME_core-699-release-2.1
+- ACME_docs-1593_copy
+- ACME_docs-972
+- ACME_fraud-1241-v2
+- ACME_fraud-1638-feature-login
+- ACME_fraud-603
+- ACME_gateway-1975
+- ACME_ingest-1736-feature-login
+- ACME_ingest-858
+- ACME_lib-1186
+- ACME_lib-1207
+- ACME_lib-369-release-2.1
+- ACME_lib-845
+- ACME_mono-1198-release-2.1
+- ACME_notify-1363-old
+- ACME_notify-1653-DEV
+- ACME_notify-1830
+- ACME_notify-431-feature-login
+- ACME_pay-154
+- ACME_report-1130-develop
+- ACME_report-360-old
+- ACME_risk-1393
+- ACME_search-1009
+- ACME_search-1099
+- ACME_search-1498-old
+- ACME_search-17-release-2.1
+- ACME_search-580
+- ACME_search-707
+- ACME_search-981
+- ACME_shop-1418
+- ACME_shop-1933
+- ACME_shop-65
+- ACME_ui-471-develop
+- ACME_ui-770
+- ACME_ui-894_copy
+- ACME_ui-894_copy-develop
+- Acme-Labs:API-173-develop
+- Acme-Labs:API-1796
+- Acme-Labs:AUTH-2082-old
+- Acme-Labs:BATCH-1320
+- Acme-Labs:BILLING-1803
+- Acme-Labs:CART-403
+- Acme-Labs:CORE-260
+- Acme-Labs:DOCS-1206-develop
+- Acme-Labs:DOCS-840-release-2.1
+- Acme-Labs:GATEWAY-1662
+- Acme-Labs:GATEWAY-1759
+- Acme-Labs:GATEWAY-284
+- Acme-Labs:GATEWAY-821
+- Acme-Labs:GATEWAY-848-old
+- Acme-Labs:INGEST-2192
+- Acme-Labs:LEDGER-1928
+- Acme-Labs:LEDGER-255-feature-login
+- Acme-Labs:LIB-1586
+- Acme-Labs:LIB-1982-feature-login
+- Acme-Labs:LIB-400
+- Acme-Labs:PAY-1203
+- Acme-Labs:PAY-1879
+- Acme-Labs:SEARCH-290
+- Acme-Labs:SEARCH-904
+- Acme-Labs:SHOP-1167
+- Acme-Labs:UI-1682-feature-login
+- Acme-Labs:UI-1682-feature-login-develop
+- Acme-Labs:api-785-old
+- Acme-Labs:api-785-old-release-2.1
+- Acme-Labs:auth-1122
+- Acme-Labs:auth-1374
+- Acme-Labs:auth-2136-release-2.1
+- Acme-Labs:batch-1973-feature-login
+- Acme-Labs:batch-2169
+- Acme-Labs:batch-365
+- Acme-Labs:billing-1366
+- Acme-Labs:billing-185-v2
+- Acme-Labs:billing-1977
+- Acme-Labs:cart-1668-old
+- Acme-Labs:cart-937
+- Acme-Labs:core-1020
+- Acme-Labs:core-1196
+- Acme-Labs:core-1466-feature-login
+- Acme-Labs:core-1898
+- Acme-Labs:core-2184
+- Acme-Labs:docs-906-feature-login
+- Acme-Labs:fraud-1784
+- Acme-Labs:fraud-1876
+- Acme-Labs:fraud-79-DEV
+- Acme-Labs:gateway-1284-develop
+- Acme-Labs:gateway-1742
+- Acme-Labs:gateway-24
+- Acme-Labs:ingest-1227
+- Acme-Labs:ingest-1255
+- Acme-Labs:ingest-348-v2
+- Acme-Labs:ledger-211
+- Acme-Labs:ledger-649
+- Acme-Labs:lib-132
+- Acme-Labs:lib-1855-DEV
+- Acme-Labs:lib-729
+- Acme-Labs:mono-144
+- Acme-Labs:mono-842
+- Acme-Labs:notify-1302
+- Acme-Labs:notify-1816
+- Acme-Labs:notify-222
+- Acme-Labs:notify-551-DEV
+- Acme-Labs:notify-925
+- Acme-Labs:pay-183
+- Acme-Labs:pay-342-develop
+- Acme-Labs:pay-595
+- Acme-Labs:report-129
+- Acme-Labs:report-2094-release-2.1
+- Acme-Labs:risk-1442
+- Acme-Labs:risk-264
+- Acme-Labs:risk-449-feature-login
+- Acme-Labs:risk-449-v2
+- Acme-Labs:search-1887
+- Acme-Labs:search-636
+- Acme-Labs:search-913-DEV
+- Acme-Labs:shop-109
+- Acme-Labs:shop-562-feature-login
+- Acme-Labs:ui-1643
+- Acme-Labs:ui-1989-develop
+- Acme-Labs:ui-2147
+- Acme-Labs_INGEST-1939-release-2.1
+- Acme-Labs_UI-386
+- Acme-Labs_gateway-95-old
+- BAR_mono
+- CONT_api-1271
+- CONT_api-1929-DEV
+- CONT_api-735
+- CONT_auth-1663
+- CONT_auth-704
+- CONT_batch-482
+- CONT_billing-387
+- CONT_cart-1101-develop
+- CONT_docs-1425-develop
+- CONT_fraud-2092
+- CONT_fraud-464
+- CONT_gateway-743
+- CONT_ingest-11-feature-login
+- CONT_ingest-1609-develop
+- CONT_ledger-1172
+- CONT_mono-944-develop
+- CONT_notify-505_copy
+- CONT_notify-505_copy-old
+- CONT_notify-750_copy
+- CONT_pay-421
+- CONT_search-296-v2
+- CONT_shop-779
+- CONT_ui-408
+- acme-legacy:API-2066-old
+- acme-legacy:BATCH-717-develop
+- acme-legacy:BATCH-717-develop-742
+- acme-legacy:BILLING-34
+- acme-legacy:CART-1893
+- acme-legacy:CORE-976
+- acme-legacy:DOCS-191
+- acme-legacy:DOCS-553
+- acme-legacy:FRAUD-1712
+- acme-legacy:FRAUD-1712_copy
+- acme-legacy:GATEWAY-1926
+- acme-legacy:GATEWAY-1961
+- acme-legacy:INGEST-1793-DEV
+- acme-legacy:MONO-119
+- acme-legacy:MONO-64
+- acme-legacy:NOTIFY-1968
+- acme-legacy:PAY-590
+- acme-legacy:PAY-921
+- acme-legacy:SEARCH-1016-old
+- acme-legacy:SHOP-1694
+- acme-legacy:SHOP-2187
+- acme-legacy:SHOP-545
+- acme-legacy:SHOP-765
+- acme-legacy:UI-1799
+- acme-legacy:api-1494
+- acme-legacy:api-1614
+- acme-legacy:api-746-DEV
+- acme-legacy:auth-1106-feature-login
+- acme-legacy:auth-1106-release-2.1
+- acme-legacy:auth-1174
+- acme-legacy:auth-201-DEV
+- acme-legacy:auth-801-release-2.1
+- acme-legacy:billing-1335
+- acme-legacy:billing-1477-DEV
+- acme-legacy:cart-497
+- acme-legacy:cart-497-develop
+- acme-legacy:core-1019-develop
+- acme-legacy:core-1056-release-2.1
+- acme-legacy:core-1317
+- acme-legacy:core-1344
+- acme-legacy:core-2089-old
+- acme-legacy:core-233
+- acme-legacy:docs-2009
+- acme-legacy:fraud-1173
+- acme-legacy:fraud-1686
+- acme-legacy:fraud-355
+- acme-legacy:gateway-675
+- acme-legacy:ingest-1257
+- acme-legacy:ingest-167-feature-login
+- acme-legacy:ingest-2105
+- acme-legacy:ledger-1837
+- acme-legacy:ledger-20
+- acme-legacy:ledger-2038
+- acme-legacy:ledger-288
+- acme-legacy:ledger-854
+- acme-legacy:ledger-908
+- acme-legacy:lib-1269_copy
+- acme-legacy:lib-174
+- acme-legacy:lib-177-feature-login
+- acme-legacy:lib-353
+- acme-legacy:mono-244-old
+- acme-legacy:mono-856-release-2.1
+- acme-legacy:notify-110
+- acme-legacy:notify-541
+- acme-legacy:notify-695
+- acme-legacy:notify-998
+- acme-legacy:pay-1025
+- acme-legacy:pay-394
+- acme-legacy:pay-982
+- acme-legacy:pay-989
+- acme-legacy:risk-1288
+- acme-legacy:risk-1748
+- acme-legacy:risk-1788_copy
+- acme-legacy:search-1286
+- acme-legacy:search-2023-feature-login
+- acme-legacy:shop-147-DEV
+- acme-legacy:shop-76
+- acme-legacy:shop-87-DEV
+- acme-legacy_FRAUD-1712_copy
+- acme:BATCH-790
+- acme:BATCH-994
+- acme:CART-1420-feature-login
+- acme:CORE-2129-v2
+- acme:DOCS-2014
+- acme:DOCS-647-develop
+- acme:GATEWAY-316
+- acme:LIB-271-feature-login
+- acme:MONO-1298
+- acme:RISK-1821
+- acme:SHOP-1817-feature-login
+- acme:SHOP-303
+- acme:UI-761
+- acme:UI-879-develop
+- acme:api-305
+- acme:auth-1453
+- acme:batch-1447
+- acme:batch-2042-old
+- acme:billing-337
+- acme:billing-376
+- acme:docs-1315
+- acme:docs-1429-old
+- acme:docs-18
+- acme:docs-468
+- acme:docs-955-release-2.1
+- acme:docs-955-release-2.1-973
+- acme:fraud-794-old
+- acme:gateway-1422-old
+- acme:gateway-1573
+- acme:gateway-1979
+- acme:gateway-2083-develop
+- acme:ingest-1672-old
+- acme:ingest-870
+- acme:ledger-286
+- acme:ledger-406
+- acme:ledger-462-v2
+- acme:lib-1400-old
+- acme:mono-1162
+- acme:mono-946
+- acme:notify-1577
+- acme:notify-240-develop
+- acme:pay-1505
+- acme:pay-564
+- acme:report-1054
+- acme:report-2041-v2
+- acme:report-2061
+- acme:report-415-DEV
+- acme:search-130
+- acme:search-2182-v2
+- acme:search-383-release-2.1
+- acme:search-822
+- acme:shop-1448
+- acme:ui-1433
+- acme:ui-1786-DEV
+- acme:ui-1786-old
+- api-10
+- api-1692-old
+- api-2039
+- auth-1197
+- auth-1245-v2
+- auth-1245-v2_copy
+- auth-1553_copy
+- auth-683-v2
+- batch-1757
+- billing-122-feature-login
+- billing-1615
+- billing-727-DEV
+- billing-727-v2
+- billing-99-old
+- built:in
+- cart-1212
+- cart-1580
+- cart-2181
+- cart-474
+- cart-613-release-2.1
+- cart-818
+- cart-957
+- collide:g
+- com.Acme-Labs:api-1070
+- com.Acme-Labs:api-1419
+- com.Acme-Labs:api-1419-old
+- com.Acme-Labs:api-209
+- com.Acme-Labs:api-732
+- com.Acme-Labs:api-74
+- com.Acme-Labs:auth-1463
+- com.Acme-Labs:auth-1606
+- com.Acme-Labs:auth-226
+- com.Acme-Labs:auth-722
+- com.Acme-Labs:batch-1489
+- com.Acme-Labs:batch-1536
+- com.Acme-Labs:batch-1671
+- com.Acme-Labs:batch-2156
+- com.Acme-Labs:batch-23
+- com.Acme-Labs:batch-242
+- com.Acme-Labs:batch-276
+- com.Acme-Labs:batch-332
+- com.Acme-Labs:billing-1484
+- com.Acme-Labs:billing-2142
+- com.Acme-Labs:billing-914
+- com.Acme-Labs:cart-1161
+- com.Acme-Labs:cart-1161-old
+- com.Acme-Labs:cart-1161-old_copy
+- com.Acme-Labs:cart-2145
+- com.Acme-Labs:core-1117
+- com.Acme-Labs:core-1902
+- com.Acme-Labs:core-1902-develop
+- com.Acme-Labs:core-2088
+- com.Acme-Labs:core-697
+- com.Acme-Labs:fraud-1008
+- com.Acme-Labs:fraud-1296
+- com.Acme-Labs:fraud-314
+- com.Acme-Labs:fraud-72
+- com.Acme-Labs:fraud-738
+- com.Acme-Labs:gateway-1439
+- com.Acme-Labs:gateway-2005
+- com.Acme-Labs:ingest-1319
+- com.Acme-Labs:ingest-1574
+- com.Acme-Labs:ingest-1703
+- com.Acme-Labs:ingest-2097
+- com.Acme-Labs:ingest-351
+- com.Acme-Labs:ingest-407
+- com.Acme-Labs:ledger-1287
+- com.Acme-Labs:ledger-2141
+- com.Acme-Labs:ledger-367
+- com.Acme-Labs:ledger-552
+- com.Acme-Labs:lib-1267
+- com.Acme-Labs:mono-1865
+- com.Acme-Labs:mono-414
+- com.Acme-Labs:mono-459
+- com.Acme-Labs:mono-583
+- com.Acme-Labs:mono-583-old
+- com.Acme-Labs:notify-1112
+- com.Acme-Labs:notify-1180
+- com.Acme-Labs:notify-121
+- com.Acme-Labs:notify-2020
+- com.Acme-Labs:notify-2080
+- com.Acme-Labs:notify-453
+- com.Acme-Labs:notify-546
+- com.Acme-Labs:pay-1274
+- com.Acme-Labs:pay-1717
+- com.Acme-Labs:pay-1900
+- com.Acme-Labs:pay-435
+- com.Acme-Labs:report-1030
+- com.Acme-Labs:report-1598
+- com.Acme-Labs:report-1991
+- com.Acme-Labs:report-2168
+- com.Acme-Labs:report-253
+- com.Acme-Labs:report-306
+- com.Acme-Labs:report-608
+- com.Acme-Labs:report-628
+- com.Acme-Labs:risk-1119
+- com.Acme-Labs:risk-1145
+- com.Acme-Labs:risk-1145-feature-login
+- com.Acme-Labs:risk-1145-feature-login-DEV
+- com.Acme-Labs:risk-1236
+- com.Acme-Labs:risk-521
+- com.Acme-Labs:risk-9
+- com.Acme-Labs:risk-9-feature-login
+- com.Acme-Labs:search-2052
+- com.Acme-Labs:shop-2157
+- com.Acme-Labs:shop-587
+- com.Acme-Labs:ui-1387
+- com.Acme-Labs:ui-1625
+- com.Acme-Labs:ui-1775
+- com.Acme-Labs:ui-1848
+- com.Acme-Labs:ui-890
+- com.Acme-Labs:ui-897
+- com.acme-legacy:api-1045
+- com.acme-legacy:api-1053
+- com.acme-legacy:api-1152
+- com.acme-legacy:api-1761
+- com.acme-legacy:api-912
+- com.acme-legacy:auth-1003
+- com.acme-legacy:auth-1452
+- com.acme-legacy:auth-2021
+- com.acme-legacy:auth-84
+- com.acme-legacy:batch-1372
+- com.acme-legacy:batch-495
+- com.acme-legacy:batch-696
+- com.acme-legacy:billing-1188
+- com.acme-legacy:billing-1213
+- com.acme-legacy:billing-294
+- com.acme-legacy:billing-589
+- com.acme-legacy:cart-1673
+- com.acme-legacy:cart-1967
+- com.acme-legacy:cart-666
+- com.acme-legacy:docs-1382
+- com.acme-legacy:docs-1605
+- com.acme-legacy:docs-1905
+- com.acme-legacy:docs-656
+- com.acme-legacy:docs-969
+- com.acme-legacy:fraud-1146
+- com.acme-legacy:fraud-336
+- com.acme-legacy:fraud-540
+- com.acme-legacy:fraud-979
+- com.acme-legacy:gateway-2109
+- com.acme-legacy:gateway-304
+- com.acme-legacy:gateway-744
+- com.acme-legacy:ingest-1404
+- com.acme-legacy:ingest-1603
+- com.acme-legacy:ingest-2131
+- com.acme-legacy:ingest-2131_copy
+- com.acme-legacy:ingest-262
+- com.acme-legacy:ledger-1430
+- com.acme-legacy:ledger-1737
+- com.acme-legacy:ledger-1828
+- com.acme-legacy:ledger-1828-feature-login
+- com.acme-legacy:ledger-21
+- com.acme-legacy:ledger-2121
+- com.acme-legacy:ledger-734
+- com.acme-legacy:lib-1279
+- com.acme-legacy:lib-653
+- com.acme-legacy:mono-1253
+- com.acme-legacy:mono-1590
+- com.acme-legacy:mono-165
+- com.acme-legacy:mono-2179
+- com.acme-legacy:mono-637
+- com.acme-legacy:mono-853
+- com.acme-legacy:notify-1055
+- com.acme-legacy:notify-1055-release-2.1
+- com.acme-legacy:notify-1058
+- com.acme-legacy:notify-1396
+- com.acme-legacy:notify-1998
+- com.acme-legacy:notify-1998-old
+- com.acme-legacy:notify-639
+- com.acme-legacy:notify-67
+- com.acme-legacy:pay-1040
+- com.acme-legacy:pay-1608
+- com.acme-legacy:pay-1751
+- com.acme-legacy:report-1057
+- com.acme-legacy:report-1141
+- com.acme-legacy:report-1168
+- com.acme-legacy:report-1472
+- com.acme-legacy:report-958
+- com.acme-legacy:risk-1471
+- com.acme-legacy:search-107
+- com.acme-legacy:search-1469
+- com.acme-legacy:search-281
+- com.acme-legacy:search-281-old
+- com.acme-legacy:search-728
+- com.acme-legacy:search-98
+- com.acme-legacy:shop-1088
+- com.acme-legacy:shop-2017
+- com.acme-legacy:shop-88
+- com.acme-legacy:ui-1647
+- com.acme-legacy:ui-166
+- com.acme-legacy:ui-266
+- com.acme-legacy:ui-282
+- com.acme-legacy:ui-816
+- com.acme-legacy:ui-882
+- com.acme-legacy_docs-969
+- com.acme:api-1364
+- com.acme:api-1889
+- com.acme:api-227
+- com.acme:api-691
+- com.acme:auth-312
+- com.acme:auth-333
+- com.acme:auth-69
+- com.acme:batch-1156
+- com.acme:batch-1724
+- com.acme:batch-195
+- com.acme:batch-3
+- com.acme:batch-3-v2
+- com.acme:batch-436
+- com.acme:batch-486
+- com.acme:billing-1132
+- com.acme:billing-1815
+- com.acme:billing-2056
+- com.acme:billing-428
+- com.acme:cart-1558
+- com.acme:cart-1981
+- com.acme:cart-537
+- com.acme:core-1308
+- com.acme:core-844
+- com.acme:docs-1547
+- com.acme:docs-1962
+- com.acme:docs-2132
+- com.acme:docs-245
+- com.acme:docs-364
+- com.acme:docs-760
+- com.acme:fraud-155
+- com.acme:gateway-1275
+- com.acme:gateway-2115
+- com.acme:gateway-231
+- com.acme:gateway-455
+- com.acme:gateway-983
+- com.acme:ingest-1010
+- com.acme:ingest-1010_copy
+- com.acme:ingest-1195
+- com.acme:ingest-1441
+- com.acme:ingest-1495
+- com.acme:ingest-1495-develop
+- com.acme:ingest-205
+- com.acme:ingest-2186
+- com.acme:ingest-410
+- com.acme:ledger-1038
+- com.acme:ledger-1852
+- com.acme:ledger-1987
+- com.acme:ledger-2019
+- com.acme:ledger-559
+- com.acme:lib-1868
+- com.acme:lib-1868-DEV
+- com.acme:lib-1868-DEV_copy
+- com.acme:lib-1956
+- com.acme:lib-624
+- com.acme:lib-core
+- com.acme:mono-1133
+- com.acme:mono-1735
+- com.acme:mono-1912
+- com.acme:mono-218
+- com.acme:mono-218-DEV
+- com.acme:mono-563
+- com.acme:notify-186
+- com.acme:notify-855
+- com.acme:pay-1035
+- com.acme:pay-1337
+- com.acme:pay-1680
+- com.acme:pay-528
+- com.acme:pay-737
+- com.acme:report-1969
+- com.acme:report-864
+- com.acme:risk-1033
+- com.acme:risk-2133
+- com.acme:risk-2164
+- com.acme:risk-399
+- com.acme:risk-999
+- com.acme:search-2093
+- com.acme:search-46
+- com.acme:search-62
+- com.acme:search-710
+- com.acme:shop-420
+- com.acme:shop-795
+- com.acme:shop-869
+- com.acme:shop-950
+- com.acme:ui-187
+- com.acme:ui-2158
+- com.acme:ui-2191
+- com.acme:ui-275
+- com.acme:ui-322
+- com.acme:ui-385
+- com.contoso:api-1221
+- com.contoso:api-1438
+- com.contoso:api-526
+- com.contoso:auth-215
+- com.contoso:auth-308
+- com.contoso:auth-956
+- com.contoso:batch-1051
+- com.contoso:batch-1493
+- com.contoso:batch-2055
+- com.contoso:batch-224
+- com.contoso:batch-301
+- com.contoso:batch-55
+- com.contoso:billing-1096
+- com.contoso:billing-1695
+- com.contoso:billing-1718
+- com.contoso:billing-2174
+- com.contoso:billing-243
+- com.contoso:billing-36
+- com.contoso:cart-2001
+- com.contoso:cart-2075
+- com.contoso:cart-910
+- com.contoso:cart-910-release-2.1
+- com.contoso:core-1632
+- com.contoso:docs-1177
+- com.contoso:docs-1729
+- com.contoso:docs-1729-release-2.1
+- com.contoso:docs-1753
+- com.contoso:fraud-1120
+- com.contoso:fraud-1309
+- com.contoso:fraud-1551
+- com.contoso:fraud-1997
+- com.contoso:gateway-1031
+- com.contoso:gateway-1264
+- com.contoso:gateway-1532
+- com.contoso:gateway-1542
+- com.contoso:gateway-1684
+- com.contoso:gateway-442
+- com.contoso:gateway-789
+- com.contoso:gateway-793
+- com.contoso:gateway-793-old
+- com.contoso:ingest-59
+- com.contoso:ledger-2188
+- com.contoso:ledger-261
+- com.contoso:ledger-690
+- com.contoso:lib-1546
+- com.contoso:lib-825
+- com.contoso:mono-341
+- com.contoso:mono-382
+- com.contoso:notify-1004
+- com.contoso:notify-1004-release-2.1
+- com.contoso:notify-1080
+- com.contoso:notify-1503
+- com.contoso:notify-1571
+- com.contoso:notify-2054
+- com.contoso:pay-1483
+- com.contoso:pay-1877
+- com.contoso:report-1829
+- com.contoso:report-1923
+- com.contoso:report-374
+- com.contoso:report-77
+- com.contoso:report-987
+- com.contoso:risk-1416
+- com.contoso:risk-491
+- com.contoso:risk-531
+- com.contoso:risk-805
+- com.contoso:search-2163
+- com.contoso:shop-1540
+- com.contoso:shop-1540_copy
+- com.contoso:shop-1604
+- com.contoso:shop-1909
+- com.contoso:shop-1909-v2
+- com.contoso:shop-361
+- com.contoso:shop-534
+- com.contoso:shop-837
+- com.contoso:ui-1294
+- com.contoso:ui-1657
+- com.contoso:ui-1726
+- com.contoso:ui-1750
+- com.contoso:ui-2008
+- com.contoso:ui-674
+- com.contoso:ui-829
+- com.contoso_fraud-1551
+- contoso:API-673_copy
+- contoso:AUTH-2196
+- contoso:BATCH-140-release-2.1
+- contoso:BATCH-644
+- contoso:BATCH-767
+- contoso:BILLING-1480
+- contoso:CART-1697-old
+- contoso:DOCS-1473
+- contoso:INGEST-117_copy
+- contoso:PAY-917
+- contoso:RISK-2155-develop
+- contoso:RISK-35-feature-login
+- contoso:RISK-35-v2
+- contoso:SEARCH-1217
+- contoso:SHOP-1179-feature-login
+- contoso:UI-168
+- contoso:UI-664
+- contoso:UI-963
+- contoso:auth-1704
+- contoso:auth-2166-develop
+- contoso:batch-1060-release-2.1
+- contoso:batch-1990-old
+- contoso:batch-715
+- contoso:billing-398_copy
+- contoso:cart-1169
+- contoso:core-1583
+- contoso:docs-1026-v2
+- contoso:docs-809
+- contoso:fraud-1356_copy
+- contoso:gateway-1942
+- contoso:gateway-525
+- contoso:gateway-990
+- contoso:gateway-991_copy
+- contoso:ledger-567
+- contoso:lib-1511
+- contoso:lib-228
+- contoso:mono-58-feature-login
+- contoso:notify-1353
+- contoso:notify-1778
+- contoso:notify-506
+- contoso:pay-1747-develop
+- contoso:pay-660-old
+- contoso:report-1492-release-2.1
+- contoso:risk-1771
+- contoso:risk-2022
+- contoso:risk-619
+- contoso:risk-633
+- contoso:search-1114
+- contoso:search-539-DEV
+- contoso:search-539-DEV-develop
+- contoso:shop-2085
+- contoso:ui-299-DEV
+- contoso_mono-2036-DEV
+- core-1355
+- core-1378
+- core-1458
+- core-1508-DEV
+- core-162
+- core-169
+- core-425
+- core-514
+- core-827-old
+- creator:p
+- docs-1624
+- docs-605-DEV
+- docs-828
+- drift:perm
+- drift:unmanaged-0
+- drift:unmanaged-1
+- drift:unmanaged-10
+- drift:unmanaged-11
+- drift:unmanaged-12
+- drift:unmanaged-13
+- drift:unmanaged-14
+- drift:unmanaged-15
+- drift:unmanaged-16
+- drift:unmanaged-17
+- drift:unmanaged-18
+- drift:unmanaged-19
+- drift:unmanaged-2
+- drift:unmanaged-20
+- drift:unmanaged-21
+- drift:unmanaged-3
+- drift:unmanaged-4
+- drift:unmanaged-5
+- drift:unmanaged-6
+- drift:unmanaged-7
+- drift:unmanaged-8
+- drift:unmanaged-9
+- extra:groups
+- fraud-1077-DEV
+- fraud-1592
+- fraud-1836
+- fraud-1927
+- fraud-1932-feature-login
+- fraud-212
+- fraud-433
+- fraud-7
+- fraud-807
+- gateway-1565-DEV
+- gateway-703
+- gateway-905
+- ingest-1538-v2
+- ingest-6-feature-login
+- ingest-634_copy
+- ledger-1533
+- ledger-756
+- legacy-thing
+- lib-1331-feature-login
+- lib-1342-old
+- lib-396
+- missing:std
+- mono-1299-v2
+- mono-1405-DEV
+- mono-1920
+- notify-1254
+- notify-1266
+- notify-151
+- notify-1594_copy
+- notify-1641
+- notify-343
+- notify-518
+- notify-631-old
+- notify-895
+- pay-1183
+- pay-1964-v2
+- public-docs
+- report-1276-old
+- report-441-feature-login
+- risk-1329
+- risk-153
+- search-1426
+- search-1838
+- search-273
+- search-325-release-2.1
+- search-395
+- search-593
+- shop-1249-old
+- shop-1297-feature-login
+- shop-1474
+- shop-1581
+- shop-1813
+- shop-1813-develop
+- slash:g
+- ui-1656
+- ui-1847-v2
+- ui-61
+- ui-953

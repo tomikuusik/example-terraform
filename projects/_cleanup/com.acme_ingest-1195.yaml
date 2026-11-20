@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.acme:ingest-1195
+name: ingest-1195 long long long long long long long long long long long long long
+  long long
+quality_profiles:
+  cs: cs-profile-25
+  flex: flex-profile-0
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan

@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:fraud-52
+name: Ünïcødé fraud-52
+sof_code: SOF-229
+tags:
+- gdpr
+- java17
+quality_profiles:
+  css: css-profile-0
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/52/0

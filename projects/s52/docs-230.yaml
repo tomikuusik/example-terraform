@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: docs-230
+name: docs-230 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-356
+service_id: '52'
+tags:
+- legacy
+- managed
+- pci
+- with.dot
+quality_gate: gate-13-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ui-2153
+name: Ui 2153
+sof_code: SOF-056
+service_id: '10'
+quality_gate: gate-19
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/2153/1
+  Runbook: https://example.invalid/2153/2

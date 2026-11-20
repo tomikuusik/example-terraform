@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:core-2148
+name: Core 2148
+sof_code: SOF-191
+service_id: '32'
+group_roles:
+  old-team: set-codeviewer
+  team-ingest-40: reader
+user_roles:
+  jenkins: set-scan
+  user075: set-scan

@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:auth-85
+name: contoso:auth-85
+sof_code: SOF-203
+service_id: '80'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: auth-1553
+name: auth-1553 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-200
+service_id: '33'
+visibility: public
+tags:
+- managed
+- pci
+- tier-2
+- with.dot
+quality_gate: gate-42
+quality_profiles:
+  css: css-profile-0
+  java: java-profile-0
+user_roles:
+  jenkins: scanner
+links:
+  Docs: https://example.invalid/1553/2
+  Runbook: https://example.invalid/1553/0

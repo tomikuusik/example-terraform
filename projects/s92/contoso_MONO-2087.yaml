@@ -1,0 +1,9 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:MONO-2087
+name: Mono 2087
+sof_code: SOF-046
+service_id: '92'
+tags:
+- team-x
+quality_gate: gate-20

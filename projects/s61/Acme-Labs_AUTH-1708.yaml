@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:AUTH-1708
+name: Auth 1708
+sof_code: SOF-328
+service_id: '61'
+tags:
+- c#
+- deprecated
+- tier-1
+- with.dot
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/1708/1

@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_docs-1593
+name: ACME_docs-1593
+sof_code: SOF-381
+service_id: '7'
+quality_profiles:
+  ipynb: ipynb-profile-0
+  js: js-profile-12
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user106: developer

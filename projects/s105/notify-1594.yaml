@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: notify-1594
+name: Ünïcødé notify-1594
+sof_code: SOF-305
+service_id: '105'
+tags:
+- gdpr
+- legacy
+- tier-2
+- with.dot
+quality_gate: gate-46
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

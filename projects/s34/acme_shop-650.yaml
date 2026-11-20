@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:shop-650
+name: shop-650 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-330
+service_id: '34'
+tags:
+- tier-1
+user_roles:
+  user093: set-issueadmin-user
+  user099: set-issueadmin-user
+new_code_period:
+  type: PREVIOUS_VERSION

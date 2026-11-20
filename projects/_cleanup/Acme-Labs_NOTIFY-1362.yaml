@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:NOTIFY-1362
+name: Acme-Labs:NOTIFY-1362
+sof_code: SOF-387
+service_id: '51'
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user019: set-scan
+  user134: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/1362/1
+  Docs: https://example.invalid/1362/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

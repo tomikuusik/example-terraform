@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_search-1406
+name: search-1406 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-118
+service_id: '65'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cloudformation: cloudformation-profile-27
+  flex: flex-profile-0
+  java: java-profile-0
+  jsp: jsp-profile-34
+  kubernetes: kubernetes-profile-0
+  terraform: terraform-profile-18
+  text: text-profile-19
+multi_settings:
+  sonar.exclusions:
+  - '**/*'

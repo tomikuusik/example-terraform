@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_pay-623
+name: ACME_pay-623
+sof_code: SOF-090
+service_id: '42'
+quality_profiles:
+  ipynb: ipynb-profile-0-old
+  terraform: terraform-profile-18
+  text: text-profile-19
+  web: web-profile-7
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+main_branch: trunk
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

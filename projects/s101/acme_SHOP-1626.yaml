@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:SHOP-1626
+name: acme:SHOP-1626
+sof_code: SOF-355
+service_id: '101'
+tags:
+- c#
+- gdpr
+links:
+  Runbook: https://example.invalid/1626/2
+  Docs: https://example.invalid/1626/1

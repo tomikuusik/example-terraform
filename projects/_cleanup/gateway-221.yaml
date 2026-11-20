@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: gateway-221
+name: gateway-221 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-299
+service_id: '36'
+tags:
+- c#
+- gdpr
+- legacy
+- managed
+quality_gate: gate-24
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/221/0

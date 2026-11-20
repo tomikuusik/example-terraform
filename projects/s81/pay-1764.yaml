@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: pay-1764
+name: Pay 1764
+sof_code: SOF-072
+service_id: '81'
+tags:
+- managed
+- team-x
+quality_gate: gate-27-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+group_roles:
+  team-batch-17: reader

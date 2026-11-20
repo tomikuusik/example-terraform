@@ -1,0 +1,32 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: core-1355
+name: Core 1355
+quality_gate: gate-5
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  json: json-profile-9
+  jsp: jsp-profile-10
+  php: php-profile-15
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user085: set-scan
+  user110: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'

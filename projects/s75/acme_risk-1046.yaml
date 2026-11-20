@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:risk-1046
+name: acme:risk-1046
+sof_code: SOF-361
+service_id: '75'
+quality_profiles:
+  css: css-profile-0
+  docker: docker-profile-4
+  json: json-profile-9
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  ts: ts-profile-0
+  web: web-profile-7
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'

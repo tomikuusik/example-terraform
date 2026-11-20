@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:shop-788
+name: shop-788 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-200
+service_id: '50'
+visibility: public
+quality_gate: l-gacy-gate-20
+user_roles:
+  jenkins: scanner
+  user010: set-codeviewer-issueadmin-user
+  user031: set-codeviewer-issueadmin-user
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'

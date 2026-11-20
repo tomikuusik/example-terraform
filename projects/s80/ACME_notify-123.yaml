@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_notify-123
+name: ACME_notify-123
+sof_code: SOF-345
+service_id: '80'
+tags:
+- gdpr
+- tier-1
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  css: css-profile-0-2
+  flex: flex-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  web: web-profile-31
+user_roles:
+  user092: developer
+  user099: developer
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/123/0

@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:risk-2123
+name: Ünïcødé risk-2123
+sof_code: SOF-251
+service_id: '30'
+tags:
+- legacy
+group_roles:
+  old-team: set-codeviewer
+  team-fraud-71: reader
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'

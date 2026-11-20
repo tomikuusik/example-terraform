@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.contoso:fraud-1551
+name: Ünïcødé fraud-1551
+visibility: public
+tags:
+- c#
+- tier-1
+- tier-2
+- with.dot
+quality_gate: gate-13-2
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

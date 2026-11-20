@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:NOTIFY-1597
+name: Notify 1597
+sof_code: SOF-206
+service_id: '92'
+visibility: public
+quality_profiles:
+  cs: cs-profile-1
+  docker: docker-profile-4
+  java: java-profile-0
+  php: php-profile-15
+  web: web-profile-7
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/1597/0
+  Docs: https://example.invalid/1597/1

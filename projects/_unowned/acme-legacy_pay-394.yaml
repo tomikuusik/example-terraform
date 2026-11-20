@@ -1,0 +1,36 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:pay-394
+name: acme-legacy:pay-394
+quality_gate: gate-55
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cloudformation: cloudformation-profile-27
+  go: go-profile-30
+  js: js-profile-12
+  json: json-profile-33
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user013: developer
+  user123: developer
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Docs: https://example.invalid/394/0
+  Runbook: https://example.invalid/394/1
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

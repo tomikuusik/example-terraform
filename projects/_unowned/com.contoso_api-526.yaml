@@ -1,0 +1,31 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.contoso:api-526
+name: api-526 long long long long long long long long long long long long long long
+  long
+quality_gate: l-gacy-gate-30
+quality_profiles:
+  docker: docker-profile-28
+  flex: flex-profile-0
+  go: go-profile-30
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+  web: web-profile-31
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/*'
+main_branch: master

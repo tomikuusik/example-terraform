@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: batch-934
+name: Batch 934
+sof_code: SOF-130
+service_id: '104'
+tags:
+- c#
+- team-x
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+main_branch: master

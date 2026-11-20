@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_risk-149
+name: Ünïcødé risk-149
+sof_code: SOF-045
+service_id: '68'
+tags:
+- deprecated
+quality_gate: gate-35
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'

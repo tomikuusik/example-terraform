@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.Acme-Labs:shop-587
+name: shop-587 long long long long long long long long long long long long long long
+  long
+quality_profiles:
+  css: css-profile-0-2
+  js: js-profile-12
+  json: json-profile-33
+  php: php-profile-15
+  py: py-profile-16
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user061: set-issueadmin-user
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

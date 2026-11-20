@@ -1,0 +1,32 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: core-886
+name: Core 886
+sof_code: SOF-118
+service_id: '40'
+tags:
+- c++
+- pci
+- team-x
+- tier-1
+quality_gate: gate-42
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  docker: docker-profile-28
+  js: js-profile-12
+  json: json-profile-33
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'

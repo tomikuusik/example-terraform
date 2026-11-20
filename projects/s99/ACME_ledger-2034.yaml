@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ledger-2034
+name: Ledger 2034
+sof_code: SOF-165
+service_id: '99'
+quality_gate: gate-11
+quality_profiles:
+  docker: docker-profile-4
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'

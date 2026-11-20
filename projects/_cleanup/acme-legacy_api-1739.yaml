@@ -1,0 +1,33 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:api-1739
+name: Api 1739
+sof_code: SOF-305
+service_id: '26'
+quality_gate: gate-10
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  cs: cs-profile-25
+  ipynb: ipynb-profile-0
+  js: js-profile-12
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user089: developer
+  user123: developer
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'

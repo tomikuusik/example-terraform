@@ -1,0 +1,10 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:gateway-494
+name: gateway-494 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-369
+service_id: '57'
+links:
+  Docs: https://example.invalid/494/0
+  Runbook: https://example.invalid/494/2

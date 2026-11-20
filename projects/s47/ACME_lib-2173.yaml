@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_lib-2173
+name: lib-2173 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-235
+service_id: '47'
+tags:
+- c#
+- tier-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

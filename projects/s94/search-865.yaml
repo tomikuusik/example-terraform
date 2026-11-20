@@ -1,0 +1,10 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: search-865
+name: search-865 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-005
+service_id: '94'
+tags:
+- c++
+- pci

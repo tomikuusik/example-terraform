@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_batch-1568
+name: batch-1568 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-079
+service_id: '47'
+tags:
+- c#
+- gdpr
+- legacy
+- with.dot
+quality_gate: gate-50-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user005: set-scan
+  user031: set-scan
+links:
+  Docs: https://example.invalid/1568/0

@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:notify-1873
+name: Ünïcødé notify-1873
+sof_code: SOF-282
+service_id: '70'
+tags:
+- tier-1
+quality_gate: gate-2-2
+quality_profiles:
+  css: css-profile-0
+  docker: docker-profile-4
+  ipynb: ipynb-profile-0-old
+  js: js-profile-12
+  json: json-profile-9
+  web: web-profile-7
+links:
+  Docs: https://example.invalid/1873/0

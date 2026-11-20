@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:ui-2013
+name: Ui 2013
+sof_code: SOF-355
+service_id: '10'
+tags:
+- gdpr
+- managed
+quality_gate: gate-28
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

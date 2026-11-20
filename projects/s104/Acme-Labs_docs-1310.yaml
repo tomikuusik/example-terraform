@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:docs-1310
+name: Acme-Labs:docs-1310
+sof_code: SOF-172
+service_id: '104'
+tags:
+- gdpr
+- pci
+- team-x
+- tier-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1310/0

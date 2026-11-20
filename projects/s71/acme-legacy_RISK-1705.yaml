@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:RISK-1705
+name: risk-1705 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-066
+service_id: '71'
+tags:
+- team-x
+quality_gate: gate-27
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'

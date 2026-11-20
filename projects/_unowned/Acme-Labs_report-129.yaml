@@ -1,0 +1,31 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:report-129
+name: report-129 long long long long long long long long long long long long long
+  long long
+tags:
+- c#
+- java17
+- legacy
+- with.dot
+quality_gate: gate-16
+group_roles:
+  old-team: set-codeviewer
+  team-gateway-73: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

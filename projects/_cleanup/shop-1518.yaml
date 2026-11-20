@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: shop-1518
+name: Ünïcødé shop-1518
+sof_code: SOF-333
+service_id: '100'
+tags:
+- tier-2
+quality_profiles:
+  json: json-profile-33
+  jsp: jsp-profile-34
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+  text: text-profile-19
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1518/0

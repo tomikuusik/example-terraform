@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:ui-1091
+name: ui-1091 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-232
+service_id: '77'
+tags:
+- c#
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/1091/0

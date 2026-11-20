@@ -1,0 +1,9 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: search-193
+name: Ünïcødé search-193
+sof_code: SOF-328
+service_id: '20'
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

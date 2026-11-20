@@ -1,0 +1,33 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:api-359
+name: acme-legacy:api-359
+sof_code: SOF-092
+service_id: '47'
+visibility: public
+tags:
+- pci
+- team-x
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  go: go-profile-6
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  py: py-profile-16
+  text: text-profile-19
+  web: web-profile-7
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+main_branch: trunk

@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:DOCS-625
+name: Ünïcødé docs-625
+sof_code: SOF-247
+service_id: '49'
+tags:
+- team-x
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user131: set-scan
+  user141: set-scan
+links:
+  Runbook: https://example.invalid/625/0

@@ -1,0 +1,35 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:BATCH-1320
+name: batch-1320 long long long long long long long long long long long long long
+  long long
+tags:
+- gdpr
+- java17
+- team-x
+- with.dot
+quality_gate: gate-37-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  css: css-profile-0-2
+  ipynb: ipynb-profile-0
+  jsp: jsp-profile-34
+  py: py-profile-16
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user031: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  CI: https://example.invalid/1320/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

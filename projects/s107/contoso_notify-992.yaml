@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:notify-992
+name: notify-992 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-059
+service_id: '107'
+tags:
+- c#
+- gdpr
+- team-x
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/992/0

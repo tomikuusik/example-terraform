@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:api-1899
+name: Api 1899
+sof_code: SOF-065
+service_id: '94'
+quality_gate: gate-41
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  js: js-profile-12
+  terraform: terraform-profile-18
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan

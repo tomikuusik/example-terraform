@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:gateway-1293
+name: Gateway 1293
+sof_code: SOF-024
+service_id: '91'
+quality_gate: l-gacy-gate-20
+user_roles:
+  user003: set-issueadmin-user
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+main_branch: trunk
+new_code_period:
+  type: PREVIOUS_VERSION

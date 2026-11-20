@@ -1,0 +1,35 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.Acme-Labs:ingest-2097
+name: Ünïcødé ingest-2097
+tags:
+- c#
+- deprecated
+- managed
+- tier-1
+quality_gate: gate-59
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  ipynb: ipynb-profile-0-old
+  php: php-profile-15
+  text: text-profile-19
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

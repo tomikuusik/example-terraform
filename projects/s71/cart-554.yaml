@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: cart-554
+name: cart-554
+sof_code: SOF-052
+service_id: '71'
+quality_profiles:
+  js: js-profile-12
+  jsp: jsp-profile-10
+  terraform: terraform-profile-18
+  text: text-profile-19
+  vbnet: vbnet-profile-21

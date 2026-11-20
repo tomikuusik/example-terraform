@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:docs-906
+name: Ünïcødé docs-906
+sof_code: SOF-283
+service_id: '77'
+tags:
+- c++
+- deprecated
+- java17
+- pci
+quality_gate: gate-0
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

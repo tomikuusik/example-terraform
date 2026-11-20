@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: notify-586
+name: notify-586
+sof_code: SOF-284
+service_id: '88'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  java: java-profile-0
+  js: js-profile-12
+  jsp: jsp-profile-34
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+links:
+  Docs: https://example.invalid/586/1
+  Runbook: https://example.invalid/586/2
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

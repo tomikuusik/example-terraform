@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:ledger-884
+name: Ünïcødé ledger-884
+sof_code: SOF-257
+service_id: '99'
+quality_gate: gate-30
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user018: set-scan
+  user120: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/884/1
+  Runbook: https://example.invalid/884/2

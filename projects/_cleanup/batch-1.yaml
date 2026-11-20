@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: batch-1
+name: Ünïcødé batch-1
+sof_code: SOF-043
+service_id: '92'
+tags:
+- deprecated
+quality_profiles:
+  ipynb: ipynb-profile-0-old
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user006: set-issueadmin-user
+  user142: set-issueadmin-user
+new_code_period:
+  type: PREVIOUS_VERSION

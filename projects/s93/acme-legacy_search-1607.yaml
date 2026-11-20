@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:search-1607
+name: Ünïcødé search-1607
+sof_code: SOF-083
+service_id: '93'
+tags:
+- java17
+quality_profiles:
+  cs: cs-profile-25
+  css: css-profile-0-2
+  flex: flex-profile-0
+  js: js-profile-12
+  kubernetes: kubernetes-profile-0
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+  ts: ts-profile-0
+  xml: xml-profile-22
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/1607/2

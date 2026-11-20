@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:gateway-1443
+name: Ünïcødé gateway-1443
+sof_code: SOF-102
+service_id: '37'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  ipynb: ipynb-profile-0
+  py: py-profile-16
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'

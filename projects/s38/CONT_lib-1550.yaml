@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_lib-1550
+name: CONT_lib-1550
+sof_code: SOF-009
+service_id: '38'
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user044: set-issueadmin-user
+  user111: set-issueadmin-user
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

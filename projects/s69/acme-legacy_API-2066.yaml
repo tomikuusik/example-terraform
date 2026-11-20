@@ -1,0 +1,7 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:API-2066
+name: Api 2066
+sof_code: SOF-338
+service_id: '69'
+quality_gate: gate-31

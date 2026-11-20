@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ingest-1884
+name: Ingest 1884
+sof_code: SOF-121
+service_id: '103'
+visibility: public
+quality_gate: gate-50-2
+user_roles:
+  jenkins: scanner
+  user041: scanner
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+links:
+  Runbook: https://example.invalid/1884/1
+  Docs: https://example.invalid/1884/0

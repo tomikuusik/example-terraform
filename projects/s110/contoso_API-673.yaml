@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:API-673
+name: Ünïcødé api-673
+sof_code: SOF-389
+service_id: '110'
+visibility: public
+tags:
+- java17
+- team-x
+quality_gate: gate-22
+user_roles:
+  jenkins: scanner

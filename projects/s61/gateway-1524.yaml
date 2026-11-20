@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: gateway-1524
+name: gateway-1524
+sof_code: SOF-376
+service_id: '61'
+tags:
+- legacy
+- tier-2
+group_roles:
+  team-fraud-53: reader
+user_roles:
+  user125: set-issueadmin-user
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+new_code_period:
+  type: PREVIOUS_VERSION

@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ledger-1728
+name: Ledger 1728
+sof_code: SOF-177
+service_id: '4'
+visibility: public
+tags:
+- c++
+- gdpr
+- java17
+- team-x
+quality_gate: l-gacy-gate-30
+user_roles:
+  jenkins: scanner
+  user101: scanner
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Runbook: https://example.invalid/1728/2

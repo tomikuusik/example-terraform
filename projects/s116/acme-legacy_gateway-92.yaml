@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:gateway-92
+name: Gateway 92
+sof_code: SOF-316
+service_id: '116'
+visibility: public
+quality_gate: gate-45
+quality_profiles:
+  flex: flex-profile-0
+  ipynb: ipynb-profile-0
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  py: py-profile-16
+  ts: ts-profile-0
+user_roles:
+  jenkins: scanner
+  user129: developer
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/*'
+    ruleKey: java:S1135

@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: mono-1405
+name: mono-1405
+sof_code: SOF-389
+service_id: '105'
+visibility: public
+user_roles:
+  jenkins: scanner
+links:
+  Runbook: https://example.invalid/1405/0
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

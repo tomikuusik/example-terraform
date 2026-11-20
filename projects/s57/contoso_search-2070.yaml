@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:search-2070
+name: Ünïcødé search-2070
+sof_code: SOF-370
+service_id: '57'
+tags:
+- c#
+- deprecated
+- legacy
+- pci
+quality_profiles:
+  css: css-profile-0
+  docker: docker-profile-4
+  java: java-profile-0
+  js: js-profile-12
+  jsp: jsp-profile-10
+  php: php-profile-15
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+user_roles:
+  user138: developer
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+new_code_period:
+  type: PREVIOUS_VERSION

@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:gateway-131
+name: Gateway 131
+sof_code: SOF-344
+service_id: '87'
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Docs: https://example.invalid/131/1
+  Runbook: https://example.invalid/131/2
+new_code_period:
+  type: PREVIOUS_VERSION

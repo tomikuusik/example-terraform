@@ -1,0 +1,36 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:pay-1121
+name: pay-1121 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-037
+service_id: '36'
+tags:
+- tier-2
+quality_profiles:
+  cs: cs-profile-1
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  json: json-profile-9
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user017: set-scan
+links:
+  CI: https://example.invalid/1121/1
+  Docs: https://example.invalid/1121/0
+  Runbook: https://example.invalid/1121/2
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

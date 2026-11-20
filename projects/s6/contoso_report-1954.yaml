@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:report-1954
+name: report-1954 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-091
+service_id: '6'
+tags:
+- legacy
+- managed
+quality_gate: gate-55
+group_roles:
+  team-search-46: reader
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

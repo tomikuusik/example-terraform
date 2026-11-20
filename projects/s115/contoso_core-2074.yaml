@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:core-2074
+name: Core 2074
+sof_code: SOF-086
+service_id: '115'
+quality_gate: gate-46-2
+group_roles:
+  team-core-75: reader
+user_roles:
+  user020: developer
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/2074/1

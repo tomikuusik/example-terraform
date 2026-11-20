@@ -1,0 +1,33 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: core-1992
+name: core-1992
+sof_code: SOF-241
+service_id: '74'
+tags:
+- tier-2
+quality_gate: gate-24
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  css: css-profile-0-2
+  json: json-profile-33
+  jsp: jsp-profile-34
+  php: php-profile-15
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+  team-batch-17: reader
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'

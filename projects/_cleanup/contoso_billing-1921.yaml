@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:billing-1921
+name: Ünïcødé billing-1921
+sof_code: SOF-018
+service_id: '114'
+quality_gate: gate-50-2
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+main_branch: master
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

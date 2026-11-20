@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:SEARCH-1476
+name: search-1476 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-275
+service_id: '57'
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user144: developer
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

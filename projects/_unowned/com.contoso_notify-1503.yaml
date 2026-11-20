@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.contoso:notify-1503
+name: com.contoso:notify-1503
+tags:
+- c#
+- tier-1
+quality_profiles:
+  css: css-profile-0-2
+  jsp: jsp-profile-34
+  php: php-profile-15
+  py: py-profile-16
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1503/2
+  Docs: https://example.invalid/1503/0

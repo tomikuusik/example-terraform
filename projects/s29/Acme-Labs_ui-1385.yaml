@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:ui-1385
+name: ui-1385 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-118
+service_id: '29'
+tags:
+- c#
+- c++
+- deprecated
+- managed
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  java: java-profile-0
+  js: js-profile-12
+  jsp: jsp-profile-10
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+  team-pay-67: reader
+user_roles:
+  jenkins: set-scan
+  user034: set-scan

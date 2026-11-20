@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:DOCS-647
+name: acme:DOCS-647
+sof_code: SOF-287
+service_id: '51'
+tags:
+- c++
+- gdpr
+quality_profiles:
+  cs: cs-profile-25
+  css: css-profile-0-2
+  docker: docker-profile-28
+  go: go-profile-30
+  js: js-profile-12
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  ts: ts-profile-0

@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ledger-51
+name: ACME_ledger-51
+sof_code: SOF-240
+service_id: '54'
+tags:
+- deprecated
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cloudformation: cloudformation-profile-27
+  java: java-profile-0
+  php: php-profile-15
+  xml: xml-profile-22
+links:
+  Runbook: https://example.invalid/51/0

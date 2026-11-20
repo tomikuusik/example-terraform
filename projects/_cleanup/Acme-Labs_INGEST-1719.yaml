@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:INGEST-1719
+name: Ingest 1719
+sof_code: SOF-086
+service_id: '97'
+tags:
+- deprecated
+- legacy
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  CI: https://example.invalid/1719/1
+  Runbook: https://example.invalid/1719/0
+main_branch: develop

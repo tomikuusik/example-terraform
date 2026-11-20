@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:core-1807
+name: Core 1807
+sof_code: SOF-297
+service_id: '22'
+tags:
+- c++
+- managed
+- tier-1
+- tier-2
+quality_gate: gate-38
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

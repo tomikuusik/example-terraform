@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:ingest-448
+name: ingest-448 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-115
+service_id: '89'
+quality_gate: gate-32
+links:
+  Runbook: https://example.invalid/448/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

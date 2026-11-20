@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_billing-2113
+name: CONT_billing-2113
+sof_code: SOF-343
+service_id: '73'
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

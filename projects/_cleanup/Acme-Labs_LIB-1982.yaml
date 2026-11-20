@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:LIB-1982
+name: Acme-Labs:LIB-1982
+sof_code: SOF-224
+service_id: '94'
+tags:
+- java17
+- managed
+- team-x
+- tier-1
+quality_profiles:
+  go: go-profile-6
+  js: js-profile-12
+  json: json-profile-9
+  kubernetes: kubernetes-profile-0
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user100: developer
+links:
+  Runbook: https://example.invalid/1982/0

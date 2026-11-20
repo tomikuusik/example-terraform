@@ -1,0 +1,8 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:REPORT-223
+name: contoso:REPORT-223
+sof_code: SOF-346
+service_id: '93'
+group_roles:
+  team-auth-43: reader

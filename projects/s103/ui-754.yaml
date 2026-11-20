@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ui-754
+name: ui-754 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-196
+service_id: '103'
+tags:
+- c#
+- java17
+- pci
+- tier-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user096: set-issueadmin-user
+  user129: set-issueadmin-user
+links:
+  Docs: https://example.invalid/754/0

@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:INGEST-117
+name: ingest-117 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-299
+service_id: '91'
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  cs: cs-profile-25
+  go: go-profile-30
+  ipynb: ipynb-profile-0
+  json: json-profile-33
+  jsp: jsp-profile-34
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user016: set-scan
+  user149: set-scan
+links:
+  Runbook: https://example.invalid/117/0

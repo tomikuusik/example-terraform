@@ -1,0 +1,5 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../../schemas/quality_profile.schema.json
+name: My Java!
+language: java
+is_default: false

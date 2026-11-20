@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:risk-449-v2
+name: Acme-Labs:risk-449-v2
+visibility: public
+tags:
+- pci
+- tier-2
+quality_gate: gate-36
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+main_branch: develop
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

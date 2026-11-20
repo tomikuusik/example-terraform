@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_mono-1367
+name: Ünïcødé mono-1367
+sof_code: SOF-328
+service_id: '40'
+tags:
+- gdpr
+- java17
+- legacy
+- tier-1
+quality_gate: l-gacy-gate-35
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/1367/0

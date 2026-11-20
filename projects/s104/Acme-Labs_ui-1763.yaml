@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:ui-1763
+name: ui-1763 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-110
+service_id: '104'
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user009: set-issueadmin-user
+  user089: set-issueadmin-user

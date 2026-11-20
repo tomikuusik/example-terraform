@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.contoso:fraud-1120
+name: Ünïcødé fraud-1120
+tags:
+- pci
+- tier-1
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  cloudformation: cloudformation-profile-27
+  docker: docker-profile-28
+  js: js-profile-12
+  json: json-profile-33
+  kotlin: kotlin-profile-13
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user001: set-scan
+  user120: set-scan
+links:
+  Runbook: https://example.invalid/1120/0

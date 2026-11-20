@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:cart-791
+name: cart-791 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-050
+service_id: '3'
+tags:
+- legacy
+- pci
+quality_gate: gate-26-2
+quality_profiles:
+  flex: flex-profile-0
+  java: java-profile-0
+  php: php-profile-15
+  xml: xml-profile-22
+group_roles:
+  team-report-48: reader
+user_roles:
+  user001: set-issueadmin-user
+links:
+  Docs: https://example.invalid/791/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

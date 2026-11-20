@@ -1,0 +1,33 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.contoso:batch-301
+name: batch-301 long long long long long long long long long long long long long long
+  long
+tags:
+- c++
+- gdpr
+- managed
+- pci
+quality_profiles:
+  ipynb: ipynb-profile-0-old
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user065: set-issueadmin-user
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'

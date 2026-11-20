@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:cart-1668
+name: cart-1668 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-264
+service_id: '92'
+tags:
+- c#
+- managed
+- team-x
+- tier-1
+quality_gate: gate-56
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  ipynb: ipynb-profile-0-old
+  kotlin: kotlin-profile-13
+  py: py-profile-16
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+links:
+  Docs: https://example.invalid/1668/1
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

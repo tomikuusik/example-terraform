@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:mono-651
+name: Ünïcødé mono-651
+sof_code: SOF-171
+service_id: '77'
+tags:
+- tier-1
+- with.dot
+quality_profiles:
+  js: js-profile-12
+  jsp: jsp-profile-34
+  php: php-profile-15
+  web: web-profile-31
+user_roles:
+  user015: set-scan
+  user113: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'

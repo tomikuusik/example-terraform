@@ -1,0 +1,38 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_auth-330
+name: auth-330 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-257
+service_id: '78'
+tags:
+- gdpr
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  cs: cs-profile-1
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  go: go-profile-6
+  js: js-profile-12
+  jsp: jsp-profile-10
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+  terraform: terraform-profile-18
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+links:
+  Docs: https://example.invalid/330/0

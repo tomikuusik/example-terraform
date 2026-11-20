@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:cart-490
+name: cart-490 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-204
+service_id: '31'
+visibility: public
+quality_gate: gate-56-2
+user_roles:
+  jenkins: scanner
+links:
+  Docs: https://example.invalid/490/0
+new_code_period:
+  type: PREVIOUS_VERSION

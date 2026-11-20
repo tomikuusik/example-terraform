@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: notify-631
+name: notify-631 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-054
+service_id: '65'
+quality_gate: gate-45
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+links:
+  Docs: https://example.invalid/631/0

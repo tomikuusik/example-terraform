@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: auth-663
+name: auth-663 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-107
+service_id: '117'
+tags:
+- c#
+- c++
+- team-x
+quality_gate: gate-3-2
+links:
+  Runbook: https://example.invalid/663/0

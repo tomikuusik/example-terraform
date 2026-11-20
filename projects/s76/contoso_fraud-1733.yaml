@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:fraud-1733
+name: contoso:fraud-1733
+sof_code: SOF-359
+service_id: '76'
+tags:
+- deprecated
+- pci
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user015: set-issueadmin-user
+  user067: set-issueadmin-user
+links:
+  Runbook: https://example.invalid/1733/0

@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: fraud-1052
+name: Ünïcødé fraud-1052
+sof_code: SOF-332
+service_id: '7'
+visibility: public
+tags:
+- java17
+quality_gate: gate-1-2
+quality_profiles:
+  css: css-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  json: json-profile-9
+  jsp: jsp-profile-10
+  kubernetes: kubernetes-profile-0
+  web: web-profile-7
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

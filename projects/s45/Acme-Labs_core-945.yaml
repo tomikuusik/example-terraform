@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:core-945
+name: Ünïcødé core-945
+sof_code: SOF-041
+service_id: '45'
+tags:
+- c#
+- deprecated
+quality_profiles:
+  cs: cs-profile-25
+  js: js-profile-12
+  jsp: jsp-profile-34
+  kotlin: kotlin-profile-13
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+new_code_period:
+  type: PREVIOUS_VERSION

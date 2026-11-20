@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_cart-1086
+name: ACME_cart-1086
+sof_code: SOF-127
+service_id: '116'
+quality_gate: gate-22-2
+group_roles:
+  old-team: set-codeviewer
+  team-billing-27: reader
+user_roles:
+  jenkins: set-scan
+  user005: developer
+  user062: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'

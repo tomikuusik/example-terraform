@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:ui-1634
+name: ui-1634 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-303
+service_id: '60'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  cs: cs-profile-1
+  java: java-profile-0
+  php: php-profile-15
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+links:
+  Runbook: https://example.invalid/1634/1

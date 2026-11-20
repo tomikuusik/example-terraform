@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.acme-legacy:docs-1905
+name: Ünïcødé docs-1905
+tags:
+- tier-1
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  docker: docker-profile-28
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan

@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:CART-824
+name: contoso:CART-824
+sof_code: SOF-375
+service_id: '10'
+tags:
+- deprecated
+- pci
+quality_profiles:
+  css: css-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  ipynb: ipynb-profile-0-old
+  jsp: jsp-profile-10
+  php: php-profile-15
+  py: py-profile-16
+  terraform: terraform-profile-18
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: lib-1874
+name: lib-1874 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-310
+service_id: '1'
+tags:
+- c#
+- c++
+- managed
+- pci
+quality_gate: gate-42-2
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481

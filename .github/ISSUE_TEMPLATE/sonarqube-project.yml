@@ -22,7 +22,128 @@ body:
   attributes:
     label: Team folder
     description: 'rename / delete: the team the project is in now'
-    options: []
+    options:
+    - s1
+    - s10
+    - s100
+    - s101
+    - s102
+    - s103
+    - s104
+    - s105
+    - s106
+    - s107
+    - s108
+    - s109
+    - s11
+    - s110
+    - s111
+    - s112
+    - s113
+    - s114
+    - s115
+    - s116
+    - s117
+    - s118
+    - s119
+    - s12
+    - s120
+    - s13
+    - s14
+    - s15
+    - s16
+    - s17
+    - s18
+    - s19
+    - s2
+    - s20
+    - s21
+    - s22
+    - s23
+    - s24
+    - s25
+    - s26
+    - s27
+    - s28
+    - s29
+    - s3
+    - s30
+    - s303
+    - s31
+    - s32
+    - s33
+    - s34
+    - s35
+    - s36
+    - s37
+    - s38
+    - s39
+    - s4
+    - s40
+    - s41
+    - s42
+    - s43
+    - s44
+    - s45
+    - s46
+    - s47
+    - s48
+    - s49
+    - s5
+    - s50
+    - s51
+    - s52
+    - s53
+    - s54
+    - s55
+    - s56
+    - s57
+    - s58
+    - s59
+    - s6
+    - s60
+    - s61
+    - s62
+    - s63
+    - s64
+    - s65
+    - s66
+    - s67
+    - s68
+    - s69
+    - s7
+    - s70
+    - s71
+    - s72
+    - s73
+    - s74
+    - s75
+    - s76
+    - s77
+    - s78
+    - s79
+    - s8
+    - s80
+    - s81
+    - s82
+    - s83
+    - s84
+    - s85
+    - s86
+    - s87
+    - s88
+    - s89
+    - s9
+    - s90
+    - s91
+    - s92
+    - s93
+    - s94
+    - s95
+    - s96
+    - s97
+    - s98
+    - s99
   validations:
     required: true
 - type: input
@@ -67,6 +188,412 @@ body:
     description: ''
     options:
     - (keep / team default)
+    - gate-0
+    - gate-0-2
+    - gate-1
+    - gate-1-2
+    - gate-10
+    - gate-10-2
+    - gate-11
+    - gate-11-2
+    - gate-12
+    - gate-12-a
+    - gate-13
+    - gate-13-2
+    - gate-14
+    - gate-14-2
+    - gate-15
+    - gate-15-2
+    - gate-16
+    - gate-16-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    - gate-17
+    - gate-17-b
+    - gate-18
+    - gate-19
+    - gate-19-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    - gate-2
+    - gate-2-2
+    - gate-20
+    - gate-21
+    - gate-21-2
+    - gate-22
+    - gate-22-2
+    - gate-23
+    - gate-23-2
+    - gate-24
+    - gate-24-2
+    - gate-25
+    - gate-25-2
+    - gate-26
+    - gate-26-2
+    - gate-27
+    - gate-27-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    - gate-28
+    - gate-29
+    - gate-3
+    - gate-3-2
+    - gate-30
+    - gate-31
+    - gate-31-a
+    - gate-32
+    - gate-32-a
+    - gate-33
+    - gate-33-old
+    - gate-34
+    - gate-34-2
+    - gate-35
+    - gate-36
+    - gate-36-2
+    - gate-37
+    - gate-37-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    - gate-38
+    - gate-39
+    - gate-39-2
+    - gate-4
+    - gate-4-old
+    - gate-40
+    - gate-40-old
+    - gate-41
+    - gate-41-2
+    - gate-42
+    - gate-42-2
+    - gate-43
+    - gate-44
+    - gate-44-2
+    - gate-45
+    - gate-45-2
+    - gate-46
+    - gate-46-2
+    - gate-47
+    - gate-47-2
+    - gate-48
+    - gate-48-2
+    - gate-49
+    - gate-5
+    - gate-5-2
+    - gate-50
+    - gate-50-2
+    - gate-51
+    - gate-52
+    - gate-52-old
+    - gate-53
+    - gate-53-a
+    - gate-54
+    - gate-54-old
+    - gate-55
+    - gate-55-c
+    - gate-56
+    - gate-56-2
+    - gate-57
+    - gate-57-2
+    - gate-58
+    - gate-58-2
+    - gate-59
+    - gate-59-b
+    - gate-6
+    - gate-6-b
+    - gate-7
+    - gate-7-old
+    - gate-8
+    - gate-9
+    - gate-9-2
+    - l-gacy-g-te
+    - l-gacy-gate-18
+    - l-gacy-gate-20
+    - l-gacy-gate-28
+    - l-gacy-gate-29
+    - l-gacy-gate-30
+    - l-gacy-gate-35
+    - l-gacy-gate-38
+    - l-gacy-gate-43
+    - l-gacy-gate-49
+    - l-gacy-gate-51
+    - l-gacy-gate-8
+    - strict-gate
+    - strict-gate-2
+    - team-a-b
+  validations:
+    required: false
+- type: dropdown
+  id: profile_azureresourcemanager
+  attributes:
+    label: Quality profile (azureresourcemanager)
+    description: ''
+    options:
+    - (keep / team default)
+    - azureresourcemanager-profile-0
+    - azureresourcemanager-profile-24
+    - azureresourcemanager-profile-48
+  validations:
+    required: false
+- type: dropdown
+  id: profile_cloudformation
+  attributes:
+    label: Quality profile (cloudformation)
+    description: ''
+    options:
+    - (keep / team default)
+    - cloudformation-profile-27
+    - cloudformation-profile-3
+    - cloudformation-profile-51
+  validations:
+    required: false
+- type: dropdown
+  id: profile_cs
+  attributes:
+    label: Quality profile (cs)
+    description: ''
+    options:
+    - (keep / team default)
+    - cs-profile-1
+    - cs-profile-25
+    - cs-profile-49
+  validations:
+    required: false
+- type: dropdown
+  id: profile_css
+  attributes:
+    label: Quality profile (css)
+    description: ''
+    options:
+    - (keep / team default)
+    - css-profile-0
+    - css-profile-0-2
+    - css-profile-1
+  validations:
+    required: false
+- type: dropdown
+  id: profile_docker
+  attributes:
+    label: Quality profile (docker)
+    description: ''
+    options:
+    - (keep / team default)
+    - docker-profile-28
+    - docker-profile-4
+    - docker-profile-52
+  validations:
+    required: false
+- type: dropdown
+  id: profile_flex
+  attributes:
+    label: Quality profile (flex)
+    description: ''
+    options:
+    - (keep / team default)
+    - flex-profile-0
+    - flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    - flex-profile-1
+  validations:
+    required: false
+- type: dropdown
+  id: profile_go
+  attributes:
+    label: Quality profile (go)
+    description: ''
+    options:
+    - (keep / team default)
+    - go-profile-30
+    - go-profile-54
+    - go-profile-6
+  validations:
+    required: false
+- type: dropdown
+  id: profile_ipynb
+  attributes:
+    label: Quality profile (ipynb)
+    description: ''
+    options:
+    - (keep / team default)
+    - ipynb-profile-0
+    - ipynb-profile-0-old
+    - ipynb-profile-1-b
+  validations:
+    required: false
+- type: dropdown
+  id: profile_java
+  attributes:
+    label: Quality profile (java)
+    description: ''
+    options:
+    - (keep / team default)
+    - java-profile-0
+    - java-profile-1-c
+    - java-strict
+    - my-java
+    - my-java-2
+  validations:
+    required: false
+- type: dropdown
+  id: profile_js
+  attributes:
+    label: Quality profile (js)
+    description: ''
+    options:
+    - (keep / team default)
+    - company-js
+    - js-profile-12
+    - js-profile-36
+  validations:
+    required: false
+- type: dropdown
+  id: profile_json
+  attributes:
+    label: Quality profile (json)
+    description: ''
+    options:
+    - (keep / team default)
+    - json-profile-33
+    - json-profile-57
+    - json-profile-9
+  validations:
+    required: false
+- type: dropdown
+  id: profile_jsp
+  attributes:
+    label: Quality profile (jsp)
+    description: ''
+    options:
+    - (keep / team default)
+    - jsp-profile-10
+    - jsp-profile-34
+    - jsp-profile-58
+  validations:
+    required: false
+- type: dropdown
+  id: profile_kotlin
+  attributes:
+    label: Quality profile (kotlin)
+    description: ''
+    options:
+    - (keep / team default)
+    - kotlin-profile-13
+    - kotlin-profile-37
+  validations:
+    required: false
+- type: dropdown
+  id: profile_kubernetes
+  attributes:
+    label: Quality profile (kubernetes)
+    description: ''
+    options:
+    - (keep / team default)
+    - kubernetes-profile-0
+    - kubernetes-profile-0-2
+  validations:
+    required: false
+- type: dropdown
+  id: profile_php
+  attributes:
+    label: Quality profile (php)
+    description: ''
+    options:
+    - (keep / team default)
+    - php-profile-15
+    - php-profile-39
+  validations:
+    required: false
+- type: dropdown
+  id: profile_py
+  attributes:
+    label: Quality profile (py)
+    description: ''
+    options:
+    - (keep / team default)
+    - company-py
+    - py-profile-16
+    - py-profile-40
+    - py-strict
+  validations:
+    required: false
+- type: dropdown
+  id: profile_secrets
+  attributes:
+    label: Quality profile (secrets)
+    description: ''
+    options:
+    - (keep / team default)
+    - secrets-profile-0
+    - secrets-profile-0-old
+  validations:
+    required: false
+- type: dropdown
+  id: profile_terraform
+  attributes:
+    label: Quality profile (terraform)
+    description: ''
+    options:
+    - (keep / team default)
+    - terraform-profile-18
+    - terraform-profile-42
+  validations:
+    required: false
+- type: dropdown
+  id: profile_text
+  attributes:
+    label: Quality profile (text)
+    description: ''
+    options:
+    - (keep / team default)
+    - text-profile-19
+    - text-profile-43
+  validations:
+    required: false
+- type: dropdown
+  id: profile_ts
+  attributes:
+    label: Quality profile (ts)
+    description: ''
+    options:
+    - (keep / team default)
+    - ts-profile-0
+    - ts-profile-0-2
+  validations:
+    required: false
+- type: dropdown
+  id: profile_vbnet
+  attributes:
+    label: Quality profile (vbnet)
+    description: ''
+    options:
+    - (keep / team default)
+    - vbnet-profile-21
+    - vbnet-profile-45
+  validations:
+    required: false
+- type: dropdown
+  id: profile_web
+  attributes:
+    label: Quality profile (web)
+    description: ''
+    options:
+    - (keep / team default)
+    - web-profile-31
+    - web-profile-55
+    - web-profile-7
+  validations:
+    required: false
+- type: dropdown
+  id: profile_xml
+  attributes:
+    label: Quality profile (xml)
+    description: ''
+    options:
+    - (keep / team default)
+    - empty
+    - xml-profile-22
+    - xml-profile-46
+  validations:
+    required: false
+- type: dropdown
+  id: profile_yaml
+  attributes:
+    label: Quality profile (yaml)
+    description: ''
+    options:
+    - (keep / team default)
+    - yaml-profile-0-b
+    - yaml-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
   validations:
     required: false
 - type: input
@@ -80,7 +607,8 @@ body:
   id: group_roles
   attributes:
     label: Group permissions
-    description: 'One per line: <group>: <permission set>. Sets: '
+    description: 'One per line: <group>: <permission set>. Sets: admin, developer, reader, scanner, set-codeviewer, set-codeviewer-issueadmin-securityhotspotadmin-user, set-codeviewer-issueadmin-user, set-issueadmin-user,
+      set-scan, set-scan-user'
   validations:
     required: false
 - type: textarea

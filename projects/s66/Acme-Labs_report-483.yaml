@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:report-483
+name: report-483 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-019
+service_id: '66'
+tags:
+- deprecated
+quality_gate: gate-5
+quality_profiles:
+  docker: docker-profile-28
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  json: json-profile-33
+  kotlin: kotlin-profile-13
+  ts: ts-profile-0
+  web: web-profile-31
+links:
+  Runbook: https://example.invalid/483/0
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

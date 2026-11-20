@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:cart-344
+name: acme-legacy:cart-344
+sof_code: SOF-011
+service_id: '36'
+tags:
+- c#
+- team-x
+quality_gate: gate-53
+user_roles:
+  user058: developer
+  user078: developer
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+links:
+  Runbook: https://example.invalid/344/0

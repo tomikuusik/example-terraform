@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:batch-1949
+name: Batch 1949
+sof_code: SOF-216
+service_id: '3'
+tags:
+- java17
+- pci
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/1949/0
+new_code_period:
+  type: PREVIOUS_VERSION

@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:ledger-1664
+name: ledger-1664 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-232
+service_id: '49'
+quality_gate: gate-27-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

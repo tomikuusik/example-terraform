@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_api-2024
+name: api-2024 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-339
+service_id: '79'
+tags:
+- c#
+- deprecated
+- managed
+- team-x
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/2024/2
+  Docs: https://example.invalid/2024/0

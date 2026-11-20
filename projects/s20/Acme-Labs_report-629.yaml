@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:report-629
+name: Report 629
+sof_code: SOF-164
+service_id: '20'
+tags:
+- c++
+- gdpr
+- java17
+- legacy
+quality_profiles:
+  css: css-profile-0-2
+  ipynb: ipynb-profile-0
+  json: json-profile-33
+  secrets: secrets-profile-0-old
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+  xml: xml-profile-22
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Docs: https://example.invalid/629/1
+main_branch: master
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

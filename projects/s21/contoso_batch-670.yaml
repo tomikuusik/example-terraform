@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:batch-670
+name: batch-670 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-056
+service_id: '21'
+quality_profiles:
+  css: css-profile-0
+  docker: docker-profile-4
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  php: php-profile-15
+  text: text-profile-19
+  ts: ts-profile-0
+  xml: xml-profile-22
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Docs: https://example.invalid/670/0

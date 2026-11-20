@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:risk-519
+name: Ünïcødé risk-519
+sof_code: SOF-170
+service_id: '68'
+tags:
+- deprecated
+- java17
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user030: set-scan
+  user075: set-scan
+links:
+  Docs: https://example.invalid/519/0

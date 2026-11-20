@@ -1,0 +1,10 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ui-923
+name: ui-923 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-364
+service_id: '51'
+quality_gate: gate-2-2
+user_roles:
+  user130: developer

@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ledger-1904
+name: Ledger 1904
+sof_code: SOF-190
+service_id: '8'
+tags:
+- team-x
+quality_gate: gate-21-2
+user_roles:
+  user122: set-issueadmin-user
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/1904/0

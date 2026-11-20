@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:CORE-2144
+name: core-2144 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-345
+service_id: '6'
+tags:
+- tier-1
+- with.dot
+quality_gate: gate-29
+quality_profiles:
+  json: json-profile-33
+  php: php-profile-15
+  xml: xml-profile-22
+user_roles:
+  user099: developer
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'

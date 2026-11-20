@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:NOTIFY-31
+name: Notify 31
+sof_code: SOF-348
+service_id: '15'
+tags:
+- java17
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user059: set-scan
+  user136: set-scan
+links:
+  Docs: https://example.invalid/31/0
+  Runbook: https://example.invalid/31/1
+new_code_period:
+  type: PREVIOUS_VERSION

@@ -1,0 +1,13 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: auth-1866
+name: Auth 1866
+sof_code: SOF-359
+service_id: '31'
+group_roles:
+  old-team: set-codeviewer
+  team-pay-41: reader
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1866/0

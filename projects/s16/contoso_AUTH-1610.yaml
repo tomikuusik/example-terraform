@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:AUTH-1610
+name: auth-1610 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-029
+service_id: '16'
+tags:
+- managed
+quality_gate: gate-56
+quality_profiles:
+  js: js-profile-12
+  kotlin: kotlin-profile-13
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'

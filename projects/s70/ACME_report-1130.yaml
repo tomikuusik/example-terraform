@@ -1,0 +1,9 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_report-1130
+name: ACME_report-1130
+sof_code: SOF-208
+service_id: '70'
+tags:
+- c++
+quality_gate: gate-50

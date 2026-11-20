@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ui-1656
+name: ui-1656 long long long long long long long long long long long long long long
+  long
+tags:
+- c#
+- tier-1
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user065: developer
+links:
+  Runbook: https://example.invalid/1656/1
+  Docs: https://example.invalid/1656/2

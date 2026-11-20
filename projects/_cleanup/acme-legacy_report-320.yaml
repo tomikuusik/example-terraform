@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:report-320
+name: acme-legacy:report-320
+sof_code: SOF-100
+tags:
+- deprecated
+quality_gate: gate-31
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user072: set-issueadmin-user
+  user141: set-issueadmin-user

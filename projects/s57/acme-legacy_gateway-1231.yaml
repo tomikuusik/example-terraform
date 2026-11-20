@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:gateway-1231
+name: acme-legacy:gateway-1231
+sof_code: SOF-077
+service_id: '57'
+tags:
+- gdpr
+- legacy
+- pci
+- with.dot
+quality_gate: gate-12
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/1231/2
+main_branch: trunk
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

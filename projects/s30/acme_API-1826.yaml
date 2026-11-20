@@ -1,0 +1,12 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:API-1826
+name: api-1826 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-347
+service_id: '30'
+group_roles:
+  old-team: set-codeviewer
+  team-gateway-68: reader
+user_roles:
+  jenkins: set-scan

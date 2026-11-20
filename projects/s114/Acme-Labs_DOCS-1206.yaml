@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:DOCS-1206
+name: docs-1206 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-376
+service_id: '114'
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  go: go-profile-30
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user054: set-issueadmin-user
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

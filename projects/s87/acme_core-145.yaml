@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:core-145
+name: Core 145
+sof_code: SOF-245
+service_id: '87'
+visibility: public
+user_roles:
+  jenkins: scanner
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+links:
+  Runbook: https://example.invalid/145/0

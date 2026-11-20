@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.Acme-Labs:ui-1625
+name: ui-1625 long long long long long long long long long long long long long long
+  long
+group_roles:
+  old-team: set-codeviewer
+  team-docs-60: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1625/1
+main_branch: master

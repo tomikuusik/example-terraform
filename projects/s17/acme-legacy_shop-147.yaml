@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:shop-147
+name: shop-147 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-097
+service_id: '17'
+quality_gate: gate-37
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

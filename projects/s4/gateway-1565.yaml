@@ -1,0 +1,26 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: gateway-1565
+name: Gateway 1565
+sof_code: SOF-142
+service_id: '4'
+tags:
+- managed
+- with.dot
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  css: css-profile-0
+  go: go-profile-6
+  jsp: jsp-profile-10
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/1565/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

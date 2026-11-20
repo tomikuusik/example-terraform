@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:gateway-2083
+name: Ünïcødé gateway-2083
+sof_code: SOF-346
+service_id: '8'
+tags:
+- java17
+- managed
+- pci
+- with.dot

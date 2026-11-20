@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_api-2046
+name: Ünïcødé api-2046
+sof_code: SOF-125
+service_id: '37'
+visibility: public
+tags:
+- legacy
+user_roles:
+  jenkins: scanner
+  user030: scanner
+  user102: scanner
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/2046/0

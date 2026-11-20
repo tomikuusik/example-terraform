@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:core-1063
+name: Core 1063
+sof_code: SOF-234
+service_id: '29'
+group_roles:
+  old-team: set-codeviewer
+  team-auth-2: reader
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Docs: https://example.invalid/1063/1
+  Runbook: https://example.invalid/1063/2

@@ -1,0 +1,27 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_lib-369-release-2.1
+name: Lib 401
+tags:
+- gdpr
+- pci
+- team-x
+- tier-1
+quality_gate: gate-11-2
+quality_profiles:
+  flex: flex-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  kotlin: kotlin-profile-13
+  text: text-profile-19
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/401/0

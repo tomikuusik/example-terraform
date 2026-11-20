@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_lib-935
+name: Ünïcødé lib-935
+sof_code: SOF-250
+service_id: '4'
+tags:
+- c#
+- legacy
+group_roles:
+  old-team: set-codeviewer
+  team-report-29: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user076: developer

@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:ingest-1543
+name: Ünïcødé ingest-1543
+sof_code: SOF-148
+service_id: '59'
+tags:
+- pci
+- team-x
+quality_gate: gate-1
+quality_profiles:
+  docker: docker-profile-4
+  go: go-profile-6
+  js: js-profile-12
+  json: json-profile-9
+  kotlin: kotlin-profile-13
+  text: text-profile-19

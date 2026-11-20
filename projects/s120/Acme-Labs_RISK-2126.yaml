@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:RISK-2126
+name: Ünïcødé risk-2126
+sof_code: SOF-328
+service_id: '120'
+quality_profiles:
+  cs: cs-profile-1
+  docker: docker-profile-4
+  java: java-profile-0
+  kotlin: kotlin-profile-13
+  py: py-profile-16
+  terraform: terraform-profile-18
+  text: text-profile-19
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+group_roles:
+  team-billing-7: reader
+user_roles:
+  user090: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/2126/2
+  Docs: https://example.invalid/2126/0

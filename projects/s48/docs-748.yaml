@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: docs-748
+name: Ünïcødé docs-748
+sof_code: SOF-388
+service_id: '48'
+tags:
+- tier-1
+quality_gate: gate-3
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+main_branch: master

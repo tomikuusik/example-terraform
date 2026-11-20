@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_docs-1485
+name: ACME_docs-1485
+sof_code: SOF-109
+service_id: '51'
+tags:
+- deprecated
+quality_gate: gate-47-2
+quality_profiles:
+  css: css-profile-0
+  ipynb: ipynb-profile-0-old
+  kubernetes: kubernetes-profile-0
+  ts: ts-profile-0
+  web: web-profile-7
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Docs: https://example.invalid/1485/2
+  Runbook: https://example.invalid/1485/1

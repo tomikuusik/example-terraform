@@ -1,0 +1,30 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:CART-1893
+name: Ünïcødé cart-1893
+tags:
+- java17
+- managed
+quality_gate: gate-57-2
+quality_profiles:
+  cs: cs-profile-1
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  text: text-profile-19
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user081: developer
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

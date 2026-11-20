@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:lib-729
+name: Ünïcødé lib-729
+tags:
+- deprecated
+- legacy
+- managed
+- team-x
+quality_gate: gate-22-2
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/729/0
+main_branch: master
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

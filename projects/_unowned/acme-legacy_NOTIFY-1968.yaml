@@ -1,0 +1,31 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:NOTIFY-1968
+name: Ünïcødé notify-1968
+tags:
+- deprecated
+- java17
+quality_gate: gate-51
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  go: go-profile-6
+  js: js-profile-12
+  json: json-profile-9
+  jsp: jsp-profile-10
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user135: set-issueadmin-user
+links:
+  Docs: https://example.invalid/1968/1
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

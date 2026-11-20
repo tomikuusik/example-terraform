@@ -1,0 +1,39 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:REPORT-2076
+name: report-2076 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-081
+service_id: '65'
+visibility: public
+tags:
+- pci
+- team-x
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  cs: cs-profile-25
+  css: css-profile-0-2
+  docker: docker-profile-28
+  flex: flex-profile-0
+  go: go-profile-30
+  ipynb: ipynb-profile-0
+  json: json-profile-33
+  jsp: jsp-profile-34
+  php: php-profile-15
+  py: py-profile-16
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+  user041: set-codeviewer-issueadmin-user
+  user108: set-codeviewer-issueadmin-user
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+new_code_period:
+  type: PREVIOUS_VERSION

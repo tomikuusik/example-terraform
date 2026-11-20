@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:notify-671
+name: contoso:notify-671
+sof_code: SOF-154
+service_id: '84'
+visibility: public
+tags:
+- legacy
+- managed
+- tier-2
+- with.dot
+quality_gate: gate-16
+user_roles:
+  jenkins: scanner
+  user096: set-codeviewer-issueadmin-user
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/671/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

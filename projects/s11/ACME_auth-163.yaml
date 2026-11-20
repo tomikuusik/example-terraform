@@ -1,0 +1,9 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_auth-163
+name: Auth 163
+sof_code: SOF-191
+service_id: '11'
+tags:
+- c++
+quality_gate: gate-19

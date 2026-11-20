@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:billing-44
+name: billing-44 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-097
+service_id: '114'
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user095: set-scan
+  user116: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'

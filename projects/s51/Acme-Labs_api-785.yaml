@@ -1,0 +1,8 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:api-785
+name: Ünïcødé api-785
+sof_code: SOF-262
+service_id: '51'
+user_roles:
+  user100: set-scan

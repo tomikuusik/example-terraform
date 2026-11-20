@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_ledger-966
+name: Ledger 966
+sof_code: SOF-167
+tags:
+- c#
+- c++
+- tier-1
+- tier-2
+quality_gate: gate-10-2
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/966/0
+  Runbook: https://example.invalid/966/2

@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: gateway-1163
+name: gateway-1163 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-123
+service_id: '74'
+visibility: public
+tags:
+- team-x
+quality_gate: gate-41
+user_roles:
+  jenkins: scanner
+links:
+  Docs: https://example.invalid/1163/0

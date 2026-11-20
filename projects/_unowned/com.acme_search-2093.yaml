@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.acme:search-2093
+name: Search 2093
+tags:
+- deprecated
+- managed
+quality_profiles:
+  cs: cs-profile-25
+  go: go-profile-30
+  java: java-profile-0
+  js: js-profile-12
+  json: json-profile-33
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  web: web-profile-31
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/2093/2

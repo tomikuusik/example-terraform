@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:REPORT-1946
+name: contoso:REPORT-1946
+sof_code: SOF-127
+service_id: '60'
+tags:
+- legacy
+- tier-1
+quality_gate: gate-6
+user_roles:
+  user080: set-scan
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+main_branch: master

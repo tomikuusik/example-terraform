@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:batch-1990
+name: batch-1990 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-005
+service_id: '74'
+tags:
+- c++
+- gdpr
+- java17
+- tier-2
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+links:
+  Docs: https://example.invalid/1990/2
+  Runbook: https://example.invalid/1990/1
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

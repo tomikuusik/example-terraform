@@ -1,0 +1,33 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_cart-1379
+name: cart-1379 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-102
+service_id: '24'
+visibility: public
+tags:
+- c#
+- managed
+- tier-1
+- with.dot
+quality_profiles:
+  docker: docker-profile-4
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  json: json-profile-9
+  php: php-profile-15
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+  xml: xml-profile-22
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+  user122: scanner
+  user146: scanner
+main_branch: develop

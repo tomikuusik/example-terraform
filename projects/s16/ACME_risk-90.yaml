@@ -1,0 +1,30 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_risk-90
+name: risk-90 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-268
+service_id: '16'
+tags:
+- deprecated
+- managed
+quality_profiles:
+  docker: docker-profile-4
+  java: java-profile-0
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/90/2
+  Docs: https://example.invalid/90/1
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

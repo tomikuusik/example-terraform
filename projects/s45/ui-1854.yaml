@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ui-1854
+name: Ui 1854
+sof_code: SOF-343
+service_id: '45'
+tags:
+- legacy
+- tier-1
+quality_profiles:
+  docker: docker-profile-4
+  go: go-profile-6
+  java: java-profile-0
+  jsp: jsp-profile-10
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'

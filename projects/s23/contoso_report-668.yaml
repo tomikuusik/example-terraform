@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:report-668
+name: report-668 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-397
+service_id: '23'
+tags:
+- gdpr
+- managed
+quality_gate: gate-8
+user_roles:
+  user139: set-scan
+  user146: set-scan
+links:
+  Runbook: https://example.invalid/668/2
+  Docs: https://example.invalid/668/1

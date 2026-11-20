@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:batch-347
+name: contoso:batch-347
+sof_code: SOF-157
+service_id: '91'
+tags:
+- gdpr
+- legacy
+- pci
+- with.dot
+quality_gate: gate-24
+links:
+  Runbook: https://example.invalid/347/0
+  Docs: https://example.invalid/347/2
+main_branch: master

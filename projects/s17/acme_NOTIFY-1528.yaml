@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:NOTIFY-1528
+name: Notify 1528
+sof_code: SOF-235
+service_id: '17'
+quality_profiles:
+  cs: cs-profile-1
+  docker: docker-profile-4
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  py: py-profile-16
+  text: text-profile-19
+group_roles:
+  team-lib-8: reader
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

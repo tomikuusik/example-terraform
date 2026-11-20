@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_report-1110
+name: Report 1110
+sof_code: SOF-316
+service_id: '115'
+tags:
+- c#
+- gdpr
+- managed
+- tier-1
+quality_gate: gate-30
+quality_profiles:
+  cs: cs-profile-1
+  docker: docker-profile-4
+  go: go-profile-6
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  vbnet: vbnet-profile-21
+  web: web-profile-7
+  xml: xml-profile-22

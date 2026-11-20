@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: api-1216
+name: Ünïcødé api-1216
+sof_code: SOF-009
+service_id: '19'
+tags:
+- legacy
+- managed
+- tier-2
+- with.dot
+quality_gate: gate-10-2
+group_roles:
+  old-team: set-codeviewer
+  team-gateway-68: reader
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/1216/0

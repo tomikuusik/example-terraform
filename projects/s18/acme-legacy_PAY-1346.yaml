@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:PAY-1346
+name: acme-legacy:PAY-1346
+sof_code: SOF-272
+service_id: '18'
+tags:
+- managed
+quality_profiles:
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  py: py-profile-16
+  text: text-profile-19
+  ts: ts-profile-0
+  web: web-profile-31
+  xml: xml-profile-22
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

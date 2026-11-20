@@ -1,0 +1,37 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: com.contoso:docs-1729-release-2.1
+name: Ünïcødé batch-1754
+visibility: public
+tags:
+- legacy
+- managed
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  go: go-profile-30
+  ipynb: ipynb-profile-0
+  java: java-profile-0
+  jsp: jsp-profile-34
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+  xml: xml-profile-22
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: scanner
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+  - resourceKey: '**/*'
+    ruleKey: java:S1135
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

@@ -1,0 +1,29 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:search-1114
+name: Search 1114
+tags:
+- c#
+- deprecated
+- managed
+- pci
+quality_gate: gate-56-2
+quality_profiles:
+  css: css-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  java: java-profile-0
+  jsp: jsp-profile-10
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+  terraform: terraform-profile-18
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan

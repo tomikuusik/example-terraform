@@ -1,0 +1,22 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: search-1214
+name: search-1214 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-056
+service_id: '4'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-24
+  flex: flex-profile-0
+  go: go-profile-30
+  ipynb: ipynb-profile-0
+  js: js-profile-12
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  py: py-profile-16
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user048: set-scan

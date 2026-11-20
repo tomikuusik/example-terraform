@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:pay-146
+name: Pay 146
+sof_code: SOF-382
+service_id: '62'
+tags:
+- pci
+- tier-1
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user053: developer
+  user121: developer
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'

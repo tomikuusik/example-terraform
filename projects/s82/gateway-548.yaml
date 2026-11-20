@@ -1,0 +1,30 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: gateway-548
+name: gateway-548
+sof_code: SOF-022
+service_id: '82'
+quality_gate: gate-39-2
+quality_profiles:
+  cs: cs-profile-1
+  ipynb: ipynb-profile-0-old
+  json: json-profile-9
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+  team-core-34: reader
+user_roles:
+  jenkins: set-scan
+  user031: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+links:
+  Docs: https://example.invalid/548/1
+new_code_period:
+  type: PREVIOUS_VERSION

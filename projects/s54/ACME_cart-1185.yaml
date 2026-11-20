@@ -1,0 +1,8 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_cart-1185
+name: cart-1185 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-067
+service_id: '54'
+quality_gate: gate-49

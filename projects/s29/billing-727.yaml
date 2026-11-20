@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: billing-727
+name: Billing 727
+sof_code: SOF-329
+service_id: '29'
+tags:
+- gdpr
+- with.dot
+quality_gate: gate-53
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/727/0
+  Docs: https://example.invalid/727/1
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

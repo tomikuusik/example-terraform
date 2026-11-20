@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:BILLING-1683
+name: billing-1683 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-267
+service_id: '70'
+tags:
+- pci
+- tier-1
+quality_gate: gate-59
+user_roles:
+  user027: set-scan
+  user081: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'

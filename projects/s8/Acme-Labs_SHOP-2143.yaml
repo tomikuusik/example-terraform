@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:SHOP-2143
+name: Shop 2143
+sof_code: SOF-172
+service_id: '8'
+quality_gate: gate-2
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  docker: docker-profile-4
+  json: json-profile-9
+  kubernetes: kubernetes-profile-0
+  secrets: secrets-profile-0-old
+  xml: xml-profile-22

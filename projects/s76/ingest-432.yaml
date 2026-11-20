@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ingest-432
+name: Ünïcødé ingest-432
+sof_code: SOF-051
+service_id: '76'
+tags:
+- deprecated
+- team-x
+quality_gate: l-gacy-gate-20
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/432/0

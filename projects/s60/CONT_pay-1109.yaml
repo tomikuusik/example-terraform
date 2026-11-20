@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_pay-1109
+name: CONT_pay-1109
+sof_code: SOF-016
+service_id: '60'
+tags:
+- with.dot
+quality_gate: gate-48
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/1109/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

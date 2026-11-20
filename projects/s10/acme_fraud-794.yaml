@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:fraud-794
+name: Fraud 794
+sof_code: SOF-018
+service_id: '10'
+tags:
+- deprecated
+quality_gate: gate-48
+quality_profiles:
+  cloudformation: cloudformation-profile-27
+  cs: cs-profile-25
+  docker: docker-profile-28
+  go: go-profile-30
+  jsp: jsp-profile-34
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

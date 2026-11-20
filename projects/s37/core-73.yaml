@@ -1,0 +1,25 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: core-73
+name: core-73 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-193
+service_id: '37'
+tags:
+- c#
+quality_gate: gate-5
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  cs: cs-profile-1
+  java: java-profile-0
+  js: js-profile-12
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  py: py-profile-16
+  ts: ts-profile-0
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

@@ -1,0 +1,14 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: notify-1486
+name: Ünïcødé notify-1486
+sof_code: SOF-306
+service_id: '32'
+tags:
+- gdpr
+- pci
+quality_gate: gate-30
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan

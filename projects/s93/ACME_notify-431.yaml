@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_notify-431
+name: Ünïcødé notify-431
+sof_code: SOF-087
+service_id: '93'
+tags:
+- c#
+- legacy
+- pci
+- team-x
+quality_gate: gate-37
+user_roles:
+  user053: set-issueadmin-user
+  user111: set-issueadmin-user
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*Test.java'
+    ruleKey: '*'
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Runbook: https://example.invalid/431/0

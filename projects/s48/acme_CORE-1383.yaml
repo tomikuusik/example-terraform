@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:CORE-1383
+name: acme:CORE-1383
+sof_code: SOF-274
+service_id: '48'
+tags:
+- java17
+- with.dot
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1383/2
+  Docs: https://example.invalid/1383/0
+main_branch: master

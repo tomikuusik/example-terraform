@@ -1,0 +1,11 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:MONO-405
+name: Mono 405
+sof_code: SOF-230
+service_id: '75'
+tags:
+- java17
+user_roles:
+  user037: developer
+main_branch: master

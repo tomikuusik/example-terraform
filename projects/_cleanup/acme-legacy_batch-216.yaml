@@ -1,0 +1,32 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:batch-216
+name: acme-legacy:batch-216
+sof_code: SOF-316
+service_id: '98'
+tags:
+- java17
+- team-x
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  go: go-profile-6
+  json: json-profile-9
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  php: php-profile-15
+  text: text-profile-19
+  web: web-profile-7
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user046: set-scan
+links:
+  Runbook: https://example.invalid/216/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

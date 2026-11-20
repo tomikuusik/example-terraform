@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:risk-213
+name: Risk 213
+sof_code: SOF-304
+service_id: '80'
+tags:
+- c++
+- managed
+quality_gate: gate-18
+quality_profiles:
+  css: css-profile-0
+  java: java-profile-0
+  vbnet: vbnet-profile-21
+  xml: xml-profile-22
+new_code_period:
+  type: REFERENCE_BRANCH
+  value: main

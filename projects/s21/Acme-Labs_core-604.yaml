@@ -1,0 +1,20 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:core-604
+name: core-604 long long long long long long long long long long long long long long
+  long
+sof_code: SOF-370
+service_id: '21'
+quality_gate: gate-58-2
+user_roles:
+  user083: developer
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/legacy/**'
+    ruleKey: '*:S100'
+links:
+  Runbook: https://example.invalid/604/2
+main_branch: master
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

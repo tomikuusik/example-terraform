@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:risk-449
+name: Acme-Labs:risk-449
+sof_code: SOF-310
+service_id: '105'
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '30'

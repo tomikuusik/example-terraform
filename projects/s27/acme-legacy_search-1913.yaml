@@ -1,0 +1,15 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme-legacy:search-1913
+name: acme-legacy:search-1913
+sof_code: SOF-193
+service_id: '27'
+tags:
+- managed
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1913/0
+  Docs: https://example.invalid/1913/1

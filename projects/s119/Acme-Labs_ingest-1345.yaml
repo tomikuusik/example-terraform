@@ -1,0 +1,23 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:ingest-1345
+name: Acme-Labs:ingest-1345
+sof_code: SOF-042
+service_id: '119'
+tags:
+- managed
+quality_profiles:
+  cs: cs-profile-1
+  css: css-profile-0
+  docker: docker-profile-4
+  go: go-profile-6
+  jsp: jsp-profile-10
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+  ts: ts-profile-0
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+links:
+  Runbook: https://example.invalid/1345/0

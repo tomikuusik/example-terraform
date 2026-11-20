@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:lib-713
+name: Ünïcødé lib-713
+sof_code: SOF-042
+service_id: '82'
+visibility: public
+tags:
+- c++
+- legacy
+user_roles:
+  jenkins: scanner
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+  sonar.coverage.exclusions:
+  - '**/test/**'
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

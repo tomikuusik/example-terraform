@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_pay-13
+name: Pay 13
+sof_code: SOF-271
+service_id: '44'
+tags:
+- c++
+- deprecated
+- managed
+- with.dot
+quality_profiles:
+  cs: cs-profile-1
+  docker: docker-profile-4
+  go: go-profile-6
+  js: js-profile-12
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  secrets: secrets-profile-0-old
+  terraform: terraform-profile-18
+  web: web-profile-7
+  xml: xml-profile-22
+links:
+  Runbook: https://example.invalid/13/2

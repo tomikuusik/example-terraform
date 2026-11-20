@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: notify-1818
+name: notify-1818
+sof_code: SOF-025
+service_id: '15'
+quality_gate: gate-48
+quality_profiles:
+  css: css-profile-0-2
+  docker: docker-profile-28
+  json: json-profile-33
+  kubernetes: kubernetes-profile-0
+  vbnet: vbnet-profile-21
+  web: web-profile-31
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+links:
+  Docs: https://example.invalid/1818/0

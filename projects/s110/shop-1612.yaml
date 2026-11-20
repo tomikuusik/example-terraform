@@ -1,0 +1,28 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: shop-1612
+name: Shop 1612
+sof_code: SOF-188
+service_id: '110'
+tags:
+- gdpr
+- java17
+- team-x
+- tier-1
+group_roles:
+  old-team: set-codeviewer
+user_roles:
+  jenkins: set-scan
+  user123: set-scan
+  user139: set-scan
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/*.min.js'
+    ruleKey: javascript:*
+  - resourceKey: '**/scripts/**'
+    ruleKey: python:S1481
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '7'

@@ -1,0 +1,17 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: acme:report-714
+name: report-714 long long long long long long long long long long long long long
+  long long
+sof_code: SOF-388
+service_id: '3'
+quality_gate: gate-51
+quality_profiles:
+  json: json-profile-9
+  kotlin: kotlin-profile-13
+multi_settings:
+  sonar.exclusions:
+  - '**/vendor/**'
+  - '**/node_modules/**'
+links:
+  Runbook: https://example.invalid/714/0

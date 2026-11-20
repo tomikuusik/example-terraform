@@ -1,0 +1,18 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:shop-1111
+name: Ünïcødé shop-1111
+sof_code: SOF-368
+service_id: '107'
+tags:
+- c#
+- pci
+- tier-2
+quality_gate: gate-13-2
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Docs: https://example.invalid/1111/0

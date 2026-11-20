@@ -1,0 +1,16 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_auth-1714
+name: ACME_auth-1714
+sof_code: SOF-224
+service_id: '24'
+visibility: public
+tags:
+- c#
+quality_gate: gate-36
+user_roles:
+  jenkins: scanner
+links:
+  Runbook: https://example.invalid/1714/1
+  Docs: https://example.invalid/1714/2
+main_branch: trunk

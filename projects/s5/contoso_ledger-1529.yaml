@@ -1,0 +1,24 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: contoso:ledger-1529
+name: Ledger 1529
+sof_code: SOF-390
+service_id: '5'
+tags:
+- tier-2
+group_roles:
+  team-report-29: reader
+user_roles:
+  user100: set-issueadmin-user
+field_settings:
+  sonar.issue.ignore.multicriteria:
+  - resourceKey: '**/generated/**'
+    ruleKey: '*'
+multi_settings:
+  sonar.cpd.exclusions:
+  - '**/gen/**'
+links:
+  Docs: https://example.invalid/1529/0
+new_code_period:
+  type: NUMBER_OF_DAYS
+  value: '90'

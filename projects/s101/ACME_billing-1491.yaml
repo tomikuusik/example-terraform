@@ -1,0 +1,21 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: ACME_billing-1491
+name: Billing 1491
+sof_code: SOF-222
+service_id: '101'
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  flex: flex-profile-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  go: go-profile-6
+  ipynb: ipynb-profile-0-old
+  kotlin: kotlin-profile-13
+  php: php-profile-15
+  terraform: terraform-profile-18
+  text: text-profile-19
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+links:
+  Docs: https://example.invalid/1491/1
+  Runbook: https://example.invalid/1491/0

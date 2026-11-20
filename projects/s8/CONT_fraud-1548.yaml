@@ -1,0 +1,19 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: CONT_fraud-1548
+name: Fraud 1548
+sof_code: SOF-353
+service_id: '8'
+quality_gate: gate-32
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  cs: cs-profile-1
+  jsp: jsp-profile-10
+  kotlin: kotlin-profile-13
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+  web: web-profile-7
+multi_settings:
+  sonar.coverage.exclusions:
+  - '**/test/**'
+main_branch: develop

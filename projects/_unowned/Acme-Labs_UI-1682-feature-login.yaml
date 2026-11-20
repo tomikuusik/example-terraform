@@ -1,0 +1,30 @@
+# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.
+# yaml-language-server: $schema=../../schemas/project.schema.json
+key: Acme-Labs:UI-1682-feature-login
+name: billing-1710 long long long long long long long long long long long long long
+  long long
+tags:
+- gdpr
+quality_profiles:
+  azureresourcemanager: azureresourcemanager-profile-0
+  jsp: jsp-profile-10
+  kubernetes: kubernetes-profile-0
+  py: py-profile-16
+  secrets: secrets-profile-0-old
+  text: text-profile-19
+  vbnet: vbnet-profile-21
+group_roles:
+  old-team: set-codeviewer
+exclude_standard_groups:
+- Developers
+- sonar-administrators
+- sonar-users
+user_roles:
+  jenkins: set-scan
+  user095: set-issueadmin-user
+  user146: set-issueadmin-user
+links:
+  Runbook: https://example.invalid/1710/1
+main_branch: master
+new_code_period:
+  type: PREVIOUS_VERSION
