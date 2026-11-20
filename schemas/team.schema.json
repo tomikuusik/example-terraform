@@ -64,6 +64,35 @@
         "type": "string"
       }
     },
+    "multi_settings": {
+      "type": "object",
+      "description": "Multi-value settings, key => list of values (e.g. sonar.exclusions)",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "propertyNames": {
+        "pattern": "^sonar\\."
+      }
+    },
+    "field_settings": {
+      "type": "object",
+      "description": "Field-set settings, key => list of {field: value} (e.g. sonar.issue.ignore.multicriteria)",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "propertyNames": {
+        "pattern": "^sonar\\."
+      }
+    },
     "links": {
       "type": "object",
       "description": "Project links: name => URL",

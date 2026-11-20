@@ -15,6 +15,20 @@ resource "sonarqube_project" "this" {
       value = setting.value
     }
   }
+  dynamic "setting" {
+    for_each = var.config.multi_settings
+    content {
+      key    = setting.key
+      values = setting.value
+    }
+  }
+  dynamic "setting" {
+    for_each = var.config.field_settings
+    content {
+      key          = setting.key
+      field_values = setting.value
+    }
+  }
 
   lifecycle {
     prevent_destroy = true

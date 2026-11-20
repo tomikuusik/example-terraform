@@ -19,8 +19,10 @@ variable "config" {
     group_roles             = optional(map(string), {}) # group => permission set
     user_roles              = optional(map(string), {}) # login => permission set
     exclude_standard_groups = optional(list(string), [])
-    settings                = optional(map(string), {}) # sonar.* => value
-    links                   = optional(map(string), {}) # link name => URL
+    settings                = optional(map(string), {})            # sonar.* => value
+    multi_settings          = optional(map(list(string)), {})      # sonar.* => values, e.g. sonar.exclusions
+    field_settings          = optional(map(list(map(string))), {}) # sonar.* => field sets, e.g. sonar.issue.ignore.multicriteria
+    links                   = optional(map(string), {})            # link name => URL
     main_branch             = optional(string)
     new_code_period         = optional(object({ type = string, value = optional(string) }))
     binding = optional(object({
@@ -44,7 +46,11 @@ variable "config" {
     error_message = "new_code_period.type must be SPECIFIC_ANALYSIS, PREVIOUS_VERSION, NUMBER_OF_DAYS or REFERENCE_BRANCH."
   }
   validation {
-    condition     = alltrue([for k in keys(var.config.settings) : startswith(k, "sonar.")])
+    condition     = alltrue([for k in concat(keys(var.config.settings), keys(var.config.multi_settings), keys(var.config.field_settings)) : startswith(k, "sonar.")])
     error_message = "settings keys must start with 'sonar.'."
+  }
+  validation {
+    condition     = length(concat(keys(var.config.settings), keys(var.config.multi_settings), keys(var.config.field_settings))) == length(distinct(concat(keys(var.config.settings), keys(var.config.multi_settings), keys(var.config.field_settings))))
+    error_message = "A setting key may be in only one of settings, multi_settings, field_settings."
   }
 }

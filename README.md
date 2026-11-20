@@ -42,7 +42,7 @@ CI needs none of them: `check`, `validate` and `tools:test` run without SonarQub
 | Path | What |
 |---|---|
 | `config/conventions.yaml` | permission sets, standard groups (→ set; also the default permission template), standard tags, `project_key_pattern` |
-| `config/instance.yaml` | global settings, secured setting keys (values via `TF_VAR_secured_settings`), new-code period, plugins |
+| `config/instance.yaml` | global settings (`settings`, `multi_settings`, `field_settings`), secured setting keys (values via `TF_VAR_secured_settings`), new-code period, plugins |
 | `config/quality_gates/<slug>.yaml` | one gate per file (`-2`, `-3`, … when two names give the same slug); at most one `is_default` (none: the built-in default stays) |
 | `config/quality_profiles/<lang>/<slug>.yaml` | one profile per file (slug clashes as for gates), with rule activations / deactivations against its parent |
 | `config/rules/<key>.yaml` | custom rules (instances of template rules); `<key>` = rule key after `:`, so it is unique across languages |
@@ -78,13 +78,16 @@ group_roles: { Team Search: reader }   # group => permission set (config/convent
 user_roles: { ci-billing: scanner }
 exclude_standard_groups: []
 settings: { sonar.dbcleaner.daysBeforeDeletingClosedIssues: "90" }
+multi_settings: { sonar.exclusions: ["**/generated/**", "**/*.min.js"] }   # multi-value settings
+field_settings:                                                          # field sets, e.g. issue exclusions
+  sonar.issue.ignore.multicriteria: [{ ruleKey: "java:S1135", resourceKey: "**/legacy/**" }]
 links: { Runbook: https://wiki.example.com/billing }
 main_branch: master
 new_code_period: { type: NUMBER_OF_DAYS, value: "14" }
 binding: { alm: my-github, repository: my-org/billing }   # Developer edition+, alm = file in config/alm/
 ```
 
-**Precedence:** `_team.yml` → project file. Maps (`group_roles`, `settings`, ...) merge key by
+**Precedence:** `_team.yml` → project file. Maps (`group_roles`, `settings`, `multi_settings`, ...) merge key by
 key; tags are the union of `standard_tags`, the team's, the project's and the ones derived
 from `sof_code` / `service_id` (lower-cased, characters SonarQube rejects become `-`).
 Standard groups from `conventions.yaml` are on every project unless listed in

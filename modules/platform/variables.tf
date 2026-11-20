@@ -48,7 +48,9 @@ variable "instance" {
   description = "Decoded config/instance.yaml."
   type = object({
     settings         = optional(map(string), {})
-    secured_settings = optional(list(string), []) # keys only; values come from var.secured_settings
+    multi_settings   = optional(map(list(string)), {})      # e.g. sonar.global.exclusions
+    field_settings   = optional(map(list(map(string))), {}) # field sets
+    secured_settings = optional(list(string), [])           # keys only; values come from var.secured_settings
     new_code_period  = optional(object({ type = string, value = optional(string) }))
     plugins          = optional(list(string), [])
   })

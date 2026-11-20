@@ -126,6 +126,18 @@ resource "sonarqube_setting" "this" {
   depends_on = [sonarqube_secured_setting.this]
 }
 
+resource "sonarqube_setting" "multi" {
+  for_each = var.instance.multi_settings
+  key      = each.key
+  values   = each.value
+}
+
+resource "sonarqube_setting" "fields" {
+  for_each     = var.instance.field_settings
+  key          = each.key
+  field_values = each.value
+}
+
 resource "sonarqube_secured_setting" "this" {
   for_each = local.secured_setting_keys
   key      = each.key

@@ -35,6 +35,8 @@ locals {
       # Maps: merged key by key in the same order.
       quality_profiles = merge([for x in l : lookup(x, "quality_profiles", {})]...)
       settings         = merge([for x in l : lookup(x, "settings", {})]...)
+      multi_settings   = merge([for x in l : lookup(x, "multi_settings", {})]...)
+      field_settings   = merge([for x in l : lookup(x, "field_settings", {})]...)
       user_roles       = merge([for x in l : lookup(x, "user_roles", {})]...)
       links            = merge([for x in l : lookup(x, "links", {})]...)
       main_branch      = lookup(merge(l...), "main_branch", null)

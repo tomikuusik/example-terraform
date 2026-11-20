@@ -18,6 +18,8 @@ module "project" {
     user_roles              = each.value.user_roles
     exclude_standard_groups = each.value.exclude_standard_groups
     settings                = each.value.settings
+    multi_settings          = each.value.multi_settings
+    field_settings          = each.value.field_settings
     links                   = each.value.links
     main_branch             = each.value.main_branch
     new_code_period         = each.value.new_code_period

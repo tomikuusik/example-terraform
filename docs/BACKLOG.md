@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | SQ-14 | Issue form: rename and delete a project | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-17 | Multi-value settings are not managed | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 
 ## Items
 
@@ -57,12 +56,3 @@ Rules:
 | **Notes** | Delete must handle `prevent_destroy` on `sonarqube_project` (README "Delete a project"): a `removed { destroy = false }` block or a decision to really destroy. |
 | **Done when** | Both actions produce a PR whose plan shows a rename in place / the agreed delete; test cases for each. |
 
-### SQ-17: Multi-value settings are not managed
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | Model settings with `values` (e.g. `sonar.exclusions`, `sonar.coverage.exclusions`) and field sets (`sonar.issue.ignore.multicriteria`) in the data and the modules. |
-| **Why** | Common and important: they decide what is analysed at all. |
-| **Notes** | The provider's `sonarqube_setting` has `values` and `field_values`. |
-| **Done when** | Both kinds round-trip: in the data, applied, and no diff in the next plan. |

@@ -52,6 +52,14 @@ def collect(config_dir: Path, projects_dir: Path) -> Json:
     }
 
 
+MULTI_SETTINGS: Json = {
+    "type": "object", "description": "Multi-value settings, key => list of values (e.g. sonar.exclusions)",
+    "additionalProperties": {"type": "array", "items": {"type": "string"}},
+}
+FIELD_SETTINGS: Json = {
+    "type": "object", "description": "Field-set settings, key => list of {field: value} (e.g. sonar.issue.ignore.multicriteria)",
+    "additionalProperties": {"type": "array", "items": {"type": "object", "additionalProperties": {"type": "string"}}},
+}
 NEW_CODE_PERIOD = {
     "type": "object",
     "additionalProperties": False,
@@ -103,6 +111,8 @@ def project_properties(d: Json) -> Json:
             "propertyNames": {"pattern": "^sonar\\."},
             "additionalProperties": {"type": "string"},
         },
+        "multi_settings": MULTI_SETTINGS | {"propertyNames": {"pattern": "^sonar\\."}},
+        "field_settings": FIELD_SETTINGS | {"propertyNames": {"pattern": "^sonar\\."}},
         "links": {"type": "object", "description": "Project links: name => URL", "additionalProperties": {"type": "string", "format": "uri"}},
         "main_branch": {"type": "string", "minLength": 1, "description": "Name of the main branch (renames it)"},
         "new_code_period": NEW_CODE_PERIOD,
@@ -212,6 +222,8 @@ def build_schemas(d: Json) -> dict[str, Json]:
     instance = head("Instance settings (config/instance.yaml)") | obj(
         {
             "settings": {"type": "object", "propertyNames": {"pattern": "^(sonar|provisioning)\\."}, "additionalProperties": {"type": "string"}},
+            "multi_settings": MULTI_SETTINGS | {"propertyNames": {"pattern": "^(sonar|provisioning)\\."}},
+            "field_settings": FIELD_SETTINGS | {"propertyNames": {"pattern": "^(sonar|provisioning)\\."}},
             "secured_settings": {
                 "type": "array", "uniqueItems": True, "description": "Keys only; values via TF_VAR_secured_settings",
                 "items": {"type": "string", "pattern": "\\.secured$"},
