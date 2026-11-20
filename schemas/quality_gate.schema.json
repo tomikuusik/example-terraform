@@ -39,27 +39,6 @@
           "threshold"
         ]
       }
-    },
-    "editors": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "groups": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        },
-        "users": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        }
-      },
-      "description": "Groups / users that may edit this besides admins"
     }
   },
   "required": [

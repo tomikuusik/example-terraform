@@ -24,10 +24,6 @@ repos:
         files: ^config/quality_profiles/[^/]+/[^/]+\.yaml$
         args: [--schemafile, schemas/quality_profile.schema.json]
       - id: check-jsonschema
-        name: schema - config/rules/*.yaml
-        files: ^config/rules/[^/]+\.yaml$
-        args: [--schemafile, schemas/rule.schema.json]
-      - id: check-jsonschema
         name: schema - config/alm/*.yaml
         files: ^config/alm/[^/]+\.yaml$
         args: [--schemafile, schemas/alm.schema.json]

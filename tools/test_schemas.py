@@ -31,6 +31,15 @@ def main() -> None:
     assert valid(instance, {"multi_settings": {"sonar.global.exclusions": ["x"]}})
     assert valid(schemas["team.schema.json"], {"multi_settings": {"sonar.exclusions": ["x"]}}), "team defaults too"
 
+    # Managed in the UI / by the deployment, not in data files.
+    profile, gate = schemas["quality_profile.schema.json"], schemas["quality_gate.schema.json"]
+    base = {"name": "P", "language": "java", "is_default": False}
+    assert valid(profile, base | {"parent": "Sonar way", "editors": {"groups": ["g"]}})
+    assert not valid(profile, base | {"rules": {"activate": {"java:S1": {}}}}), "profile rules are tuned in the UI"
+    assert not valid(gate, {"name": "G", "is_default": False, "editors": {"groups": ["g"]}}), "no gate editors"
+    assert not valid(instance, {"plugins": ["x"]}), "plugins belong to the deployment"
+    assert "rule.schema.json" not in schemas, "custom rules are made in the UI"
+
 
 if __name__ == "__main__":
     main()
