@@ -66,45 +66,27 @@ Do not reset or reseed the instance while someone else uses it. Steps, from this
    git worktree add --detach ../iac-live experiment && cd ../iac-live
    ```
 
-2. **`.mise.local.toml`** (git-ignored, so the worktree has none): copy `.mise.local.toml.example`, set
-   `SONAR_HOST = "http://localhost:9110"` and `SONAR_TOKEN` to a token of your own (tokens die with a reset), then
-   `mise trust`. Keep the example's fake `TF_VAR_secured_settings`: the testbed's one secured setting is that key.
+2. **Connect**: `bootstrap/testbed.sh` (needs `curl`, `jq`; re-runnable, ~2 min). Against the instance it creates a
+   token and gives `admin` Browse on every private project, which [fetch](#bootstrapping-step-by-step) needs and the
+   testbed does not grant, through a group `iac-bootstrap`. Locally it writes `.mise.local.toml` (git-ignored, so
+   the worktree has none; from the example if missing, other values kept), with `SETTINGS` pointing at
+   `.bootstrap/settings.yaml`, which ignores that group so it never reaches the data. It also copies the fake
+   GitHub files to `.bootstrap/raw/github/`. Keep the example's fake `TF_VAR_secured_settings`: the testbed's
+   one secured setting is that key.
+3. **Bootstrap** as in the standard case, except that GitHub is not fetched (the files are in place).
+   `unreadable.json` must be `[]`:
 
    ```bash
-   curl -s -u admin:admin -X POST localhost:9110/api/user_tokens/generate -d name=iac-live-$(date +%s) | jq -r .token
-   ```
-
-3. **Browse on every project**, which the token needs ([fetch](#bootstrapping-step-by-step)), once per instance. `admin` cannot browse
-   most private projects there. A group of its own, ignored by the bootstrap, grants it without adding anything to
-   the generated data (about 2 min for ~2000 projects):
-
-   ```bash
-   A="-u admin:admin"; H=localhost:9110
-   curl -s $A -X POST $H/api/user_groups/create -d name=iac-bootstrap
-   curl -s $A -X POST $H/api/user_groups/add_user -d name=iac-bootstrap -d login=admin
-   for p in 1 2 3 4 5 6 7 8; do curl -s $A "$H/api/projects/search?ps=500&p=$p&visibility=private&qualifiers=TRK" | jq -r '.components[].key'; done |
-     xargs -P 8 -I{} curl -s -o /dev/null $A -X POST $H/api/permissions/add_group \
-       -d groupName=iac-bootstrap -d permission=user --data-urlencode projectKey={}
-   mkdir -p .bootstrap && cp bootstrap/bootstrap.yaml .bootstrap/settings.yaml   # .bootstrap/ is git-ignored
-   sed -i 's/^ignore_groups: \[Anyone\]/ignore_groups: [Anyone, iac-bootstrap]/' .bootstrap/settings.yaml
-   ```
-
-4. **Bootstrap**, with the testbed's fake GitHub files in place of `fetch.github`. `fetch` writes
-   `unreadable.json`; it must be `[]`:
-
-   ```bash
-   export SETTINGS=.bootstrap/settings.yaml
    NO_GITHUB=1 mise run bootstrap -- fetch
-   mkdir -p .bootstrap/raw/github && cp ../sonarqube-iac-testbed/seed/out/github/*.json .bootstrap/raw/github/
    mise run bootstrap -- transform
    FORCE=1 mise run bootstrap -- generate          # prints the expected first plan: N import, M idempotent
    ```
 
    Unscanned, every project lands in `projects/_cleanup/` (never analyzed).
 
-5. **Plan, then apply** by hand ([step 4 below](#bootstrapping-step-by-step)), and compare with what `generate`
+4. **Plan, then apply** by hand ([step 4 below](#bootstrapping-step-by-step)), and compare with what `generate`
    printed: `mise run plan:csv`. The plan takes ~7 min; it must show 0 to destroy and only the updates listed there.
-6. **Day 2**, once per seed: `(cd ../sonarqube-iac-testbed && mise run seed -- --drift)`, then plan again.
+5. **Day 2**, once per seed: `(cd ../sonarqube-iac-testbed && mise run seed -- --drift)`, then plan again.
 
 Done: `cd - && git worktree remove --force ../iac-live` (the state goes with it).
 
