@@ -109,6 +109,11 @@ def main() -> None:
     # SQ-19: nor is it in the permission set (the template API refuses it), only reported
     assert arch.files["config/conventions.yaml"][0]["permission_sets"]["set-admin-user"] == ["admin", "user"]
     assert any("Admins architectureadmin" in x for x in arch.report["Not managed"]), arch.report["Not managed"]
+    # a non-default template with a key pattern overrides the default for new projects: flagged
+    snap4["permissions.json"]["templates"].append({"id": "t2", "name": "Old", "projectKeyPattern": ".*", "groups": [], "users": []})
+    old = Converter(snap4, load_settings(None))
+    convert(old)
+    assert any("'Old' has projectKeyPattern .*" in x for x in old.report["Check before the apply"]), old.report
     assert "config/alm/gh.yaml" not in f and sum("integration gh" in x or "integration gl" in x for x in conv.report["Not managed"]) == 2
     managed = Converter(snap, load_settings(None) | {"manage_alm": True})
     convert(managed)

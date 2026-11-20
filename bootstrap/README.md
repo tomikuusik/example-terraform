@@ -126,7 +126,7 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    `_cleanup/`, `_conflict/` and `_unowned/` get no shared defaults, so a file can be moved out of them
    without changing the project. Refuses to overwrite existing data files unless `FORCE=1`
    (it never deletes; files it did not write this run are listed under "Stale files"). `reports/config.md` lists why each project landed in `_cleanup` /
-   `_conflict` / `_unowned`, what stays unmanaged and which secrets you must provide.
+   `_conflict` / `_unowned`, what stays unmanaged, what to check before the apply and which secrets you must provide.
    `generate` also writes `environments/main/imports.tf` (`generate/imports.py`) - **no plan
    needed**: it computes every resource address from the data files the same way the modules
    build their `for_each` keys, and looks each object up in the raw SonarQube data:
@@ -219,7 +219,7 @@ run to `.bootstrap/reports/history/<UTC time>/`, so earlier runs can be audited 
 | File | From | What |
 |---|---|---|
 | `match.md` | `transform/match_projects.py` | GitHub ↔ SonarQube: by binding, by key pattern, conflicts, unmatched |
-| `config.md` | `generate/config/` | where each project went and why, what is left as is / not managed, permissions that differ, secrets to provide |
+| `config.md` | `generate/config/` | where each project went and why, what is left as is / not managed, permissions that differ, what to check before the apply, secrets to provide |
 | `needs_rename.csv` | `generate/config/` | gates / profiles with `/` in the name (their associations are left out) |
 | `imports.csv` | `generate/imports.py` | every resource of the first apply: `import` (with ID), `idempotent`, `new`, `conflict` |
 | `moved.md` | `generate/moved.py` | moved, imported instead of moved, forgotten (with the rule and provider), unmatched |

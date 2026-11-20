@@ -129,6 +129,9 @@ def conventions(c: Converter) -> tuple[str, dict[str, str]]:
     for t in perms["templates"]:
         if t["id"] != tid:
             c.note("Not managed", f"permission template '{t['name']}' (only the default one is modelled)")
+            if t.get("projectKeyPattern"):
+                c.note("Check before the apply", f"template '{t['name']}' has projectKeyPattern {t['projectKeyPattern']}: it, not the default "
+                       "template, applies to new projects whose key matches - the token's user may lose Browse on them (README: SONAR_TOKEN)")
     glob = perms.get("global", {})
     for g in glob.get("groups", []):
         c.note("Not managed", f"global permission: group {g['name']} ({', '.join(g['permissions'])})")
