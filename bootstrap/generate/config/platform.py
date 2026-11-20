@@ -7,6 +7,7 @@ from pathlib import Path
 from bootstrap.generate.config.context import Converter, slug, webhook
 from bootstrap.lib.snapshot import split_settings
 from tools.lib.common import Json
+from tools.schemas import PROJECT_PERMISSIONS, V2_ONLY_SETTINGS
 
 
 def gates(c: Converter) -> dict[str, str]:
@@ -83,7 +84,9 @@ def instance(c: Converter) -> None:
     for s in inst["settings"]:
         if s.get("inherited") or s["key"] in c.cfg["skip_settings"]:
             continue
-        if not re.match(r"^(sonar|provisioning)\.", s["key"]):
+        if s["key"] in V2_ONLY_SETTINGS:
+            c.note("Not managed", f"global setting {s['key']}: only settable through API v2 (the provider uses v1)")
+        elif not re.match(r"^(sonar|provisioning)\.", s["key"]):
             c.note("Not managed", f"global setting {s['key']}: key outside sonar.* / provisioning.*")
         else:
             managed.append(s)
@@ -113,6 +116,8 @@ def conventions(c: Converter) -> tuple[str, dict[str, str]]:
             c.note("Not managed", f"template '{tpl['name']}': group {g['name']} ({', '.join(g['permissions'])})")
         else:
             standard[g["name"]] = c.set_name(g["permissions"])
+            if dropped := sorted(set(g["permissions"]) - set(PROJECT_PERMISSIONS)):
+                c.note("Not managed", f"template '{tpl['name']}': group {g['name']} {', '.join(dropped)} - the API never grants it")
     for u in tpl["users"]:
         c.note("Not managed", f"template '{tpl['name']}': user {u['login']} ({', '.join(u['permissions'])}) - templates only grant to groups here")
     c.creator_perms = {x["key"] for x in tpl.get("permissions", []) if x.get("withProjectCreator")}

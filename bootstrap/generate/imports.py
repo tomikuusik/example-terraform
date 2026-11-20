@@ -15,7 +15,8 @@ for the one-time bootstrap. The tool prints what the first plan must show (N to 
 idempotent + new to add, 0 to destroy); more adds mean an address did not match
 (mise run plan:csv lists them). Checked on 1000 projects: the plan's creates were exactly
 the idempotent + new set, and every import block was used. On SonarQube 26.11 (2200 projects)
-the imports of settings and of grants to mixed-case logins failed; they are created instead.
+the imports of settings failed (they are created instead); grants to mixed-case logins can be
+neither imported nor created, so generate leaves them out.
 """
 
 import argparse

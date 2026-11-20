@@ -134,7 +134,7 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    | Class | Meaning |
    |---|---|
    | import | exists and the provider can import it → `import` block |
-   | idempotent | exists, cannot be imported (e.g. permissions on keys with `:` or for logins with upper case, global and secured settings - the last three fail to import on SonarQube 26.11), but creating it only re-applies the same state |
+   | idempotent | exists, cannot be imported (e.g. permissions on keys with `:`, global and secured settings - the last two fail to import on SonarQube 26.11), but creating it only re-applies the same state |
    | new | not in SonarQube - a normal create (also every project added later) |
    | conflict | exists, cannot be imported, create would fail → exit 1 (GitHub integration with `manage_alm: true`) |
 
@@ -153,7 +153,7 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    | `sonarqube_secured_setting` | written from `TF_VAR_secured_settings` (the API never returns the value) |
 
    On the testbed's first plan (2222 projects) these were all the updates: 1834 tags, 1178 `setting`,
-   1 description (and 16 custom-rule updates, gone since SQ-21), plus one template permission adding `architectureadmin` (SQ-19).
+   1 description (and 16 custom-rule updates, gone since SQ-21), and one template permission adding `architectureadmin` (gone: the API never grants it).
 5. **Review as a spreadsheet** - `mise run plan:csv` → `.reports/plan.csv`, one row
    per resource: `change` (import, move, create, update, replace, delete - combined like
    `import, update`), address, module, type, key, project, import ID, moved from, the

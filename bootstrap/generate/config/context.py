@@ -7,6 +7,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from tools.lib.common import Json, load_yaml
+from tools.schemas import PROJECT_PERMISSIONS
 
 # Used for every key bootstrap.yaml does not set (see the comments there).
 DEFAULTS = {
@@ -91,7 +92,7 @@ class Converter:
         return path
 
     def set_name(self, perms: Any) -> str:
-        perms = sorted(set(perms))
+        perms = sorted(set(perms) & set(PROJECT_PERMISSIONS))  # architectureadmin: listed, never granted
         for name, p in self.perm_sets.items():
             if p == perms:
                 return name

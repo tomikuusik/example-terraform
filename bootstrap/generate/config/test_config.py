@@ -17,7 +17,8 @@ def main() -> None:
     snap: Json = {
         "instance.json": {"edition": "developer", "fetched_at": "2026-11-18T00:00:00+00:00",
                           "settings": [{"key": "sonar.core.id", "value": "x"}, {"key": "sonar.a", "value": "1"},
-                                       {"key": "sonar.global.exclusions", "values": ["**/gen/**"]}],
+                                       {"key": "sonar.global.exclusions", "values": ["**/gen/**"]},
+                                       {"key": "sonar.multi-quality-mode.enabled", "value": "true"}],
                           "secured_set": ["sonar.x.secured"], "new_code_period": {"type": "PREVIOUS_VERSION"}, "plugins": [{"key": "acme"}],
                           "webhooks": [{"name": "ci", "url": "https://u:pw@ci.acme.example/hook?t=x", "hasSecret": True}]},
         "permissions.json": {"defaults": [{"qualifier": "TRK", "templateId": "t1"}], "templates": [
@@ -34,7 +35,7 @@ def main() -> None:
         "projects.json": [
             proj("org:one", quality_gate={"name": "Strict Gate", "default": False}, tags=["x", "y", "sof-s1"],
                  quality_profiles=[{"language": "java", "name": "My Java", "isDefault": False}]),
-            proj("org:two", tags=["x"], users=[{"login": "ci", "permissions": ["scan", "user", "codeviewer"]}],
+            proj("org:two", tags=["x"], users=[{"login": "ci", "permissions": ["scan", "user", "codeviewer"]}, {"login": "Bob.X", "permissions": ["user"]}],
                  settings=[{"key": "sonar.exclusions", "values": ["**/gen/**", "**/*.min.js"]},
                            {"key": "sonar.issue.ignore.multicriteria", "fieldValues": [{"ruleKey": "java:S1", "resourceKey": "**/old/**"}]}],
                  webhooks=[{"name": "jira", "url": "https://jira.acme.example/x"}],
@@ -57,7 +58,8 @@ def main() -> None:
     tfvars = convert(conv)
     f = {k: v[0] for k, v in conv.files.items()}
     assert tfvars == {"permission_template_name": "Default template", "edition": "developer"}, tfvars
-    assert f["config/instance.yaml"]["settings"] == {"sonar.a": "1"}, f["config/instance.yaml"]
+    assert f["config/instance.yaml"]["settings"] == {"sonar.a": "1"}, "SQ-12: MQR mode is API v2 only, reported"
+    assert any("sonar.multi-quality-mode.enabled" in x for x in conv.report["Not managed"])
     assert f["config/instance.yaml"]["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"
     # SQ-21: profile rules, custom rules, gate editors and plugins are not managed - only reported
     assert f["config/quality_profiles/java/my-java.yaml"] == {"name": "My Java", "language": "java", "parent": "Sonar way", "is_default": False,
@@ -77,7 +79,8 @@ def main() -> None:
     # sof_code / service_id from the match (its suggested_binding is opt-in: no binding here); the existing sof-s1 tag is not repeated in tags
     assert f["projects/s42/org_one.yaml"] == {"key": "org:one", "name": "org:one", "sof_code": "S1", "service_id": "42", "tags": ["y"],
                                               "quality_gate": "strict-gate", "quality_profiles": {"java": "my-java"}}, f["projects/s42/org_one.yaml"]
-    assert f["projects/s42/org_two.yaml"]["user_roles"] == {"ci": "scanner"}
+    assert f["projects/s42/org_two.yaml"]["user_roles"] == {"ci": "scanner"}, "SQ-12: an upper-case login is reported, not managed"
+    assert any("user Bob.X" in x for x in conv.report["Not managed"])
     assert f["projects/_conflict/FOO_dup.yaml"]["service_id"] == "42", "a conflict keeps the values it has"
     assert {f["projects/_conflict/FOO_dup.yaml"]["key"], f["projects/_conflict/FOO_dup__2.yaml"]["key"]} == {"FOO:dup", "FOO_dup"}, "same file name: both kept"
     # public: implicit user/codeviewer on both sides, so the standard "Admins" grant is not repeated
@@ -103,6 +106,9 @@ def main() -> None:
     arch = Converter(snap4, load_settings(None))
     convert(arch)
     assert "group_roles" not in arch.files["projects/_unowned/std_p.yaml"][0] and "Permissions differ from the standard (kept)" not in arch.report
+    # SQ-19: nor is it in the permission set (the template API refuses it), only reported
+    assert arch.files["config/conventions.yaml"][0]["permission_sets"]["set-admin-user"] == ["admin", "user"]
+    assert any("Admins architectureadmin" in x for x in arch.report["Not managed"]), arch.report["Not managed"]
     assert "config/alm/gh.yaml" not in f and sum("integration gh" in x or "integration gl" in x for x in conv.report["Not managed"]) == 2
     managed = Converter(snap, load_settings(None) | {"manage_alm": True})
     convert(managed)

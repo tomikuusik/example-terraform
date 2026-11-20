@@ -97,6 +97,8 @@ def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[s
         perms = set(u["permissions"]) | implicit
         if c.creator_perms and perms == c.creator_perms | implicit:
             c.note("Left as is", f"{key}: user {u['login']} - the template's project-creator grant (not managed)")
+        elif u["login"] != u["login"].lower():
+            c.note("Not managed", f"{key}: user {u['login']} ({', '.join(sorted(perms))}) - upper-case login, the provider cannot read it back")
         else:
             users[u["login"]] = c.set_name(perms)
     if users:
