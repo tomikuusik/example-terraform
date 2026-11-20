@@ -1,11 +1,21 @@
 variable "conventions" {
-  description = "Decoded config/conventions.yaml."
+  description = "platform/conventions.tf (via modules/stack)."
   type = object({
     permission_sets     = map(list(string))
     standard_groups     = map(string)
     standard_tags       = list(string)
     project_key_pattern = optional(string, "^\\S+$") # regexp every project key must match
   })
+
+  validation {
+    # SonarQube 26.11 also lists architectureadmin, but its permissions API never grants it.
+    condition     = alltrue([for p in flatten(values(var.conventions.permission_sets)) : contains(["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"], p)])
+    error_message = "permission_sets may only use admin, codeviewer, issueadmin, scan, securityhotspotadmin, user."
+  }
+  validation {
+    condition     = alltrue([for set in values(var.conventions.standard_groups) : contains(keys(var.conventions.permission_sets), set)])
+    error_message = "standard_groups must name permission sets from permission_sets."
+  }
 }
 
 variable "quality_gates" {
@@ -40,7 +50,7 @@ variable "permission_template_name" {
 }
 
 variable "instance" {
-  description = "Decoded config/instance.yaml."
+  description = "platform/instance.tf after the environment's overlay (modules/stack)."
   type = object({
     settings         = optional(map(string), {})
     multi_settings   = optional(map(list(string)), {})      # e.g. sonar.global.exclusions
@@ -49,23 +59,32 @@ variable "instance" {
     new_code_period  = optional(object({ type = string, value = optional(string) }))
   })
   default = {}
-}
 
-variable "instance_settings" {
-  description = "Environment-specific global sonar.* settings; win over config/instance.yaml."
-  type        = map(string)
-  default     = {}
+  validation {
+    condition = alltrue([for k in concat(keys(var.instance.settings), keys(var.instance.multi_settings), keys(var.instance.field_settings)) :
+    can(regex("^(sonar|provisioning)\\.", k))])
+    error_message = "Global setting keys must start with sonar. or provisioning."
+  }
+  validation {
+    # api/settings/set (the provider) refuses it: "use the API v2".
+    condition     = !contains(keys(var.instance.settings), "sonar.multi-quality-mode.enabled")
+    error_message = "sonar.multi-quality-mode.enabled (MQR mode) can only be set through API v2: set it in the UI."
+  }
+  validation {
+    condition     = alltrue([for k in var.instance.secured_settings : endswith(k, ".secured")])
+    error_message = "secured_settings lists keys ending in .secured."
+  }
 }
 
 variable "secured_settings" {
-  description = "Values of the secured settings listed in config/instance.yaml (from TF_VAR_secured_settings)."
+  description = "Values of the secured settings listed in the instance data (from TF_VAR_secured_settings)."
   type        = map(string)
   default     = {}
   sensitive   = true
 }
 
 variable "alm" {
-  description = "GitHub integration key => decoded config/alm/<key>.yaml."
+  description = "GitHub integration key => { url, app_id, client_id } (platform/alm.tf after the overlay)."
   type = map(object({
     url       = string
     app_id    = string

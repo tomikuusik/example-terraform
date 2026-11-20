@@ -8,7 +8,7 @@ import yaml
 
 from tools.lib.common import load_yaml
 
-ADDRESS = "module.project_factory.module.project[{}]"  # the factory keys module instances by project key
+ADDRESS = "module.project_factory.module.project[{}]"  # in modules/stack; the factory keys module instances by project key
 VIEWS = ("config/applications", "config/portfolios")
 
 
@@ -45,7 +45,7 @@ def moved_block(old: str, new: str) -> str:
 
 def state_rm(key: str) -> str:
     """OpenTofu cannot `removed {}` one for_each instance of a module: stop managing it by hand."""
-    return f"tofu -chdir=environments/main state rm '{ADDRESS.format(json.dumps(key))}'"
+    return f"tofu -chdir=environments/<env> state rm 'module.stack.{ADDRESS.format(json.dumps(key))}'"
 
 
 def append(path: Path, comment: str, block: str) -> None:

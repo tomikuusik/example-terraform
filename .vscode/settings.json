@@ -6,20 +6,11 @@
     "./schemas/team.schema.json": [
       "projects/*/_team.yml"
     ],
-    "./schemas/conventions.schema.json": [
-      "config/conventions.yaml"
-    ],
     "./schemas/quality_gate.schema.json": [
       "config/quality_gates/*.yaml"
     ],
     "./schemas/quality_profile.schema.json": [
       "config/quality_profiles/*/*.yaml"
-    ],
-    "./schemas/alm.schema.json": [
-      "config/alm/*.yaml"
-    ],
-    "./schemas/instance.schema.json": [
-      "config/instance.yaml"
     ],
     "./schemas/application.schema.json": [
       "config/applications/*.yaml"

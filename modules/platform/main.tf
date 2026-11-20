@@ -8,7 +8,7 @@
 # standard_groups are also applied to every managed project (factory data_merges).
 resource "sonarqube_permission_template" "default" {
   name        = var.permission_template_name
-  description = "Managed by OpenTofu from config/conventions.yaml"
+  description = "Managed by OpenTofu from platform/conventions.tf"
 
   lifecycle {
     prevent_destroy = true
@@ -71,7 +71,7 @@ resource "sonarqube_qualityprofile_usergroup_association" "this" {
 
 # ---------------------------------------------------------------- instance settings
 resource "sonarqube_setting" "this" {
-  for_each = merge(var.instance.settings, var.instance_settings)
+  for_each = var.instance.settings
   key      = each.key
   value    = each.value
   # Settings such as sonar.auth.github.enabled need their secured settings first.

@@ -33,9 +33,26 @@ description = "Run all pre-commit hooks on all files"
 run = "pre-commit run --all-files"
 
 [tasks.validate]
-description = "tofu validate environments/main (init -backend=false: no state, no SonarQube)"
-dir = "environments/main"
-run = ["tofu init -backend=false -input=false >/dev/null", "tofu validate -no-color"]
+description = "tofu validate every environments/<env> (init -backend=false: no state, no SonarQube)"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+for d in environments/*/; do
+  echo "${d%/}"
+  tofu -chdir="$d" init -backend=false -input=false >/dev/null && tofu -chdir="$d" validate -no-color
+done
+"""
+
+[tasks."modules:test"]
+description = "tofu test every module with tests/ (mock provider, no SonarQube): platform checks, environment overlays"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+for d in modules/*/tests/; do
+  m=${d%/tests/}; echo "$m"
+  tofu -chdir="$m" init -backend=false -input=false >/dev/null && tofu -chdir="$m" test -no-color | tail -1
+done
+"""
 
 [tasks."tools:test"]
 description = "Run every test_*.py in tools/ and bootstrap/ (no SonarQube or GitHub needed)"

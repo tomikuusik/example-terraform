@@ -7,7 +7,6 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from tools.lib.common import Json, load_yaml
-from tools.schemas import PROJECT_PERMISSIONS
 
 # Used for every key bootstrap.yaml does not set (see the comments there).
 DEFAULTS = {
@@ -42,6 +41,10 @@ HEADER = "# Generated from SonarQube at the bootstrap - this file is the source 
 # Same as modules/project-factory property_tag_prefixes: these tags come from the fields.
 PROPERTY_TAG_PREFIXES = {"sof_code": "sof-", "service_id": "service-"}
 IMPLICIT_PUBLIC = {"user", "codeviewer"}  # implicit for everyone on public projects
+# What the permissions API grants (SonarQube 26.11; it also lists architectureadmin, never granted)
+# and global settings only API v2 sets - as modules/platform/variables.tf validates.
+PROJECT_PERMISSIONS = ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
+V2_ONLY_SETTINGS = ["sonar.multi-quality-mode.enabled"]
 PROJECT_UNLISTED = {"architectureadmin"}  # never listed on a project by permissions/groups (SonarQube 26.11)
 DATA_DIRS = ["projects", *(f"config/{d}" for d in ("quality_gates", "quality_profiles", "rules", "alm", "applications", "portfolios"))]
 

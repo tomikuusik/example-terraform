@@ -1,5 +1,0 @@
-# yaml-language-server: $schema=../schemas/conventions.schema.json
-# Skeleton - replaced by bootstrap/generate/config/ (mise run bootstrap -- generate).
-permission_sets: {}
-standard_groups: {}
-standard_tags: []

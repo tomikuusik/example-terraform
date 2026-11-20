@@ -26,3 +26,8 @@ output "skipped_bindings" {
   description = "Projects whose binding was not applied because the edition has no bindings."
   value       = var.bindings_enabled ? [] : sort([for k, p in local.projects : k if p.binding != null])
 }
+
+output "unknown_selectors" {
+  description = "Keys in exclude_projects / project_overrides that no project file has."
+  value       = local.unknown_selectors
+}

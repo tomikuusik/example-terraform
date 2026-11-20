@@ -1,53 +1,20 @@
-module "platform" {
-  source = "../../modules/platform"
+module "platform_data" {
+  source = "../../platform"
+}
 
-  conventions              = local.conventions
-  quality_gates            = local.by_file.quality_gates
-  quality_profiles         = local.quality_profiles
-  instance                 = local.instance
-  instance_settings        = var.instance_settings
-  secured_settings         = var.secured_settings
-  alm                      = local.by_file.alm
-  alm_secrets              = var.alm_secrets
+# Another environment (environments/<env>) is a copy of this directory with its own backend,
+# and here what it changes - see README "Environments":
+#   overlay             = { instance = { settings = { "sonar.core.serverBaseURL" = "https://sonar-test.example.com" } } }
+#   extra_projects_dirs = ["${path.root}/projects"]
+#   exclude_projects    = ["acme:legacy"]
+#   project_overrides   = { "acme:billing" = { quality_gate = "relaxed" } }
+module "stack" {
+  source = "../../modules/stack"
+
+  data_dir                 = "${path.root}/../.."
+  platform                 = module.platform_data
+  edition                  = var.edition
   permission_template_name = var.permission_template_name
-}
-
-module "project_factory" {
-  source = "../../modules/project-factory"
-
-  data_path   = "${local.data_dir}/projects"
-  conventions = module.platform.conventions
-  data_merges = {
-    tags        = local.conventions.standard_tags
-    group_roles = local.conventions.standard_groups
-  }
-
-  quality_gate_names    = module.platform.quality_gate_names
-  quality_profile_names = module.platform.quality_profile_names
-  alm_keys              = module.platform.alm_keys
-  bindings_enabled      = local.features.bindings
-}
-
-module "views" {
-  source = "../../modules/views"
-
-  enabled      = { applications = local.features.applications, portfolios = local.features.portfolios }
-  projects     = module.project_factory.projects
-  applications = local.by_file.applications
-  portfolios   = local.by_file.portfolios
-}
-
-check "edition_features" {
-  assert {
-    condition     = local.features.applications || length(local.by_file.applications) == 0
-    error_message = "edition = ${var.edition}: config/applications/ is skipped - applications need Developer edition or above."
-  }
-  assert {
-    condition     = local.features.portfolios || length(local.by_file.portfolios) == 0
-    error_message = "edition = ${var.edition}: config/portfolios/ is skipped - portfolios need Enterprise edition or above."
-  }
-  assert {
-    condition     = length(module.project_factory.skipped_bindings) == 0
-    error_message = "edition = ${var.edition}: GitHub bindings of ${join(", ", module.project_factory.skipped_bindings)} are skipped - bindings need Developer edition or above."
-  }
+  secured_settings         = var.secured_settings
+  alm_secrets              = var.alm_secrets
 }

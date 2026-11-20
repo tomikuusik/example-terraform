@@ -55,7 +55,7 @@
       },
       "additionalProperties": {
         "enum": [],
-        "description": "Permission set from config/conventions.yaml"
+        "description": "Permission set from platform/conventions.tf"
       }
     },
     "user_roles": {
@@ -66,7 +66,7 @@
       },
       "additionalProperties": {
         "enum": [],
-        "description": "Permission set from config/conventions.yaml"
+        "description": "Permission set from platform/conventions.tf"
       }
     },
     "exclude_standard_groups": {
@@ -155,7 +155,7 @@
       "properties": {
         "alm": {
           "enum": [],
-          "description": "GitHub integration = file name in config/alm/"
+          "description": "GitHub integration = key in platform/alm.tf"
         },
         "repository": {
           "type": "string",

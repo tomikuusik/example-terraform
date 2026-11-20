@@ -4,10 +4,9 @@ permission template, applications and portfolios (modules/platform, modules/view
 import re
 from pathlib import Path
 
-from bootstrap.generate.config.context import Converter, slug, webhook
+from bootstrap.generate.config.context import PROJECT_PERMISSIONS, V2_ONLY_SETTINGS, Converter, slug, webhook
 from bootstrap.lib.snapshot import split_settings
 from tools.lib.common import Json
-from tools.schemas import PROJECT_PERMISSIONS, V2_ONLY_SETTINGS
 
 
 def gates(c: Converter) -> dict[str, str]:

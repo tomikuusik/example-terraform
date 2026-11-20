@@ -12,10 +12,6 @@ repos:
         files: ^projects/[^/]+/_team\.yml$
         args: [--schemafile, schemas/team.schema.json]
       - id: check-jsonschema
-        name: schema - config/conventions.yaml
-        files: ^config/conventions\.yaml$
-        args: [--schemafile, schemas/conventions.schema.json]
-      - id: check-jsonschema
         name: schema - config/quality_gates
         files: ^config/quality_gates/[^/]+\.yaml$
         args: [--schemafile, schemas/quality_gate.schema.json]
@@ -23,14 +19,6 @@ repos:
         name: schema - config/quality_profiles
         files: ^config/quality_profiles/[^/]+/[^/]+\.yaml$
         args: [--schemafile, schemas/quality_profile.schema.json]
-      - id: check-jsonschema
-        name: schema - config/alm/*.yaml
-        files: ^config/alm/[^/]+\.yaml$
-        args: [--schemafile, schemas/alm.schema.json]
-      - id: check-jsonschema
-        name: schema - config/instance.yaml
-        files: ^config/instance\.yaml$
-        args: [--schemafile, schemas/instance.schema.json]
       - id: check-jsonschema
         name: schema - config/applications/*.yaml
         files: ^config/applications/[^/]+\.yaml$
@@ -67,8 +55,14 @@ repos:
         pass_filenames: false
         files: \.tf$
       - id: tofu-validate
-        name: tofu validate (environments/main, -backend=false)
+        name: tofu validate (every environments/<env>, -backend=false)
         language: system
         entry: mise run validate
         pass_filenames: false
         files: (\.tf|\.ya?ml)$
+      - id: tofu-test
+        name: tofu test modules/*/tests (mock provider)
+        language: system
+        entry: mise run modules:test
+        pass_filenames: false
+        files: (\.tf|\.tftest\.hcl|\.ya?ml)$
