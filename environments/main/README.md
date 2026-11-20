@@ -6,7 +6,7 @@ exist in SonarQube (local, AD, SCIM) and are referenced by name.
 
 | File | What |
 |---|---|
-| `main.tf` | module calls, plugin imports, edition checks |
+| `main.tf` | module calls, edition checks |
 | `locals.tf` | reads the data files; edition features |
 | `variables.tf` | connection, edition, permission template name, secrets |
 | `outputs.tf` | `projects_resolved` - final merged config per project |

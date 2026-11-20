@@ -69,14 +69,13 @@ NEW_CODE_PERIOD = {
         "value": {"type": "string", "description": "NUMBER_OF_DAYS: days; REFERENCE_BRANCH: branch; SPECIFIC_ANALYSIS: analysis UUID"},
     },
 }
-SEVERITIES = ["INFO", "MINOR", "MAJOR", "CRITICAL", "BLOCKER"]
 
 
 def editors() -> Json:
     return obj(
         {"groups": {"type": "array", "items": {"type": "string"}, "uniqueItems": True},
          "users": {"type": "array", "items": {"type": "string"}, "uniqueItems": True}},
-        description="Groups / users that may edit this besides admins",
+        description="Groups / users that may edit this profile's rules (in the UI) besides admins",
     )
 
 
@@ -171,7 +170,6 @@ def build_schemas(d: Json) -> dict[str, Json]:
                     ["metric", "op", "threshold"],
                 ),
             },
-            "editors": editors(),
         },
         ["name", "is_default"],
     )
@@ -179,37 +177,11 @@ def build_schemas(d: Json) -> dict[str, Json]:
         {
             "name": {"type": "string", "maxLength": 100},
             "language": {"enum": LANGUAGES},
-            "parent": {"type": "string", "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'"},
+            "parent": {"type": "string", "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'; set at creation, rules are then tuned in the UI"},
             "is_default": {"type": "boolean"},
             "editors": editors(),
-            "rules": obj(
-                {
-                    "activate": {
-                        "type": "object",
-                        "description": "rule key (e.g. java:S138 or a custom java:<key>) => severity / params",
-                        "propertyNames": {"pattern": "^[a-z0-9]+:[A-Za-z0-9_]+$"},
-                        "additionalProperties": obj(
-                            {"severity": {"enum": SEVERITIES, "description": "Not for custom rules - set it in config/rules/"},
-                             "params": {"type": "object", "additionalProperties": {"type": "string"}}}
-                        ),
-                    },
-                    "deactivate": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9]+:[A-Za-z0-9_]+$"}, "uniqueItems": True},
-                }
-            ),
         },
         ["name", "language", "is_default"],
-    )
-    rule = head("Custom rule (config/rules/<custom_key>.yaml)") | obj(
-        {
-            "name": {"type": "string", "minLength": 1},
-            "template_key": {"type": "string", "pattern": "^[a-z0-9]+:[A-Za-z0-9_]+$", "description": "Template rule, e.g. java:S124"},
-            "markdown_description": {"type": "string", "minLength": 1},
-            "severity": {"enum": SEVERITIES},
-            "type": {"enum": ["CODE_SMELL", "BUG", "VULNERABILITY", "SECURITY_HOTSPOT"]},
-            "status": {"enum": ["READY", "BETA", "DEPRECATED"]},
-            "params": {"type": "object", "description": "Template parameters", "additionalProperties": {"type": "string"}},
-        },
-        ["name", "template_key", "markdown_description"],
     )
     alm = head("GitHub integration (config/alm/<key>.yaml); secrets via TF_VAR_alm_secrets") | obj(
         {
@@ -229,7 +201,6 @@ def build_schemas(d: Json) -> dict[str, Json]:
                 "items": {"type": "string", "pattern": "\\.secured$"},
             },
             "new_code_period": NEW_CODE_PERIOD,
-            "plugins": {"type": "array", "uniqueItems": True, "items": {"type": "string"}, "description": "Marketplace plugin keys"},
         }
     )
     project_list = {"type": "array", "uniqueItems": True, "items": {"type": "string", "pattern": d["key_pattern"]}}
@@ -262,7 +233,6 @@ def build_schemas(d: Json) -> dict[str, Json]:
         "conventions.schema.json": conventions,
         "quality_gate.schema.json": gate,
         "quality_profile.schema.json": profile,
-        "rule.schema.json": rule,
         "alm.schema.json": alm,
         "instance.schema.json": instance,
         "application.schema.json": application,

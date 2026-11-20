@@ -66,10 +66,9 @@ Details: [bootstrap/README.md](bootstrap/README.md).
 | Path | What |
 |---|---|
 | `config/conventions.yaml` | permission sets, standard groups (→ set; also the default permission template), standard tags, `project_key_pattern` |
-| `config/instance.yaml` | global settings (`settings`, `multi_settings`, `field_settings`), secured setting keys (values via `TF_VAR_secured_settings`), new-code period, plugins |
+| `config/instance.yaml` | global settings (`settings`, `multi_settings`, `field_settings`), secured setting keys (values via `TF_VAR_secured_settings`), new-code period |
 | `config/quality_gates/<slug>.yaml` | one gate per file (`-2`, `-3`, … when two names give the same slug); at most one `is_default` (none: the built-in default stays) |
-| `config/quality_profiles/<lang>/<slug>.yaml` | one profile per file (slug clashes as for gates), with rule activations / deactivations against its parent |
-| `config/rules/<key>.yaml` | custom rules (instances of template rules); `<key>` = rule key after `:`, so it is unique across languages |
+| `config/quality_profiles/<lang>/<slug>.yaml` | one profile per file (slug clashes as for gates): name, parent, default, editors; its rules are tuned in the UI |
 | `config/alm/<key>.yaml` | GitHub integration (only with `manage_alm: true`); secrets via `TF_VAR_alm_secrets` |
 | `config/applications/`, `config/portfolios/` | Developer / Enterprise edition only |
 | `projects/s<service_id>/` | the projects of one service (from the GitHub match); `_team.yml` = defaults for every project in the folder |
@@ -79,7 +78,7 @@ Details: [bootstrap/README.md](bootstrap/README.md).
 | `projects/<folder>/<KEY>.yaml` | one project; file name = key with `:` → `_` (`__2`, `__3`, … when two keys give the same name; the key inside the file is what counts). Every SonarQube project gets a file, so all of them are imported |
 | `schemas/` | **generated** JSON Schemas + issue form dropdowns (`mise run schemas`) |
 | `environments/main/` | the root module ([README](environments/main/README.md)) |
-| `modules/platform` | permission template, gates, profiles, custom rules, settings, plugins, GitHub integration |
+| `modules/platform` | permission template, gates, profiles, settings, GitHub integration |
 | `modules/project-factory` | reads `projects/`, applies precedence, one `module.project` per key |
 | `modules/project` | one project: tags, settings, permissions, gate, profiles, links, main branch, new-code period, GitHub binding |
 | `modules/views` | applications and portfolios |
@@ -148,5 +147,14 @@ Checks: `mise run check` (pre-commit: schemas, generated files up to date, ruff,
   integration, so `manage_alm` defaults to `false` (integration and bindings stay unmanaged).
 - Only the default project permission template is modelled; the generation report lists
   everything else that stays unmanaged.
-- The modules ignore later changes of a profile's `parent` and a custom rule's `custom_key`:
-  the importer cannot read them back, and changing them meant destroy + recreate anyway.
+- The modules ignore later changes of a profile's `parent`: the importer cannot read it
+  back, and changing it meant destroy + recreate anyway.
+
+## Not managed on purpose
+
+- **Rules in quality profiles and custom rules**: OpenTofu creates a profile (it starts with its
+  parent's rules); admins and the profile's `editors` tune its rules in the UI. A real profile
+  holds hundreds of activations that break on SonarQube upgrades (deprecated, removed, re-keyed
+  rules), and the UI shows rule docs, comparison and a changelog (`api/qualityprofiles/changelog`).
+- **Gate editors**: gates are code, so a UI edit by an editor would be reverted by the next apply.
+- **Plugins**: part of the server deployment (image, Helm); installing one needs a restart.

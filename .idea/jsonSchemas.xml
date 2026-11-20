@@ -93,24 +93,6 @@
             </SchemaInfo>
           </value>
         </entry>
-        <entry key="SonarQube custom rule">
-          <value>
-            <SchemaInfo>
-              <option name="name" value="SonarQube custom rule" />
-              <option name="relativePathToSchema" value="schemas/rule.schema.json" />
-              <option name="schemaVersion" value="JSON Schema version 7" />
-              <option name="patterns">
-                <list>
-                  <Item>
-                    <option name="pattern" value="true" />
-                    <option name="path" value="config/rules/*.yaml" />
-                    <option name="mappingKind" value="Pattern" />
-                  </Item>
-                </list>
-              </option>
-            </SchemaInfo>
-          </value>
-        </entry>
         <entry key="SonarQube DevOps integration">
           <value>
             <SchemaInfo>

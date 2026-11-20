@@ -7,7 +7,6 @@ module "platform" {
   instance                 = local.instance
   instance_settings        = var.instance_settings
   secured_settings         = var.secured_settings
-  custom_rules             = local.by_file.rules
   alm                      = local.by_file.alm
   alm_secrets              = var.alm_secrets
   permission_template_name = var.permission_template_name
@@ -36,13 +35,6 @@ module "views" {
   projects     = module.project_factory.projects
   applications = local.by_file.applications
   portfolios   = local.by_file.portfolios
-}
-
-# Installed plugins exist already - import them instead of installing (that needs a restart).
-import {
-  for_each = toset(lookup(local.instance, "plugins", []))
-  to       = module.platform.sonarqube_plugin.this[each.key]
-  id       = each.key
 }
 
 check "edition_features" {

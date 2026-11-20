@@ -71,14 +71,6 @@
           "description": "NUMBER_OF_DAYS: days; REFERENCE_BRANCH: branch; SPECIFIC_ANALYSIS: analysis UUID"
         }
       }
-    },
-    "plugins": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "type": "string"
-      },
-      "description": "Marketplace plugin keys"
     }
   }
 }

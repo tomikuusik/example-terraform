@@ -15,9 +15,6 @@
     "./schemas/quality_profile.schema.json": [
       "config/quality_profiles/*/*.yaml"
     ],
-    "./schemas/rule.schema.json": [
-      "config/rules/*.yaml"
-    ],
     "./schemas/alm.schema.json": [
       "config/alm/*.yaml"
     ],

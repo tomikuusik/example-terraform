@@ -1,5 +1,7 @@
 # Instance-wide configuration. Groups and users are not created here: they exist already
-# (local, AD, SCIM) and are referenced by name.
+# (local, AD, SCIM) and are referenced by name. Not managed on purpose: rules in profiles and
+# custom rules (tuned in the UI by admins and profile editors), gate editors (gates are code),
+# plugins (part of the server deployment; installing needs a restart).
 
 # ---------------------------------------------------------------- permission template
 # Default template = permissions every NEW project gets at creation. The same
@@ -42,34 +44,8 @@ resource "sonarqube_qualitygate" "this" {
   }
 }
 
-resource "sonarqube_qualitygate_usergroup_association" "this" {
-  for_each   = local.gate_editors
-  gatename   = sonarqube_qualitygate.this[each.value.gate].name
-  group_name = each.value.group
-  login_name = each.value.user
-}
-
-# ---------------------------------------------------------------- custom rules
-# Custom rules are instances of template rules (e.g. java:S124 "comments matching a regexp").
-resource "sonarqube_rule" "this" {
-  for_each             = var.custom_rules
-  custom_key           = each.key
-  name                 = each.value.name
-  template_key         = each.value.template_key
-  markdown_description = each.value.markdown_description
-  severity             = each.value.severity
-  type                 = each.value.type
-  status               = each.value.status
-  params               = length(each.value.params) == 0 ? null : join(";", [for k, v in each.value.params : "${k}=${v}"])
-
-  lifecycle {
-    # The importer does not read custom_key back (force-new): without this an imported rule
-    # would be replaced, dropping its activations. custom_key is also the for_each key.
-    ignore_changes = [custom_key]
-  }
-}
-
 # ---------------------------------------------------------------- quality profiles
+# Created here; its rules are tuned in the UI (inherited from parent, changed by its editors).
 resource "sonarqube_qualityprofile" "this" {
   for_each   = local.profiles
   name       = each.value.name
@@ -83,30 +59,6 @@ resource "sonarqube_qualityprofile" "this" {
     # applied to an existing profile - change it in the UI, or recreate the profile on purpose.
     ignore_changes = [parent]
   }
-}
-
-resource "sonarqube_qualityprofile_activate_rule" "this" {
-  for_each = local.rule_activations
-  key      = sonarqube_qualityprofile.this[each.value.profile].key
-  rule     = each.value.rule
-  severity = each.value.severity
-  params   = length(each.value.params) == 0 ? null : join(";", [for k, v in each.value.params : "${k}=${v}"])
-  # Custom rules referenced by key ("java:acme_no_todo") must exist first.
-  depends_on = [sonarqube_rule.this]
-
-  lifecycle {
-    precondition {
-      # The provider reads a custom rule's severity from its activation: a different value drifts forever.
-      condition     = each.value.severity == null || !contains(local.custom_rule_keys, each.value.rule)
-      error_message = "${each.key}: do not set severity when activating a custom rule - set it on the rule in config/rules/ instead."
-    }
-  }
-}
-
-resource "sonarqube_qualityprofile_deactivate_rule" "this" {
-  for_each = local.rule_deactivations
-  key      = sonarqube_qualityprofile.this[each.value.profile].key
-  rule     = each.value.rule
 }
 
 resource "sonarqube_qualityprofile_usergroup_association" "this" {
@@ -155,12 +107,6 @@ resource "sonarqube_new_code_periods" "instance" {
   count = var.instance.new_code_period == null ? 0 : 1
   type  = var.instance.new_code_period.type
   value = var.instance.new_code_period.value
-}
-
-# Installed plugins exist already; the root imports them (installing needs a restart).
-resource "sonarqube_plugin" "this" {
-  for_each = toset(var.instance.plugins)
-  key      = each.key
 }
 
 # ---------------------------------------------------------------- GitHub integration

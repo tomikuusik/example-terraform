@@ -7,7 +7,7 @@ locals {
 
   # <folder> => { <file name without .yaml> => decoded file }
   by_file = {
-    for d in ["rules", "alm", "applications", "portfolios", "quality_gates"] : d => {
+    for d in ["alm", "applications", "portfolios", "quality_gates"] : d => {
       for f in fileset("${local.config_dir}/${d}", "*.yaml") :
       trimsuffix(f, ".yaml") => yamldecode(file("${local.config_dir}/${d}/${f}"))
     }
