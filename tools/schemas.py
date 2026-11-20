@@ -25,6 +25,7 @@ CONFIG: Json = {
 # Project-level permissions SonarQube Community Build accepts.
 PROJECT_PERMISSIONS = ["admin", "architectureadmin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
 # Languages accepted by sonarqube_qualityprofile (provider docs).
+# Suggestions only: the languages an instance has depend on its edition and plugins.
 LANGUAGES = ["cs", "css", "flex", "go", "java", "js", "jsp", "kotlin", "php", "py", "ruby", "scala", "ts", "vbnet", "web", "xml"]
 # Default; config/conventions.yaml project_key_pattern overrides it (same default as the modules).
 KEY_PATTERN = "^\\S+$"
@@ -176,7 +177,7 @@ def build_schemas(d: Json) -> dict[str, Json]:
     profile = head("Quality profile (config/quality_profiles/<language>/<slug>.yaml)") | obj(
         {
             "name": {"type": "string", "maxLength": 100},
-            "language": {"enum": LANGUAGES},
+            "language": {"type": "string", "pattern": "^[a-z0-9]+$", "examples": LANGUAGES, "description": "Language key = the folder name"},
             "parent": {"type": "string", "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'; set at creation, rules are then tuned in the UI"},
             "is_default": {"type": "boolean"},
             "editors": editors(),

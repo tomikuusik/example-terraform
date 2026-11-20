@@ -9,7 +9,9 @@
       "maxLength": 100
     },
     "language": {
-      "enum": [
+      "type": "string",
+      "pattern": "^[a-z0-9]+$",
+      "examples": [
         "cs",
         "css",
         "flex",
@@ -26,7 +28,8 @@
         "vbnet",
         "web",
         "xml"
-      ]
+      ],
+      "description": "Language key = the folder name"
     },
     "parent": {
       "type": "string",

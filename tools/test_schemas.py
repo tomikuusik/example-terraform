@@ -35,6 +35,7 @@ def main() -> None:
     profile, gate = schemas["quality_profile.schema.json"], schemas["quality_gate.schema.json"]
     base = {"name": "P", "language": "java", "is_default": False}
     assert valid(profile, base | {"parent": "Sonar way", "editors": {"groups": ["g"]}})
+    assert valid(profile, base | {"language": "terraform"}), "any language the instance has"
     assert not valid(profile, base | {"rules": {"activate": {"java:S1": {}}}}), "profile rules are tuned in the UI"
     assert not valid(gate, {"name": "G", "is_default": False, "editors": {"groups": ["g"]}}), "no gate editors"
     assert not valid(instance, {"plugins": ["x"]}), "plugins belong to the deployment"
