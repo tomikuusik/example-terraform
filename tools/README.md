@@ -1,0 +1,30 @@
+# tools/
+
+Day-to-day tools for the data files. Each is run as a module from the repository root
+(`uv run python -m tools.<name> --help`), has a `CONFIG` block with its defaults (CLI flags
+override them) and a `test_<name>.py` beside it. Every function is typed (mypy, in `mise run check`).
+None of them calls SonarQube or runs OpenTofu; they read and write local files only.
+
+| Script | Task | Reads | Writes |
+|---|---|---|---|
+| `schemas.py` | `mise run schemas` | `config/`, `projects/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
+| `issue_to_project.py` | GitHub Actions (issue → PR) | parsed issue form (`$ISSUE_JSON`) | `projects/<team>/<KEY>.yaml` (create / update) |
+| `rename_project.py` | `mise run project:rename -- OLD NEW` | the project file, `config/applications/`, `config/portfolios/` | the renamed file, the views listing the key, a `moved` block in `environments/main/moved.tf` |
+| `plan_csv.py` | `mise run plan:csv` | **your** `environments/main/plan.json` | `.reports/plan.csv` (+ `history/`), one row per resource |
+| `lib/common.py` | - | - | `Json`, YAML in / out, report history |
+
+```bash
+mise run tools:test             # every tools/**/test_*.py (no SonarQube or GitHub needed)
+```
+
+**`project:rename`** changes the key line (comments and layout kept), renames the file
+(`:` → `_`), updates `projects:` lists in applications / portfolios and appends
+`moved { from = module.project_factory.module.project["OLD"] to = ...["NEW"] }`: the module
+instance is keyed by the project key, so without it the plan would destroy and recreate the
+project. It refuses an unknown old key, an existing new key or file name, and a key outside
+`config/conventions.yaml` `project_key_pattern`.
+
+**`plan:csv`** columns: `change` (import, move, create, update, replace, delete - combined like
+`import, update`), address, module, type, key, project, import ID, moved from, the **names** of
+changed attributes (never values - they may be secret), what forces a replace. Risky rows
+(delete, replace) come first.

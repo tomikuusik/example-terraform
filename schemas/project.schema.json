@@ -1,0 +1,156 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SonarQube project (projects/<team>/<KEY>.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "key": {
+      "type": "string",
+      "pattern": "^\\S+$",
+      "description": "e.g. my-org:my-repo; file name = key with ':' -> '_' (+ __2, __3 if two keys give the same name)"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sof_code": {
+      "type": "string",
+      "minLength": 1,
+      "description": "From GitHub; applied as tag sof-<value>"
+    },
+    "service_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "From GitHub; applied as tag service-<value>"
+    },
+    "visibility": {
+      "enum": [
+        "public",
+        "private"
+      ]
+    },
+    "quality_gate": {
+      "enum": [],
+      "description": "Slug = file name in config/quality_gates/"
+    },
+    "quality_profiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {},
+      "description": "language: profile slug (file name in config/quality_profiles/<language>/)"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9._+#-]+$"
+      },
+      "uniqueItems": true
+    },
+    "group_roles": {
+      "type": "object",
+      "description": "SonarQube group => permission set",
+      "propertyNames": {
+        "examples": []
+      },
+      "additionalProperties": {
+        "enum": [],
+        "description": "Permission set from config/conventions.yaml"
+      }
+    },
+    "user_roles": {
+      "type": "object",
+      "description": "login => permission set",
+      "additionalProperties": {
+        "enum": [],
+        "description": "Permission set from config/conventions.yaml"
+      }
+    },
+    "exclude_standard_groups": {
+      "type": "array",
+      "items": {
+        "enum": []
+      },
+      "uniqueItems": true
+    },
+    "settings": {
+      "type": "object",
+      "description": "Single-value project settings, sonar.* => string",
+      "propertyNames": {
+        "pattern": "^sonar\\."
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "links": {
+      "type": "object",
+      "description": "Project links: name => URL",
+      "additionalProperties": {
+        "type": "string",
+        "format": "uri"
+      }
+    },
+    "main_branch": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name of the main branch (renames it)"
+    },
+    "new_code_period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "PREVIOUS_VERSION",
+            "NUMBER_OF_DAYS",
+            "REFERENCE_BRANCH",
+            "SPECIFIC_ANALYSIS"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "description": "NUMBER_OF_DAYS: days; REFERENCE_BRANCH: branch; SPECIFIC_ANALYSIS: analysis UUID"
+        }
+      }
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "alm": {
+          "enum": [],
+          "description": "GitHub integration = file name in config/alm/"
+        },
+        "repository": {
+          "type": "string",
+          "pattern": "^[^/]+/[^/]+$",
+          "description": "org/repo"
+        },
+        "monorepo": {
+          "type": "boolean"
+        },
+        "summary_comment_enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "alm",
+        "repository"
+      ],
+      "description": "GitHub repository binding (Developer edition+; skipped with a warning on Community Build)"
+    }
+  },
+  "required": [
+    "key",
+    "name"
+  ],
+  "definitions": {
+    "team": {
+      "enum": []
+    }
+  }
+}

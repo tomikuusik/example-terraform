@@ -1,0 +1,34 @@
+[project]
+name = "sonarqube-iac-tools"
+version = "0.1.0"
+description = "Helper scripts for the SonarQube + OpenTofu project factory"
+requires-python = ">=3.12"
+dependencies = [
+  "jsonschema>=4.23",
+  "pyyaml>=6.0",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "ruff>=0.17.6",
+    "types-jsonschema>=4.26.0.20261006",
+    "types-pyyaml>=6.0.12.20261113",
+]
+
+[tool.mypy]
+files = ["tools"]
+disallow_untyped_defs = true
+disallow_any_generics = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+[tool.ruff]
+line-length = 160
+
+[tool.ruff.lint]
+select = ["F", "I"]  # unused / undefined names, import order

@@ -1,0 +1,78 @@
+# Run all: `mise run check`. Hooks with language: system use the tools pinned in mise.toml.
+repos:
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 0.39.0
+    hooks:
+      - id: check-jsonschema
+        name: schema - projects/<team>/<KEY>.yaml
+        files: ^projects/[^/]+/[^/]+\.yaml$
+        args: [--schemafile, schemas/project.schema.json]
+      - id: check-jsonschema
+        name: schema - projects/<team>/_team.yml
+        files: ^projects/[^/]+/_team\.yml$
+        args: [--schemafile, schemas/team.schema.json]
+      - id: check-jsonschema
+        name: schema - config/conventions.yaml
+        files: ^config/conventions\.yaml$
+        args: [--schemafile, schemas/conventions.schema.json]
+      - id: check-jsonschema
+        name: schema - config/quality_gates
+        files: ^config/quality_gates/[^/]+\.yaml$
+        args: [--schemafile, schemas/quality_gate.schema.json]
+      - id: check-jsonschema
+        name: schema - config/quality_profiles
+        files: ^config/quality_profiles/[^/]+/[^/]+\.yaml$
+        args: [--schemafile, schemas/quality_profile.schema.json]
+      - id: check-jsonschema
+        name: schema - config/rules/*.yaml
+        files: ^config/rules/[^/]+\.yaml$
+        args: [--schemafile, schemas/rule.schema.json]
+      - id: check-jsonschema
+        name: schema - config/alm/*.yaml
+        files: ^config/alm/[^/]+\.yaml$
+        args: [--schemafile, schemas/alm.schema.json]
+      - id: check-jsonschema
+        name: schema - config/instance.yaml
+        files: ^config/instance\.yaml$
+        args: [--schemafile, schemas/instance.schema.json]
+      - id: check-jsonschema
+        name: schema - config/applications/*.yaml
+        files: ^config/applications/[^/]+\.yaml$
+        args: [--schemafile, schemas/application.schema.json]
+      - id: check-jsonschema
+        name: schema - config/portfolios/*.yaml
+        files: ^config/portfolios/[^/]+\.yaml$
+        args: [--schemafile, schemas/portfolio.schema.json]
+
+  - repo: local
+    hooks:
+      - id: gen-schema-check
+        name: schemas + issue form up to date (tools/schemas.py --check)
+        language: system
+        entry: uv run python -m tools.schemas --check
+        pass_filenames: false
+        files: ^(config/|projects/|schemas/|tools/schemas\.py|\.github/ISSUE_TEMPLATE/)
+      - id: ruff
+        name: ruff check tools/ (unused names, import order)
+        language: system
+        entry: uv run ruff check tools
+        pass_filenames: false
+        files: ^tools/.*\.py$
+      - id: mypy
+        name: mypy (every function typed)
+        language: system
+        entry: uv run mypy
+        pass_filenames: false
+        files: ^(tools/.*\.py|pyproject\.toml)$
+      - id: tofu-fmt
+        name: tofu fmt -check -recursive
+        language: system
+        entry: tofu fmt -check -recursive
+        pass_filenames: false
+        files: \.tf$
+      - id: tofu-validate
+        name: tofu validate (environments/main, -backend=false)
+        language: system
+        entry: mise run validate
+        pass_filenames: false
+        files: (\.tf|\.ya?ml)$

@@ -1,0 +1,21 @@
+# Local settings and secrets for mise. Copy to .mise.local.toml (git-ignored), fill in,
+# then `mise trust`. mise loads it automatically for every `mise run ...` in this repository.
+# Never commit .mise.local.toml.
+
+[env]
+# --- SonarQube (required) --------------------------------------------------------------
+# Instance to manage.
+SONAR_HOST = "https://sonarqube.example.com"
+# Admin token: 'Administer System' + Browse on every project (OpenTofu reads and changes all of them).
+SONAR_TOKEN = "replace-me"
+
+# --- OpenTofu provider (required; derived from the two above - leave as is) ----------
+TF_VAR_sonar_host = "{{ env.SONAR_HOST }}"
+TF_VAR_sonar_token = "{{ env.SONAR_TOKEN }}"
+
+# --- secrets OpenTofu writes to SonarQube (required once config/ lists them) ----------
+# The SonarQube API never returns secret values: take them from your vault.
+# One entry per key in config/instance.yaml `secured_settings`.
+TF_VAR_secured_settings = '{"sonar.auth.github.clientSecret.secured": "replace-me"}'
+# Only when config/alm/ has files - one entry per config/alm/<key>.yaml.
+# TF_VAR_alm_secrets = '{"my-github": {"client_secret": "replace-me", "private_key": "replace-me", "webhook_secret": "replace-me"}}'

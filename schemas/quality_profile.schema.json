@@ -1,0 +1,108 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Quality profile (config/quality_profiles/<language>/<slug>.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "language": {
+      "enum": [
+        "cs",
+        "css",
+        "flex",
+        "go",
+        "java",
+        "js",
+        "jsp",
+        "kotlin",
+        "php",
+        "py",
+        "ruby",
+        "scala",
+        "ts",
+        "vbnet",
+        "web",
+        "xml"
+      ]
+    },
+    "parent": {
+      "type": "string",
+      "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'"
+    },
+    "is_default": {
+      "type": "boolean"
+    },
+    "editors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "users": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "description": "Groups / users that may edit this besides admins"
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "activate": {
+          "type": "object",
+          "description": "rule key (e.g. java:S138 or a custom java:<key>) => severity / params",
+          "propertyNames": {
+            "pattern": "^[a-z0-9]+:[A-Za-z0-9_]+$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "severity": {
+                "enum": [
+                  "INFO",
+                  "MINOR",
+                  "MAJOR",
+                  "CRITICAL",
+                  "BLOCKER"
+                ],
+                "description": "Not for custom rules - set it in config/rules/"
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "deactivate": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+:[A-Za-z0-9_]+$"
+          },
+          "uniqueItems": true
+        }
+      }
+    }
+  },
+  "required": [
+    "name",
+    "language",
+    "is_default"
+  ]
+}

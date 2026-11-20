@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Quality gate (config/quality_gates/<slug>.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "is_default": {
+      "type": "boolean",
+      "description": "At most one gate may be the default (none: the built-in default stays)"
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metric": {
+            "type": "string",
+            "description": "Metric key, e.g. new_coverage"
+          },
+          "op": {
+            "enum": [
+              "LT",
+              "GT"
+            ],
+            "description": "Use GT for rating metrics (A=1 ... D=4)"
+          },
+          "threshold": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "op",
+          "threshold"
+        ]
+      }
+    },
+    "editors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "users": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "description": "Groups / users that may edit this besides admins"
+    }
+  },
+  "required": [
+    "name",
+    "is_default"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Custom rule (config/rules/<custom_key>.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "template_key": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+:[A-Za-z0-9_]+$",
+      "description": "Template rule, e.g. java:S124"
+    },
+    "markdown_description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "severity": {
+      "enum": [
+        "INFO",
+        "MINOR",
+        "MAJOR",
+        "CRITICAL",
+        "BLOCKER"
+      ]
+    },
+    "type": {
+      "enum": [
+        "CODE_SMELL",
+        "BUG",
+        "VULNERABILITY",
+        "SECURITY_HOTSPOT"
+      ]
+    },
+    "status": {
+      "enum": [
+        "READY",
+        "BETA",
+        "DEPRECATED"
+      ]
+    },
+    "params": {
+      "type": "object",
+      "description": "Template parameters",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "name",
+    "template_key",
+    "markdown_description"
+  ]
+}

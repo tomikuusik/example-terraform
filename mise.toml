@@ -1,0 +1,45 @@
+[tools]
+opentofu = "1.13.9"
+python = "3.14"
+uv = "0.13.8"
+pre-commit = "4.7.0"
+
+# SONAR_HOST, SONAR_TOKEN, TF_VAR_* and GITHUB_TOKEN come from .mise.local.toml
+# (git-ignored; see .mise.local.toml.example for what to set).
+[env]
+UV_PYTHON = "3.14"
+
+# ---------------------------------------------------------------- day to day
+# No plan / apply tasks on purpose: OpenTofu is only run by hand (see README "Day to day").
+[tasks.schemas]
+description = "Regenerate schemas/ and the issue form dropdowns from config/ + projects/"
+run = "uv run python -m tools.schemas"
+
+[tasks."project:rename"]
+description = "Change a project key in place: file, file name, applications / portfolios, moved block. Usage: mise run project:rename -- OLD NEW"
+run = "uv run python -m tools.rename_project"
+
+[tasks."plan:csv"]
+description = "Plan JSON -> CSV for Excel: what is imported, moved, created, updated, replaced, deleted. Usage: mise run plan:csv [-- --plan x.json --out x.csv] (default .reports/plan.csv)"
+run = "uv run python -m tools.plan_csv"
+
+# ---------------------------------------------------------------- checks
+[tasks.check]
+description = "Run all pre-commit hooks on all files"
+run = "pre-commit run --all-files"
+
+[tasks.validate]
+description = "tofu validate environments/main (init -backend=false: no state, no SonarQube)"
+dir = "environments/main"
+run = ["tofu init -backend=false -input=false >/dev/null", "tofu validate -no-color"]
+
+[tasks."tools:test"]
+description = "Run every tools/**/test_*.py (no SonarQube or GitHub needed)"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+for f in $(find tools -name 'test_*.py' | sort); do
+  m=$(echo "${f%.py}" | tr / .)
+  printf '%-40s ' "$m"; uv run python -m "$m" >/dev/null; echo ok  # set -e stops on a failure
+done
+"""
