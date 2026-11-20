@@ -6,11 +6,16 @@
   "properties": {
     "settings": {
       "type": "object",
-      "propertyNames": {
-        "pattern": "^(sonar|provisioning)\\."
-      },
       "additionalProperties": {
         "type": "string"
+      },
+      "propertyNames": {
+        "pattern": "^(sonar|provisioning)\\.",
+        "not": {
+          "enum": [
+            "sonar.multi-quality-mode.enabled"
+          ]
+        }
       }
     },
     "multi_settings": {

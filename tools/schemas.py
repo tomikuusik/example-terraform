@@ -22,8 +22,11 @@ CONFIG: Json = {
     "schemas_dir": "schemas",
     "issue_form": ".github/ISSUE_TEMPLATE/sonarqube-project.yml",
 }
-# Project-level permissions SonarQube Community Build accepts.
-PROJECT_PERMISSIONS = ["admin", "architectureadmin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
+# Project-level permissions the permissions API grants (SonarQube 26.11). It lists architectureadmin
+# too, but never grants it: on a project or template it fails the apply.
+PROJECT_PERMISSIONS = ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
+# Global settings api/settings/set refuses ("use the API v2"), which the provider calls: they fail the apply.
+V2_ONLY_SETTINGS = ["sonar.multi-quality-mode.enabled"]
 # Languages accepted by sonarqube_qualityprofile (provider docs).
 # Suggestions only: the languages an instance has depend on its edition and plugins.
 LANGUAGES = ["cs", "css", "flex", "go", "java", "js", "jsp", "kotlin", "php", "py", "ruby", "scala", "ts", "vbnet", "web", "xml"]
@@ -194,7 +197,8 @@ def build_schemas(d: Json) -> dict[str, Json]:
     )
     instance = head("Instance settings (config/instance.yaml)") | obj(
         {
-            "settings": {"type": "object", "propertyNames": {"pattern": "^(sonar|provisioning)\\."}, "additionalProperties": {"type": "string"}},
+            "settings": {"type": "object", "additionalProperties": {"type": "string"},
+                         "propertyNames": {"pattern": "^(sonar|provisioning)\\.", "not": {"enum": V2_ONLY_SETTINGS}}},
             "multi_settings": MULTI_SETTINGS | {"propertyNames": {"pattern": "^(sonar|provisioning)\\."}},
             "field_settings": FIELD_SETTINGS | {"propertyNames": {"pattern": "^(sonar|provisioning)\\."}},
             "secured_settings": {

@@ -117,6 +117,9 @@ Checks: `mise run check` (pre-commit: schemas, generated files up to date, ruff,
 - Only GitHub is supported as DevOps platform. The provider cannot import a GitHub
   integration: an existing one stays unmanaged (no file in `config/alm/`), with its bindings.
 - Only the default project permission template is modelled.
+- The provider uses the v1 Web API, so what only v2 sets cannot be managed (the schemas refuse it):
+  the permission `architectureadmin` (listed, never granted) and the setting
+  `sonar.multi-quality-mode.enabled` (MQR mode).
 - The modules ignore later changes of a profile's `parent`: the importer cannot read it
   back, and changing it meant destroy + recreate anyway.
 
