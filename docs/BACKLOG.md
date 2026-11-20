@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | SQ-12 | Live-run unknowns: deactivated logins, deprecated rules, MQR mode | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| SQ-18 | First-plan updates not explained yet | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
 
@@ -55,14 +54,5 @@ Rules:
 | **What** | On the seeded testbed instance: does apply fail for data naming a deactivated login, for activating a DEPRECATED rule, and with MQR-mode severities? |
 | **Why** | Each is a likely real-world failure the self-tests cannot show. |
 | **Notes** | Waits on a fresh testbed seed, then bootstrap + apply + `--drift` + plan. Found on the way (fixed): setting and mixed-case login imports fail on 26.11; public projects' implicit permissions. |
-| **Done when** | Each answered; fixes or guards filed. |
+| **Done when** | Each answered; fixes or guards filed. Also confirm on that run: no permission updates in the second plan (SQ-16), the tag-order explanation of the first plan's tag updates (bootstrap/README.md), `project:rename` updates in place. |
 
-### SQ-18: First-plan updates not explained yet
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![XS](badges/size-xs.svg) |
-| **What** | The testbed's first plan wanted 1644 `sonarqube_project` tag updates, 15 rule `prevent_reactivation` and 1 template `description` update: expected, or fixable in generate? |
-| **Why** | Every unexplained update in the first plan is an unreviewed change on a real instance. |
-| **Notes** | Only ~1400 projects have GitHub properties (derived tags), so not all 1644 tag updates come from those. |
-| **Done when** | Each class explained in bootstrap/README.md or removed. |

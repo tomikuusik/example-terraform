@@ -123,9 +123,18 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    destroy**. More adds mean an address did not match.
 4. **Plan - by hand.** In `environments/main`: `mise exec -- tofu init`,
    `mise exec -- tofu plan -out=plan.tfplan`, `mise exec -- tofu show -json plan.tfplan > plan.json`.
-   Updates are expected only where the importer does not read a value back (project
-   settings, custom rule params), for tags derived from `sof_code` / `service_id`, and for
-   secured settings (written from `TF_VAR_secured_settings`).
+   Updates are expected only where the importer does not read a value back, and are one-time:
+
+   | Update | Why |
+   |---|---|
+   | `sonarqube_project` `tags` | tags derived from `sof_code` / `service_id` are added; and the factory sorts tags while `tags` is a list, so a project whose tags SonarQube returns in another order is rewritten once (likely - confirm on a live run) |
+   | `sonarqube_project` `setting` | project settings are not read back by the importer |
+   | `sonarqube_rule` `prevent_reactivation`, `params` | not read back by the importer; `prevent_reactivation` is provider-side only |
+   | `sonarqube_permission_template` `description` | the module sets "Managed by OpenTofu from config/conventions.yaml" - a real, intended change |
+   | `sonarqube_secured_setting` | written from `TF_VAR_secured_settings` (the API never returns the value) |
+
+   On the testbed's first plan these were all the updates (1644 tags, 15 `prevent_reactivation`,
+   1 description) once the permission fixes were in.
 5. **Review as a spreadsheet** - `mise run plan:csv` → `.reports/plan.csv`, one row
    per resource: `change` (import, move, create, update, replace, delete - combined like
    `import, update`), address, module, type, key, project, import ID, moved from, the
