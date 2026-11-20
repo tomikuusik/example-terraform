@@ -42,7 +42,8 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-12 | Live-run unknowns: deactivated logins, deprecated rules, MQR mode | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| SQ-12 | Live-run unknowns: deactivated logins, deprecated rules, MQR mode | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| SQ-19 | Template permission `architectureadmin` not read back by the provider | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 
 ## Items
 
@@ -50,9 +51,19 @@ Rules:
 
 | | |
 |---|---|
-| **Status** | ![waiting](badges/waiting.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
 | **What** | On the seeded testbed instance: does apply fail for data naming a deactivated login, for activating a DEPRECATED rule, and with MQR-mode severities? |
 | **Why** | Each is a likely real-world failure the self-tests cannot show. |
-| **Notes** | Waits on a fresh testbed seed, then bootstrap + apply + `--drift` + plan. Found on the way (fixed): setting and mixed-case login imports fail on 26.11; public projects' implicit permissions. |
+| **Notes** | Instance seeded (2222 projects); bootstrap + first plan done 2026-11-20 (guide: bootstrap/README.md "Against the testbed"), next: apply + `--drift` + plan. Found on the way (fixed): setting and mixed-case login imports fail on 26.11; public projects' implicit permissions. |
 | **Done when** | Each answered; fixes or guards filed. Also confirm on that run: no permission updates in the second plan (SQ-16), the tag-order explanation of the first plan's tag updates (bootstrap/README.md), `project:rename` updates in place. |
 
+
+### SQ-19: Template permission `architectureadmin` not read back by the provider
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | Testbed first plan: `module.platform.sonarqube_permissions.template["sonar-administrators"]` is `import, update`, adding `architectureadmin`, which SonarQube lists for that group in the Default template. |
+| **Why** | If the provider (v0.16.30) never reads it back, every plan shows this update. |
+| **Notes** | Only update outside the documented first-plan classes. Projects never list it (SQ-16 strips it there). |
+| **Done when** | Apply + second plan show whether it stays; if so, strip it from template grants like project ones (generate + imports) or document it. |
