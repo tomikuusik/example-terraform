@@ -3,6 +3,7 @@ from pathlib import Path
 
 import yaml
 
+from tools.lib.projects import append, moved_block
 from tools.rename_project import RenameError, rename
 
 
@@ -45,6 +46,13 @@ def main() -> None:
         except RenameError:
             pass
         assert (data / "projects/s1/acme_payments.yaml").exists() and not (data / "projects/s1/acme_pay3.yaml").exists(), "nothing half-done"
+
+        # Renaming back drops the block moving away from the key that is back (a plan error otherwise); others stay.
+        moved = data / "moved.tf"
+        append(moved, "a -> b", moved_block("a", "b"))
+        append(moved, "c -> d", moved_block("c", "d"))
+        append(moved, "b -> a", moved_block("b", "a"))
+        assert moved.read_text() == "# c -> d\n" + moved_block("c", "d") + "\n# b -> a\n" + moved_block("b", "a"), moved.read_text()
 
 
 if __name__ == "__main__":
