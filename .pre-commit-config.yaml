@@ -53,17 +53,17 @@ repos:
         pass_filenames: false
         files: ^(config/|projects/|schemas/|tools/schemas\.py|\.github/ISSUE_TEMPLATE/)
       - id: ruff
-        name: ruff check tools/ (unused names, import order)
+        name: ruff (unused names, import order, tools/ never imports bootstrap/)
         language: system
-        entry: uv run ruff check tools
+        entry: uv run ruff check tools bootstrap
         pass_filenames: false
-        files: ^tools/.*\.py$
+        files: ^(tools|bootstrap)/.*\.py$
       - id: mypy
         name: mypy (every function typed)
         language: system
         entry: uv run mypy
         pass_filenames: false
-        files: ^(tools/.*\.py|pyproject\.toml)$
+        files: ^((tools|bootstrap)/.*\.py|pyproject\.toml)$
       - id: tofu-fmt
         name: tofu fmt -check -recursive
         language: system

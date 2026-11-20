@@ -11,7 +11,8 @@ exist in SonarQube (local, AD, SCIM) and are referenced by name.
 | `variables.tf` | connection, edition, permission template name, secrets |
 | `outputs.tf` | `projects_resolved` - final merged config per project |
 | `providers.tf`, `versions.tf` | provider and backend - **set a real backend before the first apply** |
-| `terraform.auto.tfvars.json` | permission template name, edition (no secrets, committed) |
+| `terraform.auto.tfvars.json` | written by `bootstrap/generate/config/` (permission template name, edition) |
+| `imports.tf` | written by `bootstrap/generate/imports.py` - apply once, then delete |
 
 Secrets: `TF_VAR_secured_settings` (JSON map, keys from `config/instance.yaml`) and
 `TF_VAR_alm_secrets` (JSON, per `config/alm/<key>.yaml`), and the connection

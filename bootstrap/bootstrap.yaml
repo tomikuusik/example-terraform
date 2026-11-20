@@ -1,0 +1,79 @@
+# Settings for bootstrapping this repository from an existing SonarQube (bootstrap/README.md).
+# Every key is optional; a missing key uses the value shown here.
+
+# --- GitHub (bootstrap/fetch/github.py, bootstrap/transform/github_properties.py) -------------
+github:
+  host: github.com                  # GitHub Enterprise Server: your host name
+  orgs: []                          # orgs whose repository custom properties are fetched
+  # project field => name of the GitHub custom property that holds it
+  properties:
+    sof_code: sof_code
+    service_id: service_id
+  # Which SonarQube project belongs to which repository (bootstrap/transform/match_projects.py):
+  # 1. its GitHub binding in SonarQube, if it has one (strongest - the key is not looked at);
+  # 2. otherwise these regexes on the key, tried in order; group `repo` = repository name,
+  #    optional group `org` = its org. The first pattern that finds a repository decides.
+  # Ambiguous matches are kept and flagged (projects/_conflict/, .bootstrap/reports/match.md).
+  match:
+    ignore_case: true
+    key_patterns:
+      - '^(?P<org>[^:]+):(?P<repo>[^:]+)$'   # <org>:<repo>
+      - '^[A-Za-z0-9]+[:_](?P<repo>.+)$'     # FOO:<repo> / FOO_<repo>
+      - '^(?P<repo>.+)$'                     # <repo>
+# Fetched with `gh api` (authentication: `gh auth login`, or GH_TOKEN in .mise.local.toml).
+
+# --- where each project goes (bootstrap/generate/config/) ------------------------------
+# Every SonarQube project is generated (so all can be imported), into exactly one folder:
+#   projects/_cleanup/       no analysis within cleanup_after_days of the fetch, or never analyzed
+#   projects/_conflict/      ambiguous GitHub match (see github.match) - fix by hand
+#   projects/_unowned/       no GitHub repository matches the key (github.match),
+#                            or the repository has no service_id
+#   projects/s<service_id>/  everything else, one folder per service
+cleanup_after_days: 180
+
+# Written to config/conventions.yaml. Existing keys cannot be changed by importing, so the
+# default accepts any key; tighten it later for NEW projects if you want a convention.
+project_key_pattern: '^\S+$'
+
+# --- permissions ---------------------------------------------------------------------
+# A group/user with exactly these permissions gets this set name. Other combinations get
+# a generated name (set-<permissions>) in conventions.yaml - rename them there freely.
+permission_set_names:
+  admin: [admin, codeviewer, issueadmin, scan, securityhotspotadmin, user]
+  developer: [codeviewer, issueadmin, scan, securityhotspotadmin, user]
+  reader: [codeviewer, user]
+  scanner: [codeviewer, scan, user]
+# Never managed: "Anyone" cannot hold permissions on private projects, and on public ones
+# it is implicit.
+ignore_groups: [Anyone]
+
+# --- data layout ---------------------------------------------------------------------
+standard_tags: []              # tags every project must carry (conventions.yaml standard_tags)
+factor_team_defaults: true     # values shared by every project of a s<service_id> folder go to its _team.yml
+min_projects_for_team_defaults: 2
+
+# --- what to manage ------------------------------------------------------------------
+# The provider cannot import GitHub integrations (sonarqube_alm_github): managing them means
+# OpenTofu would try to CREATE existing ones and fail. Leave false to keep the integration
+# and the repository bindings unmanaged (listed in the report).
+manage_alm: false
+# Projects WITHOUT a binding that the key patterns matched to exactly one repository get a
+# suggested_binding (.bootstrap/reports/match.md). true = write it into the project file as
+# a real binding, so the next plan creates it (needs manage_alm: true). Existing bindings are
+# never replaced; conflicts get none.
+add_matched_bindings: false
+# GitHub integration for those bindings; empty = the only GitHub integration in SonarQube.
+matched_binding_alm:
+# Project permissions. The standard groups come from the default permission template
+# (config/conventions.yaml standard_groups) and apply to every project that does not differ,
+# so changing them there changes every such project. Projects whose standard groups DIFFER
+# (an older template, manual changes) are listed in .bootstrap/reports/config.md:
+#   false = keep their current permissions (written per project, not following the standard)
+#   true  = give them the standard permissions on the next apply (review the report first)
+# The template's project-creator grant (the user who created a project) is never pinned per
+# project and stays as it is in SonarQube.
+follow_standard_permissions: false
+# Global settings never written to config/instance.yaml (server-generated).
+skip_settings:
+  - sonar.core.id
+  - sonar.core.startTime

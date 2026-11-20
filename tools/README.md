@@ -1,6 +1,7 @@
 # tools/
 
-Day-to-day tools for the data files. Each is run as a module from the repository root
+Day-to-day tools for the data files. They stay when [`bootstrap/`](../bootstrap/README.md) is deleted:
+nothing here imports it (ruff enforces it). Each is run as a module from the repository root
 (`uv run python -m tools.<name> --help`), has a `CONFIG` block with its defaults (CLI flags
 override them) and a `test_<name>.py` beside it. Every function is typed (mypy, in `mise run check`).
 None of them calls SonarQube or runs OpenTofu; they read and write local files only.
@@ -15,7 +16,7 @@ None of them calls SonarQube or runs OpenTofu; they read and write local files o
 | `lib/projects.py` | - | - | find a project file by key, edit applications / portfolios, `moved` / `state rm` text |
 
 ```bash
-mise run tools:test             # every tools/**/test_*.py (no SonarQube or GitHub needed)
+mise run tools:test             # every test_*.py in tools/ and bootstrap/ (no SonarQube or GitHub needed)
 ```
 
 **`project:rename`** changes the key line (comments and layout kept), renames the file

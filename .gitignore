@@ -7,7 +7,8 @@ mise.*.local.toml
 .env
 .env.*
 
-# --- reports of the tools (plan.csv; attribute names only, but keep them local)
+# --- bootstrap: raw SonarQube / GitHub data (setting values may be sensitive), derived data, reports
+.bootstrap/
 .reports/
 
 # --- OpenTofu ------------------------------------------------------------------------
@@ -26,7 +27,8 @@ override.tf.json
 *_override.tf.json
 # Modules are not roots: only environments/*/.terraform.lock.hcl is committed.
 modules/*/.terraform.lock.hcl
-# Committed on purpose: environments/main/terraform.auto.tfvars.json (no secrets).
+# Committed on purpose: environments/main/terraform.auto.tfvars.json (no secrets) and,
+# for the first apply only, environments/main/imports.tf.
 
 # --- Python --------------------------------------------------------------------------
 .venv/

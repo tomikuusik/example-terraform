@@ -1,10 +1,10 @@
 # AGENTS.md
 
 `sonarqube-iac-example`: OpenTofu manages a SonarQube instance from YAML data files (the source of truth, edited by
-hand or via issue → PR). User docs: [README.md](README.md).
+hand or via issue → PR), bootstrapped once, read-only, from an existing instance and GitHub. User docs: [README.md](README.md).
 
 **Test repository**: no production instance or data. Agents may run anything here against a disposable test
-instance: `tofu plan` / `apply` / `import` / `state`.
+instance: `tofu plan` / `apply` / `import` / `state`, `mise run bootstrap`.
 
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
 - Checks: `mise run check` (schemas, generated files up to date, ruff, mypy, `tofu fmt`, `tofu validate`) and
@@ -12,10 +12,12 @@ instance: `tofu plan` / `apply` / `import` / `state`.
 - Python: every function typed (`mypy`, in `check`), short modules with one job, the tests in `test_<module>.py`.
 - Every behaviour change gets a check: a case in the touched module's `test_*.py`, or a schema / validate rule.
 - Never break (properties of the code, not agent limits):
-  - No tool runs OpenTofu or talks to SonarQube. Local files only.
-  - Generated files (`schemas/`, the issue form) change only through `mise run schemas`.
+  - `tools/` (day to day) never imports `bootstrap/` (one-time, deletable; ruff enforces it).
+  - No tool runs OpenTofu or writes to SonarQube; `bootstrap/` sends GET requests only (enforced). Local files only.
+  - Generated files (`schemas/`, `environments/main/terraform.auto.tfvars.json`, `imports.tf`) change only through
+    their generator.
 - Secrets: reading and using a test instance's credentials is fine; never commit a value (`.mise.local.toml`, `.env*`,
-  `*.tfstate*`, `*.tfplan`, `plan.json` stay git-ignored). Tests use fake data only.
+  `*.tfstate*`, `*.tfplan`, `plan.json`, `.bootstrap/raw/` stay git-ignored). Tests use fake data only.
   A committed value: stop, say what and where, recommend rotation.
 - Writing (code, docs, replies): brief, precise, correct terminology. Correct mistakes when you find them, including the user's.
 - Propose better approaches, even if they depart from what was agreed. Explain the trade-off and wait for explicit approval before acting.
@@ -30,4 +32,5 @@ instance: `tofu plan` / `apply` / `import` / `state`.
 More detail, read as needed:
 - [README.md](README.md): layout, project file format, precedence, day-to-day operations
 - [tools/README.md](tools/README.md): day-to-day tools (schemas, issue form, rename, plan CSV)
+- [bootstrap/README.md](bootstrap/README.md): bootstrap steps, reports, moved rules, decommission
 - [docs/BACKLOG.md](docs/BACKLOG.md): open work. Check it first, file what you find

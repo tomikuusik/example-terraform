@@ -9,6 +9,10 @@ pre-commit = "4.7.0"
 [env]
 UV_PYTHON = "3.14"
 
+# Bootstrap tasks (bootstrap, moved:generate) live in bootstrap/tasks.toml; deleting bootstrap/ removes them.
+[task_config]
+includes = ["bootstrap/tasks.toml"]
+
 # ---------------------------------------------------------------- day to day
 # No plan / apply tasks on purpose: OpenTofu is only run by hand (see README "Day to day").
 [tasks.schemas]
@@ -34,11 +38,11 @@ dir = "environments/main"
 run = ["tofu init -backend=false -input=false >/dev/null", "tofu validate -no-color"]
 
 [tasks."tools:test"]
-description = "Run every tools/**/test_*.py (no SonarQube or GitHub needed)"
+description = "Run every test_*.py in tools/ and bootstrap/ (no SonarQube or GitHub needed)"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
-for f in $(find tools -name 'test_*.py' | sort); do
+for f in $(find $(ls -d tools bootstrap 2>/dev/null) -name 'test_*.py' | sort); do
   m=$(echo "${f%.py}" | tr / .)
   printf '%-40s ' "$m"; uv run python -m "$m" >/dev/null; echo ok  # set -e stops on a failure
 done

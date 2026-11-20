@@ -21,7 +21,7 @@ variable "edition" {
 }
 
 variable "permission_template_name" {
-  description = "Name of the instance's default project permission template (set in terraform.auto.tfvars.json)."
+  description = "Name of the instance's default project permission template (written to terraform.auto.tfvars.json by bootstrap/generate/config/)."
   type        = string
 }
 

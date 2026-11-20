@@ -1,0 +1,77 @@
+import tempfile
+from pathlib import Path
+
+from bootstrap.generate.imports import (
+    PROJECT,
+    Snapshot,
+    classify,
+    only_creates,
+    planned,
+    render,
+)
+from tools.lib.common import dump_yaml
+
+
+def main() -> None:
+    snap = Snapshot({
+        "projects.json": [{"key": "A:x", "quality_gate": {"name": "Gate G", "default": False}, "quality_profiles": [{"name": "P", "language": "java"}],
+                           "links": [{"id": "L1", "name": "Docs"}], "branches": [{"name": "main"}], "binding": None}],
+        "quality_gates.json": [{"name": "Gate G"}], "quality_profiles.json": [{"name": "P", "language": "java", "key": "PK"}],
+        "permissions.json": {"templates": [{"name": "T", "id": "T1"}]}, "rules.json": [],
+        "instance.json": {"settings": [{"key": "sonar.a"}], "secured_set": []}, "alm.json": {"github": [{"key": "gh"}]},
+    })
+    files = {
+        "config/conventions.yaml": {"permission_sets": {"dev": ["user", "scan"], "view": ["codeviewer", "user"]}, "standard_groups": {"Devs": "dev", "Ops": "dev"}, "standard_tags": []},
+        "config/instance.yaml": {"settings": {"sonar.a": "1"}, "plugins": ["x"]},
+        "config/quality_gates/g.yaml": {"name": "Gate G", "editors": {"groups": ["Leads"]}},
+        "config/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}}},
+        "config/alm/gh.yaml": {"url": "u", "app_id": "1", "client_id": "c"},
+        "projects/s1/_team.yml": {"quality_gate": "g", "user_roles": {"ci": "dev"}},
+        "projects/s1/A_x.yaml": {"key": "A:x", "name": "X", "quality_profiles": {"java": "p"}, "links": {"Docs": "https://x.acme.example"},
+                                 "main_branch": "main", "exclude_standard_groups": ["Ops"],
+                                 "binding": {"alm": "gh", "repository": "acme/x"}},
+        "projects/s1/A_new.yaml": {"key": "A:new", "name": "New"},
+        "projects/s1/A_null.yaml": {"key": "A:null", "name": "Null", "quality_gate": None},  # SQ-8: unsets the team gate
+        "projects/s1/A_pub.yaml": {"key": "A:pub", "name": "Pub", "visibility": "public", "user_roles": {"bob": "view"}},
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        for rel, data in files.items():
+            Path(tmp, rel).parent.mkdir(parents=True, exist_ok=True)
+            Path(tmp, rel).write_text(dump_yaml(data))
+        creates = planned(Path(tmp), {"edition": "developer", "permission_template_name": "T"})
+    addrs = {a for a, _, _ in creates}
+    x = PROJECT.format('"A:x"') + "."
+    assert f"{x}sonarqube_permissions.groups[\"Devs\"]" in addrs and f"{x}sonarqube_permissions.groups[\"Ops\"]" not in addrs, "standard groups minus excluded"
+    assert f"{x}sonarqube_permissions.users[\"ci\"]" in addrs, "team layer applies"
+    assert PROJECT.format('"A:null"') + ".sonarqube_qualitygate_project_association.this[0]" not in addrs, "project null unsets the team gate"
+    pub = PROJECT.format('"A:pub"') + ".sonarqube_permissions."
+    assert pub + 'users["bob"]' not in addrs and pub + 'users["ci"]' in addrs, "public: a grant of only implicit permissions is left out"
+    assert PROJECT.format('"A:new"') + ".sonarqube_qualitygate_project_association.this[0]" in addrs
+    assert 'module.platform.sonarqube_qualitygate_usergroup_association.this["g|group:Leads"]' in addrs
+    assert 'module.platform.sonarqube_qualityprofile_activate_rule.this["java/p|java:S1"]' in addrs
+    assert not any("sonarqube_plugin" in a for a in addrs), "plugins are imported by main.tf itself"
+    r = classify(creates, snap)
+    imported = dict(r["import"])
+    assert imported[f"{x}sonarqube_project.this"] == "A:x?retrieve_badge_token=false"
+    assert imported[f"{x}sonarqube_qualitygate_project_association.this[0]"] == "Gate G/A:x", "gate by name, from the team layer"
+    assert imported[f"{x}sonarqube_qualityprofile_project_association.this[\"java\"]"] == "P/A:x/java"
+    assert imported[f"{x}sonarqube_project_links.this[\"Docs\"]"] == "L1/A:x"
+    assert imported["module.platform.sonarqube_qualityprofile.this[\"java/p\"]"] == "PK"
+    assert imported["module.platform.sonarqube_permission_template.default"] == "T1"
+    assert 'module.platform.sonarqube_setting.this["sonar.a"]' in r["idempotent"], "setting imports fail on 26.11: created instead"
+    new = set(r["new"])
+    assert PROJECT.format('"A:new"') + ".sonarqube_project.this" in new and f"{x}sonarqube_github_binding.this[0]" in new, r["new"]
+    assert r["conflict"] == ['module.platform.sonarqube_alm_github.this["gh"]'], r["conflict"]
+    assert f"{x}sonarqube_permissions.groups[\"Devs\"]" in r["idempotent"], "A:x has ':' - its permission ID cannot be expressed"
+    assert 'to = module.platform.sonarqube_qualityprofile.this["java/p"]\n  id = "PK"' in render(r["import"])
+    # --only-creates: an existing state manages most already; import only what the plan creates
+    plan = {"resource_changes": [{"mode": "managed", "address": f"{x}sonarqube_project.this", "change": {"actions": ["create"]}},
+                                 {"mode": "managed", "address": "module.platform.sonarqube_qualityprofile.this[\"java/p\"]", "change": {"actions": ["no-op"]}},
+                                 {"mode": "managed", "address": "acme_thing.x", "change": {"actions": ["create"]}}]}
+    kept, uncovered = only_creates(r, plan)
+    assert kept["import"] == [(f"{x}sonarqube_project.this", "A:x?retrieve_badge_token=false")] and not kept["idempotent"], kept
+    assert uncovered == ["acme_thing.x"], uncovered
+
+
+if __name__ == "__main__":
+    main()

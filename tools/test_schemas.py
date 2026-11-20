@@ -14,12 +14,12 @@ def valid(schema: Json, data: Json) -> bool:
 def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         config, projects = Path(tmp, "config"), Path(tmp, "projects")
-        for folder in (config / "quality_profiles", config / "quality_gates", config / "alm", config / "applications", projects / "s1", projects / "_triage"):
+        for folder in (config / "quality_profiles", config / "quality_gates", config / "alm", config / "applications", projects / "s1", projects / "_cleanup"):
             folder.mkdir(parents=True)
         (config / "conventions.yaml").write_text("{}\n")
         d = collect(config, projects)
         assert d["teams"] == ["s1"], d["teams"]
-        assert "_triage" not in build_issue_form(d)
+        assert "_cleanup" not in build_issue_form(d)
 
     schemas = build_schemas(d)
     project, instance = schemas["project.schema.json"], schemas["instance.schema.json"]

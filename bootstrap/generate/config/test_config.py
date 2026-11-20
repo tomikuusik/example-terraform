@@ -1,0 +1,165 @@
+import copy
+import tempfile
+from pathlib import Path
+
+from bootstrap.generate.config.context import HEADER, Converter, load_settings
+from bootstrap.generate.config.run import convert
+from bootstrap.generate.config.write import write, write_needs_rename
+from tools.lib.common import Json
+
+
+def main() -> None:
+    recent = "2026-11-01T10:00:00+0000"
+    proj = lambda key, **kw: {"key": key, "name": key, "visibility": "private", "tags": [], "quality_gate": {"name": "Sonar way", "default": True},  # noqa: E731
+                              "quality_profiles": [], "groups": [{"name": "Devs", "permissions": ["codeviewer", "user"]}], "users": [],
+                              "settings": [], "links": [], "branches": [{"name": "main", "isMain": True}], "new_code_period": None,
+                              "binding": None, "lastAnalysisDate": recent} | kw
+    snap: Json = {
+        "instance.json": {"edition": "developer", "fetched_at": "2026-11-18T00:00:00+00:00",
+                          "settings": [{"key": "sonar.core.id", "value": "x"}, {"key": "sonar.a", "value": "1"}],
+                          "secured_set": ["sonar.x.secured"], "new_code_period": {"type": "PREVIOUS_VERSION"}, "plugins": [],
+                          "webhooks": [{"name": "ci", "url": "https://u:pw@ci.acme.example/hook?t=x", "hasSecret": True}]},
+        "permissions.json": {"defaults": [{"qualifier": "TRK", "templateId": "t1"}], "templates": [
+            {"id": "t1", "name": "Default template", "groups": [{"name": "Admins", "permissions": ["admin", "user"]}], "users": []}],
+            "global": {"groups": [{"name": "sonar-admins", "permissions": ["admin", "gateadmin"]}], "users": [{"login": "bob", "permissions": ["provisioning"]}]}},
+        "quality_gates.json": [{"name": "Sonar way", "isBuiltIn": True, "conditions": []},
+                               {"name": "Strict Gate", "isDefault": False, "conditions": [{"metric": "coverage", "op": "LT", "error": "80"}], "groups": [], "users": []}],
+        "quality_profiles.json": [
+            {"key": "p0", "name": "Sonar way", "language": "java", "isBuiltIn": True, "isDefault": True,
+             "active_rules": {"java:A": {}, "java:B": {}}},
+            {"key": "p1", "name": "My Java", "language": "java", "isBuiltIn": False, "isDefault": False, "parentKey": "p0", "parentName": "Sonar way",
+             "active_rules": {"java:A": {"inherit": "INHERITED"},
+                              "java:C": {"inherit": "NONE", "severity": "MAJOR", "default_severity": "MINOR", "params": {"max": "5"}, "default_params": {"max": "9"}}}}],
+        "applications.json": [{"key": "app", "name": "App", "branches": [{"name": "main", "isMain": True}, {"name": "rc", "isMain": False}]}],
+        "rules.json": [], "alm.json": {"github": [{"key": "gh", "url": "u", "appId": "1", "clientId": "c"}], "gitlab": [{"key": "gl"}]},
+        "projects.json": [
+            proj("org:one", quality_gate={"name": "Strict Gate", "default": False}, tags=["x", "y", "sof-s1"],
+                 quality_profiles=[{"language": "java", "name": "My Java", "isDefault": False}]),
+            proj("org:two", tags=["x"], users=[{"login": "ci", "permissions": ["scan", "user", "codeviewer"]}],
+                 webhooks=[{"name": "jira", "url": "https://jira.acme.example/x"}],
+                 branch_new_code_periods=[{"projectKey": "org:two", "branchKey": "release", "type": "NUMBER_OF_DAYS", "value": "30"},
+                                          {"projectKey": "org:two", "branchKey": "main", "type": "NUMBER_OF_DAYS", "value": "14"}]),
+            proj("org:old", lastAnalysisDate="2025-01-01T00:00:00+0000"),
+            proj("org:never", lastAnalysisDate=None),
+            proj("org:nosvc", tags=["x"]),
+            proj("FOO_dup"),
+            proj("FOO:dup"),
+            proj("lonely", groups=[{"name": "Admins", "permissions": ["admin", "user"]}], visibility="public", tags=["x"],
+                 branches=[{"name": "master", "isMain": True}], binding={"alm": "github", "key": "gh", "repository": "o/r", "monorepo": False}),
+        ],
+    }
+    props = {"org:one": {"sof_code": "S1", "service_id": "42", "suggested_binding": "org/one"}, "org:two": {"service_id": "42"},
+             "org:old": {"service_id": "42"}, "org:nosvc": {"sof_code": "S9"},
+             "FOO_dup": {"service_id": "42", "repo": "org:dup", "conflict": "repository org:dup also matched by FOO:dup"},
+             "FOO:dup": {"service_id": "42", "repo": "org:dup", "conflict": "repository org:dup also matched by FOO_dup"}}
+    conv = Converter(snap, load_settings(None), props)
+    tfvars = convert(conv)
+    f = {k: v[0] for k, v in conv.files.items()}
+    assert tfvars == {"permission_template_name": "Default template", "edition": "developer"}, tfvars
+    assert f["config/instance.yaml"]["settings"] == {"sonar.a": "1"}, f["config/instance.yaml"]
+    assert f["config/quality_profiles/java/my-java.yaml"]["rules"] == {
+        "activate": {"java:C": {"severity": "MAJOR", "params": {"max": "5"}}}, "deactivate": ["java:B"]}
+    # folders: s<service_id>; stale or never analyzed -> _cleanup (even with a service_id); ambiguous match -> _conflict
+    # (still generated, values kept where known); no repo / no service_id -> _unowned
+    projects = sorted(k for k in f if k.startswith("projects/") and not k.endswith("_team.yml"))
+    assert projects == ["projects/_cleanup/org_never.yaml", "projects/_cleanup/org_old.yaml", "projects/_conflict/FOO_dup.yaml", "projects/_conflict/FOO_dup__2.yaml",
+                        "projects/_unowned/lonely.yaml",
+                        "projects/_unowned/org_nosvc.yaml", "projects/s42/org_one.yaml", "projects/s42/org_two.yaml"], projects
+    assert f["projects/s42/_team.yml"] == {"tags": ["x"], "group_roles": {"Devs": "reader"}, "exclude_standard_groups": ["Admins"]}, f["projects/s42/_team.yml"]
+    assert f["projects/_unowned/_team.yml"] == {} and f["projects/_cleanup/_team.yml"] == {}, "no team defaults in _ folders"
+    # sof_code / service_id from the match (its suggested_binding is opt-in: no binding here); the existing sof-s1 tag is not repeated in tags
+    assert f["projects/s42/org_one.yaml"] == {"key": "org:one", "name": "org:one", "sof_code": "S1", "service_id": "42", "tags": ["y"],
+                                              "quality_gate": "strict-gate", "quality_profiles": {"java": "my-java"}}, f["projects/s42/org_one.yaml"]
+    assert f["projects/s42/org_two.yaml"]["user_roles"] == {"ci": "scanner"}
+    assert f["projects/_conflict/FOO_dup.yaml"]["service_id"] == "42", "a conflict keeps the values it has"
+    assert {f["projects/_conflict/FOO_dup.yaml"]["key"], f["projects/_conflict/FOO_dup__2.yaml"]["key"]} == {"FOO:dup", "FOO_dup"}, "same file name: both kept"
+    # public: implicit user/codeviewer on both sides, so the standard "Admins" grant is not repeated
+    assert f["projects/_unowned/lonely.yaml"] == {"key": "lonely", "name": "lonely", "visibility": "public", "tags": ["x"],
+                                                   "main_branch": "master"}, f["projects/_unowned/lonely.yaml"]
+    assert f["config/conventions.yaml"]["standard_groups"] == {"Admins": "set-admin-user"}
+    nm = conv.report["Not managed"]
+    for line in ("global permission: group sonar-admins (admin, gateadmin)", "global permission: user bob (provisioning)",  # SQ-9
+                 "global webhook 'ci' -> ci.acme.example (has a secret)", "org:two: webhook 'jira' -> jira.acme.example",  # SQ-10
+                 "org:two: branch release new code period NUMBER_OF_DAYS 30", "application app: branch rc"):  # SQ-11
+        assert line in nm, (line, nm)
+    assert not any("pw" in x for x in nm), "webhook credentials never reach the report"
+    # 26.11 keeps a project-level period on the main branch: it is the project's, not a branch's
+    assert f["projects/s42/org_two.yaml"]["new_code_period"] == {"type": "NUMBER_OF_DAYS", "value": "14"}, f["projects/s42/org_two.yaml"]
+    assert not any("branch main" in x for x in nm), nm
+    assert "config/alm/gh.yaml" not in f and sum("integration gh" in x or "integration gl" in x for x in conv.report["Not managed"]) == 2
+    managed = Converter(snap, load_settings(None) | {"manage_alm": True})
+    convert(managed)
+    g = {k: v[0] for k, v in managed.files.items()}
+    assert g["config/alm/gh.yaml"] == {"url": "u", "app_id": "1", "client_id": "c"}, g["config/alm/gh.yaml"]
+    assert g["projects/_unowned/lonely.yaml"]["binding"] == {"alm": "gh", "repository": "o/r", "monorepo": False}
+    bound = Converter(snap, load_settings(None) | {"manage_alm": True, "add_matched_bindings": True}, props)
+    convert(bound)
+    b = {k: v[0] for k, v in bound.files.items()}
+    assert b["projects/s42/org_one.yaml"]["binding"] == {"alm": "gh", "repository": "org/one"}, b["projects/s42/org_one.yaml"]
+    assert b["projects/_unowned/lonely.yaml"]["binding"]["repository"] == "o/r", "an existing binding is never replaced"
+    no_alm = Converter(snap, load_settings(None) | {"add_matched_bindings": True}, props)
+    convert(no_alm)
+    assert "binding" not in no_alm.files["projects/s42/org_one.yaml"][0] and no_alm.report["Bindings not added"], "needs manage_alm"
+    try:  # an unreadable project would be missing from the data -> refuse
+        convert(Converter(snap | {"unreadable.json": ["org:hidden"]}, load_settings(None)))
+        raise AssertionError("unreadable projects must stop the generation")
+    except SystemExit:
+        pass
+    with tempfile.TemporaryDirectory() as tmp:
+        write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
+        assert (Path(tmp) / "projects/s42/org_one.yaml").read_text().startswith(HEADER)
+        assert "../../schemas/project.schema.json" in (Path(tmp) / "projects/s42/org_one.yaml").read_text()
+        try:
+            write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
+            raise AssertionError("second write without --force must refuse")
+        except SystemExit:
+            pass
+        # SQ-4: a file this run did not write is reported, not deleted
+        (Path(tmp) / "projects/s42/gone.yaml").write_text("key: gone\n")
+        write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=True)
+        assert conv.report["Stale files (not written by this run - delete or keep by hand)"] == ["projects/s42/gone.yaml"]
+        assert (Path(tmp) / "projects/s42/gone.yaml").exists() and "projects/s42/gone.yaml" in Path(tmp, "r.md").read_text()
+    # names with '/' (provider splits association IDs on '/'), the template's creator grant, drifted permissions
+    snap2 = copy.deepcopy(snap)
+    snap2["permissions.json"]["templates"][0]["permissions"] = [{"key": "admin", "withProjectCreator": True}]
+    snap2["projects.json"] = [
+        proj("slash:g", quality_gate={"name": "Team A/B", "default": False}, groups=[{"name": "Admins", "permissions": ["admin", "user"]}],
+             quality_profiles=[{"language": "java", "name": "Java/Strict", "isDefault": False}]),
+        proj("creator:p", groups=[{"name": "Admins", "permissions": ["admin", "user"]}], users=[{"login": "alice", "permissions": ["admin"]}]),
+        proj("drift:p", groups=[{"name": "Admins", "permissions": ["user"]}]),
+    ]
+    keep = Converter(snap2, load_settings(None))
+    convert(keep)
+    k = {path: v[0] for path, v in keep.files.items()}
+    slash = k["projects/_unowned/slash_g.yaml"]
+    assert "quality_gate" not in slash and "quality_profiles" not in slash, slash
+    assert keep.needs_rename == {("quality_gate", "Team A/B", ""): ["slash:g"], ("quality_profile", "Java/Strict", "java"): ["slash:g"]}, keep.needs_rename
+    assert "user_roles" not in k["projects/_unowned/creator_p.yaml"], "the template's creator grant is not pinned per project"
+    assert "Admins" in k["projects/_unowned/drift_p.yaml"]["group_roles"] and keep.report["Permissions differ from the standard (kept)"], "default: drift kept"
+    follow = Converter(snap2, load_settings(None) | {"follow_standard_permissions": True})
+    convert(follow)
+    assert "group_roles" not in follow.files["projects/_unowned/drift_p.yaml"][0], "follow: the standard applies"
+    assert follow.report["Permissions set to the standard"] == ["drift:p: Admins: user -> set-admin-user"], follow.report["Permissions set to the standard"]
+    # SQ-2: clashing slugs get distinct files; custom rules sharing the key after ':' cannot (the file name is the key)
+    snap3 = copy.deepcopy(snap)
+    snap3["quality_gates.json"] += [{"name": n, "conditions": [], "groups": [], "users": []} for n in ("team-a", "Team A")]
+    snap3["quality_profiles.json"] += [{"key": k, "name": n, "language": "java", "isBuiltIn": False, "isDefault": False, "active_rules": {}}
+                                       for k, n in (("p2", "Java strict"), ("p3", "Java (strict)"))]
+    snap3["rules.json"] = [{"key": k, "name": k, "templateKey": t} for k, t in (("js:no_todo", "js:S124"), ("java:no_todo", "java:S124"))]
+    snap3["projects.json"] = [proj("g:b", quality_gate={"name": "team-a", "default": False},
+                                   quality_profiles=[{"language": "java", "name": "Java strict", "isDefault": False}])]
+    clash = Converter(snap3, load_settings(None))
+    convert(clash)
+    c = {path: v[0] for path, v in clash.files.items()}
+    assert c["config/quality_gates/team-a.yaml"]["name"] == "Team A" and c["config/quality_gates/team-a-2.yaml"]["name"] == "team-a", sorted(c)
+    assert c["config/quality_profiles/java/java-strict-2.yaml"]["name"] == "Java strict"
+    assert c["projects/_unowned/g_b.yaml"]["quality_gate"] == "team-a-2" and c["projects/_unowned/g_b.yaml"]["quality_profiles"] == {"java": "java-strict-2"}
+    assert c["config/rules/no_todo.yaml"]["template_key"] == "java:S124" and any("js:no_todo" in x for x in clash.report["Not managed"])
+    with tempfile.TemporaryDirectory() as tmp:
+        write_needs_rename(keep, Path(tmp, "n.csv"))
+        rows = Path(tmp, "n.csv").read_text(encoding="utf-8-sig").splitlines()
+        assert rows[1:] == ["quality_gate,Team A/B,,Team A-B,1,slash:g", "quality_profile,Java/Strict,java,Java-Strict,1,slash:g"], rows
+
+
+if __name__ == "__main__":
+    main()

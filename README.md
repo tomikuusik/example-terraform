@@ -6,36 +6,60 @@ folder, instance-wide conventions, quality gates and profiles. **The data files 
 source of truth**: projects are created, changed, renamed and removed by editing them, by hand
 or through the GitHub issue form → PR flow, with `tools/` as helpers.
 
-No tool runs OpenTofu or talks to SonarQube: they read and write local files, and every
-`tofu plan` / `apply` is run by hand.
+The data is **bootstrapped once from an existing instance** (plus GitHub repository custom
+properties) by [`bootstrap/`](bootstrap/README.md), and the first apply only imports what exists.
+After that `bootstrap/` can be deleted ([Decommission](bootstrap/README.md#decommission)):
+nothing else depends on it. It only sends GET requests to SonarQube and GitHub (enforced: any
+other HTTP method is refused). No tool runs OpenTofu or writes to SonarQube; every `tofu plan` /
+`apply` is run by hand.
 
-## Setup
+## Bootstrap
 
 ```bash
 cp .mise.local.toml.example .mise.local.toml && mise trust   # then fill it in (see below)
-cd environments/main
-mise exec -- tofu init                                       # mise exec loads .mise.local.toml
-mise exec -- tofu plan -out=plan.tfplan
-mise exec -- tofu show -json plan.tfplan > plan.json
-cd ../.. && mise run plan:csv                                # -> .reports/plan.csv, one row per resource
+$EDITOR bootstrap/bootstrap.yaml  # github.orgs, property names, cleanup_after_days
+mise run bootstrap -- all         # fetch -> transform -> generate (read-only, local files only)
 ```
-
-Configure a real backend in `environments/main/versions.tf` before the first apply.
 
 ### What to set in `.mise.local.toml`
 
 All connection details and secrets are environment variables, defined in `.mise.local.toml`
-(git-ignored; mise loads it for every `mise run ...` and `mise exec`). `.mise.local.toml.example` is the template.
+(git-ignored; mise loads it for every `mise run ...`). `.mise.local.toml.example` is the template.
 
 | Variable | Required | Used by | Value |
 |---|---|---|---|
-| `SONAR_HOST` | yes | your tofu runs | URL of the SonarQube instance |
-| `SONAR_TOKEN` | yes | your tofu runs | admin token: *Administer System* + Browse on every project |
+| `SONAR_HOST` | yes | fetch, your tofu runs | URL of the SonarQube instance |
+| `SONAR_TOKEN` | yes | fetch, your tofu runs | admin token: *Administer System* + Browse on every project |
 | `TF_VAR_sonar_host`, `TF_VAR_sonar_token` | yes | your tofu runs (provider) | keep as in the example: `"{{ env.SONAR_HOST }}"` / `"{{ env.SONAR_TOKEN }}"` |
+| `GH_TOKEN` | no | `bootstrap/fetch/github.py` (via `gh api`) | read access to the orgs' custom properties; default: your `gh auth login` (GitHub Enterprise: `GH_ENTERPRISE_TOKEN`) |
 | `TF_VAR_secured_settings` | once `config/instance.yaml` lists `secured_settings` | your tofu runs | JSON map `{"<key>.secured": "<value>"}` - the API never returns these values |
-| `TF_VAR_alm_secrets` | once `config/alm/` has files | your tofu runs | JSON `{"<alm key>": {"client_secret", "private_key", "webhook_secret"}}` |
+| `TF_VAR_alm_secrets` | only with `manage_alm: true` | your tofu runs | JSON `{"<alm key>": {"client_secret", "private_key", "webhook_secret"}}` |
 
+`.bootstrap/reports/config.md` lists exactly which secret keys the generated data needs.
 CI needs none of them: `check`, `validate` and `tools:test` run without SonarQube.
+
+| Step | Scripts | Result |
+|---|---|---|
+| `fetch` | `bootstrap/fetch/sonarqube.py`, `bootstrap/fetch/github.py` | raw API data in `.bootstrap/raw/` - nothing else |
+| `transform` | `bootstrap/transform/github_properties.py`, `bootstrap/transform/match_projects.py` | `<org>:<repo>` → `sof_code` / `service_id`, matched to project keys (`.bootstrap/derived/`, `.bootstrap/reports/match.md`) |
+| `generate` | `bootstrap/generate/config/`, `tools/schemas.py`, `bootstrap/generate/imports.py` | `config/`, `projects/`, `schemas/`, `environments/main/terraform.auto.tfvars.json`, `environments/main/imports.tf` (from the data + raw data, no plan needed), `.bootstrap/reports/config.md` |
+| *(you)* | `tofu plan` | plan of `environments/main` against an empty state → `plan.json` |
+| `plan:csv` | `tools/plan_csv.py` | `.reports/plan.csv`: one row per resource - import / move / create / update / replace / delete - for Excel |
+
+The plan, by hand (`mise exec` loads `.mise.local.toml`):
+
+```bash
+cd environments/main
+mise exec -- tofu init
+mise exec -- tofu plan -out=plan.tfplan
+mise exec -- tofu show -json plan.tfplan > plan.json
+```
+
+Then `mise run plan:csv` and open `.reports/plan.csv` (filter the `change` column).
+Read the two reports, put the secret values into `.mise.local.toml`, re-run `generate` (with
+`FORCE=1`) and plan until the plan shows **0 to destroy** and only updates you accept. Configure a real backend in
+`environments/main/versions.tf`, apply yourself, delete `imports.tf`, commit.
+Details: [bootstrap/README.md](bootstrap/README.md).
 
 ## Layout
 
@@ -46,11 +70,13 @@ CI needs none of them: `check`, `validate` and `tools:test` run without SonarQub
 | `config/quality_gates/<slug>.yaml` | one gate per file (`-2`, `-3`, … when two names give the same slug); at most one `is_default` (none: the built-in default stays) |
 | `config/quality_profiles/<lang>/<slug>.yaml` | one profile per file (slug clashes as for gates), with rule activations / deactivations against its parent |
 | `config/rules/<key>.yaml` | custom rules (instances of template rules); `<key>` = rule key after `:`, so it is unique across languages |
-| `config/alm/<key>.yaml` | GitHub integration; secrets via `TF_VAR_alm_secrets` |
+| `config/alm/<key>.yaml` | GitHub integration (only with `manage_alm: true`); secrets via `TF_VAR_alm_secrets` |
 | `config/applications/`, `config/portfolios/` | Developer / Enterprise edition only |
-| `projects/<team>/` | the projects of one team or service; `_team.yml` = defaults for every project in the folder |
-| `projects/_<name>/` | folders starting with `_` (e.g. projects waiting for an owner) are not offered as teams in the issue form |
-| `projects/<folder>/<KEY>.yaml` | one project; file name = key with `:` → `_` (`__2`, `__3`, … when two keys give the same name; the key inside the file is what counts). |
+| `projects/s<service_id>/` | the projects of one service (from the GitHub match); `_team.yml` = defaults for every project in the folder |
+| `projects/_cleanup/` | no analysis within `cleanup_after_days` (or never analyzed) - candidates for deletion |
+| `projects/_conflict/` | the GitHub match is ambiguous (one key, several repositories; or several keys like `FOO:pay` / `FOO_pay`, one repository) - generated anyway, fix by hand (`.bootstrap/reports/match.md`) |
+| `projects/_unowned/` | no GitHub repository matches the key (`bootstrap/bootstrap.yaml` `github.match.key_patterns`), or one without `service_id` |
+| `projects/<folder>/<KEY>.yaml` | one project; file name = key with `:` → `_` (`__2`, `__3`, … when two keys give the same name; the key inside the file is what counts). Every SonarQube project gets a file, so all of them are imported |
 | `schemas/` | **generated** JSON Schemas + issue form dropdowns (`mise run schemas`) |
 | `environments/main/` | the root module ([README](environments/main/README.md)) |
 | `modules/platform` | permission template, gates, profiles, custom rules, settings, plugins, GitHub integration |
@@ -58,10 +84,11 @@ CI needs none of them: `check`, `validate` and `tools:test` run without SonarQub
 | `modules/project` | one project: tags, settings, permissions, gate, profiles, links, main branch, new-code period, GitHub binding |
 | `modules/views` | applications and portfolios |
 | `tools/` | day-to-day tools: schemas, issue form, project rename, plan → CSV ([README](tools/README.md)) |
+| `bootstrap/` | one-time bootstrap from an existing instance, incl. `bootstrap.yaml`; delete when done ([README](bootstrap/README.md)) |
 | `.github/` | issue form → PR flow, CI validation |
 
 Every directory with `.tf` files has `main.tf`, `locals.tf`, `variables.tf` and `outputs.tf`.
-`config/conventions.yaml` and `config/instance.yaml` start as an empty skeleton, so CI can validate.
+Until the first `generate`, `config/` holds an empty skeleton so CI can validate.
 
 ## Project files
 
@@ -84,7 +111,7 @@ field_settings:                                                          # field
 links: { Runbook: https://wiki.example.com/billing }
 main_branch: master
 new_code_period: { type: NUMBER_OF_DAYS, value: "14" }
-binding: { alm: my-github, repository: my-org/billing }   # Developer edition+, alm = file in config/alm/
+binding: { alm: my-github, repository: my-org/billing }   # Developer edition+, manage_alm
 ```
 
 **Precedence:** `_team.yml` → project file. Maps (`group_roles`, `settings`, `multi_settings`, ...) merge key by
@@ -98,6 +125,8 @@ Standard groups from `conventions.yaml` are on every project unless listed in
 - **Add a project:** a new file under `projects/<team>/` (or the issue form → PR flow),
   `tofu plan` / `tofu apply` by hand in `environments/main` (`mise exec -- tofu ...`).
 - **Add a gate, profile or service folder:** add the file / folder, `mise run schemas`.
+- **Sort out `_cleanup` / `_unowned`** (after the bootstrap): move a file into its `s<service_id>/`
+  folder or delete the project (below). `.bootstrap/reports/config.md` says why each project landed there.
 - **Move a project to another team:** move its file to the other folder (the state address is
   the key, so moving changes nothing but the folder defaults).
 - **Delete a project:** delete its file and its key in applications / portfolios (or the issue
@@ -116,7 +145,8 @@ Checks: `mise run check` (pre-commit: schemas, generated files up to date, ruff,
 ## Limits
 
 - Only GitHub is supported as DevOps platform. The provider cannot import a GitHub
-  integration: an existing one stays unmanaged (no file in `config/alm/`), with its bindings.
-- Only the default project permission template is modelled.
+  integration, so `manage_alm` defaults to `false` (integration and bindings stay unmanaged).
+- Only the default project permission template is modelled; the generation report lists
+  everything else that stays unmanaged.
 - The modules ignore later changes of a profile's `parent` and a custom rule's `custom_key`:
   the importer cannot read them back, and changing them meant destroy + recreate anyway.

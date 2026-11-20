@@ -45,7 +45,7 @@ def collect(config_dir: Path, projects_dir: Path) -> Json:
         "standard_groups": sorted(conv.get("standard_groups", {})),
         "gates": sorted(p.stem for p in (config_dir / "quality_gates").glob("*.yaml")),
         "profiles": profiles,
-        # folders starting with _ (e.g. a triage folder) are not teams a request may pick
+        # _cleanup / _conflict / _unowned are triage folders, not teams a request may pick
         "teams": sorted(d.name for d in projects_dir.iterdir() if d.is_dir() and not d.name.startswith("_")),
         "alm": sorted(p.stem for p in (config_dir / "alm").glob("*.yaml")),
         "applications": sorted(p.stem for p in (config_dir / "applications").glob("*.yaml")),

@@ -4,18 +4,24 @@
 
 [env]
 # --- SonarQube (required) --------------------------------------------------------------
-# Instance to manage.
+# Instance to bootstrap and manage.
 SONAR_HOST = "https://sonarqube.example.com"
-# Admin token: 'Administer System' + Browse on every project (OpenTofu reads and changes all of them).
+# Admin token: 'Administer System' + Browse on every project (to read all of them).
 SONAR_TOKEN = "replace-me"
 
 # --- OpenTofu provider (required; derived from the two above - leave as is) ----------
 TF_VAR_sonar_host = "{{ env.SONAR_HOST }}"
 TF_VAR_sonar_token = "{{ env.SONAR_TOKEN }}"
 
+# --- GitHub (optional) -----------------------------------------------------------------
+# bootstrap/fetch/github.py calls `gh api`, which uses your `gh auth login` by default. Set a token
+# only to override it: read access to the org custom properties. Not needed with NO_GITHUB=1.
+# GH_TOKEN = "replace-me"              # github.com
+# GH_ENTERPRISE_TOKEN = "replace-me"   # GitHub Enterprise Server (github.host in bootstrap.yaml)
+
 # --- secrets OpenTofu writes to SonarQube (required once config/ lists them) ----------
 # The SonarQube API never returns secret values: take them from your vault.
-# One entry per key in config/instance.yaml `secured_settings`.
+# One entry per key in config/instance.yaml `secured_settings` (.bootstrap/reports/config.md lists them).
 TF_VAR_secured_settings = '{"sonar.auth.github.clientSecret.secured": "replace-me"}'
-# Only when config/alm/ has files - one entry per config/alm/<key>.yaml.
+# Only with manage_alm: true - one entry per config/alm/<key>.yaml.
 # TF_VAR_alm_secrets = '{"my-github": {"client_secret": "replace-me", "private_key": "replace-me", "webhook_secret": "replace-me"}}'
