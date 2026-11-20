@@ -42,21 +42,21 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-12 | Live-run unknowns: deactivated logins, deprecated rules, MQR mode | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| SQ-12 | Live-run unknowns: deactivated logins | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-19 | Template permission `architectureadmin` not read back by the provider | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-20 | Platform data as HCL; environments with overlays and extra projects | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
 
 ## Items
 
-### SQ-12: Live-run unknowns: deactivated logins, deprecated rules, MQR mode
+### SQ-12: Live-run unknowns: deactivated logins
 
 | | |
 |---|---|
 | **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
-| **What** | On the seeded testbed instance: does apply fail for data naming a deactivated login, for activating a DEPRECATED rule, and with MQR-mode severities? |
-| **Why** | Each is a likely real-world failure the self-tests cannot show. |
-| **Notes** | Instance seeded (2222 projects); bootstrap + first plan done 2026-11-20 (guide: bootstrap/README.md "Against the testbed"), next: apply + `--drift` + plan. Found on the way (fixed): setting and mixed-case login imports fail on 26.11; public projects' implicit permissions. |
-| **Done when** | Each answered; fixes or guards filed. Also confirm on that run: no permission updates in the second plan (SQ-16), the tag-order explanation of the first plan's tag updates (bootstrap/README.md), `project:rename` updates in place. |
+| **What** | On the seeded testbed instance: does apply fail for data naming a deactivated login? |
+| **Why** | A likely real-world failure the self-tests cannot show. |
+| **Notes** | Instance seeded (2222 projects); bootstrap + first plan done 2026-11-20 (guide: bootstrap/README.md "Against the testbed"), next: apply + `--drift` + plan. Found on the way (fixed): setting and mixed-case login imports fail on 26.11; public projects' implicit permissions. The deprecated-rule and MQR-severity questions went with SQ-21 (rules not managed). |
+| **Done when** | Answered; fix or guard filed. Also confirm on that run: no rule, plugin or gate-editor resources (SQ-21), no permission updates in the second plan (SQ-16), the tag-order explanation of the first plan's tag updates (bootstrap/README.md), `project:rename` updates in place. |
 
 
 ### SQ-19: Template permission `architectureadmin` not read back by the provider

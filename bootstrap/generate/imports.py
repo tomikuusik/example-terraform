@@ -10,7 +10,6 @@ Every resource the data produces is sorted into one of:
   idempotent  exists, cannot be imported, but creating it only re-applies the same state
   new         not in the raw data: a genuinely new object (e.g. a matched binding)
   conflict    exists, cannot be imported, and a create would fail -> exit code 1
-Plugins are left out: environments/main/main.tf imports them itself (for_each import block).
 The address logic mirrors modules/platform, project-factory, project and views - it is meant
 for the one-time bootstrap. The tool prints what the first plan must show (N to import,
 idempotent + new to add, 0 to destroy); more adds mean an address did not match
@@ -60,7 +59,6 @@ class Snapshot:
         self.gates = {g["name"] for g in snap["quality_gates.json"]}
         self.profiles = {(p["name"], p["language"]): p["key"] for p in snap["quality_profiles.json"]}
         self.templates = {t["name"]: t["id"] for t in snap["permissions.json"]["templates"]}
-        self.rules = {r["key"] for r in snap["rules.json"]}
         inst = snap["instance.json"]
         self.settings = {s["key"] for s in inst["settings"] if not s.get("inherited")}
         self.secured = set(inst.get("secured_set", []))
@@ -81,10 +79,8 @@ class Snapshot:
             case "sonarqube_permission_template":
                 tid = self.templates.get(v["name"])
                 return tid is not None, tid
-            case "sonarqube_permission_template_default" | "sonarqube_plugin":
+            case "sonarqube_permission_template_default":
                 return True, None
-            case "sonarqube_rule":
-                return import_id(rtype, v) in self.rules, None
             case "sonarqube_setting":
                 return v["key"] in self.settings, None
             case "sonarqube_secured_setting":
@@ -106,8 +102,7 @@ class Snapshot:
                 return v["key"] in self.alm, None
             case "sonarqube_application" | "sonarqube_portfolio":
                 return v["key"] in self.views, None
-            case "sonarqube_permissions" | "sonarqube_qualityprofile_activate_rule" | "sonarqube_qualityprofile_deactivate_rule" \
-                    | "sonarqube_qualitygate_usergroup_association" | "sonarqube_qualityprofile_usergroup_association":
+            case "sonarqube_permissions" | "sonarqube_qualityprofile_usergroup_association":
                 return True, None  # re-applying is harmless whether or not it exists
         return False, None
 
@@ -119,7 +114,7 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     edition = tfvars.get("edition", "community")
     conv = load_yaml(cfg / "conventions.yaml")
     inst = load_yaml(cfg / "instance.yaml")
-    gates, rules, alm = yaml_files(cfg / "quality_gates"), yaml_files(cfg / "rules"), yaml_files(cfg / "alm")
+    gates, alm = yaml_files(cfg / "quality_gates"), yaml_files(cfg / "alm")
     profiles = {f"{d.name}/{slug}": p for d in sorted((cfg / "quality_profiles").glob("*/")) for slug, p in yaml_files(d).items()}
     out = []
     add = lambda address, rtype, values: out.append((address, rtype, values))  # noqa: E731
@@ -133,19 +128,8 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
         add(f"{P}sonarqube_permissions.template{idx(g)}", "sonarqube_permissions", {"template_name": template, "group_name": g})
     for slug, g in gates.items():
         add(f"{P}sonarqube_qualitygate.this{idx(slug)}", "sonarqube_qualitygate", {"name": g["name"]})
-        for kind, attr in (("groups", "group_name"), ("users", "login_name")):
-            for x in (g.get("editors") or {}).get(kind) or []:
-                add(f"{P}sonarqube_qualitygate_usergroup_association.this{idx(f'{slug}|{kind[:-1]}:{x}')}",
-                    "sonarqube_qualitygate_usergroup_association", {"gatename": g["name"], attr: x})
-    for k, r in rules.items():
-        add(f"{P}sonarqube_rule.this{idx(k)}", "sonarqube_rule", {"custom_key": k, "template_key": r["template_key"]})
     for pk, p in profiles.items():
         add(f"{P}sonarqube_qualityprofile.this{idx(pk)}", "sonarqube_qualityprofile", {"name": p["name"], "language": p["language"]})
-        prules = p.get("rules") or {}
-        for rule in prules.get("activate") or {}:
-            add(f"{P}sonarqube_qualityprofile_activate_rule.this{idx(f'{pk}|{rule}')}", "sonarqube_qualityprofile_activate_rule", {"rule": rule})
-        for rule in prules.get("deactivate") or []:
-            add(f"{P}sonarqube_qualityprofile_deactivate_rule.this{idx(f'{pk}|{rule}')}", "sonarqube_qualityprofile_deactivate_rule", {"rule": rule})
         for kind, attr in (("groups", "group_name"), ("users", "login_name")):
             for x in (p.get("editors") or {}).get(kind) or []:
                 add(f"{P}sonarqube_qualityprofile_usergroup_association.this{idx(f'{pk}|{kind[:-1]}:{x}')}",
@@ -282,7 +266,7 @@ def main() -> None:
         types = Counter(a.rsplit(".", 2)[-2].split("[")[0] if "." in a else a for a in result[kind])
         if types:
             print(f"  {kind}: " + ", ".join(f"{n} {t}" for t, n in types.most_common()))
-    print(f"Expected first plan: {len(result['import'])} to import (+ the plugins main.tf imports), "
+    print(f"Expected first plan: {len(result['import'])} to import, "
           f"{len(result['idempotent']) + len(result['new'])} to add (idempotent + new), 0 to destroy. "
           "More adds = an address did not match: mise run plan:csv, filter change = create.")
     if uncovered:

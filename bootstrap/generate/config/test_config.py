@@ -18,21 +18,19 @@ def main() -> None:
         "instance.json": {"edition": "developer", "fetched_at": "2026-11-18T00:00:00+00:00",
                           "settings": [{"key": "sonar.core.id", "value": "x"}, {"key": "sonar.a", "value": "1"},
                                        {"key": "sonar.global.exclusions", "values": ["**/gen/**"]}],
-                          "secured_set": ["sonar.x.secured"], "new_code_period": {"type": "PREVIOUS_VERSION"}, "plugins": [],
+                          "secured_set": ["sonar.x.secured"], "new_code_period": {"type": "PREVIOUS_VERSION"}, "plugins": [{"key": "acme"}],
                           "webhooks": [{"name": "ci", "url": "https://u:pw@ci.acme.example/hook?t=x", "hasSecret": True}]},
         "permissions.json": {"defaults": [{"qualifier": "TRK", "templateId": "t1"}], "templates": [
             {"id": "t1", "name": "Default template", "groups": [{"name": "Admins", "permissions": ["admin", "user"]}], "users": []}],
             "global": {"groups": [{"name": "sonar-admins", "permissions": ["admin", "gateadmin"]}], "users": [{"login": "bob", "permissions": ["provisioning"]}]}},
         "quality_gates.json": [{"name": "Sonar way", "isBuiltIn": True, "conditions": []},
-                               {"name": "Strict Gate", "isDefault": False, "conditions": [{"metric": "coverage", "op": "LT", "error": "80"}], "groups": [], "users": []}],
+                               {"name": "Strict Gate", "isDefault": False, "conditions": [{"metric": "coverage", "op": "LT", "error": "80"}], "groups": [{"name": "Leads"}], "users": []}],
         "quality_profiles.json": [
-            {"key": "p0", "name": "Sonar way", "language": "java", "isBuiltIn": True, "isDefault": True,
-             "active_rules": {"java:A": {}, "java:B": {}}},
+            {"key": "p0", "name": "Sonar way", "language": "java", "isBuiltIn": True, "isDefault": True},
             {"key": "p1", "name": "My Java", "language": "java", "isBuiltIn": False, "isDefault": False, "parentKey": "p0", "parentName": "Sonar way",
-             "active_rules": {"java:A": {"inherit": "INHERITED"},
-                              "java:C": {"inherit": "NONE", "severity": "MAJOR", "default_severity": "MINOR", "params": {"max": "5"}, "default_params": {"max": "9"}}}}],
+             "groups": [{"name": "Java Leads"}]}],
         "applications.json": [{"key": "app", "name": "App", "branches": [{"name": "main", "isMain": True}, {"name": "rc", "isMain": False}]}],
-        "rules.json": [], "alm.json": {"github": [{"key": "gh", "url": "u", "appId": "1", "clientId": "c"}], "gitlab": [{"key": "gl"}]},
+        "alm.json": {"github": [{"key": "gh", "url": "u", "appId": "1", "clientId": "c"}], "gitlab": [{"key": "gl"}]},
         "projects.json": [
             proj("org:one", quality_gate={"name": "Strict Gate", "default": False}, tags=["x", "y", "sof-s1"],
                  quality_profiles=[{"language": "java", "name": "My Java", "isDefault": False}]),
@@ -61,8 +59,13 @@ def main() -> None:
     assert tfvars == {"permission_template_name": "Default template", "edition": "developer"}, tfvars
     assert f["config/instance.yaml"]["settings"] == {"sonar.a": "1"}, f["config/instance.yaml"]
     assert f["config/instance.yaml"]["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"
-    assert f["config/quality_profiles/java/my-java.yaml"]["rules"] == {
-        "activate": {"java:C": {"severity": "MAJOR", "params": {"max": "5"}}}, "deactivate": ["java:B"]}
+    # SQ-21: profile rules, custom rules, gate editors and plugins are not managed - only reported
+    assert f["config/quality_profiles/java/my-java.yaml"] == {"name": "My Java", "language": "java", "parent": "Sonar way", "is_default": False,
+                                                              "editors": {"groups": ["Java Leads"]}}, f["config/quality_profiles/java/my-java.yaml"]
+    assert "editors" not in f["config/quality_gates/strict-gate.yaml"] and "plugins" not in f["config/instance.yaml"]
+    assert not any(k.startswith("config/rules/") for k in f)
+    assert {"gate 'Strict Gate' editor group Leads - gates are code; remove it in the UI", "plugin acme - part of the server deployment",
+            "rules in quality profiles and custom rules - tuned in the UI"} <= set(conv.report["Not managed"]), conv.report["Not managed"]
     # folders: s<service_id>; stale or never analyzed -> _cleanup (even with a service_id); ambiguous match -> _conflict
     # (still generated, values kept where known); no repo / no service_id -> _unowned
     projects = sorted(k for k in f if k.startswith("projects/") and not k.endswith("_team.yml"))
@@ -154,12 +157,11 @@ def main() -> None:
     convert(follow)
     assert "group_roles" not in follow.files["projects/_unowned/drift_p.yaml"][0], "follow: the standard applies"
     assert follow.report["Permissions set to the standard"] == ["drift:p: Admins: user -> set-admin-user"], follow.report["Permissions set to the standard"]
-    # SQ-2: clashing slugs get distinct files; custom rules sharing the key after ':' cannot (the file name is the key)
+    # SQ-2: clashing slugs get distinct files
     snap3 = copy.deepcopy(snap)
     snap3["quality_gates.json"] += [{"name": n, "conditions": [], "groups": [], "users": []} for n in ("team-a", "Team A")]
-    snap3["quality_profiles.json"] += [{"key": k, "name": n, "language": "java", "isBuiltIn": False, "isDefault": False, "active_rules": {}}
+    snap3["quality_profiles.json"] += [{"key": k, "name": n, "language": "java", "isBuiltIn": False, "isDefault": False}
                                        for k, n in (("p2", "Java strict"), ("p3", "Java (strict)"))]
-    snap3["rules.json"] = [{"key": k, "name": k, "templateKey": t} for k, t in (("js:no_todo", "js:S124"), ("java:no_todo", "java:S124"))]
     snap3["projects.json"] = [proj("g:b", quality_gate={"name": "team-a", "default": False},
                                    quality_profiles=[{"language": "java", "name": "Java strict", "isDefault": False}])]
     clash = Converter(snap3, load_settings(None))
@@ -168,7 +170,6 @@ def main() -> None:
     assert c["config/quality_gates/team-a.yaml"]["name"] == "Team A" and c["config/quality_gates/team-a-2.yaml"]["name"] == "team-a", sorted(c)
     assert c["config/quality_profiles/java/java-strict-2.yaml"]["name"] == "Java strict"
     assert c["projects/_unowned/g_b.yaml"]["quality_gate"] == "team-a-2" and c["projects/_unowned/g_b.yaml"]["quality_profiles"] == {"java": "java-strict-2"}
-    assert c["config/rules/no_todo.yaml"]["template_key"] == "java:S124" and any("js:no_todo" in x for x in clash.report["Not managed"])
     with tempfile.TemporaryDirectory() as tmp:
         write_needs_rename(keep, Path(tmp, "n.csv"))
         rows = Path(tmp, "n.csv").read_text(encoding="utf-8-sig").splitlines()

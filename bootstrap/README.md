@@ -134,12 +134,12 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    | Class | Meaning |
    |---|---|
    | import | exists and the provider can import it → `import` block |
-   | idempotent | exists, cannot be imported (e.g. permissions on keys with `:` or for logins with upper case, rule activations, global and secured settings - the last three fail to import on SonarQube 26.11), but creating it only re-applies the same state |
+   | idempotent | exists, cannot be imported (e.g. permissions on keys with `:` or for logins with upper case, global and secured settings - the last three fail to import on SonarQube 26.11), but creating it only re-applies the same state |
    | new | not in SonarQube - a normal create (also every project added later) |
    | conflict | exists, cannot be imported, create would fail → exit 1 (GitHub integration with `manage_alm: true`) |
 
    It prints what the first plan must show, e.g. `2262 import, 4006 idempotent, 0 new` →
-   **2263 to import** (+ plugins, which `main.tf` imports itself), **4006 to add**, **0 to
+   **2263 to import**, **4006 to add**, **0 to
    destroy**. More adds mean an address did not match.
 4. **Plan - by hand.** In `environments/main`: `mise exec -- tofu init`,
    `mise exec -- tofu plan -out=plan.tfplan`, `mise exec -- tofu show -json plan.tfplan > plan.json`.
@@ -149,12 +149,11 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    |---|---|
    | `sonarqube_project` `tags` | tags derived from `sof_code` / `service_id` are added; and the factory sorts tags while `tags` is a list, so a project whose tags SonarQube returns in another order is rewritten once (likely - confirm on a live run) |
    | `sonarqube_project` `setting` | project settings are not read back by the importer |
-   | `sonarqube_rule` `prevent_reactivation`, `params` | not read back by the importer; `prevent_reactivation` is provider-side only |
    | `sonarqube_permission_template` `description` | the module sets "Managed by OpenTofu from config/conventions.yaml" - a real, intended change |
    | `sonarqube_secured_setting` | written from `TF_VAR_secured_settings` (the API never returns the value) |
 
    On the testbed's first plan (2222 projects) these were all the updates: 1834 tags, 1178 `setting`,
-   16 `prevent_reactivation`, 1 description, plus one template permission adding `architectureadmin` (SQ-19).
+   1 description (and 16 custom-rule updates, gone since SQ-21), plus one template permission adding `architectureadmin` (SQ-19).
 5. **Review as a spreadsheet** - `mise run plan:csv` → `.reports/plan.csv`, one row
    per resource: `change` (import, move, create, update, replace, delete - combined like
    `import, update`), address, module, type, key, project, import ID, moved from, the

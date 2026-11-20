@@ -7,9 +7,6 @@ from typing import Any
 # cannot parse): creating it against the existing object only (re)applies the same state.
 IDEMPOTENT_CREATE = {
     "sonarqube_permissions",  # add_group / add_user: adding an existing permission is a no-op
-    "sonarqube_qualityprofile_activate_rule",  # activate_rule updates an active rule in place
-    "sonarqube_qualityprofile_deactivate_rule",
-    "sonarqube_qualitygate_usergroup_association",
     "sonarqube_qualityprofile_usergroup_association",
     # "Set" calls: writing the current value again changes nothing.
     "sonarqube_setting",
@@ -45,16 +42,12 @@ def import_id(rtype: str, v: dict[str, Any], server_id: str | None = None) -> st
             return f"{v['gatename']}/{v['projectkey']}"
         case "sonarqube_qualityprofile_project_association":
             return f"{v['quality_profile']}/{v['project']}/{v['language']}"
-        case "sonarqube_plugin":
-            return v["key"]
         case "sonarqube_setting" | "sonarqube_secured_setting":
             return None  # import fails on SonarQube 26.11 ("resource missing an identifier"); created instead
         case "sonarqube_application" | "sonarqube_portfolio":
             return v["key"]
         case "sonarqube_permission_template_default":
             return v["qualifier"]
-        case "sonarqube_rule":
-            return f"{v['template_key'].split(':', 1)[0]}:{v['custom_key']}"
         case "sonarqube_new_code_periods":
             return "/".join(["newCodePeriod", *[v[k] for k in ("project", "branch") if v.get(k)]])
         case "sonarqube_project_main_branch":

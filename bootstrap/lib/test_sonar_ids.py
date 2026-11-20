@@ -4,7 +4,6 @@ from bootstrap.lib.sonar_ids import import_id
 def main() -> None:
     assert import_id("sonarqube_permissions", {"group_name": "G", "project_key": "A:b"}) is None
     assert import_id("sonarqube_permissions", {"group_name": "G", "template_name": "T"}) == "G:tn_T"
-    assert import_id("sonarqube_rule", {"template_key": "java:S124", "custom_key": "x"}) == "java:x"
     assert import_id("sonarqube_new_code_periods", {"project": "A:b"}) == "newCodePeriod/A:b"
     assert import_id("sonarqube_github_binding", {"project": "A:b", "repository": "o/r"}) == "A:b/o/r"
     assert import_id("sonarqube_project_links", {"project_key": "A:b"}) is None

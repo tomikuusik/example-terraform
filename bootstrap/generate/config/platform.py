@@ -1,4 +1,4 @@
-"""Instance-wide data: gates, custom rules, profiles, DevOps integrations, settings, the default
+"""Instance-wide data: gates, profiles, DevOps integrations, settings, the default
 permission template, applications and portfolios (modules/platform, modules/views)."""
 
 import re
@@ -24,10 +24,14 @@ def gates(c: Converter) -> dict[str, str]:
                 # Sorted by metric: the provider reads conditions back in that order.
                 "conditions": [{"metric": x["metric"], "op": x["op"], "threshold": x["error"]}
                                for x in sorted(g["conditions"], key=lambda x: x["metric"])]}
-        if eds := editors(g):
-            data["editors"] = eds
+        for who in editor_names(g):
+            c.note("Not managed", f"gate '{g['name']}' editor {who} - gates are code; remove it in the UI")
         c.emit(path, data, "quality_gate")
     return names
+
+
+def editor_names(obj: Json) -> list[str]:
+    return [f"group {x}" for x in editors(obj).get("groups", [])] + [f"user {x}" for x in editors(obj).get("users", [])]
 
 
 def editors(obj: Json) -> Json:
@@ -39,31 +43,11 @@ def editors(obj: Json) -> Json:
     return out
 
 
-def rules(c: Converter) -> set[str]:
-    """Custom rules; returns their rule keys."""
-    keys = set()
-    for r in sorted(c.snap["rules.json"], key=lambda r: r["key"]):
-        custom_key = r["key"].split(":", 1)[1]
-        if not re.fullmatch(r"[a-z0-9_]+", custom_key):
-            c.note("Not managed", f"custom rule {r['key']}: key must be a-z, 0-9, _ (config/rules/ file name)")
-            continue
-        if f"config/rules/{custom_key}.yaml" in c.files:  # file name = key after ':', shared across languages
-            c.note("Not managed", f"custom rule {r['key']}: config/rules/{custom_key}.yaml is taken by a rule of another language")
-            continue
-        data = {"name": r["name"], "template_key": r["templateKey"], "markdown_description": r.get("mdDesc") or r["name"],
-                "severity": r.get("severity"), "type": r.get("type"), "status": r.get("status")}
-        if params := {p["key"]: p["defaultValue"] for p in r.get("params", []) if p.get("defaultValue") is not None}:
-            data["params"] = params
-        c.emit(f"config/rules/{custom_key}.yaml", {k: v for k, v in data.items() if v is not None}, "rule")
-        keys.add(r["key"])
-    return keys
-
-
-def profiles(c: Converter, custom_rules: set[str]) -> dict[tuple[str, str], str]:
+def profiles(c: Converter) -> dict[tuple[str, str], str]:
     """(language, managed profile name) -> slug."""
-    by_key = {p["key"]: p for p in c.snap["quality_profiles.json"]}
+    c.note("Not managed", "rules in quality profiles and custom rules - tuned in the UI")
     names = {}
-    for p in sorted(by_key.values(), key=lambda p: (p["language"], p["name"])):
+    for p in sorted(c.snap["quality_profiles.json"], key=lambda p: (p["language"], p["name"])):
         if p["isBuiltIn"]:
             continue
         path = c.free(f"config/quality_profiles/{p['language']}/{slug(p['name'])}", "-")
@@ -71,23 +55,10 @@ def profiles(c: Converter, custom_rules: set[str]) -> dict[tuple[str, str], str]
         if s != slug(p["name"]):
             c.note("File names", f"profile '{p['name']}' ({p['language']}): {path} (slug taken by another profile)")
         names[(p["language"], p["name"])] = s
-        own = p.get("active_rules", {})
-        parent = by_key.get(p.get("parentKey") or "", {}).get("active_rules", {})
-        activate = {}
-        for rule, a in sorted(own.items()):
-            if a["inherit"] == "INHERITED":
-                continue
-            entry = {}
-            if a["severity"] != a["default_severity"] and rule not in custom_rules:
-                entry["severity"] = a["severity"]
-            if rule not in custom_rules and (params := {k: v for k, v in a["params"].items() if v != a["default_params"].get(k)}):
-                entry["params"] = params
-            activate[rule] = entry
         data = {"name": p["name"], "language": p["language"]}
         if p.get("parentName"):
             data["parent"] = p["parentName"]
         data["is_default"] = bool(p["isDefault"])
-        data["rules"] = {"activate": activate, "deactivate": sorted(set(parent) - set(own))}
         if eds := editors(p):
             data["editors"] = eds
         c.emit(path, data, "quality_profile")
@@ -124,8 +95,8 @@ def instance(c: Converter) -> None:
         c.note("Secrets to provide", f"TF_VAR_secured_settings[\"{key}\"] - the API never returns the value")
     if ncp := inst.get("new_code_period"):
         data["new_code_period"] = {k: ncp[k] for k in ("type", "value") if ncp.get(k)}
-    if plugins := sorted(p["key"] for p in inst.get("plugins", [])):
-        data["plugins"] = plugins
+    for p in sorted(inst.get("plugins", []), key=lambda p: p["key"]):
+        c.note("Not managed", f"plugin {p['key']} - part of the server deployment")
     for w in inst.get("webhooks", []):
         c.note("Not managed", f"global {webhook(w)}")
     c.emit("config/instance.yaml", data, "instance")

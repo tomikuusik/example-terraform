@@ -17,11 +17,12 @@ def main() -> None:
         "projects.json": [{"key": "A:x", "quality_gate": {"name": "Gate G", "default": False}, "quality_profiles": [{"name": "P", "language": "java"}],
                            "links": [{"id": "L1", "name": "Docs"}], "branches": [{"name": "main"}], "binding": None}],
         "quality_gates.json": [{"name": "Gate G"}], "quality_profiles.json": [{"name": "P", "language": "java", "key": "PK"}],
-        "permissions.json": {"templates": [{"name": "T", "id": "T1"}]}, "rules.json": [],
+        "permissions.json": {"templates": [{"name": "T", "id": "T1"}]},
         "instance.json": {"settings": [{"key": "sonar.a"}], "secured_set": []}, "alm.json": {"github": [{"key": "gh"}]},
     })
     files = {
         "config/conventions.yaml": {"permission_sets": {"dev": ["user", "scan"], "view": ["codeviewer", "user"]}, "standard_groups": {"Devs": "dev", "Ops": "dev"}, "standard_tags": []},
+        # plugins, gate editors, profile rules: stale fields (SQ-21), must produce nothing
         "config/instance.yaml": {"settings": {"sonar.a": "1"}, "multi_settings": {"sonar.m": ["a"]}, "plugins": ["x"]},
         "config/quality_gates/g.yaml": {"name": "Gate G", "editors": {"groups": ["Leads"]}},
         "config/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}}},
@@ -47,9 +48,7 @@ def main() -> None:
     pub = PROJECT.format('"A:pub"') + ".sonarqube_permissions."
     assert pub + 'users["bob"]' not in addrs and pub + 'users["ci"]' in addrs, "public: a grant of only implicit permissions is left out"
     assert PROJECT.format('"A:new"') + ".sonarqube_qualitygate_project_association.this[0]" in addrs
-    assert 'module.platform.sonarqube_qualitygate_usergroup_association.this["g|group:Leads"]' in addrs
-    assert 'module.platform.sonarqube_qualityprofile_activate_rule.this["java/p|java:S1"]' in addrs
-    assert not any("sonarqube_plugin" in a for a in addrs), "plugins are imported by main.tf itself"
+    assert not any(t in a for a in addrs for t in ("usergroup_association.this[\"g|", "activate_rule", "sonarqube_rule", "sonarqube_plugin")), "SQ-21: not managed"
     r = classify(creates, snap)
     imported = dict(r["import"])
     assert imported[f"{x}sonarqube_project.this"] == "A:x?retrieve_badge_token=false"

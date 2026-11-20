@@ -10,8 +10,7 @@ from tools.lib.common import Json
 def convert(c: Converter) -> Json:
     inst = c.snap["instance.json"]
     gates = platform.gates(c)
-    custom = platform.rules(c)
-    profiles = platform.profiles(c, custom)
+    profiles = platform.profiles(c)
     platform.alm(c)
     platform.instance(c)
     template, standard = platform.conventions(c)

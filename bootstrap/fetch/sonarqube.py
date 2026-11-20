@@ -78,47 +78,14 @@ def export_gates(api: Sonar) -> list[Any]:
     return gates
 
 
-def active_rules(api: Sonar, profile_key: str) -> Json:
-    """rule key => {severity, params, inherit, default_severity, default_params} for one profile."""
-    out = {}
-    p = 1
-    while True:
-        d = api.get("rules/search", qprofile=profile_key, activation="true", f="actives,severity,params", p=p, ps=500)
-        for r in d["rules"]:
-            a = next(x for x in d["actives"][r["key"]] if x["qProfile"] == profile_key)
-            out[r["key"]] = {
-                "severity": a.get("severity"),
-                "params": {x["key"]: x["value"] for x in a.get("params", [])},
-                "inherit": a.get("inherit", "NONE"),
-                "default_severity": r.get("severity"),
-                "default_params": {x["key"]: x.get("defaultValue") for x in r.get("params", [])},
-            }
-        if p * 500 >= d.get("paging", {}).get("total", d.get("total", 0)):
-            return out
-        p += 1
-
-
 def export_profiles(api: Sonar) -> list[Any]:
     profiles = api.get("qualityprofiles/search")["profiles"]
-    keys_needed = {p["key"] for p in profiles if not p["isBuiltIn"]}
-    keys_needed |= {p["parentKey"] for p in profiles if not p["isBuiltIn"] and p.get("parentKey")}
     for p in progress(profiles, "quality profiles"):
-        if p["key"] in keys_needed:
-            p["active_rules"] = active_rules(api, p["key"])
         if not p["isBuiltIn"]:
             q = {"qualityProfile": p["name"], "language": p["language"], "selected": "selected"}
             p["groups"] = api.pages("qualityprofiles/search_groups", "groups", ps=100, **q)
             p["users"] = api.pages("qualityprofiles/search_users", "users", ps=100, **q)
     return profiles
-
-
-def export_rules(api: Sonar) -> list[Any]:
-    """Custom rules = instances of template rules."""
-    custom = []
-    for t in progress(api.pages("rules/search", "rules", is_template="true", f="lang"), "rule templates"):
-        custom += api.pages("rules/search", "rules", template_key=t["key"],
-                            f="name,mdDesc,severity,status,params,templateKey,lang")
-    return custom
 
 
 def export_project(api: Sonar, key: str) -> Json:
@@ -168,7 +135,6 @@ def export_all(api: Sonar, workers: int) -> dict[str, object]:
         "permissions.json": lambda: export_permissions(api),
         "quality_gates.json": lambda: export_gates(api),
         "quality_profiles.json": lambda: export_profiles(api),
-        "rules.json": lambda: export_rules(api),
         "alm.json": lambda: api.get_or_none("alm_settings/list_definitions") or {},
         # Developer / Enterprise edition only - empty on Community Build.
         "applications.json": lambda: [api.get("applications/show", application=k)["application"] for k in view_keys(api, "APP")],
