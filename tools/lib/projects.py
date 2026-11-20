@@ -1,0 +1,53 @@
+"""Project files: find one by key, the applications / portfolios that list it, state blocks."""
+
+import json
+import re
+from pathlib import Path
+
+import yaml
+
+from tools.lib.common import load_yaml
+
+ADDRESS = "module.project_factory.module.project[{}]"  # the factory keys module instances by project key
+VIEWS = ("config/applications", "config/portfolios")
+
+
+def scalar(value: str) -> str:
+    """value as a YAML scalar (quoted when YAML needs it)."""
+    return yaml.safe_dump(value, allow_unicode=True).removesuffix("\n...\n").strip()
+
+
+def find_project(projects_dir: Path, key: str) -> Path | None:
+    for path in projects_dir.glob("*/*.yaml"):
+        if (yaml.safe_load(path.read_text()) or {}).get("key") == key:
+            return path
+    return None
+
+
+def view_edits(data: Path, old: str, new: str | None) -> dict[Path, str]:
+    """New text of every application / portfolio listing `old` in `projects:`: the item renamed
+    to `new`, or removed when new is None. Nothing is written; ValueError if a list cannot be edited."""
+    out = {}
+    for f in sorted(p for d in VIEWS for p in (data / d).glob("*.yaml")):
+        if old not in (load_yaml(f).get("projects") or []):
+            continue
+        item = re.compile(rf"^(\s*-\s*)(['\"]?){re.escape(old)}\2[ \t]*\n?", re.M)
+        text = item.sub(lambda m: "" if new is None else m[1] + scalar(new) + "\n", f.read_text())
+        if old in (yaml.safe_load(text).get("projects") or []):
+            raise ValueError(f"{f}: could not change {old} in projects: (flow style?) - edit it by hand")
+        out[f] = text
+    return out
+
+
+def moved_block(old: str, new: str) -> str:
+    return f"moved {{\n  from = {ADDRESS.format(json.dumps(old))}\n  to   = {ADDRESS.format(json.dumps(new))}\n}}\n"
+
+
+def state_rm(key: str) -> str:
+    """OpenTofu cannot `removed {}` one for_each instance of a module: stop managing it by hand."""
+    return f"tofu -chdir=environments/main state rm '{ADDRESS.format(json.dumps(key))}'"
+
+
+def append(path: Path, comment: str, block: str) -> None:
+    old = path.read_text() if path.exists() else ""
+    path.write_text(old + ("\n" if old else "") + f"# {comment}\n" + block)

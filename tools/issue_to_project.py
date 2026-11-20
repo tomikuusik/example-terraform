@@ -1,9 +1,13 @@
-"""Turn a parsed "SonarQube project request" issue into a project file.
+"""Turn a parsed "SonarQube project request" issue into a change of the data files.
 
 Reads the JSON produced by stefanbuck/github-issue-parser from an environment variable
-(default ISSUE_JSON), validates it against schemas/project.schema.json and creates or
-updates projects/<team>/<KEY with ':' -> '_'>.yaml. Issue content is treated as data
-only: it is never executed, and nothing outside projects/ is written.
+(default ISSUE_JSON) and, by its action:
+  create / update  projects/<team>/<KEY with ':' -> '_'>.yaml, validated against schemas/project.schema.json
+  rename           tools/rename_project.py: the file, applications / portfolios, a moved block
+  delete           removes the file and the key from applications / portfolios; the state must
+                   forget the project before the apply (`note`, in the PR body) - it stays in SonarQube
+Issue content is treated as data only: it is never executed. Writes only projects/, config/
+applications/ and portfolios/, and the moved file.
 
   ISSUE_JSON='{"action":"create","team":"team_x","key":"my-org:my-repo","name":"My Repo"}' \\
     uv run python -m tools.issue_to_project
@@ -20,13 +24,17 @@ import jsonschema
 import yaml
 
 from tools.lib.common import Json
+from tools.lib.projects import append, find_project, state_rm, view_edits
+from tools.rename_project import RenameError, rename
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "env_var": "ISSUE_JSON",
     "projects_dir": "projects",
     "schema": "schemas/project.schema.json",
+    "moved": "environments/main/moved.tf",
 }
+ACTIONS = ("create", "update", "rename", "delete")
 KEEP = "(keep / team default)"  # dropdown value meaning "don't set"
 
 
@@ -40,22 +48,20 @@ def answer(issue: Json, field: str) -> str:
     return "" if value in ("_No response_", "None", KEEP) else value
 
 
-def find_project(projects_dir: Path, key: str) -> Path | None:
-    for path in projects_dir.glob("*/*.yaml"):
-        if (yaml.safe_load(path.read_text()) or {}).get("key") == key:
-            return path
-    return None
-
-
-def apply_request(issue: Json, projects_dir: Path, schema: Json) -> tuple[str, str, Path]:
+def apply_request(issue: Json, projects_dir: Path, schema: Json) -> tuple[str, str, Path, str]:
+    """Returns (action, key, the file written or deleted, extra): the moved block of a rename,
+    the state command of a delete, else ""."""
     action, team, key = answer(issue, "action"), answer(issue, "team"), answer(issue, "key")
-    if action not in ("create", "update"):
-        raise RequestError(f"action must be create or update, got {action!r}")
+    if action not in ACTIONS:
+        raise RequestError(f"action must be one of {', '.join(ACTIONS)}, got {action!r}")
     if not re.fullmatch(schema["properties"]["key"]["pattern"], key):
         raise RequestError(f"invalid project key {key!r} (expected <org>:<repo_name>)")
     teams = schema["definitions"]["team"]["enum"]
     if team not in teams:
         raise RequestError(f"unknown team {team!r}; known: {', '.join(teams)}")
+
+    if action in ("rename", "delete"):
+        return rename_or_delete(action, team, key, answer(issue, "new_key"), projects_dir, schema)
 
     target = projects_dir / team / f"{key.replace(':', '_')}.yaml"
     if target.resolve().parent != (projects_dir / team).resolve():
@@ -99,7 +105,31 @@ def apply_request(issue: Json, projects_dir: Path, schema: Json) -> tuple[str, s
     depth = "../" * (len(target.relative_to(projects_dir).parts))  # projects/<team>/ -> ../../
     header = f"# yaml-language-server: $schema={depth}schemas/project.schema.json\n"
     target.write_text(header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
-    return action, key, target
+    return action, key, target, ""
+
+
+def rename_or_delete(action: str, team: str, key: str, new_key: str, projects_dir: Path, schema: Json) -> tuple[str, str, Path, str]:
+    existing = find_project(projects_dir, key)
+    if existing is None:
+        raise RequestError(f"{key} does not exist")
+    if existing.parent.resolve() != (projects_dir / team).resolve():
+        raise RequestError(f"{key} lives in {existing}, not in team {team!r}")  # the team is the requester's confirmation
+    if action == "rename":
+        if not new_key:
+            raise RequestError("rename needs a new project key")
+        try:
+            path, _, block = rename(projects_dir.parent, key, new_key, schema["properties"]["key"]["pattern"])
+        except RenameError as e:
+            raise RequestError(str(e)) from None
+        return action, key, path, block
+    try:
+        views = view_edits(projects_dir.parent, key, None)
+    except ValueError as e:
+        raise RequestError(str(e)) from None
+    existing.unlink()
+    for f, text in views.items():
+        f.write_text(text)
+    return action, key, existing, state_rm(key)
 
 
 def main() -> None:
@@ -107,21 +137,28 @@ def main() -> None:
     p.add_argument("--env-var", default=CONFIG["env_var"], help="variable holding the issue JSON (default: %(default)s)")
     p.add_argument("--projects-dir", default=CONFIG["projects_dir"])
     p.add_argument("--schema", default=CONFIG["schema"])
+    p.add_argument("--moved", default=CONFIG["moved"], help="moved blocks of renames go here (default: %(default)s)")
     p.add_argument("--github-output", help="append action=/key= to this file (GitHub Actions $GITHUB_OUTPUT)")
     args = p.parse_args()
 
     schema = json.loads(Path(args.schema).read_text())
     try:
         issue = json.loads(os.environ[args.env_var])
-        action, key, path = apply_request(issue, Path(args.projects_dir), schema)
+        action, key, path, extra = apply_request(issue, Path(args.projects_dir), schema)
     except KeyError:
         sys.exit(f"environment variable {args.env_var} is not set")
     except (json.JSONDecodeError, RequestError) as e:
         sys.exit(f"invalid request: {e}")
-    print(f"{action}d {path}")
+    note = ""
+    if action == "rename":
+        append(Path(args.moved), f"renamed by an issue request: {key} -> {answer(issue, 'new_key')}", extra)
+        note = f"Renamed in place: moved block in {args.moved}; the plan must show an update, no destroy."
+    elif action == "delete":
+        note = f"Before the apply, forget the project (it stays in SonarQube; delete it there if wanted): {extra}"
+    print(f"{action}d {path}" + (f"\n{note}" if note else ""))
     if args.github_output:
         with open(args.github_output, "a") as f:
-            f.write(f"action={action}\nkey={key}\n")
+            f.write(f"action={action}\nkey={key}\nnote={note}\n")
 
 
 if __name__ == "__main__":

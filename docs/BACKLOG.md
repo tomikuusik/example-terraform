@@ -42,17 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-14 | Issue form: rename and delete a project | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 
 ## Items
-
-### SQ-14: Issue form: rename and delete a project
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `rename` and `delete` actions in the issue form and `tools/issue_to_project.py`; rename reuses `tools/rename_project.py`. |
-| **Why** | Goal (user, 2026-11-20): full CRUD on the project files through GitHub issues; today the form only creates and updates. |
-| **Notes** | Delete must handle `prevent_destroy` on `sonarqube_project` (README "Delete a project"): a `removed { destroy = false }` block or a decision to really destroy. |
-| **Done when** | Both actions produce a PR whose plan shows a rename in place / the agreed delete; test cases for each. |
 

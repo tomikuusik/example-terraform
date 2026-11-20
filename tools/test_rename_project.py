@@ -38,6 +38,13 @@ def main() -> None:
                 continue
             raise AssertionError(f"should have failed: {old} -> {new}")
         assert (data / "projects/s1/acme_payments.yaml").exists(), "a refused rename changes nothing"
+        (data / "config/portfolios/flow.yaml").write_text("name: F\nprojects: [acme:payments]\n")  # flow style: not editable
+        try:
+            rename(data, "acme:payments", "acme:pay3", r"^\S+$")
+            raise AssertionError("a flow-style list must refuse the rename")
+        except RenameError:
+            pass
+        assert (data / "projects/s1/acme_payments.yaml").exists() and not (data / "projects/s1/acme_pay3.yaml").exists(), "nothing half-done"
 
 
 if __name__ == "__main__":

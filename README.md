@@ -100,10 +100,12 @@ Standard groups from `conventions.yaml` are on every project unless listed in
 - **Add a gate, profile or service folder:** add the file / folder, `mise run schemas`.
 - **Move a project to another team:** move its file to the other folder (the state address is
   the key, so moving changes nothing but the folder defaults).
-- **Delete a project:** `sonarqube_project` has `prevent_destroy`; remove it from the state
-  first (`tofu -chdir=environments/main state rm 'module.project_factory.module.project["KEY"]'`),
-  then delete the file and, if wanted, the project in SonarQube.
-- **Rename a project key:** `mise run project:rename -- OLD NEW`: changes the file, its name,
+- **Delete a project:** delete its file and its key in applications / portfolios (or the issue
+  form, action `delete`). `sonarqube_project` has `prevent_destroy`, and OpenTofu cannot `removed {}`
+  a single module instance, so before the apply remove it from the state
+  (`tofu -chdir=environments/main state rm 'module.project_factory.module.project["KEY"]'`; the PR
+  says so). The project stays in SonarQube - delete it there if wanted.
+- **Rename a project key:** `mise run project:rename -- OLD NEW` (or the issue form, action `rename`): changes the file, its name,
   the applications / portfolios listing it, and adds a `moved` block from
   `module.project_factory.module.project["OLD"]` to `["NEW"]`, so the provider renames the key
   in place; attached permissions / links / associations are recreated.

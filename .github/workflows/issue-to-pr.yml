@@ -45,4 +45,5 @@ jobs:
           commit-message: "SonarQube: ${{ steps.write.outputs.action }} ${{ steps.write.outputs.key }} (closes #${{ github.event.issue.number }})"
           body: |
             Generated from issue #${{ github.event.issue.number }} by `tools/issue_to_project.py`.
+            ${{ steps.write.outputs.note }}
             Closes #${{ github.event.issue.number }}

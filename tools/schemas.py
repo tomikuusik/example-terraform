@@ -290,13 +290,15 @@ def build_issue_form(d: Json) -> str:
     keep = "(keep / team default)"
     form = {
         "name": "SonarQube project request",
-        "description": "Create or update a SonarQube project. A maintainer approves with the label 'approved-request', which opens a PR.",
+        "description": "Create, update, rename or delete a SonarQube project. A maintainer approves with the label 'approved-request', which opens a PR.",
         "title": "[SonarQube] <KEY>",
         "labels": ["sonarqube-request"],
         "body": [
-            dropdown("action", "Action", ["create", "update"], True),
-            dropdown("team", "Team folder", d["teams"], True),
+            dropdown("action", "Action", ["create", "update", "rename", "delete"], True,
+                     "delete stops managing the project (it stays in SonarQube); rename keeps its history"),
+            dropdown("team", "Team folder", d["teams"], True, "rename / delete: the team the project is in now"),
             text("key", "Project key", "<org>:<repo_name>, e.g. my-org:my-repo", required=True),
+            text("new_key", "New project key", "rename only"),
             text("name", "Project name", "Display name; required for create, empty = keep on update"),
             text("sof_code", "SOF code", "Empty = keep on update"),
             text("service_id", "Service ID", "Empty = keep on update"),

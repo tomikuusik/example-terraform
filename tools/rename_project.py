@@ -16,8 +16,8 @@ from pathlib import Path
 
 import yaml
 
-from tools.issue_to_project import find_project
-from tools.lib.common import Json, load_yaml
+from tools.lib.common import Json
+from tools.lib.projects import append, find_project, moved_block, scalar, view_edits
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
@@ -25,21 +25,15 @@ CONFIG: Json = {
     "moved": "environments/main/moved.tf",
     "schema": "schemas/project.schema.json",  # its key pattern (from config/conventions.yaml)
 }
-ADDRESS = "module.project_factory.module.project[{}]"
-VIEWS = ("config/applications", "config/portfolios")
 
 
 class RenameError(Exception):
     pass
 
 
-def scalar(value: str) -> str:
-    """value as a YAML scalar (quoted when YAML needs it)."""
-    return yaml.safe_dump(value, allow_unicode=True).removesuffix("\n...\n").strip()
-
-
 def rename(data: Path, old: str, new: str, key_pattern: str) -> tuple[Path, list[Path], str]:
-    """Returns (the project file, the view files changed, the moved block)."""
+    """Returns (the project file, the view files changed, the moved block). Checks everything
+    before writing anything, so a refused rename changes nothing."""
     if not re.fullmatch(key_pattern, new):
         raise RenameError(f"invalid project key {new!r} (pattern {key_pattern})")
     projects = data / "projects"
@@ -53,25 +47,19 @@ def rename(data: Path, old: str, new: str, key_pattern: str) -> tuple[Path, list
         raise RenameError(f"project key {new!r} would write outside {path.parent}")
     if target.exists():
         raise RenameError(f"{target} already exists for another project key")
-
     text, n = re.subn(r"^key:.*$", f"key: {scalar(new)}", path.read_text(), count=1, flags=re.M)
     if n != 1 or yaml.safe_load(text).get("key") != new:
         raise RenameError(f"{path}: no top-level `key:` line to change")
+    try:
+        views = view_edits(data, old, new)
+    except ValueError as e:
+        raise RenameError(str(e)) from None
+
     target.write_text(text)
     path.unlink()
-
-    views = []
-    for f in sorted(p for d in VIEWS for p in (data / d).glob("*.yaml")):
-        if old not in (load_yaml(f).get("projects") or []):
-            continue
-        item = re.compile(rf"^(\s*-\s*)(['\"]?){re.escape(old)}\2\s*$", re.M)
-        changed = item.sub(lambda m: m[1] + scalar(new), f.read_text())
-        if old in (yaml.safe_load(changed).get("projects") or []):
-            raise RenameError(f"{f}: could not change {old} in projects: (flow style?) - edit it by hand")
-        f.write_text(changed)
-        views.append(f)
-    block = f"moved {{\n  from = {ADDRESS.format(json.dumps(old))}\n  to   = {ADDRESS.format(json.dumps(new))}\n}}\n"
-    return target, views, block
+    for f, view_text in views.items():
+        f.write_text(view_text)
+    return target, list(views), moved_block(old, new)
 
 
 def main() -> None:
@@ -88,8 +76,7 @@ def main() -> None:
     except RenameError as e:
         sys.exit(f"not renamed: {e}")
     moved = Path(args.moved)
-    old_text = moved.read_text() if moved.exists() else ""
-    moved.write_text(old_text + ("\n" if old_text else "") + f"# renamed by tools/rename_project.py: {args.old} -> {args.new}\n" + block)
+    append(moved, f"renamed by tools/rename_project.py: {args.old} -> {args.new}", block)
     print(f"{args.old} -> {args.new}: {path}" + "".join(f", {v}" for v in views) + f", moved block in {moved}")
     print("Next: mise run schemas, then plan - expect an in-place update of the project, no destroy.")
 
