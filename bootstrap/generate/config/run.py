@@ -38,7 +38,7 @@ def convert(c: Converter) -> Json:
               f"{sum(len(v) for k, v in folders.items() if not k.startswith('_'))} in {sum(1 for k in folders if not k.startswith('_'))} service folders")
 
     platform.views(c)
-    c.emit("config/conventions.yaml", {
+    c.emit("platform/conventions.tf", {
         "permission_sets": dict(sorted(c.perm_sets.items())),
         "standard_groups": standard,
         "standard_tags": c.cfg["standard_tags"],

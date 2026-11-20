@@ -66,6 +66,7 @@ def profiles(c: Converter) -> dict[tuple[str, str], str]:
 
 
 def alm(c: Converter) -> None:
+    alms = {}
     for kind, items in c.snap["alm.json"].items():
         for a in items:
             if kind != "github":
@@ -73,8 +74,9 @@ def alm(c: Converter) -> None:
             elif not c.cfg["manage_alm"]:
                 c.note("Not managed", f"GitHub integration {a['key']} - manage_alm is false")
             else:
-                c.emit(f"config/alm/{a['key']}.yaml", {"url": a.get("url", ""), "app_id": a.get("appId"), "client_id": a.get("clientId")}, "alm")
+                alms[a["key"]] = {"url": a.get("url", ""), "app_id": a.get("appId"), "client_id": a.get("clientId")}
                 c.note("Secrets to provide", f"TF_VAR_alm_secrets[\"{a['key']}\"] (client_secret, private_key, webhook_secret)")
+    c.emit("platform/alm.tf", alms, "alm")
 
 
 def instance(c: Converter) -> None:
@@ -101,7 +103,7 @@ def instance(c: Converter) -> None:
         c.note("Not managed", f"plugin {p['key']} - part of the server deployment")
     for w in inst.get("webhooks", []):
         c.note("Not managed", f"global {webhook(w)}")
-    c.emit("config/instance.yaml", data, "instance")
+    c.emit("platform/instance.tf", data, "instance")
 
 
 def conventions(c: Converter) -> tuple[str, dict[str, str]]:

@@ -29,7 +29,7 @@ DEFAULTS = {
     "matched_binding_alm": None,  # GitHub integration key; None = the only GitHub integration
     # Projects whose standard-group permissions differ from the default template (older
     # template, manual changes): false = keep their current permissions (written per project),
-    # true = give them the standard ones, so a change in conventions.yaml reaches every project.
+    # true = give them the standard ones, so a change in platform/conventions.tf reaches every project.
     "follow_standard_permissions": False,
     "skip_settings": ["sonar.core.id", "sonar.core.startTime"],
 }
@@ -46,7 +46,7 @@ IMPLICIT_PUBLIC = {"user", "codeviewer"}  # implicit for everyone on public proj
 PROJECT_PERMISSIONS = ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
 V2_ONLY_SETTINGS = ["sonar.multi-quality-mode.enabled"]
 PROJECT_UNLISTED = {"architectureadmin"}  # never listed on a project by permissions/groups (SonarQube 26.11)
-DATA_DIRS = ["projects", *(f"config/{d}" for d in ("quality_gates", "quality_profiles", "rules", "alm", "applications", "portfolios"))]
+DATA_DIRS = ["projects", *(f"config/{d}" for d in ("quality_gates", "quality_profiles", "applications", "portfolios"))]
 
 
 def slug(name: str) -> str:
@@ -83,6 +83,7 @@ class Converter:
         self.report.setdefault(section, []).append(line)
 
     def emit(self, path: str, data: Any, schema: str) -> None:
+        """A data file: YAML with its schema, or for platform/*.tf the HCL local named `schema`."""
         depth = "../" * path.count("/")
         self.files[path] = (data, f"{depth}schemas/{schema}.schema.json")
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Bootstrap this repository from an existing SonarQube (+ GitHub custom properties).
 # STRICTLY READ-ONLY: SonarQube and GitHub are only read (GET), OpenTofu is never run.
-# The scripts write local files only (.bootstrap/, config/, projects/, schemas/,
+# The scripts write local files only (.bootstrap/, platform/, config/, projects/, schemas/,
 # environments/main/terraform.auto.tfvars.json + imports.tf). Plans and applies are yours.
 #
 #   bootstrap/bootstrap.sh all         # fetch + transform + generate, then prints the manual steps
@@ -46,7 +46,7 @@ transform() {  # raw -> derived
   py transform.match_projects --settings "$SETTINGS"
 }
 
-generate() {  # raw + derived -> config/, projects/, schemas/, imports.tf
+generate() {  # raw + derived -> platform/, config/, projects/, schemas/, imports.tf
   py generate.config --settings "$SETTINGS" ${FORCE:+--force}
   echo "==> tools.schemas" >&2; uv run python -m tools.schemas >/dev/null
   py generate.imports  # from the data files just written + raw data (no plan)

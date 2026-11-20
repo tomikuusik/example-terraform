@@ -14,7 +14,7 @@ They talk to each other only through files, so every step can be run, inspected 
 (`lib/test_sonar.py` checks it); GitHub is read with `gh api --method GET` and no request body
 (`fetch/test_github.py` checks the command). No script runs `tofu`; `generate/moved.py` only
 reads a plan JSON you produced. The only writes are local files: `.bootstrap/` (incl. every
-report, see "Audit trail"), `config/`, `projects/`, `environments/main/terraform.auto.tfvars.json`,
+report, see "Audit trail"), `platform/`, `config/`, `projects/`, `environments/main/terraform.auto.tfvars.json`,
 `imports.tf`, `moved.tf` and `moved_imports.tf` (and, through `tools.schemas`, `schemas/` and the issue form).
 
 | Group | Rule |
@@ -30,8 +30,8 @@ report, see "Audit trail"), `config/`, `projects/`, `environments/main/terraform
 | `fetch/github.py` | `gh api --method GET --paginate orgs/<org>/properties/values` (read-only) | `.bootstrap/raw/github/<org>.json` |
 | `transform/github_properties.py` | `.bootstrap/raw/github/` | `.bootstrap/derived/github_properties.json` (`<org>:<repo>` → `sof_code`, `service_id`) |
 | `transform/match_projects.py` | raw SonarQube projects + GitHub properties | `.bootstrap/derived/project_properties.json`, `.bootstrap/reports/match.md` |
-| `generate/config/` (`context`, `platform`, `projects`, `run`, `write`) | raw SonarQube + project properties + `bootstrap.yaml` | `config/`, `projects/`, `environments/main/terraform.auto.tfvars.json`, `.bootstrap/reports/config.md` |
-| `generate/imports.py` | the data files (`config/`, `projects/`) + raw SonarQube - **no plan** | `environments/main/imports.tf` |
+| `generate/config/` (`context`, `platform`, `projects`, `run`, `write`) | raw SonarQube + project properties + `bootstrap.yaml` | `platform/`, `config/`, `projects/`, `environments/main/terraform.auto.tfvars.json`, `.bootstrap/reports/config.md` |
+| `generate/imports.py` | the data files (`platform/`, `config/`, `projects/`) + raw SonarQube - **no plan** | `environments/main/imports.tf` |
 | `generate/moved.py` | **your** `environments/main/plan.json` + `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf` (+ `moved_imports.tf`) |
 | `lib/sonar.py` | - | read-only SonarQube API client, progress output |
 | `lib/sonar_ids.py` | - | provider import ID formats, what can safely be created instead |
@@ -149,7 +149,7 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    |---|---|
    | `sonarqube_project` `tags` | tags derived from `sof_code` / `service_id` are added; and the factory sorts tags while `tags` is a list, so a project whose tags SonarQube returns in another order is rewritten once (likely - confirm on a live run) |
    | `sonarqube_project` `setting` | project settings are not read back by the importer |
-   | `sonarqube_permission_template` `description` | the module sets "Managed by OpenTofu from config/conventions.yaml" - a real, intended change |
+   | `sonarqube_permission_template` `description` | the module sets "Managed by OpenTofu from platform/conventions.tf" - a real, intended change |
    | `sonarqube_secured_setting` | written from `TF_VAR_secured_settings` (the API never returns the value) |
 
    On the testbed's first plan (2222 projects) these were all the updates: 1834 tags, 1178 `setting`,
@@ -171,7 +171,7 @@ plan first, then `mise run moved:generate` (`generate/moved.py`, the same tool a
 example-2; a plain project key change does not need it, see `mise run project:rename`): it matches every planned delete to a planned create of the same type by
 **identity** - rules per resource type in `bootstrap/generate/moved_rules.toml`, e.g.
 `identity = ["project"]` for projects, `["group_name|login_name", "project_key|template_name"]`
-for permissions - and writes `moved` blocks into `environments/main/moved.tf` (an `import` +
+for permissions - and writes `moved` blocks into `environments/main/moved.tf`, between its markers (an `import` +
 `removed { destroy = false }` into `moved_imports.tf` where a move would still replace).
 Deletes without a rule or a single partner are listed and the tool exits 1 - unless a
 `[[forget]]` rule matches: those get `removed { lifecycle { destroy = false } }` in `moved.tf`
@@ -230,7 +230,7 @@ prints instead of writing; `--config` takes your own rules file.
 ## Project permissions and the standard
 
 `generate` takes the **standard groups** from the default permission template
-(`config/conventions.yaml` `standard_groups`). Every project whose standard groups have exactly
+(`platform/conventions.tf` `standard_groups`). Every project whose standard groups have exactly
 those permissions gets **nothing written** for them: the factory adds them to every project
 (`data_merges`), so changing `standard_groups` changes all those projects at once.
 

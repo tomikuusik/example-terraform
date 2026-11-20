@@ -58,13 +58,13 @@ def main() -> None:
     tfvars = convert(conv)
     f = {k: v[0] for k, v in conv.files.items()}
     assert tfvars == {"permission_template_name": "Default template", "edition": "developer"}, tfvars
-    assert f["config/instance.yaml"]["settings"] == {"sonar.a": "1"}, "SQ-12: MQR mode is API v2 only, reported"
+    assert f["platform/instance.tf"]["settings"] == {"sonar.a": "1"}, "SQ-12: MQR mode is API v2 only, reported"
     assert any("sonar.multi-quality-mode.enabled" in x for x in conv.report["Not managed"])
-    assert f["config/instance.yaml"]["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"
+    assert f["platform/instance.tf"]["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"
     # SQ-21: profile rules, custom rules, gate editors and plugins are not managed - only reported
     assert f["config/quality_profiles/java/my-java.yaml"] == {"name": "My Java", "language": "java", "parent": "Sonar way", "is_default": False,
                                                               "editors": {"groups": ["Java Leads"]}}, f["config/quality_profiles/java/my-java.yaml"]
-    assert "editors" not in f["config/quality_gates/strict-gate.yaml"] and "plugins" not in f["config/instance.yaml"]
+    assert "editors" not in f["config/quality_gates/strict-gate.yaml"] and "plugins" not in f["platform/instance.tf"]
     assert not any(k.startswith("config/rules/") for k in f)
     assert {"gate 'Strict Gate' editor group Leads - gates are code; remove it in the UI", "plugin acme - part of the server deployment",
             "rules in quality profiles and custom rules - tuned in the UI"} <= set(conv.report["Not managed"]), conv.report["Not managed"]
@@ -86,7 +86,7 @@ def main() -> None:
     # public: implicit user/codeviewer on both sides, so the standard "Admins" grant is not repeated
     assert f["projects/_unowned/lonely.yaml"] == {"key": "lonely", "name": "lonely", "visibility": "public", "tags": ["x"],
                                                    "main_branch": "master"}, f["projects/_unowned/lonely.yaml"]
-    assert f["config/conventions.yaml"]["standard_groups"] == {"Admins": "set-admin-user"}
+    assert f["platform/conventions.tf"]["standard_groups"] == {"Admins": "set-admin-user"}
     nm = conv.report["Not managed"]
     for line in ("global permission: group sonar-admins (admin, gateadmin)", "global permission: user bob (provisioning)",  # SQ-9
                  "global webhook 'ci' -> ci.acme.example (has a secret)", "org:two: webhook 'jira' -> jira.acme.example",  # SQ-10
@@ -107,18 +107,18 @@ def main() -> None:
     convert(arch)
     assert "group_roles" not in arch.files["projects/_unowned/std_p.yaml"][0] and "Permissions differ from the standard (kept)" not in arch.report
     # SQ-19: nor is it in the permission set (the template API refuses it), only reported
-    assert arch.files["config/conventions.yaml"][0]["permission_sets"]["set-admin-user"] == ["admin", "user"]
+    assert arch.files["platform/conventions.tf"][0]["permission_sets"]["set-admin-user"] == ["admin", "user"]
     assert any("Admins architectureadmin" in x for x in arch.report["Not managed"]), arch.report["Not managed"]
     # a non-default template with a key pattern overrides the default for new projects: flagged
     snap4["permissions.json"]["templates"].append({"id": "t2", "name": "Old", "projectKeyPattern": ".*", "groups": [], "users": []})
     old = Converter(snap4, load_settings(None))
     convert(old)
     assert any("'Old' has projectKeyPattern .*" in x for x in old.report["Check before the apply"]), old.report
-    assert "config/alm/gh.yaml" not in f and sum("integration gh" in x or "integration gl" in x for x in conv.report["Not managed"]) == 2
+    assert f["platform/alm.tf"] == {} and sum("integration gh" in x or "integration gl" in x for x in conv.report["Not managed"]) == 2
     managed = Converter(snap, load_settings(None) | {"manage_alm": True})
     convert(managed)
     g = {k: v[0] for k, v in managed.files.items()}
-    assert g["config/alm/gh.yaml"] == {"url": "u", "app_id": "1", "client_id": "c"}, g["config/alm/gh.yaml"]
+    assert g["platform/alm.tf"] == {"gh": {"url": "u", "app_id": "1", "client_id": "c"}}, g["platform/alm.tf"]
     assert g["projects/_unowned/lonely.yaml"]["binding"] == {"alm": "gh", "repository": "o/r", "monorepo": False}
     bound = Converter(snap, load_settings(None) | {"manage_alm": True, "add_matched_bindings": True}, props)
     convert(bound)

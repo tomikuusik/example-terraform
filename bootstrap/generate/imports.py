@@ -1,6 +1,6 @@
 """Write `import` blocks for every object the data files describe that already exists in
 SonarQube, so the first apply adopts instead of duplicating. Offline, and WITHOUT a plan:
-the addresses are computed from the data files (config/, projects/) the same way the modules
+the addresses are computed from the data files (platform/, config/, projects/) the same way the modules
 build their for_each keys, and existence + server IDs come from the raw SonarQube data.
 
   uv run python -m bootstrap.generate.imports
@@ -31,6 +31,7 @@ from bootstrap.lib.snapshot import project_period
 from bootstrap.lib.sonar import REPORTS
 from bootstrap.lib.sonar_ids import IDEMPOTENT_CREATE, NO_IMPORTER, import_id
 from tools.lib.common import Json, keep_history, load_yaml
+from tools.lib.platform import load_local
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
@@ -40,7 +41,8 @@ CONFIG: Json = {
     "file_name": "imports.tf",
     "tfvars": "terraform.auto.tfvars.json",  # in out_dir: edition, permission_template_name
 }
-PROJECT = 'module.project_factory.module.project[{}]'
+STACK = "module.stack."  # environments/main calls modules/stack
+PROJECT = STACK + 'module.project_factory.module.project[{}]'
 
 
 def idx(key: str) -> str:
@@ -113,15 +115,16 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     what a plan against an empty state would create. Mirrors the modules' for_each keys."""
     cfg = data / "config"
     edition = tfvars.get("edition", "community")
-    conv = load_yaml(cfg / "conventions.yaml")
-    inst = load_yaml(cfg / "instance.yaml")
-    gates, alm = yaml_files(cfg / "quality_gates"), yaml_files(cfg / "alm")
+    conv = load_local(data / "platform/conventions.tf", "conventions")
+    inst = load_local(data / "platform/instance.tf", "instance")
+    alm = load_local(data / "platform/alm.tf", "alm")
+    gates = yaml_files(cfg / "quality_gates")
     profiles = {f"{d.name}/{slug}": p for d in sorted((cfg / "quality_profiles").glob("*/")) for slug, p in yaml_files(d).items()}
     out = []
     add = lambda address, rtype, values: out.append((address, rtype, values))  # noqa: E731
 
     # ---- modules/platform
-    P = "module.platform."
+    P = STACK + "module.platform."
     template = tfvars.get("permission_template_name", "Default template")
     add(f"{P}sonarqube_permission_template.default", "sonarqube_permission_template", {"name": template})
     add(f"{P}sonarqube_permission_template_default.projects", "sonarqube_permission_template_default", {"qualifier": "TRK"})
@@ -135,7 +138,7 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
             for x in (p.get("editors") or {}).get(kind) or []:
                 add(f"{P}sonarqube_qualityprofile_usergroup_association.this{idx(f'{pk}|{kind[:-1]}:{x}')}",
                     "sonarqube_qualityprofile_usergroup_association", {"profile_name": p["name"], attr: x})
-    for key in {**(inst.get("settings") or {}), **(tfvars.get("instance_settings") or {})}:
+    for key in inst.get("settings") or {}:
         add(f"{P}sonarqube_setting.this{idx(key)}", "sonarqube_setting", {"key": key})
     for kind, name in (("multi_settings", "multi"), ("field_settings", "fields")):
         for key in inst.get(kind) or {}:
@@ -191,13 +194,13 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
         if (b := last("binding")) and edition != "community":
             add(f"{pre}sonarqube_github_binding.this[0]", "sonarqube_github_binding", {"project": key, "repository": b["repository"]})
 
-    # ---- modules/views (edition-gated like environments/main locals.features)
+    # ---- modules/views (edition-gated like modules/stack locals.features)
     if edition != "community":
         for k in yaml_files(cfg / "applications"):
-            add(f"module.views.sonarqube_application.this{idx(k)}", "sonarqube_application", {"key": k})
+            add(f"{STACK}module.views.sonarqube_application.this{idx(k)}", "sonarqube_application", {"key": k})
     if edition in ("enterprise", "datacenter"):
         for k in yaml_files(cfg / "portfolios"):
-            add(f"module.views.sonarqube_portfolio.this{idx(k)}", "sonarqube_portfolio", {"key": k})
+            add(f"{STACK}module.views.sonarqube_portfolio.this{idx(k)}", "sonarqube_portfolio", {"key": k})
     return out
 
 
