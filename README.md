@@ -147,6 +147,9 @@ Checks: `mise run check` (pre-commit: schemas, generated files up to date, ruff,
   integration, so `manage_alm` defaults to `false` (integration and bindings stay unmanaged).
 - Only the default project permission template is modelled; the generation report lists
   everything else that stays unmanaged.
+- The provider uses the v1 Web API, so what only v2 sets cannot be managed (the schemas refuse it):
+  the permission `architectureadmin` (listed, never granted) and the setting
+  `sonar.multi-quality-mode.enabled` (MQR mode).
 - The modules ignore later changes of a profile's `parent`: the importer cannot read it
   back, and changing it meant destroy + recreate anyway.
 
