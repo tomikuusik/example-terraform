@@ -42,16 +42,5 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-20 | Platform data as HCL; environments with overlays and extra projects | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
 
 ## Items
-
-### SQ-20: Platform data as HCL; environments with overlays and extra projects
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![L](badges/size-l.svg) |
-| **What** | Move `config/{conventions,instance}.yaml` + `config/alm/` to a data-only `platform/*.tf` module; move the root wiring to `modules/stack` (one `moved.tf` for renames) so each `environments/<env>` is a thin root with an overlay (`instance`, `alm`), extra `projects/`, `exclude_projects` and `project_overrides`. |
-| **Why** | Platform owners work in HCL, issue-driven data stays YAML; test environments share `projects/` and differ only where they say so. |
-| **Notes** | Decided: `python-hcl2` for `tools/schemas.py` (platform `.tf` literal only, `${` fails); overlay maps merge per key (`null` removes), lists/scalars replace; `conventions` never overlaid; overrides/excludes in the env's HCL, unknown key fails a precondition; gates, profiles, applications, portfolios stay YAML; `var.instance_settings` replaced by the overlay; checks via `tofu test` (mock provider) + `validate` per tracked env; one commit. |
-| **Done when** | `check` + `tools:test` pass; a plan against existing state shows only the `module.stack` moves; a throwaway second env with an extra, an excluded and an overridden project plans as expected; docs updated. |
