@@ -8,6 +8,12 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
 `state`, `mise run bootstrap`, the testbed's own tasks. Branch `experiment` (and branches off it) uses the testbed;
 `main` never refers to it. How: [bootstrap/README.md](bootstrap/README.md#against-the-testbed).
 
+- **Blind to the testbed.** Use only its instance (through the API, as a real admin would), its credentials, the
+  commands in that guide, and its fake GitHub files `seed/out/github/*.json`. Never read its code, docs or other
+  files: what the data looks like is learned from the instance, as with a real one.
+- **Nothing testbed-specific reaches `main`.** Never merge `experiment` into `main`. A fix that is not about the
+  testbed is made on `main` and then merged from `main` into `experiment`.
+
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
 - Checks: `mise run check` (schemas, generated files up to date, ruff, mypy, `tofu fmt`, `tofu validate`) and
   `mise run tools:test` (every `test_*.py`). Both run without SonarQube or GitHub.
