@@ -135,7 +135,8 @@ Standard groups from `platform/conventions.tf` are on every project unless liste
   form, action `delete`). `sonarqube_project` has `prevent_destroy`, and OpenTofu cannot `removed {}`
   a single module instance, so before the apply remove it from the state
   (`tofu -chdir=environments/<env> state rm 'module.stack.module.project_factory.module.project["KEY"]'`, in each environment; the PR
-  says so). The project stays in SonarQube - delete it there if wanted.
+  says so). The project stays in SonarQube - delete it there if wanted. Many at once:
+  `mise run project:cleanup -- decisions.csv` (tools/README).
 - **A user leaves:** remove their `user_roles` entries in the same change that deactivates them.
   SonarQube drops a deactivated user's grants, so the plan creates them again and the apply
   fails ("User with login '...' is not found").
@@ -169,9 +170,13 @@ module "stack" {
 ```
 
 `platform/conventions.tf` is never overlaid. An unknown key in `exclude_projects` /
-`project_overrides` fails the plan, and so does a key both `projects/` and an extra folder have.
-Excluding a project an environment already manages needs the `state rm` of *Delete a project*.
-CI validates every tracked `environments/*/`.
+`project_overrides` fails the plan, and so do an override field a project file cannot have and a key
+both `projects/` and an extra folder have.
+An excluded project also leaves that environment's applications / portfolios. Excluding a project
+an environment already manages needs the `state rm` of *Delete a project*.
+CI validates every tracked `environments/*/`, and the project schemas check `environments/<env>/projects/`
+too. `mise run check` fails on a file under `projects/` or `config/` OpenTofu would not read (a `.yml`
+project file, a folder too deep).
 
 ### When a plan fails after a change in the UI
 
@@ -195,8 +200,13 @@ The provider errors on some objects changed outside OpenTofu instead of planning
   `sonar.multi-quality-mode.enabled` (MQR mode).
 - Project grants to logins with upper-case letters (`user_roles`) are refused: provider 0.16.30
   creates them but cannot read them back, so every apply would fail. Grant through a group.
-- The modules ignore later changes of a profile's `parent`: the importer cannot read it
-  back, and changing it meant destroy + recreate anyway.
+- A project's `name` is set at creation only (provider 0.16.30 would replace the project, which
+  `prevent_destroy` refuses): later changes in its file are ignored; rename it in the UI.
+- A quality profile is never replaced (provider 0.16.30 replaces on a `name`, `language` or
+  `is_default` change, and a replace deletes its UI-tuned rules and every profile inheriting
+  from it): `parent` and `is_default` are set at creation only (move the default in the UI), and a
+  changed `name` stops the plan (rename in the UI first, then in its file). To stop managing one,
+  `tofu state rm` it before deleting its file.
 
 ## Not managed on purpose
 

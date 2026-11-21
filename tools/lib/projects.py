@@ -31,12 +31,22 @@ def view_edits(data: Path, old: str, new: str | None) -> dict[Path, str]:
     for f in sorted(p for d in VIEWS for p in (data / d).glob("*.yaml")):
         if old not in (load_yaml(f).get("projects") or []):
             continue
-        item = re.compile(rf"^(\s*-\s*)(['\"]?){re.escape(old)}\2[ \t]*\n?", re.M)
+        item = re.compile(rf"^(\s*-\s*)(['\"]?){re.escape(old)}\2(?=\s|$)[ \t]*\n?", re.M)
         text = item.sub(lambda m: "" if new is None else m[1] + scalar(new) + "\n", f.read_text())
         if old in (yaml.safe_load(text).get("projects") or []):
             raise ValueError(f"{f}: could not change {old} in projects: (flow style?) - edit it by hand")
         out[f] = text
     return out
+
+
+def delete(data: Path, path: Path, key: str) -> str:
+    """Delete a project file and its key in applications / portfolios; returns the `state rm` the
+    environments need before the apply. ValueError (nothing written) if a view cannot be edited."""
+    views = view_edits(data, key, None)
+    path.unlink()
+    for f, text in views.items():
+        f.write_text(text)
+    return state_rm(key)
 
 
 def moved_block(old: str, new: str) -> str:
@@ -50,9 +60,14 @@ def state_rm(key: str) -> str:
 
 def append(path: Path, comment: str, block: str) -> None:
     """Append a moved block. Earlier blocks moving away from its target (a rename back) are dropped:
-    that address is in the configuration again, and OpenTofu refuses the plan ("Moved object still exists")."""
+    that address is in the configuration again, and OpenTofu refuses the plan ("Moved object still exists").
+    Earlier blocks moving to its target are chained through its source (A -> B, C -> B becomes A -> C,
+    C -> B): two blocks with one target are "Ambiguous move statements"."""
     old = path.read_text() if path.exists() else ""
     to = re.search(r"^  to   = (.+)$", block, re.M)
-    if to:
+    frm = re.search(r"^  from = (.+)$", block, re.M)
+    if to and frm:
         old = re.sub(rf"(?:^# [^\n]*\n)?^moved {{\n  from = {re.escape(to[1])}\n  to   = [^\n]+\n}}\n\n?", "", old, flags=re.M)
+        old = re.sub(rf"^(  to   = ){re.escape(to[1])}$", lambda m: m[1] + frm[1], old, flags=re.M)
+        old = old.strip("\n") + "\n" if old.strip() else ""
     path.write_text(old + ("\n" if old else "") + f"# {comment}\n" + block)

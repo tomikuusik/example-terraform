@@ -7,12 +7,14 @@ from platform/, config/ and projects/, so editors autocomplete only values that 
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from tools.issue_to_project import KEEP
 from tools.lib.common import Json
 from tools.lib.platform import load_local
 
@@ -51,6 +53,19 @@ def collect(platform_dir: Path, config_dir: Path, projects_dir: Path) -> Json:
         "alm": sorted(load_local(platform_dir / "alm.tf", "alm")),
         "applications": sorted(p.stem for p in (config_dir / "applications").glob("*.yaml")),
     }
+
+
+# What modules/stack and modules/project-factory read; any other file there is silently ignored by OpenTofu.
+READ = re.compile(r"projects/[^/]+/([^/]+\.yaml|_team\.yml)|config/(applications|portfolios|quality_gates)/[^/]+\.yaml"
+                  r"|config/quality_profiles/[^/]+/[^/]+\.yaml")
+
+
+def unread(config_dir: Path, projects_dir: Path) -> list[Path]:
+    """Files under config/ and projects/ that OpenTofu does not read (dotfiles like .gitkeep aside)."""
+    return sorted(
+        f for root, name in ((config_dir, "config"), (projects_dir, "projects")) for f in root.rglob("*")
+        if f.is_file() and not f.name.startswith(".") and not READ.fullmatch(f"{name}/{f.relative_to(root).as_posix()}")
+    )
 
 
 MULTI_SETTINGS: Json = {
@@ -135,7 +150,7 @@ def build_schemas(d: Json) -> dict[str, Json]:
     project = head("SonarQube project (projects/<team>/<KEY>.yaml)") | obj(
         {
             "key": {"type": "string", "pattern": d["key_pattern"], "description": "e.g. my-org:my-repo; file name = key with ':' -> '_' (+ __2, __3 if two keys give the same name)"},
-            "name": {"type": "string", "minLength": 1},
+            "name": {"type": "string", "minLength": 1, "description": "Display name, set at creation; later changes are ignored (rename in the UI)"},
             "sof_code": {"type": "string", "minLength": 1, "description": "From GitHub; applied as tag sof-<value>"},
             "service_id": {"type": "string", "minLength": 1, "description": "From GitHub; applied as tag service-<value>"},
             **project_properties(d),
@@ -165,10 +180,10 @@ def build_schemas(d: Json) -> dict[str, Json]:
     )
     profile = head("Quality profile (config/quality_profiles/<language>/<slug>.yaml)") | obj(
         {
-            "name": {"type": "string", "maxLength": 100},
+            "name": {"type": "string", "maxLength": 100, "description": "Rename in the UI first, then here"},
             "language": {"type": "string", "pattern": "^[a-z0-9]+$", "examples": LANGUAGES, "description": "Language key = the folder name"},
             "parent": {"type": "string", "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'; set at creation, rules are then tuned in the UI"},
-            "is_default": {"type": "boolean"},
+            "is_default": {"type": "boolean", "description": "Set at creation; later, move the default in the UI"},
             "editors": editors(),
         },
         ["name", "language", "is_default"],
@@ -224,7 +239,6 @@ def build_issue_form(d: Json) -> str:
             "validations": {"required": required},
         }
 
-    keep = "(keep / team default)"
     form = {
         "name": "SonarQube project request",
         "description": "Create, update, rename or delete a SonarQube project. A maintainer approves with the label 'approved-request', which opens a PR.",
@@ -236,11 +250,11 @@ def build_issue_form(d: Json) -> str:
             dropdown("team", "Team folder", d["teams"], True, "rename / delete: the team the project is in now"),
             text("key", "Project key", "<org>:<repo_name>, e.g. my-org:my-repo", required=True),
             text("new_key", "New project key", "rename only"),
-            text("name", "Project name", "Display name; required for create, empty = keep on update"),
+            text("name", "Project name", "Display name; create only (later, rename in the SonarQube UI)"),
             text("sof_code", "SOF code", "Empty = keep on update"),
             text("service_id", "Service ID", "Empty = keep on update"),
-            dropdown("quality_gate", "Quality gate", [keep, *d["gates"]]),
-            *[dropdown(f"profile_{lang}", f"Quality profile ({lang})", [keep, *slugs]) for lang, slugs in d["profiles"].items()],
+            dropdown("quality_gate", "Quality gate", [KEEP, *d["gates"]]),
+            *[dropdown(f"profile_{lang}", f"Quality profile ({lang})", [KEEP, *slugs]) for lang, slugs in d["profiles"].items()],
             text("tags", "Tags", "Comma-separated, e.g. pci, billing"),
             text(
                 "group_roles",
@@ -264,6 +278,10 @@ def main() -> None:
     p.add_argument("--schemas-dir", default=CONFIG["schemas_dir"])
     p.add_argument("--issue-form", default=CONFIG["issue_form"])
     args = p.parse_args()
+    if ignored := unread(Path(args.config_dir), Path(args.projects_dir)):
+        for f in ignored:
+            print(f"ignored by OpenTofu: {f} - projects/<team>/<KEY>.yaml, _team.yml, config/<kind>/<slug>.yaml", file=sys.stderr)
+        sys.exit(1)
     d = collect(Path(args.platform_dir), Path(args.config_dir), Path(args.projects_dir))
     outputs = {Path(args.schemas_dir) / n: json.dumps(s, indent=2) + "\n" for n, s in build_schemas(d).items()}
     outputs[Path(args.issue_form)] = build_issue_form(d)

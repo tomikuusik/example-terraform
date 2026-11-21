@@ -15,18 +15,19 @@ def main() -> None:
         rc("sonarqube_qualitygate.this[\"g\"]", ["delete", "create"], replace_paths=[["name"]], action_reason="replace_because_cannot_update",
            change={"before": {"name": "a", "secret": "s"}, "after": {"name": "b", "secret": "s"}}),
         rc("sonarqube_setting.this[\"k\"]", ["delete"], change={"before": {"key": "k"}}),
+        rc("sonarqube_project.this[\"f\"]", ["forget"], change={"before": {"project": "f"}}),  # removed { destroy = false }
         rc("sonarqube_rule.this[\"r\"]", ["create"], change={"after": {"custom_key": "r"}}),
         rc("sonarqube_rule.this[\"m\"]", ["no-op"], previous_address="sonarqube_rule.old[\"m\"]"),
         {"mode": "data", "address": "data.x.y", "type": "x", "change": {"actions": ["read"]}},
     ]}
     data = rows(plan)
-    assert [r["change"] for r in data] == ["delete", "replace", "create", "import, update", "import", "move"], [r["change"] for r in data]
+    assert [r["change"] for r in data] == ["delete", "replace", "forget", "create", "import, update", "import", "move"], [r["change"] for r in data]
     rep = data[1]
     assert rep["changed"] == "name" and rep["replace_because"] == "name" and rep["reason"] == "replace_because_cannot_update", rep
-    upd = data[3]
+    upd = data[4]
     assert upd["changed"] == "url" and upd["import_id"] == "L1/A:x" and upd["key"] == "Docs" and upd["project"] == "A:x", upd
-    assert data[4]["module"] == 'module.p["A:x"]' and data[5]["moved_from"] == 'sonarqube_rule.old["m"]'
-    assert summary(data) == "1 delete, 1 replace, 1 create, 1 update, 2 import, 1 move", summary(data)
+    assert data[5]["module"] == 'module.p["A:x"]' and data[6]["moved_from"] == 'sonarqube_rule.old["m"]'
+    assert summary(data) == "1 delete, 1 replace, 1 forget, 1 create, 1 update, 2 import, 1 move", summary(data)
     with tempfile.TemporaryDirectory() as tmp:
         write_csv(data, Path(tmp, "p.csv"))
         text = Path(tmp, "p.csv").read_text(encoding="utf-8-sig")

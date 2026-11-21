@@ -9,6 +9,12 @@ locals {
       trimsuffix(f, ".yaml") => yamldecode(file("${local.config_dir}/${d}/${f}"))
     }
   }
+  # Views without the projects this environment excludes; any other unknown key still fails in modules/views.
+  views = {
+    for d in ["applications", "portfolios"] : d => {
+      for k, v in local.by_file[d] : k => merge(v, { projects = [for p in try(v.projects, []) : p if !contains(var.exclude_projects, p)] })
+    }
+  }
   # language folder => slug => profile
   quality_profiles = {
     for lang in distinct([for f in fileset("${local.config_dir}/quality_profiles", "*/*.yaml") : dirname(f)]) :

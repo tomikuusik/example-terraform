@@ -24,7 +24,7 @@ import jsonschema
 import yaml
 
 from tools.lib.common import Json
-from tools.lib.projects import append, find_project, state_rm, view_edits
+from tools.lib.projects import append, delete, find_project
 from tools.rename_project import RenameError, rename
 
 # ---------------------------------------------------------------- config (CLI flags override)
@@ -79,6 +79,8 @@ def apply_request(issue: Json, projects_dir: Path, schema: Json) -> tuple[str, s
 
     data: Json = yaml.safe_load(existing.read_text()) if existing else {"key": key}
     if name := answer(issue, "name"):
+        if existing and name != data.get("name"):
+            raise RequestError(f"{key}: the name is set at creation only; rename the project in the SonarQube UI")
         data["name"] = name
     for field in ("sof_code", "service_id"):
         if value := answer(issue, field):
@@ -123,13 +125,9 @@ def rename_or_delete(action: str, team: str, key: str, new_key: str, projects_di
             raise RequestError(str(e)) from None
         return action, key, path, block
     try:
-        views = view_edits(projects_dir.parent, key, None)
+        return action, key, existing, delete(projects_dir.parent, existing, key)
     except ValueError as e:
         raise RequestError(str(e)) from None
-    existing.unlink()
-    for f, text in views.items():
-        f.write_text(text)
-    return action, key, existing, state_rm(key)
 
 
 def main() -> None:

@@ -54,10 +54,11 @@ resource "sonarqube_qualityprofile" "this" {
   is_default = each.value.is_default
 
   lifecycle {
-    # The importer does not read parent back (force-new): without this an imported profile
-    # would be replaced, losing its project associations. A changed parent is therefore not
-    # applied to an existing profile - change it in the UI, or recreate the profile on purpose.
-    ignore_changes = [parent]
+    # A replace deletes the profile, its UI-tuned rules and every profile inheriting from it.
+    # name / language changes stop the plan; parent (not read back by the importer) and
+    # is_default (moved in the UI) are set at creation only.
+    prevent_destroy = true
+    ignore_changes  = [parent, is_default]
   }
 }
 

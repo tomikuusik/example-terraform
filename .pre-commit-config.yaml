@@ -4,12 +4,12 @@ repos:
     rev: 0.39.0
     hooks:
       - id: check-jsonschema
-        name: schema - projects/<team>/<KEY>.yaml
-        files: ^projects/[^/]+/[^/]+\.yaml$
+        name: schema - [environments/<env>/]projects/<team>/<KEY>.yaml
+        files: ^(environments/[^/]+/)?projects/[^/]+/[^/]+\.yaml$
         args: [--schemafile, schemas/project.schema.json]
       - id: check-jsonschema
-        name: schema - projects/<team>/_team.yml
-        files: ^projects/[^/]+/_team\.yml$
+        name: schema - [environments/<env>/]projects/<team>/_team.yml
+        files: ^(environments/[^/]+/)?projects/[^/]+/_team\.yml$
         args: [--schemafile, schemas/team.schema.json]
       - id: check-jsonschema
         name: schema - config/quality_gates

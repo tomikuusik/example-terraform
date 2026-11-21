@@ -54,6 +54,12 @@ def main() -> None:
         append(moved, "b -> a", moved_block("b", "a"))
         assert moved.read_text() == "# c -> d\n" + moved_block("c", "d") + "\n# b -> a\n" + moved_block("b", "a"), moved.read_text()
 
+        # SQ-36: back to a middle key: A -> B, B -> C, C -> B chains A -> C -> B (one target per block)
+        chain = data / "chain.tf"
+        for old, new in (("a", "b"), ("b", "c"), ("c", "b")):
+            append(chain, f"{old} -> {new}", moved_block(old, new))
+        assert chain.read_text() == "# a -> b\n" + moved_block("a", "c") + "\n# c -> b\n" + moved_block("c", "b"), chain.read_text()
+
 
 if __name__ == "__main__":
     main()

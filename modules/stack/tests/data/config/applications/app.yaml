@@ -1,0 +1,4 @@
+name: App
+projects:
+  - acme:a
+  - acme:gone

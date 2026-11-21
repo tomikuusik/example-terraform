@@ -32,6 +32,8 @@ resource "sonarqube_project" "this" {
 
   lifecycle {
     prevent_destroy = true
+    # The provider replaces a project on a name change, which prevent_destroy refuses: set at creation only.
+    ignore_changes = [name]
   }
 }
 
@@ -53,17 +55,6 @@ resource "sonarqube_permissions" "groups" {
   project_key = sonarqube_project.this.project
   group_name  = each.key
   permissions = local.group_permissions[each.key]
-
-  lifecycle {
-    precondition {
-      condition     = contains(keys(var.conventions.permission_sets), each.value)
-      error_message = "Project ${var.config.key}: group '${each.key}' uses unknown permission set '${each.value}'. Known: ${join(", ", keys(var.conventions.permission_sets))}."
-    }
-    precondition {
-      condition     = alltrue([for g in var.config.exclude_standard_groups : contains(keys(var.conventions.standard_groups), g)])
-      error_message = "Project ${var.config.key}: exclude_standard_groups may only list standard groups (${join(", ", keys(var.conventions.standard_groups))})."
-    }
-  }
 }
 
 resource "sonarqube_permissions" "users" {
@@ -73,10 +64,6 @@ resource "sonarqube_permissions" "users" {
   permissions = local.user_permissions[each.key]
 
   lifecycle {
-    precondition {
-      condition     = contains(keys(var.conventions.permission_sets), each.value)
-      error_message = "Project ${var.config.key}: user '${each.key}' uses unknown permission set '${each.value}'. Known: ${join(", ", keys(var.conventions.permission_sets))}."
-    }
     precondition {
       # Provider 0.16.30 cannot read such a grant back: every apply would create it and fail.
       condition     = lower(each.key) == each.key
