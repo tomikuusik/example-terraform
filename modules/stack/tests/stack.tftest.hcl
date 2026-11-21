@@ -4,6 +4,7 @@ mock_provider "sonarqube" {}
 
 variables {
   data_dir                 = "tests/data"
+  edition                  = "developer" # applications in tests/data are applied
   permission_template_name = "Default template"
   platform = {
     conventions = {
@@ -96,4 +97,13 @@ run "unknown_override_field" {
     project_overrides = { "acme:b" = { quality_gatee = "relaxed" } }
   }
   expect_failures = [var.project_overrides]
+}
+
+# tests/data/config/applications/app.yaml lists acme:gone: excluding it must not fail the plan ("Invalid index").
+run "exclude_listed_in_view" {
+  command = plan
+
+  variables {
+    exclude_projects = ["acme:gone"]
+  }
 }

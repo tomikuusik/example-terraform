@@ -46,7 +46,6 @@ Rules:
 | SQ-24 | Cleanup CSVs: lines of code, repo activity, suggested action | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-25 | `tools/cleanup.py`: apply a decisions CSV | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-30 | Check every data file: `.yml`, nested folders, `environments/<env>/projects/` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-31 | `exclude_projects`: drop the key from applications / portfolios too | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-32 | Test a successful issue `update` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-36 | `project:rename`: chain `moved` blocks on a rename back to a middle key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
@@ -91,16 +90,6 @@ Rules:
 | **Why** | A project file saved as `.yml` (its neighbour is `_team.yml`) or one folder too deep is ignored by OpenTofu and by every check, so it is silently never created. Extra project folders are read but never validated, so a misspelled field there is ignored. |
 | **Notes** | — |
 | **Done when** | `check` + `tools:test` pass; `test_schemas.py` refuses a stray `.yml`; README "Environments" says extra project folders are validated. |
-
-### SQ-31: `exclude_projects`: drop the key from applications / portfolios too
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `modules/stack/main.tf` removes `exclude_projects` keys from each application's and portfolio's `projects` before calling `modules/views`; an unknown key in a view still fails. |
-| **Why** | Views look each key up among the managed projects, so excluding a project that a shared view lists fails the plan ("Invalid index"); removing it from the shared file removes it in every environment. |
-| **Notes** | Reproduced with the mock provider, edition `developer`. Community Build skips views, so it is not affected. |
-| **Done when** | `check` + `tools:test` pass; a `stack.tftest.hcl` run excludes a project an application lists and plans. |
 
 ### SQ-32: Test a successful issue `update`
 

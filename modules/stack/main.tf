@@ -36,8 +36,8 @@ module "views" {
 
   enabled      = { applications = local.features.applications, portfolios = local.features.portfolios }
   projects     = module.project_factory.projects
-  applications = local.by_file.applications
-  portfolios   = local.by_file.portfolios
+  applications = local.views.applications
+  portfolios   = local.views.portfolios
 }
 
 check "edition_features" {

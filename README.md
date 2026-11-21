@@ -142,7 +142,8 @@ module "stack" {
 `platform/conventions.tf` is never overlaid. An unknown key in `exclude_projects` /
 `project_overrides` fails the plan, and so do an override field a project file cannot have and a key
 both `projects/` and an extra folder have.
-Excluding a project an environment already manages needs the `state rm` of *Delete a project*.
+An excluded project also leaves that environment's applications / portfolios. Excluding a project
+an environment already manages needs the `state rm` of *Delete a project*.
 CI validates every tracked `environments/*/`.
 
 ### When a plan fails after a change in the UI
