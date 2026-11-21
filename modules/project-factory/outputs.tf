@@ -1,5 +1,5 @@
 output "projects" {
-  description = "Project key => project key. Reference these from custom_*.tf so dependencies are tracked."
+  description = "Project key => project key (the key of the created project)."
   value       = { for k, m in module.project : k => m.key }
 
   precondition {
@@ -15,11 +15,6 @@ output "projects" {
 output "resolved" {
   description = "Final merged config per project (slugs, before name lookup)."
   value       = local.projects
-}
-
-output "group_permissions" {
-  description = "Project key => effective group => permissions."
-  value       = { for k, m in module.project : k => m.group_permissions }
 }
 
 output "skipped_bindings" {

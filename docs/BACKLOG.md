@@ -48,7 +48,6 @@ Rules:
 | SQ-30 | Check every data file: `.yml`, nested folders, `environments/<env>/projects/` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-31 | `exclude_projects`: drop the key from applications / portfolios too | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-32 | Test a successful issue `update` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-35 | Delete module outputs nobody reads | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-36 | `project:rename`: chain `moved` blocks on a rename back to a middle key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
 ## Items
@@ -112,16 +111,6 @@ Rules:
 | **Why** | Only refused updates are tested, yet `update` is the one path that rewrites an existing file (in CI, from issue text); it drops every comment, while rename keeps them. |
 | **Notes** | — |
 | **Done when** | `check` + `tools:test` pass; the new case fails if `update` drops a field. |
-
-### SQ-35: Delete module outputs nobody reads
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![XS](badges/size-xs.svg) |
-| **What** | Remove the `modules/views` outputs `applications` / `portfolios`, `group_permissions` in `modules/project-factory` and `modules/project`, and the `custom_*.tf` wording in two output descriptions. |
-| **Why** | No module, root or test reads them, and no `custom_*.tf` file exists: about 18 lines to read and keep right. |
-| **Notes** | Keep an empty `modules/views/outputs.tf`: every module has one (README "Layout"). |
-| **Done when** | `check` + `tools:test` pass; nothing references the removed outputs. |
 
 ### SQ-36: `project:rename`: chain `moved` blocks on a rename back to a middle key
 
