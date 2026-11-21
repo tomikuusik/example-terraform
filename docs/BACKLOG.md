@@ -53,9 +53,11 @@ Rules:
 | SQ-31 | `exclude_projects`: drop the key from applications / portfolios too | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-32 | Test a successful issue `update` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-33 | `plan:csv`: rank and count `forget` rows | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| SQ-37 | fetch: retry transient HTTP errors | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-34 | One copy of the issue form's "keep" option text | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-35 | Delete module outputs nobody reads | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-36 | `project:rename`: chain `moved` blocks on a rename back to a middle key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-38 | `imports.tf` / `moved_imports.tf`: quote names as HCL | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
 
@@ -169,6 +171,16 @@ Rules:
 | **Notes** | Checked with OpenTofu 1.13.9: `tofu show -json` gives `"actions": ["forget"]`. |
 | **Done when** | `check` + `tools:test` pass; `test_plan_csv.py` has a `forget` row ranked after `replace` and counted in the summary. |
 
+### SQ-37: fetch: retry transient HTTP errors
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
+| **What** | `Sonar.__init__` (`bootstrap/lib/sonar.py`) mounts `HTTPAdapter(max_retries=Retry(total=5, backoff_factor=1, status_forcelist=[429, 502, 503, 504]))` on its session; urllib3 comes with requests, so no new dependency. |
+| **Why** | `fetch` sends ~12 GETs per project (~27,000 on the testbed's 2,244 projects) and writes only at the end: one 502, 429 or timeout ends the run with no files. |
+| **Notes** | `ReadOnlySession` still refuses everything but GET / HEAD. |
+| **Done when** | `check` + `tools:test` pass; `test_sonar.py` checks that the session retries those codes. |
+
 ### SQ-34: One copy of the issue form's "keep" option text
 
 | | |
@@ -198,3 +210,13 @@ Rules:
 | **Why** | Renames A → B, B → C, then C → B leave `A → B` and `C → B`, and OpenTofu refuses the plan ("Ambiguous move statements"). |
 | **Notes** | Reproduced with OpenTofu 1.13.9. An environment may still be at A, B or C, so A must stay reachable (chain A → C → B). |
 | **Done when** | `check` + `tools:test` pass; `test_rename_project.py` covers A → B, B → C, C → B. |
+
+### SQ-38: `imports.tf` / `moved_imports.tf`: quote names as HCL
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![XS](badges/size-xs.svg) |
+| **What** | `bootstrap/generate/imports.py` (`idx`, `render`) and `bootstrap/generate/moved.py` (`render`) quote with `bootstrap.lib.hcl.string` instead of `json.dumps`. |
+| **Why** | `json.dumps` keeps `${` / `%{`, which HCL reads as a template: a group or link named `Docs ${env}` makes `imports.tf` fail to parse. |
+| **Notes** | — |
+| **Done when** | `check` + `tools:test` pass; `test_imports.py` renders a name with `${` as `$${`. |
