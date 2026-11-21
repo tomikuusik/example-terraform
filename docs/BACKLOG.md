@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-26 | Quality profiles: never replace one (a replace deletes its UI-tuned rules) | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-27 | Project `name`: set at creation only (a change fails every plan) | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-28 | Refuse unknown permission sets and override fields at plan time | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-29 | `view_edits`: match whole keys (a longer key in a view crashes rename / delete) | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
@@ -58,16 +57,6 @@ Rules:
 | SQ-36 | `project:rename`: chain `moved` blocks on a rename back to a middle key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
 ## Items
-
-### SQ-26: Quality profiles: never replace one (a replace deletes its UI-tuned rules)
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
-| **What** | `sonarqube_qualityprofile` (`modules/platform/main.tf`) gets `prevent_destroy = true` and `ignore_changes = [parent, is_default]`; README "Limits" says the default profile is moved in the UI, and a profile is renamed in the UI first, then in its file. |
-| **Why** | Provider 0.16.30 replaces a profile when `name`, `language` or `is_default` changes, and nothing stops the apply: SonarQube then deletes the profile, every rule tuned in the UI and every profile inheriting from it. A rename in the UI would plan the same replace. |
-| **Notes** | Checked read-only against SonarQube 26.11: an imported profile with another `is_default` plans "forces replacement". The mock provider never plans a replace, so `tofu test` cannot show it: check on a test instance. |
-| **Done when** | `check` + `tools:test` pass; on a test instance, an imported profile with another `is_default` plans no change and another `name` stops the plan; README "Limits" updated. |
 
 ### SQ-27: Project `name`: set at creation only (a change fails every plan)
 

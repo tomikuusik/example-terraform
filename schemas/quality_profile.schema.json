@@ -6,7 +6,8 @@
   "properties": {
     "name": {
       "type": "string",
-      "maxLength": 100
+      "maxLength": 100,
+      "description": "Rename in the UI first, then here"
     },
     "language": {
       "type": "string",
@@ -36,7 +37,8 @@
       "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'; set at creation, rules are then tuned in the UI"
     },
     "is_default": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "Set at creation; later, move the default in the UI"
     },
     "editors": {
       "type": "object",

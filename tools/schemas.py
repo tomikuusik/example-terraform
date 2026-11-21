@@ -165,10 +165,10 @@ def build_schemas(d: Json) -> dict[str, Json]:
     )
     profile = head("Quality profile (config/quality_profiles/<language>/<slug>.yaml)") | obj(
         {
-            "name": {"type": "string", "maxLength": 100},
+            "name": {"type": "string", "maxLength": 100, "description": "Rename in the UI first, then here"},
             "language": {"type": "string", "pattern": "^[a-z0-9]+$", "examples": LANGUAGES, "description": "Language key = the folder name"},
             "parent": {"type": "string", "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'; set at creation, rules are then tuned in the UI"},
-            "is_default": {"type": "boolean"},
+            "is_default": {"type": "boolean", "description": "Set at creation; later, move the default in the UI"},
             "editors": editors(),
         },
         ["name", "language", "is_default"],
