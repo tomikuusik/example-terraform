@@ -135,7 +135,7 @@ def build_schemas(d: Json) -> dict[str, Json]:
     project = head("SonarQube project (projects/<team>/<KEY>.yaml)") | obj(
         {
             "key": {"type": "string", "pattern": d["key_pattern"], "description": "e.g. my-org:my-repo; file name = key with ':' -> '_' (+ __2, __3 if two keys give the same name)"},
-            "name": {"type": "string", "minLength": 1},
+            "name": {"type": "string", "minLength": 1, "description": "Display name, set at creation; later changes are ignored (rename in the UI)"},
             "sof_code": {"type": "string", "minLength": 1, "description": "From GitHub; applied as tag sof-<value>"},
             "service_id": {"type": "string", "minLength": 1, "description": "From GitHub; applied as tag service-<value>"},
             **project_properties(d),
@@ -236,7 +236,7 @@ def build_issue_form(d: Json) -> str:
             dropdown("team", "Team folder", d["teams"], True, "rename / delete: the team the project is in now"),
             text("key", "Project key", "<org>:<repo_name>, e.g. my-org:my-repo", required=True),
             text("new_key", "New project key", "rename only"),
-            text("name", "Project name", "Display name; required for create, empty = keep on update"),
+            text("name", "Project name", "Display name; create only (later, rename in the SonarQube UI)"),
             text("sof_code", "SOF code", "Empty = keep on update"),
             text("service_id", "Service ID", "Empty = keep on update"),
             dropdown("quality_gate", "Quality gate", [keep, *d["gates"]]),

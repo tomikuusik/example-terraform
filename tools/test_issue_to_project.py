@@ -34,7 +34,8 @@ def main() -> None:
                            "group_roles": {"Team Search": "reader"}}, written
         assert extra == ""
         for bad in ({**req, "action": "create"}, {**req, "action": "update", "key": "my-org:nope"},
-                    {**req, "action": "update", "group_roles": "x: superuser"}, {**req, "key": "bad key"},
+                    {**req, "action": "update", "group_roles": "x: superuser"},
+                    {**req, "action": "update", "name": "Other"},  # SQ-27: name is set at creation {**req, "key": "bad key"},
                     {**req, "key": "../../config/x"}, {**req, "key": "my-org/x:y"},  # SQ-1: outside team folder
                     {**req, "key": "my-org_demo"},  # SQ-1: same file as my-org:demo
                     {**req, "action": "drop"}):

@@ -32,6 +32,8 @@ resource "sonarqube_project" "this" {
 
   lifecycle {
     prevent_destroy = true
+    # The provider replaces a project on a name change, which prevent_destroy refuses: set at creation only.
+    ignore_changes = [name]
   }
 }
 

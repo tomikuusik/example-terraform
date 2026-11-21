@@ -165,6 +165,8 @@ The provider errors on some objects changed outside OpenTofu instead of planning
   `sonar.multi-quality-mode.enabled` (MQR mode).
 - Project grants to logins with upper-case letters (`user_roles`) are refused: provider 0.16.30
   creates them but cannot read them back, so every apply would fail. Grant through a group.
+- A project's `name` is set at creation only (provider 0.16.30 would replace the project, which
+  `prevent_destroy` refuses): later changes in its file are ignored; rename it in the UI.
 - A quality profile is never replaced (provider 0.16.30 replaces on a `name`, `language` or
   `is_default` change, and a replace deletes its UI-tuned rules and every profile inheriting
   from it): `parent` and `is_default` are set at creation only (move the default in the UI), and a

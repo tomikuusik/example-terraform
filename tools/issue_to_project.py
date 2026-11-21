@@ -79,6 +79,8 @@ def apply_request(issue: Json, projects_dir: Path, schema: Json) -> tuple[str, s
 
     data: Json = yaml.safe_load(existing.read_text()) if existing else {"key": key}
     if name := answer(issue, "name"):
+        if existing and name != data.get("name"):
+            raise RequestError(f"{key}: the name is set at creation only; rename the project in the SonarQube UI")
         data["name"] = name
     for field in ("sof_code", "service_id"):
         if value := answer(issue, field):

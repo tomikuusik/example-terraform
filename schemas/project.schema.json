@@ -11,7 +11,8 @@
     },
     "name": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Display name, set at creation; later changes are ignored (rename in the UI)"
     },
     "sof_code": {
       "type": "string",

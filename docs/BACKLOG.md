@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-27 | Project `name`: set at creation only (a change fails every plan) | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-28 | Refuse unknown permission sets and override fields at plan time | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-29 | `view_edits`: match whole keys (a longer key in a view crashes rename / delete) | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-23 | Cleanup CSVs from the bootstrap: projects, quality gates, quality profiles | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -57,16 +56,6 @@ Rules:
 | SQ-36 | `project:rename`: chain `moved` blocks on a rename back to a middle key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
 ## Items
-
-### SQ-27: Project `name`: set at creation only (a change fails every plan)
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
-| **What** | `sonarqube_project` (`modules/project/main.tf`) gets `ignore_changes = [name]`; the issue form's `update` refuses a different name; the schema, the issue form and README say the name is set at creation. |
-| **Why** | The provider replaces a project on a name change, `prevent_destroy` refuses that, and the whole plan fails, for every project. The issue form offers this change today ("empty = keep on update"). |
-| **Notes** | Checked read-only against SonarQube 26.11 + provider 0.16.30: "name … forces replacement", then "Resource instance cannot be destroyed". Analyses that send `sonar.projectName` (Maven, Gradle) likely rename projects on the server too: not observed. |
-| **Done when** | `check` + `tools:test` pass; `test_issue_to_project.py` refuses an update with another name; README "Limits", the schema description and the form text updated. |
 
 ### SQ-28: Refuse unknown permission sets and override fields at plan time
 
