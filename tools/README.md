@@ -8,7 +8,7 @@ None of them calls SonarQube or runs OpenTofu; they read and write local files o
 | Script | Task | Reads | Writes |
 |---|---|---|---|
 | `schemas.py` | `mise run schemas` | `platform/conventions.tf`, `platform/alm.tf`, `config/`, `projects/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
-| `issue_to_project.py` | GitHub Actions (issue → PR) | parsed issue form (`$ISSUE_JSON`) | create / update `projects/<team>/<KEY>.yaml`; rename (as `rename_project.py`); delete the file and the key in applications / portfolios |
+| `issue_to_project.py` | GitHub Actions (issue → PR) | parsed issue form (`$ISSUE_JSON`) | create / update `projects/<team>/<KEY>.yaml` (update: set fields replace, `group_roles` merge, the rest stays; comments are dropped); rename (as `rename_project.py`); delete the file and the key in applications / portfolios |
 | `rename_project.py` | `mise run project:rename -- OLD NEW` | the project file, `config/applications/`, `config/portfolios/` | the renamed file, the views listing the key, a `moved` block in `modules/stack/moved.tf` |
 | `plan_csv.py` | `mise run plan:csv` | **your** `environments/main/plan.json` | `.reports/plan.csv` (+ `history/`), one row per resource |
 | `lib/common.py` | - | - | `Json`, YAML in / out, report history |

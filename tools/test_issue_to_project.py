@@ -33,6 +33,16 @@ def main() -> None:
         assert written == {"key": "my-org:demo", "name": "Demo", "sof_code": "SOF-1", "service_id": "42", "tags": ["a", "b"],
                            "group_roles": {"Team Search": "reader"}}, written
         assert extra == ""
+
+        # SQ-32: update keeps other fields, merges group_roles, replaces tags; comments are dropped
+        path.write_text(path.read_text() + "# keep me?\nsettings:\n  sonar.x: '1'\n")
+        schema["properties"]["group_roles"]["additionalProperties"]["enum"] = ["reader", "dev"]
+        upd = {"action": "update", "team": "team_x", "key": "my-org:demo", "tags": "c", "group_roles": "Team Dev: dev", "quality_gate": KEEP}
+        apply_request(upd, projects, schema)
+        assert yaml.safe_load(path.read_text()) == written | {"tags": ["c"], "group_roles": {"Team Search": "reader", "Team Dev": "dev"},
+                                                             "settings": {"sonar.x": "1"}}, path.read_text()
+        assert "# keep me?" not in path.read_text()
+        schema["properties"]["group_roles"]["additionalProperties"]["enum"] = ["reader"]
         for bad in ({**req, "action": "create"}, {**req, "action": "update", "key": "my-org:nope"},
                     {**req, "action": "update", "group_roles": "x: superuser"},
                     {**req, "action": "update", "name": "Other"},  # SQ-27: name is set at creation {**req, "key": "bad key"},

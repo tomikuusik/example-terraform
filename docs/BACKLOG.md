@@ -45,7 +45,6 @@ Rules:
 | SQ-23 | Cleanup CSVs from the bootstrap: projects, quality gates, quality profiles | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-24 | Cleanup CSVs: lines of code, repo activity, suggested action | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-25 | `tools/cleanup.py`: apply a decisions CSV | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-32 | Test a successful issue `update` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-36 | `project:rename`: chain `moved` blocks on a rename back to a middle key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
 ## Items
@@ -79,16 +78,6 @@ Rules:
 | **Why** | Applying hundreds of edited rows by hand is slow and error-prone; the suggestion CSV becomes the input after editing. |
 | **Notes** | In `tools/` (stays after decommission), local files only. OpenTofu never deletes a project (`prevent_destroy`): deletion is done in the UI from the CSV. A key already in the state needs the `state rm` of README *Delete a project*: the tool prints it. Gates / profiles: by hand for now. |
 | **Done when** | `check` + `tools:test` pass; tests cover move, delete (incl. views), unknown key, unknown team; README + tools/README updated. |
-
-### SQ-32: Test a successful issue `update`
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `test_issue_to_project.py` updates an existing file with `group_roles`, `settings` and a comment, and checks that other fields stay, `group_roles` merge and `tags` replace; tools/README says what happens to comments. |
-| **Why** | Only refused updates are tested, yet `update` is the one path that rewrites an existing file (in CI, from issue text); it drops every comment, while rename keeps them. |
-| **Notes** | — |
-| **Done when** | `check` + `tools:test` pass; the new case fails if `update` drops a field. |
 
 ### SQ-36: `project:rename`: chain `moved` blocks on a rename back to a middle key
 
