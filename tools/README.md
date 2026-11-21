@@ -27,7 +27,7 @@ instance is keyed by the project key, so without it the plan would destroy and r
 project. It refuses an unknown old key, an existing new key or file name, and a key outside
 `platform/conventions.tf` `project_key_pattern`.
 
-**`plan:csv`** columns: `change` (import, move, create, update, replace, delete - combined like
-`import, update`), address, module, type, key, project, import ID, moved from, the **names** of
+**`plan:csv`** columns: `change` (import, move, create, update, replace, forget, delete - combined like
+`import, update`; forget = OpenTofu stops managing it, `removed { destroy = false }`), address, module, type, key, project, import ID, moved from, the **names** of
 changed attributes (never values - they may be secret), what forces a replace. Risky rows
-(delete, replace) come first.
+(delete, replace, forget) come first.

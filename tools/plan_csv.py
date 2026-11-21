@@ -25,7 +25,7 @@ CONFIG: Json = {
     "plan": "environments/main/plan.json",
     "out": ".reports/plan.csv",
 }
-ORDER = ["delete", "replace", "create", "update", "import", "move", "read", "no-op"]
+ORDER = ["delete", "replace", "forget", "create", "update", "import", "move", "read", "no-op"]
 COLUMNS = ["change", "address", "module", "type", "key", "project", "import_id", "moved_from", "changed", "replace_because", "reason"]
 
 

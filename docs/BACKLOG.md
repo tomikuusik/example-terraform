@@ -48,7 +48,6 @@ Rules:
 | SQ-30 | Check every data file: `.yml`, nested folders, `environments/<env>/projects/` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-31 | `exclude_projects`: drop the key from applications / portfolios too | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-32 | Test a successful issue `update` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-33 | `plan:csv`: rank and count `forget` rows | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-34 | One copy of the issue form's "keep" option text | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-35 | Delete module outputs nobody reads | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-36 | `project:rename`: chain `moved` blocks on a rename back to a middle key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -114,16 +113,6 @@ Rules:
 | **Why** | Only refused updates are tested, yet `update` is the one path that rewrites an existing file (in CI, from issue text); it drops every comment, while rename keeps them. |
 | **Notes** | — |
 | **Done when** | `check` + `tools:test` pass; the new case fails if `update` drops a field. |
-
-### SQ-33: `plan:csv`: rank and count `forget` rows
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | `ORDER` in `tools/plan_csv.py` gets `forget` right after `replace`; tools/README lists it among the changes. |
-| **Why** | A `removed { destroy = false }` plans as `forget`: such rows sort after the no-ops and the printed summary leaves them out, so objects OpenTofu stops managing are easy to miss. |
-| **Notes** | Checked with OpenTofu 1.13.9: `tofu show -json` gives `"actions": ["forget"]`. |
-| **Done when** | `check` + `tools:test` pass; `test_plan_csv.py` has a `forget` row ranked after `replace` and counted in the summary. |
 
 ### SQ-34: One copy of the issue form's "keep" option text
 
