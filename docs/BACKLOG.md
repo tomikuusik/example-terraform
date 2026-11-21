@@ -45,7 +45,6 @@ Rules:
 | SQ-23 | Cleanup CSVs from the bootstrap: projects, quality gates, quality profiles | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-24 | Cleanup CSVs: lines of code, repo activity, suggested action | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-25 | `tools/cleanup.py`: apply a decisions CSV | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-36 | `project:rename`: chain `moved` blocks on a rename back to a middle key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
 ## Items
 
@@ -78,13 +77,3 @@ Rules:
 | **Why** | Applying hundreds of edited rows by hand is slow and error-prone; the suggestion CSV becomes the input after editing. |
 | **Notes** | In `tools/` (stays after decommission), local files only. OpenTofu never deletes a project (`prevent_destroy`): deletion is done in the UI from the CSV. A key already in the state needs the `state rm` of README *Delete a project*: the tool prints it. Gates / profiles: by hand for now. |
 | **Done when** | `check` + `tools:test` pass; tests cover move, delete (incl. views), unknown key, unknown team; README + tools/README updated. |
-
-### SQ-36: `project:rename`: chain `moved` blocks on a rename back to a middle key
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
-| **What** | `append` (`tools/lib/projects.py`): when an earlier block already moves to the new block's `to`, it is pointed at the new block's `from` instead (`A → B` becomes `A → C` when `C → B` is added). |
-| **Why** | Renames A → B, B → C, then C → B leave `A → B` and `C → B`, and OpenTofu refuses the plan ("Ambiguous move statements"). |
-| **Notes** | Reproduced with OpenTofu 1.13.9. An environment may still be at A, B or C, so A must stay reachable (chain A → C → B). |
-| **Done when** | `check` + `tools:test` pass; `test_rename_project.py` covers A → B, B → C, C → B. |

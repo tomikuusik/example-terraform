@@ -22,7 +22,8 @@ mise run tools:test             # every tools/**/test_*.py (no SonarQube or GitH
 **`project:rename`** changes the key line (comments and layout kept), renames the file
 (`:` → `_`), updates `projects:` lists in applications / portfolios and appends
 `moved { from = module.project_factory.module.project["OLD"] to = ...["NEW"] }` to
-`modules/stack/moved.tf` (dropping an earlier block a rename back makes invalid): the module
+`modules/stack/moved.tf` (dropping an earlier block a rename back makes invalid, and chaining one with the same target:
+A → B, B → C, C → B leaves A → C, C → B): the module
 instance is keyed by the project key, so without it the plan would destroy and recreate the
 project. It refuses an unknown old key, an existing new key or file name, and a key outside
 `platform/conventions.tf` `project_key_pattern`.

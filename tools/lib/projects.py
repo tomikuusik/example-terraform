@@ -50,9 +50,14 @@ def state_rm(key: str) -> str:
 
 def append(path: Path, comment: str, block: str) -> None:
     """Append a moved block. Earlier blocks moving away from its target (a rename back) are dropped:
-    that address is in the configuration again, and OpenTofu refuses the plan ("Moved object still exists")."""
+    that address is in the configuration again, and OpenTofu refuses the plan ("Moved object still exists").
+    Earlier blocks moving to its target are chained through its source (A -> B, C -> B becomes A -> C,
+    C -> B): two blocks with one target are "Ambiguous move statements"."""
     old = path.read_text() if path.exists() else ""
     to = re.search(r"^  to   = (.+)$", block, re.M)
-    if to:
+    frm = re.search(r"^  from = (.+)$", block, re.M)
+    if to and frm:
         old = re.sub(rf"(?:^# [^\n]*\n)?^moved {{\n  from = {re.escape(to[1])}\n  to   = [^\n]+\n}}\n\n?", "", old, flags=re.M)
+        old = re.sub(rf"^(  to   = ){re.escape(to[1])}$", lambda m: m[1] + frm[1], old, flags=re.M)
+        old = old.strip("\n") + "\n" if old.strip() else ""
     path.write_text(old + ("\n" if old else "") + f"# {comment}\n" + block)
