@@ -65,6 +65,7 @@ def main() -> None:
     assert r["conflict"] == ['module.stack.module.platform.sonarqube_alm_github.this["gh"]'], r["conflict"]
     assert f"{x}sonarqube_permissions.groups[\"Devs\"]" in r["idempotent"], "A:x has ':' - its permission ID cannot be expressed"
     assert 'to = module.stack.module.platform.sonarqube_qualityprofile.this["java/p"]\n  id = "PK"' in render(r["import"])
+    assert render([("x", "Docs ${env}/%{y}")]).endswith('id = "Docs $${env}/%%{y}"\n}\n'), "SQ-38: literal, not an HCL template"
     # --only-creates: an existing state manages most already; import only what the plan creates
     plan = {"resource_changes": [{"mode": "managed", "address": f"{x}sonarqube_project.this", "change": {"actions": ["create"]}},
                                  {"mode": "managed", "address": "module.stack.module.platform.sonarqube_qualityprofile.this[\"java/p\"]", "change": {"actions": ["no-op"]}},

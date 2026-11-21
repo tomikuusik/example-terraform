@@ -44,7 +44,6 @@ Rules:
 |---|---|---|---|---|
 | SQ-23 | Cleanup CSVs from the bootstrap: projects, quality gates, quality profiles | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-24 | Cleanup CSVs: lines of code, repo activity, suggested action | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-38 | `imports.tf` / `moved_imports.tf`: quote names as HCL | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
 
@@ -67,13 +66,3 @@ Rules:
 | **Why** | 0 lines of code or an archived repo make a delete safe; a pre-filled suggestion turns most rows into a check, not a decision. |
 | **Notes** | Rules: never analyzed + 0 LOC or repo archived → `delete`; one candidate repo → `move sN`; unused gate / profile → `delete`; identical gate → `merge into X`; else `decide`. GET only. Without a fetched repo list (custom properties only) these columns stay empty. Blocked by SQ-23. |
 | **Done when** | `check` + `tools:test` pass; tests cover each suggestion rule and an empty GitHub repo list. |
-
-### SQ-38: `imports.tf` / `moved_imports.tf`: quote names as HCL
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![XS](badges/size-xs.svg) |
-| **What** | `bootstrap/generate/imports.py` (`idx`, `render`) and `bootstrap/generate/moved.py` (`render`) quote with `bootstrap.lib.hcl.string` instead of `json.dumps`. |
-| **Why** | `json.dumps` keeps `${` / `%{`, which HCL reads as a template: a group or link named `Docs ${env}` makes `imports.tf` fail to parse. |
-| **Notes** | — |
-| **Done when** | `check` + `tools:test` pass; `test_imports.py` renders a name with `${` as `$${`. |

@@ -26,6 +26,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from bootstrap.lib.hcl import string
 from tools.lib.common import Json, keep_history
 
 # ---------------------------------------------------------------- config (CLI flags override)
@@ -199,7 +200,7 @@ def render(result: Moves) -> dict[str, str]:
         ),
         "moved_imports.tf": "".join(
             f"# was {old} - force-new change in {', '.join(changed)}, so import instead of move\n"
-            f"import {{\n  to = {new}\n  id = {json.dumps(iid)}\n}}\n"
+            f"import {{\n  to = {new}\n  id = {string(iid)}\n}}\n"
             for new, iid, old, changed in result.imports
         ) + "".join(
             f"# forget the old address without deleting the object (it is imported above)\n"
