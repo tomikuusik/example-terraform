@@ -46,10 +46,11 @@ transform() {  # raw -> derived
   py transform.match_projects --settings "$SETTINGS"
 }
 
-generate() {  # raw + derived -> platform/, config/, projects/, schemas/, imports.tf
+generate() {  # raw + derived -> platform/, config/, projects/, schemas/, imports.tf, cleanup CSVs
   py generate.config --settings "$SETTINGS" ${FORCE:+--force}
   echo "==> tools.schemas" >&2; uv run python -m tools.schemas >/dev/null
   py generate.imports  # from the data files just written + raw data (no plan)
+  py generate.cleanup --settings "$SETTINGS"  # .bootstrap/reports/{projects,quality_gates,quality_profiles}.csv
 }
 
 case "${1:-}" in

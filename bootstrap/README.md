@@ -32,6 +32,7 @@ report, see "Audit trail"), `platform/`, `config/`, `projects/`, `environments/m
 | `transform/match_projects.py` | raw SonarQube projects + GitHub properties | `.bootstrap/derived/project_properties.json`, `.bootstrap/reports/match.md` |
 | `generate/config/` (`context`, `platform`, `projects`, `run`, `write`) | raw SonarQube + project properties + `bootstrap.yaml` | `platform/`, `config/`, `projects/`, `environments/main/terraform.auto.tfvars.json`, `.bootstrap/reports/config.md` |
 | `generate/imports.py` | the data files (`platform/`, `config/`, `projects/`) + raw SonarQube - **no plan** | `environments/main/imports.tf` |
+| `generate/cleanup.py` | raw SonarQube + project properties + `bootstrap.yaml` | `.bootstrap/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` (cleanup tables, see "Audit trail") |
 | `generate/moved.py` | **your** `environments/main/plan.json` + `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf` (+ `moved_imports.tf`) |
 | `lib/sonar.py` | - | read-only SonarQube API client, progress output |
 | `lib/sonar_ids.py` | - | provider import ID formats, what can safely be created instead |
@@ -158,7 +159,7 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    per resource: `change` (import, move, create, update, replace, delete - combined like
    `import, update`), address, module, type, key, project, import ID, moved from, the
    **names** of changed attributes (never values - they may be secret), what forces a
-   replace. Risky rows (delete, replace) come first. Measured on 1000 projects:
+   replace. Risky rows (delete, replace, forget) come first. Measured on 1000 projects:
    `4006 create, 26 update, 2263 import` - the creates were exactly the idempotent set.
 
 Re-running any step is safe: `generate` rewrites `imports.tf` and overwrites data files file
@@ -221,6 +222,9 @@ run to `.bootstrap/reports/history/<UTC time>/`, so earlier runs can be audited 
 | `match.md` | `transform/match_projects.py` | GitHub ↔ SonarQube: by binding, by key pattern, conflicts, unmatched |
 | `config.md` | `generate/config/` | where each project went and why, what is left as is / not managed, permissions that differ, what to check before the apply, secrets to provide |
 | `needs_rename.csv` | `generate/config/` | gates / profiles with `/` in the name (their associations are left out) |
+| `projects.csv` | `generate/cleanup.py` | one row per project, to decide what to delete or move (`tools/cleanup.py` applies the decisions): folder and why, last analysis and days since, branches, gate, non-default profiles, tags, applications / portfolios, `sof_code` / `service_id`, matched repository, conflict, binding |
+| `quality_gates.csv` | `generate/cleanup.py` | default, built-in, projects (count + keys), conditions, CaYC status, `same_as` (another gate with the same conditions) |
+| `quality_profiles.csv` | `generate/cleanup.py` | language, parent, default, built-in, projects, active / deprecated rules, rules updated |
 | `imports.csv` | `generate/imports.py` | every resource of the first apply: `import` (with ID), `idempotent`, `new`, `conflict` |
 | `moved.md` | `generate/moved.py` | moved, imported instead of moved, forgotten (with the rule and provider), unmatched |
 

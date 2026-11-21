@@ -19,26 +19,29 @@ from tools.lib.common import Json
 
 
 def folder(c: Converter, p: Json) -> str:
-    """_cleanup, _conflict, _unowned, s<service_id> - first wins (a stale project is a cleanup candidate even if owned)."""
-    key, last = p["key"], p.get("lastAnalysisDate")
+    name, reason = placement(c, p)
+    if reason:
+        c.note(f"Folder {name}", f"{p['key']}: {reason}")
+    return name
+
+
+def placement(c: Converter, p: Json) -> tuple[str, str]:
+    """(folder, why; "" for a service folder): _cleanup, _conflict, _unowned, s<service_id> - first wins
+    (a stale project is a cleanup candidate even if owned)."""
+    last = p.get("lastAnalysisDate")
     if last is None:
-        c.note("Folder _cleanup", f"{key}: never analyzed")
-        return CLEANUP
+        return CLEANUP, "never analyzed"
     age = (c.now - datetime.strptime(last, "%Y-%m-%dT%H:%M:%S%z")).days
     if age > c.cfg["cleanup_after_days"]:
-        c.note("Folder _cleanup", f"{key}: last analysis {last[:10]} ({age} days before the fetch)")
-        return CLEANUP
-    props = c.properties.get(key)
+        return CLEANUP, f"last analysis {last[:10]} ({age} days before the fetch)"
+    props = c.properties.get(p["key"])
     if props and props.get("conflict"):
-        c.note("Folder _conflict", f"{key}: {props['conflict']}")
-        return CONFLICT
+        return CONFLICT, props["conflict"]
     if props is None:
-        c.note("Folder _unowned", f"{key}: no matching GitHub repository (reports/match.md)")
-        return UNOWNED
+        return UNOWNED, "no matching GitHub repository (reports/match.md)"
     if not props.get("service_id"):
-        c.note("Folder _unowned", f"{key}: GitHub repository has no service_id")
-        return UNOWNED
-    return clean_folder("s" + props["service_id"])
+        return UNOWNED, "GitHub repository has no service_id"
+    return clean_folder("s" + props["service_id"]), ""
 
 
 def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[str, str], str], standard: dict[str, str]) -> Json:
