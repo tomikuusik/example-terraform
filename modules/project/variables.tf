@@ -37,6 +37,15 @@ variable "config" {
     condition     = can(regex(var.conventions.project_key_pattern, var.config.key))
     error_message = "Project key '${var.config.key}' does not match project_key_pattern ${var.conventions.project_key_pattern} (platform/conventions.tf)."
   }
+  # A validation, not a precondition on the grant: an unknown set grants nothing, so its grant is filtered out.
+  validation {
+    condition     = alltrue([for s in concat(values(var.config.group_roles), values(var.config.user_roles)) : contains(keys(var.conventions.permission_sets), s)])
+    error_message = "Project ${var.config.key}: group_roles / user_roles use unknown permission sets ${jsonencode(setsubtract(concat(values(var.config.group_roles), values(var.config.user_roles)), keys(var.conventions.permission_sets)))}. Known: ${join(", ", keys(var.conventions.permission_sets))}."
+  }
+  validation {
+    condition     = alltrue([for g in var.config.exclude_standard_groups : contains(keys(var.conventions.standard_groups), g)])
+    error_message = "Project ${var.config.key}: exclude_standard_groups may only list standard groups (${join(", ", keys(var.conventions.standard_groups))})."
+  }
   validation {
     condition     = contains(["public", "private"], var.config.visibility)
     error_message = "visibility must be 'public' or 'private'."

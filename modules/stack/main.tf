@@ -54,3 +54,9 @@ check "edition_features" {
     error_message = "edition = ${var.edition}: GitHub bindings of ${join(", ", module.project_factory.skipped_bindings)} are skipped - bindings need Developer edition or above."
   }
 }
+
+locals {
+  # Fields a project file can have (schemas/project.schema.json, minus key).
+  override_fields = ["name", "sof_code", "service_id", "visibility", "quality_gate", "quality_profiles", "tags", "group_roles", "user_roles",
+  "exclude_standard_groups", "settings", "multi_settings", "field_settings", "links", "main_branch", "new_code_period", "binding"]
+}

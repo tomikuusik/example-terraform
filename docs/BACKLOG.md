@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-28 | Refuse unknown permission sets and override fields at plan time | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-29 | `view_edits`: match whole keys (a longer key in a view crashes rename / delete) | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-23 | Cleanup CSVs from the bootstrap: projects, quality gates, quality profiles | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-24 | Cleanup CSVs: lines of code, repo activity, suggested action | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -56,16 +55,6 @@ Rules:
 | SQ-36 | `project:rename`: chain `moved` blocks on a rename back to a middle key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
 ## Items
-
-### SQ-28: Refuse unknown permission sets and override fields at plan time
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
-| **What** | A `validation` on `var.config` (`modules/project/variables.tf`) refuses `group_roles` / `user_roles` values missing from `permission_sets`, replacing the two "unknown permission set" preconditions in `main.tf`; `modules/stack` refuses `project_overrides` fields a project file cannot have. |
-| **Why** | An unknown set is looked up as `[]`, so the grant is filtered out before its precondition runs: a typo grants nothing and revokes an existing grant, silently. `project_overrides` (type `any`) skips the schemas, so a misspelled field there is ignored too. |
-| **Notes** | Reproduced with the mock provider: `project_overrides = { "acme:b" = { group_roles = { "Team X" = "developr" } } }` plans with no grant. A validation on `var.config` may read `var.conventions`, as the key-pattern check there does. |
-| **Done when** | `check` + `tools:test` pass; a `modules/project/tests/` run fails on an unknown set, a `stack.tftest.hcl` run on an unknown override field. |
 
 ### SQ-29: `view_edits`: match whole keys (a longer key in a view crashes rename / delete)
 

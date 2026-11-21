@@ -88,3 +88,12 @@ run "unknown_key" {
   }
   expect_failures = [output.projects_resolved]
 }
+
+run "unknown_override_field" {
+  command = plan
+
+  variables {
+    project_overrides = { "acme:b" = { quality_gatee = "relaxed" } }
+  }
+  expect_failures = [var.project_overrides]
+}
