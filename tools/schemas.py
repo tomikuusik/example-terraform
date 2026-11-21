@@ -13,6 +13,7 @@ from typing import Any
 
 import yaml
 
+from tools.issue_to_project import KEEP
 from tools.lib.common import Json
 from tools.lib.platform import load_local
 
@@ -224,7 +225,6 @@ def build_issue_form(d: Json) -> str:
             "validations": {"required": required},
         }
 
-    keep = "(keep / team default)"
     form = {
         "name": "SonarQube project request",
         "description": "Create, update, rename or delete a SonarQube project. A maintainer approves with the label 'approved-request', which opens a PR.",
@@ -239,8 +239,8 @@ def build_issue_form(d: Json) -> str:
             text("name", "Project name", "Display name; create only (later, rename in the SonarQube UI)"),
             text("sof_code", "SOF code", "Empty = keep on update"),
             text("service_id", "Service ID", "Empty = keep on update"),
-            dropdown("quality_gate", "Quality gate", [keep, *d["gates"]]),
-            *[dropdown(f"profile_{lang}", f"Quality profile ({lang})", [keep, *slugs]) for lang, slugs in d["profiles"].items()],
+            dropdown("quality_gate", "Quality gate", [KEEP, *d["gates"]]),
+            *[dropdown(f"profile_{lang}", f"Quality profile ({lang})", [KEEP, *slugs]) for lang, slugs in d["profiles"].items()],
             text("tags", "Tags", "Comma-separated, e.g. pci, billing"),
             text(
                 "group_roles",

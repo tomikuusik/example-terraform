@@ -48,7 +48,6 @@ Rules:
 | SQ-30 | Check every data file: `.yml`, nested folders, `environments/<env>/projects/` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-31 | `exclude_projects`: drop the key from applications / portfolios too | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-32 | Test a successful issue `update` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-34 | One copy of the issue form's "keep" option text | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-35 | Delete module outputs nobody reads | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-36 | `project:rename`: chain `moved` blocks on a rename back to a middle key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
@@ -113,16 +112,6 @@ Rules:
 | **Why** | Only refused updates are tested, yet `update` is the one path that rewrites an existing file (in CI, from issue text); it drops every comment, while rename keeps them. |
 | **Notes** | — |
 | **Done when** | `check` + `tools:test` pass; the new case fails if `update` drops a field. |
-
-### SQ-34: One copy of the issue form's "keep" option text
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![XS](badges/size-xs.svg) |
-| **What** | `tools/schemas.py` uses `KEEP` from `tools/issue_to_project.py` instead of its own `"(keep / team default)"`. |
-| **Why** | The form generator and the parser each hold the text; if only one changes, the parser stores it as a gate or profile slug and every such request fails. |
-| **Notes** | — |
-| **Done when** | `check` + `tools:test` pass; the text exists once. |
 
 ### SQ-35: Delete module outputs nobody reads
 
