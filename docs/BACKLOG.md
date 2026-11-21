@@ -44,7 +44,6 @@ Rules:
 |---|---|---|---|---|
 | SQ-23 | Cleanup CSVs from the bootstrap: projects, quality gates, quality profiles | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-24 | Cleanup CSVs: lines of code, repo activity, suggested action | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-37 | fetch: retry transient HTTP errors | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-38 | `imports.tf` / `moved_imports.tf`: quote names as HCL | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
@@ -68,16 +67,6 @@ Rules:
 | **Why** | 0 lines of code or an archived repo make a delete safe; a pre-filled suggestion turns most rows into a check, not a decision. |
 | **Notes** | Rules: never analyzed + 0 LOC or repo archived → `delete`; one candidate repo → `move sN`; unused gate / profile → `delete`; identical gate → `merge into X`; else `decide`. GET only. Without a fetched repo list (custom properties only) these columns stay empty. Blocked by SQ-23. |
 | **Done when** | `check` + `tools:test` pass; tests cover each suggestion rule and an empty GitHub repo list. |
-
-### SQ-37: fetch: retry transient HTTP errors
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | `Sonar.__init__` (`bootstrap/lib/sonar.py`) mounts `HTTPAdapter(max_retries=Retry(total=5, backoff_factor=1, status_forcelist=[429, 502, 503, 504]))` on its session; urllib3 comes with requests, so no new dependency. |
-| **Why** | `fetch` sends ~12 GETs per project (~27,000 on the testbed's 2,244 projects) and writes only at the end: one 502, 429 or timeout ends the run with no files. |
-| **Notes** | `ReadOnlySession` still refuses everything but GET / HEAD. |
-| **Done when** | `check` + `tools:test` pass; `test_sonar.py` checks that the session retries those codes. |
 
 ### SQ-38: `imports.tf` / `moved_imports.tf`: quote names as HCL
 
