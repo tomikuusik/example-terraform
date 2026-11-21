@@ -43,18 +43,18 @@ def main() -> None:
 
         # SQ-14: rename and delete; the team must be where the project is
         app = Path(tmp) / "config/applications/app.yaml"
-        app.write_text("name: App\nprojects:\n  - my-org:demo\n  - other:x\n")
+        app.write_text("name: App\nprojects:\n  - my-org:demo\n  - my-org:demo-api\n  - other:x\n")  # SQ-29: a longer sibling stays
         ren = {"action": "rename", "team": "team_x", "key": "my-org:demo", "new_key": "my-org:demo2"}
         for bad in ({**ren, "team": "team_y"}, {**ren, "new_key": ""}, {**ren, "key": "my-org:nope"}, {**ren, "new_key": "bad key"}):
             refused(bad, projects, schema)
         _, _, path, block = apply_request(ren, projects, schema)
         assert path == projects / "team_x/my-org_demo2.yaml" and yaml.safe_load(path.read_text())["key"] == "my-org:demo2"
         assert 'from = module.project_factory.module.project["my-org:demo"]' in block
-        assert yaml.safe_load(app.read_text())["projects"] == ["my-org:demo2", "other:x"]
+        assert yaml.safe_load(app.read_text())["projects"] == ["my-org:demo2", "my-org:demo-api", "other:x"]
 
         refused({"action": "delete", "team": "team_y", "key": "my-org:demo2"}, projects, schema)
         _, _, path, cmd = apply_request({"action": "delete", "team": "team_x", "key": "my-org:demo2"}, projects, schema)
-        assert not path.exists() and yaml.safe_load(app.read_text())["projects"] == ["other:x"]
+        assert not path.exists() and yaml.safe_load(app.read_text())["projects"] == ["my-org:demo-api", "other:x"]
         assert cmd == "tofu -chdir=environments/<env> state rm 'module.stack.module.project_factory.module.project[\"my-org:demo2\"]'", cmd
 
 

@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-29 | `view_edits`: match whole keys (a longer key in a view crashes rename / delete) | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-23 | Cleanup CSVs from the bootstrap: projects, quality gates, quality profiles | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-24 | Cleanup CSVs: lines of code, repo activity, suggested action | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-25 | `tools/cleanup.py`: apply a decisions CSV | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -55,16 +54,6 @@ Rules:
 | SQ-36 | `project:rename`: chain `moved` blocks on a rename back to a middle key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
 ## Items
-
-### SQ-29: `view_edits`: match whole keys (a longer key in a view crashes rename / delete)
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | The `projects:` item pattern in `view_edits` (`tools/lib/projects.py`) ends at whitespace or line end (`(?=\s\|$)` after the key). |
-| **Why** | `- acme:billing` also matches the start of `- acme:billing-api`, so with both in one view, rename and delete of `acme:billing` stop with a YAML `ScannerError` (nothing is written). Key families like `x`, `x-api` often share a view. |
-| **Notes** | Reproduced for rename and delete. SQ-25's `delete` reuses this code. |
-| **Done when** | `check` + `tools:test` pass; a test renames and deletes a key whose longer sibling is in the same view, and the sibling stays. |
 
 ### SQ-23: Cleanup CSVs from the bootstrap: projects, quality gates, quality profiles
 

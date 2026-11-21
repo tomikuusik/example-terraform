@@ -31,7 +31,7 @@ def view_edits(data: Path, old: str, new: str | None) -> dict[Path, str]:
     for f in sorted(p for d in VIEWS for p in (data / d).glob("*.yaml")):
         if old not in (load_yaml(f).get("projects") or []):
             continue
-        item = re.compile(rf"^(\s*-\s*)(['\"]?){re.escape(old)}\2[ \t]*\n?", re.M)
+        item = re.compile(rf"^(\s*-\s*)(['\"]?){re.escape(old)}\2(?=\s|$)[ \t]*\n?", re.M)
         text = item.sub(lambda m: "" if new is None else m[1] + scalar(new) + "\n", f.read_text())
         if old in (yaml.safe_load(text).get("projects") or []):
             raise ValueError(f"{f}: could not change {old} in projects: (flow style?) - edit it by hand")
