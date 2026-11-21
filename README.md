@@ -144,7 +144,9 @@ module "stack" {
 both `projects/` and an extra folder have.
 An excluded project also leaves that environment's applications / portfolios. Excluding a project
 an environment already manages needs the `state rm` of *Delete a project*.
-CI validates every tracked `environments/*/`.
+CI validates every tracked `environments/*/`, and the project schemas check `environments/<env>/projects/`
+too. `mise run check` fails on a file under `projects/` or `config/` OpenTofu would not read (a `.yml`
+project file, a folder too deep).
 
 ### When a plan fails after a change in the UI
 

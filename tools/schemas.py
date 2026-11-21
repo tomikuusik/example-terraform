@@ -7,6 +7,7 @@ from platform/, config/ and projects/, so editors autocomplete only values that 
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -52,6 +53,19 @@ def collect(platform_dir: Path, config_dir: Path, projects_dir: Path) -> Json:
         "alm": sorted(load_local(platform_dir / "alm.tf", "alm")),
         "applications": sorted(p.stem for p in (config_dir / "applications").glob("*.yaml")),
     }
+
+
+# What modules/stack and modules/project-factory read; any other file there is silently ignored by OpenTofu.
+READ = re.compile(r"projects/[^/]+/([^/]+\.yaml|_team\.yml)|config/(applications|portfolios|quality_gates)/[^/]+\.yaml"
+                  r"|config/quality_profiles/[^/]+/[^/]+\.yaml")
+
+
+def unread(config_dir: Path, projects_dir: Path) -> list[Path]:
+    """Files under config/ and projects/ that OpenTofu does not read (dotfiles like .gitkeep aside)."""
+    return sorted(
+        f for root, name in ((config_dir, "config"), (projects_dir, "projects")) for f in root.rglob("*")
+        if f.is_file() and not f.name.startswith(".") and not READ.fullmatch(f"{name}/{f.relative_to(root).as_posix()}")
+    )
 
 
 MULTI_SETTINGS: Json = {
@@ -264,6 +278,10 @@ def main() -> None:
     p.add_argument("--schemas-dir", default=CONFIG["schemas_dir"])
     p.add_argument("--issue-form", default=CONFIG["issue_form"])
     args = p.parse_args()
+    if ignored := unread(Path(args.config_dir), Path(args.projects_dir)):
+        for f in ignored:
+            print(f"ignored by OpenTofu: {f} - projects/<team>/<KEY>.yaml, _team.yml, config/<kind>/<slug>.yaml", file=sys.stderr)
+        sys.exit(1)
     d = collect(Path(args.platform_dir), Path(args.config_dir), Path(args.projects_dir))
     outputs = {Path(args.schemas_dir) / n: json.dumps(s, indent=2) + "\n" for n, s in build_schemas(d).items()}
     outputs[Path(args.issue_form)] = build_issue_form(d)

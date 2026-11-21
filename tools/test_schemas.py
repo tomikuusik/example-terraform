@@ -4,7 +4,7 @@ from pathlib import Path
 import jsonschema
 
 from tools.lib.common import Json
-from tools.schemas import build_issue_form, build_schemas, collect
+from tools.schemas import build_issue_form, build_schemas, collect, unread
 
 
 def valid(schema: Json, data: Json) -> bool:
@@ -23,6 +23,17 @@ def main() -> None:
         assert d["teams"] == ["s1"], d["teams"]
         assert (d["permission_sets"], d["standard_groups"], d["alm"], d["key_pattern"]) == (["dev"], ["sonar-users"], ["gh"], r"^[a-z]+:\S+$"), d
         assert "_triage" not in build_issue_form(d)
+
+        # SQ-30: files OpenTofu would silently skip
+        for f in ("s1/a_b.yaml", "s1/_team.yml", ".gitkeep"):
+            Path(projects, f).write_text("")
+        (config / "quality_gates/g.yaml").write_text("")
+        assert unread(config, projects) == []
+        for f in ("s1/a_c.yml", "s1/sub/a_d.yaml", "a_e.yaml"):
+            Path(projects, f).parent.mkdir(exist_ok=True)
+            Path(projects, f).write_text("")
+        (config / "quality_gates/h.yml").write_text("")
+        assert unread(config, projects) == [config / "quality_gates/h.yml", *(projects / f for f in ("a_e.yaml", "s1/a_c.yml", "s1/sub/a_d.yaml"))], unread(config, projects)
 
     schemas = build_schemas(d)
     project = schemas["project.schema.json"]

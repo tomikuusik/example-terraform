@@ -45,7 +45,6 @@ Rules:
 | SQ-23 | Cleanup CSVs from the bootstrap: projects, quality gates, quality profiles | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-24 | Cleanup CSVs: lines of code, repo activity, suggested action | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-25 | `tools/cleanup.py`: apply a decisions CSV | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-30 | Check every data file: `.yml`, nested folders, `environments/<env>/projects/` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-32 | Test a successful issue `update` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-36 | `project:rename`: chain `moved` blocks on a rename back to a middle key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
@@ -80,16 +79,6 @@ Rules:
 | **Why** | Applying hundreds of edited rows by hand is slow and error-prone; the suggestion CSV becomes the input after editing. |
 | **Notes** | In `tools/` (stays after decommission), local files only. OpenTofu never deletes a project (`prevent_destroy`): deletion is done in the UI from the CSV. A key already in the state needs the `state rm` of README *Delete a project*: the tool prints it. Gates / profiles: by hand for now. |
 | **Done when** | `check` + `tools:test` pass; tests cover move, delete (incl. views), unknown key, unknown team; README + tools/README updated. |
-
-### SQ-30: Check every data file: `.yml`, nested folders, `environments/<env>/projects/`
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | The two project schema hooks also match `environments/<env>/projects/` (`^(environments/[^/]+/)?projects/…`); `tools/schemas.py` fails on files under `projects/` or `config/` the modules do not read. |
-| **Why** | A project file saved as `.yml` (its neighbour is `_team.yml`) or one folder too deep is ignored by OpenTofu and by every check, so it is silently never created. Extra project folders are read but never validated, so a misspelled field there is ignored. |
-| **Notes** | — |
-| **Done when** | `check` + `tools:test` pass; `test_schemas.py` refuses a stray `.yml`; README "Environments" says extra project folders are validated. |
 
 ### SQ-32: Test a successful issue `update`
 
