@@ -42,27 +42,16 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-23 | Cleanup CSVs from the bootstrap: projects, quality gates, quality profiles | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-24 | Cleanup CSVs: lines of code, repo activity, suggested action | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-24 | Cleanup CSVs: lines of code, repo activity, suggested action | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 
 ## Items
-
-### SQ-23: Cleanup CSVs from the bootstrap: projects, quality gates, quality profiles
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | A bootstrap step after `generate` writes `projects.csv` (key, name, folder, reason, last analysis, days since, branches, gate, profiles, tags, in views, sof_code / service_id, matched / candidate repos, binding), `quality_gates.csv` (default, builtin, project count + keys, conditions, CaYC, `same_as`) and `quality_profiles.csv` (language, parent, default, builtin, projects, active / deprecated rules, rules updated) to `.bootstrap/reports/`. |
-| **Why** | Deciding what to delete or move among ~1500 `_cleanup` / `_unowned` / `_conflict` projects and unused gates / profiles needs one sortable table, not `config.md`. |
-| **Notes** | Decided: CSV (Excel, BOM like `needs_rename.csv`); no GitHub issues, no HTML report for now. Uses only data fetch already has. |
-| **Done when** | `check` + `tools:test` pass; a test covers each CSV's columns and the `same_as` / reason values; bootstrap README lists the files. |
 
 ### SQ-24: Cleanup CSVs: lines of code, repo activity, suggested action
 
 | | |
 |---|---|
-| **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | fetch adds `ncloc` / issues (GET `api/measures/search`) and GitHub `archived` / `pushed_at` (GET the org's repos); the CSVs gain them plus `suggested_action` / `suggested_team` / `merge into`. |
 | **Why** | 0 lines of code or an archived repo make a delete safe; a pre-filled suggestion turns most rows into a check, not a decision. |
-| **Notes** | Rules: never analyzed + 0 LOC or repo archived → `delete`; one candidate repo → `move sN`; unused gate / profile → `delete`; identical gate → `merge into X`; else `decide`. GET only. Without a fetched repo list (custom properties only) these columns stay empty. Blocked by SQ-23. |
+| **Notes** | Rules: never analyzed + 0 LOC or repo archived → `delete`; one candidate repo → `move sN`; unused gate / profile → `delete`; identical gate → `merge into X`; else `decide`. GET only. Without a fetched repo list (custom properties only) these columns stay empty. The CSVs are `bootstrap/generate/cleanup.py`. |
 | **Done when** | `check` + `tools:test` pass; tests cover each suggestion rule and an empty GitHub repo list. |
