@@ -18,6 +18,7 @@ instance: `tofu plan` / `apply` / `import` / `state`.
   `*.tfstate*`, `*.tfplan`, `plan.json` stay git-ignored). Tests use fake data only.
   A committed value: stop, say what and where, recommend rotation.
 - Writing (code, docs, replies): brief, precise, correct terminology. Correct mistakes when you find them, including the user's.
+- Agents own the code in this repository and are free to change any of it (refactor, rename, move, delete) without asking, within the rules here.
 - Propose better approaches, even if they depart from what was agreed. Explain the trade-off and wait for explicit approval before acting.
 - Ask only what the user must decide, with selectable options, the recommended one first.
 - Commits: every change ends committed (`git status` clean), on the current branch, in small logical commits with
