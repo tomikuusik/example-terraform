@@ -106,7 +106,8 @@ Standard groups from `platform/conventions.tf` are on every project unless liste
   form, action `delete`). `sonarqube_project` has `prevent_destroy`, and OpenTofu cannot `removed {}`
   a single module instance, so before the apply remove it from the state
   (`tofu -chdir=environments/<env> state rm 'module.stack.module.project_factory.module.project["KEY"]'`, in each environment; the PR
-  says so). The project stays in SonarQube - delete it there if wanted.
+  says so). The project stays in SonarQube - delete it there if wanted. Many at once:
+  `mise run project:cleanup -- decisions.csv` (tools/README).
 - **A user leaves:** remove their `user_roles` entries in the same change that deactivates them.
   SonarQube drops a deactivated user's grants, so the plan creates them again and the apply
   fails ("User with login '...' is not found").

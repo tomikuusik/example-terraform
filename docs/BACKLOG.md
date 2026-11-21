@@ -44,7 +44,6 @@ Rules:
 |---|---|---|---|---|
 | SQ-23 | Cleanup CSVs from the bootstrap: projects, quality gates, quality profiles | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-24 | Cleanup CSVs: lines of code, repo activity, suggested action | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-25 | `tools/cleanup.py`: apply a decisions CSV | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 
 ## Items
 
@@ -67,13 +66,3 @@ Rules:
 | **Why** | 0 lines of code or an archived repo make a delete safe; a pre-filled suggestion turns most rows into a check, not a decision. |
 | **Notes** | Rules: never analyzed + 0 LOC or repo archived → `delete`; one candidate repo → `move sN`; unused gate / profile → `delete`; identical gate → `merge into X`; else `decide`. GET only. Without a fetched repo list (custom properties only) these columns stay empty. Blocked by SQ-23. |
 | **Done when** | `check` + `tools:test` pass; tests cover each suggestion rule and an empty GitHub repo list. |
-
-### SQ-25: `tools/cleanup.py`: apply a decisions CSV
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | Reads `key, action, team` (`keep`, `move`, `delete`); `move` moves the file to `projects/sN/` and sets `service_id` / `sof_code`, `delete` reuses `issue_to_project`'s delete; writes `.reports/delete_in_sonarqube.csv`. Task `mise run project:cleanup -- FILE`. |
-| **Why** | Applying hundreds of edited rows by hand is slow and error-prone; the suggestion CSV becomes the input after editing. |
-| **Notes** | In `tools/` (stays after decommission), local files only. OpenTofu never deletes a project (`prevent_destroy`): deletion is done in the UI from the CSV. A key already in the state needs the `state rm` of README *Delete a project*: the tool prints it. Gates / profiles: by hand for now. |
-| **Done when** | `check` + `tools:test` pass; tests cover move, delete (incl. views), unknown key, unknown team; README + tools/README updated. |

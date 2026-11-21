@@ -39,6 +39,16 @@ def view_edits(data: Path, old: str, new: str | None) -> dict[Path, str]:
     return out
 
 
+def delete(data: Path, path: Path, key: str) -> str:
+    """Delete a project file and its key in applications / portfolios; returns the `state rm` the
+    environments need before the apply. ValueError (nothing written) if a view cannot be edited."""
+    views = view_edits(data, key, None)
+    path.unlink()
+    for f, text in views.items():
+        f.write_text(text)
+    return state_rm(key)
+
+
 def moved_block(old: str, new: str) -> str:
     return f"moved {{\n  from = {ADDRESS.format(json.dumps(old))}\n  to   = {ADDRESS.format(json.dumps(new))}\n}}\n"
 
