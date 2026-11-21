@@ -42,16 +42,5 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-24 | Cleanup CSVs: lines of code, repo activity, suggested action | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 
 ## Items
-
-### SQ-24: Cleanup CSVs: lines of code, repo activity, suggested action
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | fetch adds `ncloc` / issues (GET `api/measures/search`) and GitHub `archived` / `pushed_at` (GET the org's repos); the CSVs gain them plus `suggested_action` / `suggested_team` / `merge into`. |
-| **Why** | 0 lines of code or an archived repo make a delete safe; a pre-filled suggestion turns most rows into a check, not a decision. |
-| **Notes** | Rules: never analyzed + 0 LOC or repo archived → `delete`; one candidate repo → `move sN`; unused gate / profile → `delete`; identical gate → `merge into X`; else `decide`. GET only. Without a fetched repo list (custom properties only) these columns stay empty. The CSVs are `bootstrap/generate/cleanup.py`. |
-| **Done when** | `check` + `tools:test` pass; tests cover each suggestion rule and an empty GitHub repo list. |

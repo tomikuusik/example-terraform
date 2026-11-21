@@ -1,5 +1,6 @@
 from typing import Any
 
+from bootstrap.fetch.sonarqube import export_measures
 from bootstrap.lib.sonar import Sonar
 from tools.lib.common import Json
 
@@ -23,6 +24,17 @@ def main() -> None:
         for n in (0, 1, 500, 1201):
             api = FakeSonar({"x": list(range(n))}, top)
             assert api.pages("x", "items", ps=500) == list(range(n)), (top, n)
+
+    calls: list[Json] = []
+
+    class Measures(Sonar):
+        def get(self, path: str, **params: Any) -> Json:
+            calls.append({"path": path} | params)
+            return {"measures": [{"component": k, "metric": "ncloc", "value": "1"} for k in params["projectKeys"].split(",")]}
+
+    keys = [f"k{i}" for i in range(250)]
+    assert [m["component"] for m in export_measures(Measures("http://127.0.0.1:9", "t"), keys)] == keys
+    assert [len(c["projectKeys"].split(",")) for c in calls] == [100, 100, 50] and calls[0]["metricKeys"] == "ncloc,violations", calls
 
 
 if __name__ == "__main__":

@@ -117,6 +117,12 @@ def export_project(api: Sonar, key: str) -> Json:
     }
 
 
+def export_measures(api: Sonar, keys: list[str]) -> list[Json]:
+    """Lines of code and issues of every project (none for a project never analyzed), 100 keys per GET."""
+    return [m for i in range(0, len(keys), 100)
+            for m in api.get("measures/search", projectKeys=",".join(keys[i:i + 100]), metricKeys="ncloc,violations")["measures"]]
+
+
 def view_keys(api: Sonar, qualifier: str) -> list[str]:
     if api.get_or_none("components/search", qualifiers=qualifier, ps=1) is None:  # edition without this qualifier
         return []
@@ -136,6 +142,7 @@ def export_all(api: Sonar, workers: int) -> dict[str, object]:
         "quality_gates.json": lambda: export_gates(api),
         "quality_profiles.json": lambda: export_profiles(api),
         "alm.json": lambda: api.get_or_none("alm_settings/list_definitions") or {},
+        "measures.json": lambda: export_measures(api, keys),
         # Developer / Enterprise edition only - empty on Community Build.
         "applications.json": lambda: [api.get("applications/show", application=k)["application"] for k in view_keys(api, "APP")],
         "portfolios.json": lambda: [api.get("views/show", key=k) for k in view_keys(api, "VW")],
