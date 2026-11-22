@@ -9,6 +9,7 @@ so a reviewed file is applied as is - `decide` rows are refused until changed):
     A project in a service folder -> keep.
   gate: unused -> delete; same conditions as another -> merge (merge_into: the built-in, default or
     most used of them); else keep. Profile: unused and no profile inherits from it -> delete; else keep.
+    (The gate / profile rules are tools/candidates.py's, which the day-to-day cleanup:candidates uses.)
 
   uv run python -m bootstrap.generate.cleanup
 """
@@ -21,6 +22,7 @@ from pathlib import Path
 
 from bootstrap.generate.config.context import Converter, clean_folder, load_settings
 from bootstrap.generate.config.projects import placement
+from tools.candidates import gate_actions, profile_deletable
 from tools.lib.common import Json, keep_history
 
 # ---------------------------------------------------------------- config (CLI flags override)
@@ -98,26 +100,20 @@ def gate_rows(snap: Json) -> list[Json]:
     for p in snap["projects.json"]:
         users.setdefault(p["quality_gate"]["name"], []).append(p["key"])
     conditions = {g["name"]: sorted((x["metric"], x["op"], x["error"]) for x in g["conditions"]) for g in snap["quality_gates.json"]}
-    gates = {g["name"]: g for g in snap["quality_gates.json"]}
-    # The one a group of identical gates merges into: built-in, default, most used, first by name.
-    rank = lambda n: (not gates[n].get("isBuiltIn"), not gates[n].get("isDefault"), -len(users.get(n, [])), n)  # noqa: E731
+    gates = snap["quality_gates.json"]
+    actions = gate_actions(conditions, {g["name"]: bool(g.get("isDefault")) for g in gates},
+                           {g["name"]: bool(g.get("isBuiltIn")) for g in gates}, {n: len(k) for n, k in users.items()})
     rows = []
-    for g in sorted(snap["quality_gates.json"], key=lambda g: g["name"]):
+    for g in sorted(gates, key=lambda g: g["name"]):
         keys = users.get(g["name"], [])
         same = next((n for n in sorted(conditions) if n != g["name"] and conditions[n] == conditions[g["name"]]), "")
-        target = min((n for n in conditions if conditions[n] == conditions[g["name"]]), key=rank)
-        if g.get("isBuiltIn") or g.get("isDefault"):
-            action = "keep"
-        elif not keys:
-            action = "delete"
-        else:
-            action = "merge" if target != g["name"] else "keep"
+        action, target = actions[g["name"]]
         rows.append({
             "name": g["name"], "default": bool(g.get("isDefault")), "builtin": bool(g.get("isBuiltIn")),
             "projects": len(keys), "project_keys": keys_cell(keys),
             "conditions": "; ".join(" ".join(x) for x in conditions[g["name"]]),
             "cayc": g.get("caycStatus", ""), "same_as": same,
-            "suggested_action": action, "merge_into": target if action == "merge" else "",
+            "suggested_action": action, "merge_into": target,
         })
     return rows
 
@@ -133,7 +129,7 @@ def profile_rows(snap: Json) -> list[Json]:
         "default": bool(q.get("isDefault")), "builtin": bool(q.get("isBuiltIn")), "projects": counts.get(q["key"], 0),
         "active_rules": q.get("activeRuleCount", 0), "deprecated_rules": q.get("activeDeprecatedRuleCount", 0),
         "rules_updated": (q.get("rulesUpdatedAt") or "")[:10],
-        "suggested_action": "delete" if not (q.get("isBuiltIn") or q.get("isDefault") or counts.get(q["key"]) or q["key"] in parents) else "keep",
+        "suggested_action": "delete" if profile_deletable(bool(q.get("isDefault")), bool(q.get("isBuiltIn")), counts.get(q["key"], 0), q["key"] in parents) else "keep",
     } for q in sorted(snap["quality_profiles.json"], key=lambda q: (q["language"], q["name"]))]
 
 

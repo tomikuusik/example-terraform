@@ -42,22 +42,11 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-43 | Bootstrap cleanup report uses the shared rules | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-46 | Decommission PR for gate merge | ![blocked](badges/blocked.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
 ## Items
-
-### SQ-43: Bootstrap cleanup report uses the shared rules
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `bootstrap/generate/cleanup.py` takes its gate / profile / project rules from `tools/candidates.py` (`gate_actions`, `profile_deletable`) instead of its own copy. |
-| **Why** | One rule set: the bootstrap report and the periodic scan never disagree. |
-| **Notes** | Bootstrap only (not on `main`); bootstrap may import `tools`, never the reverse. |
-| **Done when** | Same CSV output on the bootstrap snapshot as before (or the differences explained); `check` + `tools:test` pass. |
 
 ### SQ-44: Weekly cleanup scan workflow: one issue per candidate
 
