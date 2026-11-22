@@ -23,6 +23,10 @@ run = "uv run python -m tools.rename_project"
 description = "Apply a decisions CSV (key, action keep / move / delete, team): moves and deletes project files. Usage: mise run project:cleanup -- FILE"
 run = "uv run python -m tools.cleanup"
 
+[tasks."cleanup:candidates"]
+description = "List gates / profiles no project uses (and identical gates) -> .reports/candidates.json"
+run = "uv run python -m tools.candidates"
+
 [tasks."plan:csv"]
 description = "Plan JSON -> CSV for Excel: what is imported, moved, created, updated, replaced, deleted. Usage: mise run plan:csv [-- --plan x.json --out x.csv] (default .reports/plan.csv)"
 run = "uv run python -m tools.plan_csv"

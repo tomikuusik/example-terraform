@@ -42,9 +42,8 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-40 | Cleanup candidates from the data files: unused gates / profiles | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-41 | `cleanup_exempt` in project / gate / profile files | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-42 | Project candidates from a usage file | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-41 | `cleanup_exempt` in project / gate / profile files | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-42 | Project candidates from a usage file | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-43 | Bootstrap cleanup report uses the shared rules | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
@@ -52,34 +51,24 @@ Rules:
 
 ## Items
 
-### SQ-40: Cleanup candidates from the data files: unused gates / profiles
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `tools/lib/candidates.py` (rules) + `tools/candidates.py` → `.reports/candidates.json` (kind, key, rule, evidence, folder): gate unused (after `_team.yml`, `project_overrides`) and not `is_default`, gate with the same conditions as another (reported, `merge_into`), profile unused, not a language default, no child. `mise run cleanup:candidates`. |
-| **Why** | Find what can be deleted day to day; today only the one-time bootstrap report does it, from a snapshot. |
-| **Notes** | Local files only (no SonarQube / GitHub call). Rules match `bootstrap/generate/cleanup.py` (gate: built-in, default or most used as `merge_into`). Usage is only complete if every SonarQube project has a file (SQ-42 checks it). |
-| **Done when** | The tool and its `test_candidates.py` exist; tools/README + README list it; `check` + `tools:test` pass. |
-
 ### SQ-41: `cleanup_exempt` in project / gate / profile files
 
 | | |
 |---|---|
-| **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | Optional `cleanup_exempt: "<reason> until <YYYY-MM-DD>"` in the schemas; `tools/candidates.py` skips an exempt item until the date, then reports it again (with the old reason). |
 | **Why** | An owner's "keep it" must survive closed issues and be reviewable in a PR. |
-| **Notes** | Decided: the exemption lives in the data files, not in issue state. Blocked by SQ-40. |
+| **Notes** | Decided: the exemption lives in the data files, not in issue state. |
 | **Done when** | Schema + candidates test cases (exempt, expired, malformed date refused); `check` + `tools:test` pass. |
 
 ### SQ-42: Project candidates from a usage file
 
 | | |
 |---|---|
-| **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | `tools/candidates.py --usage usage.json` (key, last analysis, ncloc): no analysis for 180 days, never analyzed, ncloc 0 → project candidate; a SonarQube project without a file → `unmanaged` candidate. Threshold in `CONFIG`. |
 | **Why** | Stale projects need instance data; unmanaged ones (auto-created by a scanner) also make gate / profile usage incomplete. |
-| **Notes** | Decided: 180 days (as bootstrap's `cleanup_after_days`); no GitHub repository signal. Never analyzed: age from creation date if the API gives one, else a candidate at once (as bootstrap). The tool reads the file; the fetch is SQ-44's. Blocked by SQ-40. |
+| **Notes** | Decided: 180 days (as bootstrap's `cleanup_after_days`); no GitHub repository signal. Never analyzed: age from creation date if the API gives one, else a candidate at once (as bootstrap). The tool reads the file; the fetch is SQ-44's. |
 | **Done when** | Test cases per rule + unmanaged; docs; `check` + `tools:test` pass. |
 
 ### SQ-43: Bootstrap cleanup report uses the shared rules
@@ -87,7 +76,7 @@ Rules:
 | | |
 |---|---|
 | **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `bootstrap/generate/cleanup.py` takes its gate / profile / project rules from `tools/lib/candidates.py` instead of its own copy. |
+| **What** | `bootstrap/generate/cleanup.py` takes its gate / profile / project rules from `tools/candidates.py` (`gate_actions`, `profile_deletable`) instead of its own copy. |
 | **Why** | One rule set: the bootstrap report and the periodic scan never disagree. |
 | **Notes** | Bootstrap only (not on `main`); bootstrap may import `tools`, never the reverse. Blocked by SQ-40, SQ-42. |
 | **Done when** | Same CSV output on the bootstrap snapshot as before (or the differences explained); `check` + `tools:test` pass. |
