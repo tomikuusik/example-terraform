@@ -7,13 +7,16 @@ Rules (a suggestion; a human decides):
   profile  unused: no project's resolved quality_profiles, not is_default, no profile has it as parent
 
 Usage is only complete if every SonarQube project has a file.
+A file with `cleanup_exempt: "<reason> until <YYYY-MM-DD>"` is listed as exempt until that date, then again as a candidate.
 
   mise run cleanup:candidates
 """
 
 import argparse
 import json
+import re
 import sys
+from datetime import date
 from pathlib import Path
 
 import hcl2
@@ -32,6 +35,30 @@ CONFIG: Json = {
 
 class CandidatesError(Exception):
     pass
+
+
+EXEMPT = re.compile(r"(\S.*) until (\d{4}-\d{2}-\d{2})")  # same as the schemas' pattern
+
+
+def split_exempt(candidates: list[Json], today: date) -> tuple[list[Json], list[Json]]:
+    """(candidates, exempt): an exemption holds through its date; after it, its reason goes into the evidence."""
+    keep, exempt = [], []
+    for c in candidates:
+        if not (text := c.pop("cleanup_exempt", None)):
+            keep.append(c)
+            continue
+        m = EXEMPT.fullmatch(str(text))
+        try:
+            until = date.fromisoformat(m[2]) if m else None
+        except ValueError:
+            until = None
+        if m is None or until is None:
+            raise CandidatesError(f"{c['file']}: cleanup_exempt must be '<reason> until <YYYY-MM-DD>', got {text!r}")
+        if today <= until:
+            exempt.append(c | {"reason": m[1], "until": m[2]})
+        else:
+            keep.append(c | {"evidence": f"{c['evidence']}; exemption expired {m[2]}: {m[1]}"})
+    return keep, exempt
 
 
 def gate_actions(
@@ -61,7 +88,7 @@ def profile_deletable(default: bool, builtin: bool, users: int, is_parent: bool)
 
 
 def load_projects(projects_dirs: list[Path]) -> dict[str, Json]:
-    """key => {file, folder, quality_gate, quality_profiles}, _team.yml under the project file."""
+    """key => {file, folder, quality_gate, quality_profiles, cleanup_exempt}, _team.yml under the project file."""
     out = {}
     for d in projects_dirs:
         for f in sorted(d.glob("*/*.yaml")):
@@ -71,6 +98,7 @@ def load_projects(projects_dirs: list[Path]) -> dict[str, Json]:
                 "folder": f.parent.name,
                 "quality_gate": p.get("quality_gate", team.get("quality_gate")),
                 "quality_profiles": team.get("quality_profiles", {}) | p.get("quality_profiles", {}),
+                "cleanup_exempt": p.get("cleanup_exempt"),  # the project file's own, never _team.yml's
             }
     return out
 
@@ -124,6 +152,7 @@ def find(config_dir: Path, projects: dict[str, Json], overrides: list[Json]) -> 
                 "file": str(config_dir / "quality_gates" / f"{g}.yaml"),
                 "folder": "",
                 "merge_into": target,
+                "cleanup_exempt": gates[g].get("cleanup_exempt"),
             }
         )
     parents = {(v.get("language"), v.get("parent")) for v in profiles.values()}
@@ -139,6 +168,7 @@ def find(config_dir: Path, projects: dict[str, Json], overrides: list[Json]) -> 
                     "file": str(config_dir / "quality_profiles" / f"{pid}.yaml"),
                     "folder": "",
                     "merge_into": "",
+                    "cleanup_exempt": v.get("cleanup_exempt"),
                 }
             )
     return out
@@ -155,16 +185,16 @@ def main() -> None:
     # shortcut: extra_projects_dirs assumed at environments/<env>/projects (the README's example), read the HCL if others appear
     dirs = [Path(args.projects_dir), *sorted(d for d in envs.glob("*/projects") if d.is_dir())]
     try:
-        candidates = find(Path(args.config_dir), load_projects(dirs), load_overrides(envs))
+        candidates, exempt = split_exempt(find(Path(args.config_dir), load_projects(dirs), load_overrides(envs)), date.today())
     except CandidatesError as e:
         sys.exit(str(e))
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"candidates": candidates}, indent=2) + "\n")
+    out.write_text(json.dumps({"candidates": candidates, "exempt": exempt}, indent=2) + "\n")
     keep_history(out)
     for c in candidates:
         print(f"{c['id']}: {c['rule']} - {c['evidence']}")
-    print(f"{len(candidates)} candidates -> {out}")
+    print(f"{len(candidates)} candidates, {len(exempt)} exempt -> {out}")
 
 
 if __name__ == "__main__":

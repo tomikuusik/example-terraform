@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-41 | `cleanup_exempt` in project / gate / profile files | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-42 | Project candidates from a usage file | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-43 | Bootstrap cleanup report uses the shared rules | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
@@ -50,16 +49,6 @@ Rules:
 | SQ-46 | Decommission PR for gate merge | ![blocked](badges/blocked.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
 ## Items
-
-### SQ-41: `cleanup_exempt` in project / gate / profile files
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | Optional `cleanup_exempt: "<reason> until <YYYY-MM-DD>"` in the schemas; `tools/candidates.py` skips an exempt item until the date, then reports it again (with the old reason). |
-| **Why** | An owner's "keep it" must survive closed issues and be reviewable in a PR. |
-| **Notes** | Decided: the exemption lives in the data files, not in issue state. |
-| **Done when** | Schema + candidates test cases (exempt, expired, malformed date refused); `check` + `tools:test` pass. |
 
 ### SQ-42: Project candidates from a usage file
 

@@ -40,7 +40,9 @@ project file; every environment's `project_overrides` count as uses too) and lis
 (`unused`; never the `is_default` one, which projects without a gate use), a gate with the same conditions as
 another (`duplicate`, `merge_into`: the default, else the most used, else the first slug), a profile no project
 uses that is not a default and no profile's `parent` (`unused`). Complete only if every SonarQube project has a
-file. Deleting a profile needs its `tofu state rm` first (`prevent_destroy`).
+file. Deleting a profile needs its `tofu state rm` first (`prevent_destroy`). A file with `cleanup_exempt: "<reason> until
+<YYYY-MM-DD>"` goes to `exempt` through that date, then back to `candidates` with the reason in its evidence (a
+malformed value stops the run; OpenTofu ignores the field).
 
 **`plan:csv`** columns: `change` (import, move, create, update, replace, forget, delete - combined like
 `import, update`; forget = OpenTofu stops managing it, `removed { destroy = false }`), address, module, type, key, project, import ID, moved from, the **names** of
