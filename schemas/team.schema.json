@@ -98,7 +98,12 @@
     },
     "links": {
       "type": "object",
-      "description": "Project links: name => URL",
+      "description": "Project links: name => URL; not the built-in types (set by the scanner, sonar.links.*)",
+      "propertyNames": {
+        "not": {
+          "pattern": "^(?:[Hh][Oo][Mm][Ee][Pp][Aa][Gg][Ee]|[Cc][Ii]|[Ii][Ss][Ss][Uu][Ee]|[Ss][Cc][Mm]|[Ss][Cc][Mm]_[Dd][Ee][Vv])$"
+        }
+      },
       "additionalProperties": {
         "type": "string",
         "format": "uri"

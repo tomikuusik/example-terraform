@@ -203,6 +203,10 @@ The provider errors on some objects changed outside OpenTofu instead of planning
   `sonar.multi-quality-mode.enabled` (MQR mode).
 - Project grants to logins with upper-case letters (`user_roles`) are refused: provider 0.16.30
   creates them but cannot read them back, so every apply would fail. Grant through a group.
+- Project links named like a built-in type (`homepage`, `ci`, `issue`, `scm`, `scm_dev`, any case)
+  are refused (schema and plan): SonarQube types a link by its lower-cased name, and refuses to
+  delete these types (`Provided link cannot be deleted`), so deleting the project or the link would
+  fail the apply. The scanner sets them (`sonar.links.*`). See *Built-in project links*.
 - A project's `name` is set at creation only (provider 0.16.30 would replace the project, which
   `prevent_destroy` refuses): later changes in its file are ignored; rename it in the UI.
 - A quality profile is never replaced (provider 0.16.30 replaces on a `name`, `language` or
@@ -210,6 +214,22 @@ The provider errors on some objects changed outside OpenTofu instead of planning
   from it): `parent` and `is_default` are set at creation only (move the default in the UI), and a
   changed `name` stops the plan (rename in the UI first, then in its file). To stop managing one,
   `tofu state rm` it before deleting its file.
+
+### Built-in project links
+
+One-time migration for links of built-in types that an environment already manages:
+
+1. Remove them from the project files (`mise run check` names each one).
+2. Plan to a file, then remove the planned link deletes from the state, in each environment
+   (OpenTofu cannot `removed {}` an instance key); the links stay in SonarQube:
+   ```sh
+   tofu -chdir=environments/<env> plan -out=plan.tfplan
+   tofu -chdir=environments/<env> show -json plan.tfplan > plan.json
+   jq -r '.resource_changes[] | select(.type=="sonarqube_project_links" and .change.actions==["delete"]) | .address' plan.json \
+     | xargs -d '\n' tofu -chdir=environments/<env> state rm
+   ```
+   This also stops managing custom links removed in the same change: plan it on its own.
+3. Plan again: no link changes.
 
 ## Not managed on purpose
 

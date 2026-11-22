@@ -28,3 +28,19 @@ run "unknown_user_set" {
   }
   expect_failures = [var.config]
 }
+
+run "custom_link" {
+  command = plan
+  variables {
+    config = { key = "acme:a", name = "A", links = { Runbook = "https://x", "scm-dev" = "https://y" } }
+  }
+}
+
+# SQ-47: every case variant of a built-in type
+run "built_in_link" {
+  command = plan
+  variables {
+    config = { key = "acme:a", name = "A", links = { Homepage = "https://x", CI = "https://y", issue = "https://z", Scm = "https://s", SCM_DEV = "https://d" } }
+  }
+  expect_failures = [sonarqube_project_links.this]
+}

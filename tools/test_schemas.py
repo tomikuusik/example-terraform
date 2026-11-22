@@ -56,6 +56,10 @@ def main() -> None:
     # The provider cannot handle these: they would fail the apply (platform data: modules/platform validations).
     login = project["properties"]["user_roles"]["propertyNames"]
     assert jsonschema.Draft7Validator(login).is_valid("ci-bot") and not jsonschema.Draft7Validator(login).is_valid("User.Mixed"), "provider bug"
+    links = jsonschema.Draft7Validator(project["properties"]["links"])
+    for name in ("homepage", "CI", "Issue", "scm", "SCM_Dev"):
+        assert not links.is_valid({name: "https://x"}), f"SQ-47: built-in link type {name}"
+    assert all(links.is_valid({n: "https://x"}) for n in ("Runbook", "homepage2", "my ci", "scm-dev")), "other names stay"
     assert {"conventions.schema.json", "instance.schema.json", "alm.schema.json"}.isdisjoint(schemas), "platform data is HCL"
 
 
