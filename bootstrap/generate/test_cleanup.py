@@ -63,14 +63,14 @@ def main() -> None:
     # SQ-24: lines of code, repository activity, suggestions
     assert (rows["org:lost"]["ncloc"], rows["org:lost"]["issues"], rows["org:never"]["ncloc"]) == ("10", "3", "")
     assert (rows["org:nosvc"]["repo_archived"], rows["org:nosvc"]["repo_pushed_at"], rows["org:lost"]["repo_archived"]) == (True, "2024-01-01T00:00:00Z", "")
-    suggested = {k: (r["suggested_action"], r["suggested_team"]) for k, r in rows.items()}
+    suggested = {k: (r["action"], r["team"]) for k, r in rows.items()}
     assert suggested == {"org:one": ("keep", ""),  # service folder
                          "org:old": ("delete", ""), "org:never": ("delete", ""),  # 0 LOC / never analyzed
                          "org:nosvc": ("delete", ""),  # repository archived
                          "org:move": ("move", "s7"),  # one repository with a service_id
                          "org:lost": ("decide", ""), "FOO:dup": ("decide", "")}, suggested
     no_list = {r["key"]: r for r in project_rows(c)}  # custom properties only: no repository list
-    assert (no_list["org:nosvc"]["repo_archived"], no_list["org:nosvc"]["suggested_action"], no_list["org:move"]["suggested_action"]) == ("", "decide", "move")
+    assert (no_list["org:nosvc"]["repo_archived"], no_list["org:nosvc"]["action"], no_list["org:move"]["action"]) == ("", "decide", "move")
 
     gates = {r["name"]: r for r in gate_rows(snap)}
     assert set(GATE_COLUMNS) == set(gates["Copy"])

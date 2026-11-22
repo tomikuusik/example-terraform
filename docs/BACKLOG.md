@@ -42,16 +42,5 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-39 | Cleanup CSV → `project:cleanup` without renaming columns | ![decision](badges/decision.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
-
-### SQ-39: Cleanup CSV → `project:cleanup` without renaming columns
-
-| | |
-|---|---|
-| **Status** | ![decision](badges/decision.svg) ![P3](badges/p3.svg) ![XS](badges/size-xs.svg) |
-| **What** | The bootstrap's `projects.csv` has `suggested_action` / `suggested_team`; `tools/cleanup.py` reads `action` / `team`. Options: name the CSV columns `action` / `team` (pre-filled), or keep both and have the user copy. |
-| **Why** | Today each decisions file needs two header cells renamed (or two columns added) before `mise run project:cleanup`. |
-| **Notes** | Pre-filled `action` makes applying every suggestion one command; `decide` rows are refused, so nothing is applied unchecked by accident. |
-| **Done when** | The user picks one; `check` + `tools:test` pass. |
