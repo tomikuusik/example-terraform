@@ -103,6 +103,12 @@ def obj(properties: Json, required: list[str] | None = None, **extra: Any) -> Js
     return out | extra
 
 
+# SonarQube types a link by its lower-cased name and refuses to delete these types, so the apply would fail.
+# JSON Schema has no case-insensitive flag: one [Xx] class per letter.
+BUILT_IN_LINKS = "^(?:" + "|".join("".join(f"[{c.upper()}{c}]" if c.isalpha() else c for c in t)
+                                 for t in ("homepage", "ci", "issue", "scm", "scm_dev")) + ")$"
+
+
 def project_properties(d: Json) -> Json:
     perm_set = {"enum": d["permission_sets"], "description": "Permission set from platform/conventions.tf"}
     return {
@@ -130,7 +136,8 @@ def project_properties(d: Json) -> Json:
         },
         "multi_settings": MULTI_SETTINGS | {"propertyNames": {"pattern": "^sonar\\."}},
         "field_settings": FIELD_SETTINGS | {"propertyNames": {"pattern": "^sonar\\."}},
-        "links": {"type": "object", "description": "Project links: name => URL", "additionalProperties": {"type": "string", "format": "uri"}},
+        "links": {"type": "object", "description": "Project links: name => URL; not the built-in types (set by the scanner, sonar.links.*)",
+                  "propertyNames": {"not": {"pattern": BUILT_IN_LINKS}}, "additionalProperties": {"type": "string", "format": "uri"}},
         "main_branch": {"type": "string", "minLength": 1, "description": "Name of the main branch (renames it)"},
         "new_code_period": NEW_CODE_PERIOD,
         "binding": obj(
