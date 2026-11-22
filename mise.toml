@@ -24,7 +24,7 @@ description = "Apply a decisions CSV (key, action keep / move / delete, team): m
 run = "uv run python -m tools.cleanup"
 
 [tasks."cleanup:candidates"]
-description = "List gates / profiles no project uses (and identical gates) -> .reports/candidates.json"
+description = "List gates / profiles no project uses (and identical gates); with -- --usage FILE also stale / unmanaged projects -> .reports/candidates.json"
 run = "uv run python -m tools.candidates"
 
 [tasks."plan:csv"]

@@ -1,8 +1,9 @@
 import tempfile
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
-from tools.candidates import CandidatesError, find, gate_actions, load_overrides, load_projects, split_exempt
+from tools.candidates import CandidatesError, find, find_projects, gate_actions, load_overrides, load_projects, project_rule, split_exempt
+from tools.lib.common import Json
 
 
 def cond(threshold: str) -> str:
@@ -37,6 +38,8 @@ def main() -> None:
             "unused": "name: Unused\nis_default: false\ncleanup_exempt: audit until 2026-03-01\n",
         }.items():
             write(config / f"quality_gates/{g}.yaml", text)
+        write(config / "quality_gates/slash.yaml", "name: Gate 1/A\nis_default: false\n")  # its use is unknown
+        write(config / "quality_profiles/java/slash.yaml", "language: java\nname: Java/Strict\nis_default: false\n")
         for p, text in {
             "base": "name: Base\nis_default: false\n",
             "child": "name: Child\nis_default: false\nparent: Base\n",
@@ -81,6 +84,19 @@ def main() -> None:
         except CandidatesError:
             continue
         raise AssertionError(f"should have failed: {bad}")
+
+    now = datetime(2026, 7, 1, tzinfo=timezone.utc)
+    assert project_rule(None, None, now, 180) == ("never_analyzed", "never analyzed")
+    assert project_rule("2025-12-01T00:00:00+0000", "10", now, 180) == ("stale", "last analysis 2025-12-01 (212 days ago)")
+    assert project_rule("2026-01-02T00:00:00+0200", "0", now, 180) == ("empty", "0 lines of code"), "180 days is not stale yet"
+    assert project_rule("2026-06-30T00:00:00+0000", None, now, 180) == ("", ""), "no ncloc measure: keep"
+    files: dict[str, Json] = {"a": {"file": "projects/s1/a.yaml", "folder": "s1", "cleanup_exempt": "pilot until 2026-12-31"},
+             "b": {"file": "projects/s1/b.yaml", "folder": "s1", "cleanup_exempt": None},
+             "new": {"file": "projects/s1/new.yaml", "folder": "s1", "cleanup_exempt": None}}
+    usage: list[Json] = [{"key": "b", "lastAnalysisDate": "2026-06-30T00:00:00+0000", "ncloc": "5"}, {"key": "a"}, {"key": "z", "name": "Z"}]
+    found = find_projects(files, usage, now, 180)
+    assert [(c["id"], c["rule"], c["folder"]) for c in found] == [("project:a", "never_analyzed", "s1"), ("project:z", "unmanaged", "")], found
+    assert found[0]["cleanup_exempt"] == "pilot until 2026-12-31" and found[1]["name"] == "Z", "not in SonarQube yet (new): skipped"
 
 
 if __name__ == "__main__":

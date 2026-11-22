@@ -109,7 +109,7 @@ Standard groups from `platform/conventions.tf` are on every project unless liste
   says so). The project stays in SonarQube - delete it there if wanted. Many at once:
   `mise run project:cleanup -- decisions.csv` (tools/README).
 - **Find what could be deleted:** `mise run cleanup:candidates` lists gates and profiles no project uses,
-  and identical gates (`.reports/candidates.json`, rules in tools/README). A suggestion: check, then delete by hand.
+  and identical gates; with `-- --usage FILE` (SonarQube's project list) also stale projects and projects without a file (`.reports/candidates.json`, rules in tools/README). A suggestion: check, then delete by hand.
   To keep one off the list, put `cleanup_exempt: "<reason> until <YYYY-MM-DD>"` in its file (project, gate or profile).
 - **A user leaves:** remove their `user_roles` entries in the same change that deactivates them.
   SonarQube drops a deactivated user's grants, so the plan creates them again and the apply
