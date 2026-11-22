@@ -14,6 +14,7 @@ from typing import Any
 
 import yaml
 
+from tools.candidates import EXEMPT
 from tools.issue_to_project import KEEP
 from tools.lib.common import Json
 from tools.lib.platform import load_local
@@ -146,6 +147,7 @@ def project_properties(d: Json) -> Json:
 
 
 def build_schemas(d: Json) -> dict[str, Json]:
+    exempt = {"type": "string", "pattern": f"^{EXEMPT.pattern}$", "description": "Not a cleanup candidate until then: '<reason> until <YYYY-MM-DD>'"}
     head = lambda title: {"$schema": SCHEMA_BASE, "title": title}  # noqa: E731
     project = head("SonarQube project (projects/<team>/<KEY>.yaml)") | obj(
         {
@@ -153,6 +155,7 @@ def build_schemas(d: Json) -> dict[str, Json]:
             "name": {"type": "string", "minLength": 1, "description": "Display name, set at creation; later changes are ignored (rename in the UI)"},
             "sof_code": {"type": "string", "minLength": 1, "description": "From GitHub; applied as tag sof-<value>"},
             "service_id": {"type": "string", "minLength": 1, "description": "From GitHub; applied as tag service-<value>"},
+            "cleanup_exempt": exempt,
             **project_properties(d),
         },
         ["key", "name"],
@@ -175,6 +178,7 @@ def build_schemas(d: Json) -> dict[str, Json]:
                     ["metric", "op", "threshold"],
                 ),
             },
+            "cleanup_exempt": exempt,
         },
         ["name", "is_default"],
     )
@@ -185,6 +189,7 @@ def build_schemas(d: Json) -> dict[str, Json]:
             "parent": {"type": "string", "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'; set at creation, rules are then tuned in the UI"},
             "is_default": {"type": "boolean", "description": "Set at creation; later, move the default in the UI"},
             "editors": editors(),
+            "cleanup_exempt": exempt,
         },
         ["name", "language", "is_default"],
     )

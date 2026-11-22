@@ -60,6 +60,11 @@
         }
       },
       "description": "Groups / users that may edit this profile's rules (in the UI) besides admins"
+    },
+    "cleanup_exempt": {
+      "type": "string",
+      "pattern": "^(\\S.*) until (\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Not a cleanup candidate until then: '<reason> until <YYYY-MM-DD>'"
     }
   },
   "required": [

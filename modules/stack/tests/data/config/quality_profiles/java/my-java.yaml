@@ -1,3 +1,4 @@
 name: My Java
 language: java
 is_default: false
+cleanup_exempt: "kept for the tofu test: ignored by OpenTofu until 2099-12-31"
