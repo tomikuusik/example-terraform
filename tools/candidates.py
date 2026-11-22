@@ -22,6 +22,7 @@ import argparse
 import json
 import re
 import sys
+from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 from pathlib import Path
 
@@ -72,7 +73,7 @@ def split_exempt(candidates: list[Json], today: date) -> tuple[list[Json], list[
 
 
 def gate_actions(
-    conditions: dict[str, list[tuple[str, ...]]], default: dict[str, bool], builtin: dict[str, bool], users: dict[str, int]
+    conditions: Mapping[str, Sequence[tuple[str, ...]]], default: Mapping[str, bool], builtin: Mapping[str, bool], users: Mapping[str, int]
 ) -> dict[str, tuple[str, str]]:
     """gate => (keep | delete | merge, merge_into). Shared with the bootstrap's cleanup report."""
 
