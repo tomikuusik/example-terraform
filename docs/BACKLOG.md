@@ -42,22 +42,11 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-47 | Project links of built-in types (`homepage`, `ci`, `issue`, `scm`, `scm_dev`) break the apply | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-46 | Decommission PR for gate merge | ![blocked](badges/blocked.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
 ## Items
-
-### SQ-47: Project links of built-in types (`homepage`, `ci`, `issue`, `scm`, `scm_dev`) break the apply
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | Stop managing links whose lower-cased name is a built-in type: schemas (`project` / `team`, via `tools/schemas.py`) and a `sonarqube_project_links` precondition in `modules/project` refuse them ("set by the scanner, `sonar.links.*`"); bootstrap `generate/config` leaves them out of project files and imports, lists them in `config.md` as not managed; one-time migration documented. |
-| **Why** | SonarQube types a link by its lower-cased name, and `api/project_links/delete` refuses built-in types ("Provided link cannot be deleted"). OpenTofu destroys the links before the project, so deleting such a project, or removing such a link from a kept file, fails the apply. |
-| **Notes** | Workaround: `state rm` the planned link deletes (`jq -r '.resource_changes[] \| select(.type=="sonarqube_project_links" and .change.actions==["delete"]) \| .address' plan.json \| xargs -d '\n' tofu state rm`). Migration: drop the links from the files, then `state rm` them (`removed {}` cannot take instance keys; a tool may print the commands, never run OpenTofu). JSON Schema has no case-insensitive flag: `[Hh][Oo]...` classes. Bootstrap part on `experiment` only. |
-| **Done when** | Schema + precondition reject every case variant (test cases in `test_schemas.py` and `tofu test`); bootstrap test drops them and reports them; README / bootstrap README migration steps; `check` + `tools:test` pass on both branches. |
 
 ### SQ-44: Weekly cleanup scan workflow: one issue per candidate
 

@@ -32,3 +32,4 @@ More detail, read as needed:
 - [README.md](README.md): layout, project file format, precedence, day-to-day operations
 - [tools/README.md](tools/README.md): day-to-day tools (schemas, issue form, rename, plan CSV)
 - [docs/BACKLOG.md](docs/BACKLOG.md): open work. Check it first, file what you find
+- [docs/DECISIONS.md](docs/DECISIONS.md): decisions agents made without asking; add yours when working autonomously
