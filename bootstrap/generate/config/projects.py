@@ -16,6 +16,7 @@ from bootstrap.generate.config.context import (
 )
 from bootstrap.lib.snapshot import main_branch, project_period, split_settings
 from tools.lib.common import Json
+from tools.schemas import BUILT_IN_LINK_TYPES
 
 
 def folder(c: Converter, p: Json) -> str:
@@ -117,7 +118,9 @@ def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[s
     d.update(kinds)
     links = {}
     for link in p["links"]:
-        if not link.get("name") or link["name"] in links:
+        if link.get("name", "").lower() in BUILT_IN_LINK_TYPES:
+            c.note("Not managed", f"{key}: link {link['name']} (built-in type, set by the scanner: sonar.links.*)")
+        elif not link.get("name") or link["name"] in links:
             c.note("Not managed", f"{key}: link {link.get('name') or link.get('type')} (unnamed or duplicate name)")
         else:
             links[link["name"]] = link["url"]

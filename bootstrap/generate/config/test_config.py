@@ -44,7 +44,8 @@ def main() -> None:
                                           {"projectKey": "org:two", "branchKey": "main", "type": "NUMBER_OF_DAYS", "value": "14"}]),
             proj("org:old", lastAnalysisDate="2025-01-01T00:00:00+0000"),
             proj("org:never", lastAnalysisDate=None),
-            proj("org:nosvc", tags=["x"]),
+            proj("org:nosvc", tags=["x"], links=[{"name": "Homepage", "type": "homepage", "url": "https://h"}, {"name": "SCM_dev", "type": "scm_dev", "url": "https://s"},
+                                                 {"name": "Runbook", "type": "custom", "url": "https://r"}]),
             proj("FOO_dup"),
             proj("FOO:dup"),
             proj("lonely", groups=[{"name": "Admins", "permissions": ["admin", "user"]}], visibility="public", tags=["x"],
@@ -89,6 +90,9 @@ def main() -> None:
                                                    "main_branch": "master"}, f["projects/_unowned/lonely.yaml"]
     assert f["platform/conventions.tf"]["standard_groups"] == {"Admins": "set-admin-user"}
     nm = conv.report["Not managed"]
+    assert f["projects/_unowned/org_nosvc.yaml"]["links"] == {"Runbook": "https://r"}, "SQ-47: built-in link types are not managed"
+    assert {"org:nosvc: link Homepage (built-in type, set by the scanner: sonar.links.*)",
+            "org:nosvc: link SCM_dev (built-in type, set by the scanner: sonar.links.*)"} <= set(nm), nm
     for line in ("global permission: group sonar-admins (admin, gateadmin)", "global permission: user bob (provisioning)",  # SQ-9
                  "global webhook 'ci' -> ci.acme.example (has a secret)", "org:two: webhook 'jira' -> jira.acme.example",  # SQ-10
                  "org:two: branch release new code period NUMBER_OF_DAYS 30", "application app: branch rc"):  # SQ-11

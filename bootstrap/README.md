@@ -127,7 +127,10 @@ Scripts never read a dotenv file; run directly, they need the variables exported
    `_cleanup/`, `_conflict/` and `_unowned/` get no shared defaults, so a file can be moved out of them
    without changing the project. Refuses to overwrite existing data files unless `FORCE=1`
    (it never deletes; files it did not write this run are listed under "Stale files"). `reports/config.md` lists why each project landed in `_cleanup` /
-   `_conflict` / `_unowned`, what stays unmanaged, what to check before the apply and which secrets you must provide.
+   `_conflict` / `_unowned`, what stays unmanaged (e.g. project links of built-in types: `homepage`, `ci`, `issue`, `scm`, `scm_dev`, set by the
+   scanner; SonarQube cannot delete them), what to check before the apply and which secrets you must provide.
+   A state that already manages such links (an earlier bootstrap, an old setup): README *Built-in project links*
+   (`moved:generate` cannot forget them: `removed {}` takes the whole `sonarqube_project_links.this`).
    `generate` also writes `environments/main/imports.tf` (`generate/imports.py`) - **no plan
    needed**: it computes every resource address from the data files the same way the modules
    build their `for_each` keys, and looks each object up in the raw SonarQube data:
