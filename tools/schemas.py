@@ -105,8 +105,8 @@ def obj(properties: Json, required: list[str] | None = None, **extra: Any) -> Js
 
 # SonarQube types a link by its lower-cased name and refuses to delete these types, so the apply would fail.
 # JSON Schema has no case-insensitive flag: one [Xx] class per letter.
-BUILT_IN_LINKS = "^(?:" + "|".join("".join(f"[{c.upper()}{c}]" if c.isalpha() else c for c in t)
-                                 for t in ("homepage", "ci", "issue", "scm", "scm_dev")) + ")$"
+BUILT_IN_LINK_TYPES = ("homepage", "ci", "issue", "scm", "scm_dev")
+BUILT_IN_LINKS = "^(?:" + "|".join("".join(f"[{c.upper()}{c}]" if c.isalpha() else c for c in t) for t in BUILT_IN_LINK_TYPES) + ")$"
 
 
 def project_properties(d: Json) -> Json:
