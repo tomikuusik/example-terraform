@@ -42,55 +42,11 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-48 | Bootstrap fetch: a failed binding read is recorded as "not bound" | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
-| SQ-49 | `moved_rules.toml`: rules for the six managed types without one | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-50 | `moved:generate`: no `removed {}` for a resource still declared with zero instances | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-52 | Bindings while the GitHub integration stays unmanaged | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-46 | Decommission PR for gate merge | ![blocked](badges/blocked.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
 ## Items
-
-### SQ-48: Bootstrap fetch: a failed binding read is recorded as "not bound"
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
-| **What** | `fetch/sonarqube.py` reads `alm_settings/get_binding` with `get_or_none`, which turns 400 / 403 / 404 into `null`. Only the "not bound" 404 should mean no binding; record other failures like `unreadable.json` and stop `generate`. |
-| **Why** | A token that can't read bindings silently drops every binding from the generated data and the plan. |
-| **Notes** | Found in use: `projects.json` had no bindings while the user expected some (the instance turned out to have none). Exact response for an unbound project not yet checked. |
-| **Done when** | Test case for each status; bootstrap README troubleshooting updated; `check` + `tools:test` pass. |
-
-### SQ-49: `moved_rules.toml`: rules for the six managed types without one
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | Add `[types.*]` rules for `sonarqube_alm_github`, `sonarqube_application`, `sonarqube_portfolio`, `sonarqube_permission_template_default`, `sonarqube_qualityprofile_usergroup_association`, `sonarqube_secured_setting`, with identity and force-new checked in provider 0.16.30. |
-| **Why** | A takeover that changes their addresses always reports them as `no rule for type`. |
-| **Notes** | `sonarqube_alm_github` can't be imported, so a force-new difference on it is unmatched, not imported. |
-| **Done when** | A `test_moved.py` case per type; `check` + `tools:test` pass. |
-
-### SQ-50: `moved:generate`: no `removed {}` for a resource still declared with zero instances
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `plan_moves` decides "still in the configuration" from the plan's non-delete changes. A resource declared with an empty `for_each` (for example `sonarqube_alm_github.this` with `alm = {}`) has none, so a forget rule writes a `removed {}` that OpenTofu rejects. Read the declared resources from `configuration` in the plan JSON instead. |
-| **Why** | The forget fails at plan time instead of being reported with the `tofu state rm` hint. |
-| **Notes** | Not reproduced; follows from the code and OpenTofu's rule that `removed` must not target a declared resource. |
-| **Done when** | Test case with a zero-instance resource; `check` + `tools:test` pass. |
-
-### SQ-52: Bindings while the GitHub integration stays unmanaged
-
-| | |
-|---|---|
-| **Status** | ![decision](badges/decision.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
-| **What** | Let `platform/alm.tf` declare an integration by key only (not managed, no secrets), so bindings can be code before its credentials exist; bootstrap writes bindings in that mode. |
-| **Why** | Today bindings need a managed integration, whose create or update writes the secrets: placeholders break pull request decoration. |
-| **Notes** | The user chose placeholder secrets for now (2026-11-23) and accepted the break. Decide whether this mode is still wanted. |
-| **Done when** | `tofu test` case for a key-only entry; schemas and README updated; `check` + `tools:test` pass. |
 
 ### SQ-44: Weekly cleanup scan workflow: one issue per candidate
 
