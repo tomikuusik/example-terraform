@@ -381,6 +381,7 @@ with a create. Applying would really destroy them. `.bootstrap/reports/moved.md`
 | Reason | Cause | Fix |
 |---|---|---|
 | `no rule for type X in the config` | `moved_rules.toml` has no `[types.X]` table. | If X belongs to the old provider, add a `[[forget]]` rule for that provider. If X is a `sonarqube_*` type the new code manages, add a `[types.X]` rule (see [Move rules](#move-rules)). If X should no longer be managed, add `[[forget]] type = "X"`. |
+| `its partner is in another provider, and a move cannot cross providers` | The old resource has the same type name and identity as a new one, but another provider. | Add a `[[forget]]` rule for the old provider. The next plan shows the object as a create, and step 4 imports it. |
 | `no matching new resource; identity=…` | The new data doesn't have that object, or has it under another key, name or language. | Fix the data and plan again. To leave the object unmanaged, add a `[[forget]]` rule. |
 | `N possible targets` | Several new resources have the same identity. | Fix the duplicate in the data. |
 | `force-new change in […], and not importable` | The move would replace the object, and the rule has no `import_id`. | Make the attribute equal in the data, or add an `import_id`. |
@@ -532,7 +533,7 @@ the idempotent set.
 ### Move rules
 
 `bootstrap/generate/moved_rules.toml` has one table per resource type. `moved:generate` pairs a planned delete
-with a planned create of the same type whose identity matches, never by address. Types without a table are
+with a planned create of the same type and provider whose identity matches, never by address. Types without a table are
 never paired. To use your own file, pass `--config`.
 
 ```toml
@@ -702,8 +703,10 @@ once.
 ### Why moves work only within one provider
 
 A `moved` block changes a resource's address in the state. It can't change the resource type or the provider,
-so `acme_sonar_project.x` can't become `sonarqube_project.x`. That is why `moved:generate` pairs only deletes
-and creates of the same type, and why a takeover from another provider forgets the old resources and imports
+so `acme_sonar_project.x` can't become `sonarqube_project.x`. Nor can a `sonarqube_project` of an in-house
+provider become one of `jdamata/sonarqube`: OpenTofu then asks the provider for a cross-type move, which fails
+with `does not support moving resource state across resource types`. That is why `moved:generate` pairs only
+deletes and creates of the same type and the same provider, and why a takeover from another provider forgets the old resources and imports
 the objects again under the new one. Nothing in SonarQube changes either way.
 
 ### Why the GitHub integration needs special handling

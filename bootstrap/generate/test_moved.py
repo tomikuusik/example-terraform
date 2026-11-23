@@ -88,6 +88,13 @@ def main() -> None:
     r4 = plan_moves({"resource_changes": [custom]}, rules, [{"provider": r"artifactory\.acme\.example/.*"}])
     assert list(r4.forgotten) == ["acme_sonar_report.weekly"] and not r4.unmatched, r4
     assert plan_moves({"resource_changes": [custom]}, rules, forget).unmatched, "without a provider rule: unmatched"
+    # same type name in another provider: never a move (OpenTofu refuses cross-provider moves) - forgotten, then imported
+    old_p = rc('module.old.sonarqube_project.this["A:x"]', "sonarqube_project", ["delete"], {"project": "A:x", "name": "X"}) | {"provider_name": "registry.example.com/acme/sonarqube"}
+    new_p = rc('module.new["a"].sonarqube_project.this[0]', "sonarqube_project", ["create"], after={"project": "A:x", "name": "X"}) | {"provider_name": "registry.opentofu.org/jdamata/sonarqube"}
+    r6 = plan_moves({"resource_changes": [old_p, new_p]}, rules)
+    assert not r6.moved and "another provider" in r6.unmatched[0], r6
+    r7 = plan_moves({"resource_changes": [old_p, new_p]}, rules, [{"provider": r"registry\.example\.com/acme/.*"}])
+    assert not r7.moved and list(r7.forgotten) == ["module.old.sonarqube_project.this"] and not r7.unmatched, r7
     assert sorted(u.split()[0] for u in r3.unmatched) == ['module.keep.sonarqube_qualitygate_project_association.this["A:z"]',
                                                              'module.old["A:y"].sonarqube_qualitygate_project_association.this'], r3
     assert "still in the configuration" in next(u for u in r3.unmatched if "A:z" in u), "removed {} cannot target a resource still in config"

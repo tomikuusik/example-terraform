@@ -137,7 +137,8 @@ def plan_moves(plan: Json, rules: Json, forget: list[Json] | None = None, forget
     those objects must then be imported (they show up as creates in the next plan)."""
     prior = state_instances(plan.get("prior_state", {}).get("values", {}).get("root_module", {}))
     deletes: list[Json] = []
-    creates: dict[tuple[str, str], list[tuple[str, Json, Json]]] = {}
+    # keyed by provider too: a `moved` cannot cross providers, even between types of the same name
+    creates: dict[tuple[str, str, str], list[tuple[str, Json, Json]]] = {}
     # removed {} takes a RESOURCE address, which must not exist in the configuration any more
     in_config = {resource_address(rc["address"]) for rc in plan.get("resource_changes", [])
                  if rc.get("mode") == "managed" and rc["change"]["actions"] != ["delete"]}
@@ -149,7 +150,7 @@ def plan_moves(plan: Json, rules: Json, forget: list[Json] | None = None, forget
             deletes.append(rc)  # also without a rule: reported as unmatched below
         elif actions == ["create"] and rule:
             after = resolved(rule, rc["change"].get("after") or {}, prior)
-            creates.setdefault((rc["type"], identity(rule, after)), []).append((rc["address"], after, rc["change"].get("after_unknown") or {}))
+            creates.setdefault((rc["type"], rc.get("provider_name", ""), identity(rule, after)), []).append((rc["address"], after, rc["change"].get("after_unknown") or {}))
 
     result = Moves()
     taken: set[str] = set()
@@ -170,7 +171,11 @@ def plan_moves(plan: Json, rules: Json, forget: list[Json] | None = None, forget
             continue
         before = resolved(rule, rc["change"].get("before") or {}, prior)
         ident = identity(rule, before)
-        candidates = [c for c in creates.get((rc["type"], ident), []) if c[0] not in taken]
+        provider = rc.get("provider_name", "")
+        candidates = [c for c in creates.get((rc["type"], provider, ident), []) if c[0] not in taken]
+        if not candidates and any(k[0] == rc["type"] and k[2] == ident and k[1] != provider for k in creates):
+            unmatched(rc, f"its partner is in another provider, and a move cannot cross providers - forget it ([[forget]] provider); identity={ident}")
+            continue
         if len(candidates) != 1:
             unmatched(rc, ("no matching new resource" if not candidates else f"{len(candidates)} possible targets") + f"; identity={ident}")
             continue
