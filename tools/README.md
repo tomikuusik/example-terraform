@@ -42,8 +42,9 @@ Move or delete gates and profiles by hand. For the rules, see [`project:cleanup`
 ### Find unused gates, profiles and projects
 
 1. Optional: to include projects, export the project list as a JSON list of
-   `{key, name?, lastAnalysisDate?, ncloc?}`. Take it from `api/projects/search` (needs *Administer System*;
-   a *Browse*-only token lists only what it can browse) joined with `api/measures/search` `ncloc`.
+   `{key, name?, lastAnalysisDate?, ncloc?}`: `mise exec -- .github/scripts/sonar-usage.sh > usage.json`
+   (GET requests only). It joins `api/projects/search` with `api/measures/search` `ncloc`. The token needs
+   *Administer System*: a *Browse*-only token lists only what it can browse.
 2. Run the tool:
 
    ```bash
@@ -74,6 +75,8 @@ Open `.reports/plan.csv` and filter the `change` column. For the columns, see [`
 | `rename_project.py` | `mise run project:rename -- OLD NEW` | The project file, `config/applications/`, `config/portfolios/` | The renamed file, the views listing the key, a `moved` block in `modules/stack/moved.tf` |
 | `cleanup.py` | `mise run project:cleanup -- FILE` | A decisions CSV, `projects/`, views | Moved or deleted project files, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` |
 | `candidates.py` | `mise run cleanup:candidates` | `config/`, `projects/`, `environments/*/main.tf` (`project_overrides`), `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` |
+| `cleanup_issues.py` | GitHub Actions (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup_issues`](#cleanup_issues). |
+| `approve_cleanup.py` | GitHub Actions (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `config/`, `projects/`, `environments/` | See [`approve_cleanup`](#approve_cleanup). |
 | `plan_csv.py` | `mise run plan:csv` | Your `environments/main/plan.json` | `.reports/plan.csv` |
 | `lib/common.py` | — | — | `Json`, YAML in and out, report history |
 | `lib/projects.py` | — | — | Find a project file by key, edit applications and portfolios, delete a project, `moved` and `state rm` text |
@@ -143,6 +146,38 @@ Every environment's `project_overrides` count as uses too. It lists:
   then back under `candidates` with the reason in its evidence. A malformed value stops the run. OpenTofu
   ignores the field.
 - Deleting a profile needs its `tofu state rm` first (`prevent_destroy`).
+
+### `cleanup_issues`
+
+Runs in the weekly `cleanup-scan.yml` workflow, after `.github/scripts/sonar-usage.sh` and
+`cleanup:candidates --usage`. It keeps one open issue labelled `cleanup-candidate` per candidate, found by a
+hidden marker `<!-- cleanup:<id> -->` (for example `<!-- cleanup:gate:strict -->`):
+
+| Case | Change |
+|---|---|
+| A candidate has no issue | Create one, with the evidence and how to decide. |
+| The issue's title or text is out of date (new evidence) | Update it. Edits by hand are overwritten. |
+| The issue's candidate is gone (deleted, used again, exempt) | Close it with the reason. |
+| Two issues for one candidate | Close the newer one. |
+
+Issues without a marker are left alone. The tool sends nothing: it writes the changes as JSON, and the
+workflow runs them with `gh`. A manual run (`workflow_dispatch`) only prints them unless `dry_run` is off.
+
+### `approve_cleanup`
+
+Runs in `cleanup-to-pr.yml` when a maintainer adds the `approved-cleanup` label to a `cleanup-candidate`
+issue. It reads the candidate from the issue's marker and changes the files; the workflow opens the pull
+request.
+
+| Candidate | Change | The pull request says |
+|---|---|---|
+| Project | Deletes the file and the key in applications and portfolios. | The `state rm` per environment. |
+| Gate `unused` | Deletes the file. The apply deletes the gate. | — |
+| Gate `duplicate` | Sets `quality_gate` to `merge_into` in every project file and `_team.yml` that names it (comments stay), then deletes the file. | `project_overrides` that name it, to edit before merging. |
+| Profile `unused` | Deletes the file. | The `state rm` per environment (`prevent_destroy`); then delete the profile in SonarQube by hand. |
+
+A gate or profile is checked again first: one that is used again or exempt is refused, as is a project
+without a file. A refusal changes nothing and comments on the issue.
 
 ### `plan:csv`
 

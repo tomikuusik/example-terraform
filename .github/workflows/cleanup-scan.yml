@@ -1,0 +1,61 @@
+# Weekly: one open `cleanup-candidate` issue per cleanup candidate (tools/candidates.py), kept in sync.
+# Reads SonarQube with GET requests only; writes issues only. The `approved-cleanup` label on an issue
+# then opens a pull request (cleanup-to-pr.yml).
+# Needs: repository variable SONAR_HOST, secret SONAR_READ_TOKEN (Administer System, see sonar-usage.sh).
+name: cleanup-scan
+
+on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays 05:17 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print the issue changes"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: cleanup-scan
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+
+      - name: read SonarQube's project list
+        env:
+          SONAR_HOST: ${{ vars.SONAR_HOST }}
+          SONAR_TOKEN: ${{ secrets.SONAR_READ_TOKEN }}
+        run: .github/scripts/sonar-usage.sh > usage.json
+
+      - name: list candidates and the issue changes
+        run: |
+          uv run python -m tools.candidates --usage usage.json
+          gh issue list --label cleanup-candidate --state open --limit 1000 --json number,title,body > issues.json
+          uv run python -m tools.cleanup_issues --existing issues.json --out actions.json
+          jq -r '.[] | "\(.action) \(.number // "") \(.title // .comment)"' actions.json
+
+      - name: sync issues
+        if: github.event_name == 'schedule' || !inputs.dry_run
+        run: |
+          gh label create cleanup-candidate --color c5def5 --description "Found by the weekly cleanup scan" --force
+          gh label create approved-cleanup --color 0e8a16 --description "Maintainer approval: open the cleanup pull request" --force
+          # Titles and bodies come from data files and SonarQube: only ever passed as arguments or files.
+          jq -c '.[]' actions.json | while read -r a; do
+            jq -r '.body // .comment' <<<"$a" > text.md
+            n=$(jq -r '.number // empty' <<<"$a")
+            case "$(jq -r .action <<<"$a")" in
+              create) gh issue create --title "$(jq -r .title <<<"$a")" --body-file text.md --label cleanup-candidate ;;
+              update) gh issue edit "$n" --title "$(jq -r .title <<<"$a")" --body-file text.md ;;
+              close) gh issue close "$n" --comment "$(cat text.md)" ;;
+            esac
+          done

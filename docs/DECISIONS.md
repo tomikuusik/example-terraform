@@ -2,6 +2,22 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-11-23: backlog run (SQ-44 to SQ-52)
+
+Scope: "all backlog items". SQ-52 was decided by the user (build the key-only mode).
+
+| Decision | Why |
+|---|---|
+| SQ-52: `{ managed = false }` marks a key-only integration; the variable's validation refuses a mix of key-only and `url` / `app_id` / `client_id`. | One explicit flag reads better than "all attributes empty", and a half-filled entry is a mistake either way. |
+| SQ-52: bootstrap `manage_alm: false` now writes key-only integrations and the bindings (before: neither). `add_matched_bindings` no longer needs `manage_alm`. | Bindings are importable and carry no secrets; only the integration needed holding back. |
+| SQ-48: only a 404 whose text has "is not bound" means no binding; every other error, including a 404 "not found", goes to `unreadable_bindings.json` and stops `generate`. | Checked on SonarQube 26.11: both cases are 404, only the message differs. |
+| SQ-50: "still in the configuration" is the union of the old test (non-delete changes) and the plan JSON `configuration`. | The old test covers plans without `configuration` (the tests' minimal plans); a real plan always has it. |
+| SQ-49: `sonarqube_alm_github` force-new includes `client_secret` and `private_key`. Docs that said a secret change updates in place were corrected. | Provider 0.16.30 marks every attribute but `webhook_secret` ForceNew. |
+| SQ-44: the issue sync logic is a tool (`tools/cleanup_issues.py`) that writes actions JSON; the workflow only runs `gh` on it. The SonarQube read is a shell script (`curl`, GET only). | Logic stays testable offline; tools still never call SonarQube or GitHub. |
+| SQ-44: a manual run defaults to `dry_run`; the weekly run syncs. | The first run on a real repository should be looked at before it opens issues. |
+| SQ-45 / SQ-46: one tool (`tools/approve_cleanup.py`) for every kind, gate merge included. Gates and profiles are re-checked against the current files; projects are not (their evidence needs SonarQube). | One label, one workflow; a stale issue must not delete a gate that is used again. |
+| SQ-44 and SQ-45 stay open as *waiting*: built, but their "done when" is a run on GitHub, which only the user can do. SQ-46 is deleted: its checks are offline. | Honest status without blocking the merge. |
+
 ## 2026-11-22: backlog run (SQ-47)
 
 Scope: "every backlog item that is not about GitHub".

@@ -42,9 +42,8 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| SQ-45 | `approved-cleanup` label → decommission PR | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| SQ-46 | Decommission PR for gate merge | ![blocked](badges/blocked.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
 
@@ -52,28 +51,18 @@ Rules:
 
 | | |
 |---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
-| **What** | `.github/workflows/cleanup-scan.yml` (weekly cron + `workflow_dispatch`): GET-only fetch with a read-only token → `usage.json` → `tools.candidates` → sync issues labelled `cleanup-candidate`, matched by a hidden marker (`<!-- cleanup:gate:<slug> -->`): open new, update evidence, close what is no longer a candidate. |
+| **Status** | ![waiting](badges/waiting.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
+| **What** | Built: `cleanup-scan.yml`, `.github/scripts/sonar-usage.sh`, `tools/cleanup_issues.py`. Left: the user's first run on GitHub. |
 | **Why** | Candidates reach a human as they appear, each decided on its own. |
-| **Notes** | Decided: one issue per candidate, no team notification. The fetch stays in the workflow (tools never call SonarQube). Fetch with `api/projects/search` (*Administer System*): a Browse-only token gets `search_projects`, but only the projects it can browse (241 of 2244 on a test instance), so stale / unmanaged ones are missed. Format: tools/README `cleanup:candidates`. Issue text built by the tool (JSON), synced by the workflow; only the user can run it on GitHub. |
-| **Done when** | Workflow + endpoint finding recorded; a dry run against a test instance gives the expected issues (user); `check` + `tools:test` pass. |
+| **Notes** | Waits on the user: set `SONAR_HOST` / `SONAR_READ_TOKEN`, run it with `dry_run`, then without. Script and tool checked against a test instance; the `gh` steps never ran. |
+| **Done when** | The user's dry run lists the expected issues and a real run creates them. |
 
 ### SQ-45: `approved-cleanup` label → decommission PR
 
 | | |
 |---|---|
-| **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
-| **What** | As `issue-to-pr.yml`: the label on a `cleanup-candidate` issue opens a PR. Project: `tools/cleanup.py` `delete`. Gate: delete its file (the apply deletes it). Profile: delete its file; the PR body lists the `state rm` per environment and says the profile (and its UI-tuned rules) is then deleted in SonarQube by hand. |
+| **Status** | ![waiting](badges/waiting.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
+| **What** | Built: `cleanup-to-pr.yml`, `tools/approve_cleanup.py` (projects, gates, profiles, gate merges). Left: the user's first run on GitHub. |
 | **Why** | Approval to PR in one step, through the normal review and plan. |
-| **Notes** | Profiles and projects have `prevent_destroy`: `state rm` before the apply, as README "Delete a project". A gate still used (stale issue) is refused. Blocked by SQ-44. |
-| **Done when** | Tool test cases per kind; README / tools README updated; `check` + `tools:test` pass; the user runs it once on GitHub. |
-
-### SQ-46: Decommission PR for gate merge
-
-| | |
-|---|---|
-| **Status** | ![blocked](badges/blocked.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
-| **What** | `approved-cleanup` on a `merge` candidate: repoint every `quality_gate` (project files, `_team.yml`, `project_overrides` listed for manual edit) to `merge_into`, then delete the gate file. |
-| **Why** | Identical gates are reported by SQ-40 but merged by hand. |
-| **Notes** | Decided: after the delete flow works (P3). Blocked by SQ-45. |
-| **Done when** | Test cases (project, `_team.yml`, default gate never merged away); `check` + `tools:test` pass. |
+| **Notes** | Waits on SQ-44's first real run (it creates the issues). The workflow never ran; the tool is tested offline. |
+| **Done when** | The label on one issue per kind opens the expected PR (user). |
