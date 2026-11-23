@@ -140,6 +140,11 @@ def main() -> None:
         raise AssertionError("unreadable projects must stop the generation")
     except SystemExit:
         pass
+    try:  # SQ-48: a binding that could not be read would be dropped -> refuse
+        convert(Converter(snap | {"unreadable_bindings.json": {"org:one": "HTTP 403"}}, load_settings(None)))
+        raise AssertionError("unreadable bindings must stop the generation")
+    except SystemExit as e:
+        assert "org:one: HTTP 403" in str(e.code), e.code
     with tempfile.TemporaryDirectory() as tmp:
         write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
         assert (Path(tmp) / "projects/s42/org_one.yaml").read_text().startswith(HEADER)

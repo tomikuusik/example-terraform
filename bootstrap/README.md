@@ -54,8 +54,9 @@ mise run bootstrap -- fetch
 ```
 
 The step writes the raw API data to `.bootstrap/raw/`, and nothing else. Check that
-`.bootstrap/raw/sonarqube/unreadable.json` is `[]`. If it lists projects, give the token's user *Browse* on
-them and fetch again.
+`.bootstrap/raw/sonarqube/unreadable.json` is `[]` and `unreadable_bindings.json` is `{}`. If the first lists
+projects, give the token's user *Browse* on them and fetch again; for the second, see
+[Troubleshooting](#troubleshooting).
 
 ### 3. Match projects to repositories
 
@@ -612,6 +613,12 @@ The plan JSON itself is never copied: it contains attribute values, including se
 **`generate` exits with `CONFLICT - exist in SonarQube but cannot be imported`.** With `manage_alm: true`
 this is the GitHub integration, and expected. See step 5 of
 [Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings).
+
+**`generate` exits with `project binding(s) the token cannot read`.** `fetch` got an error other than
+SonarQube's "not bound" 404 for these projects (listed with the status in
+`.bootstrap/raw/sonarqube/unreadable_bindings.json`). Without the binding, the data would drop it and the
+apply would delete it. A 401 or 403: use a user token of an admin. A 404 "not found": the project was
+deleted or renamed during the fetch. Then fetch again.
 
 **No project file has a `binding`.** Check, in this order:
 

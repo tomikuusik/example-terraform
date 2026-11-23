@@ -1,6 +1,8 @@
 from typing import Any
 
-from bootstrap.fetch.sonarqube import export_measures
+import requests
+
+from bootstrap.fetch.sonarqube import export_binding, export_measures
 from bootstrap.lib.sonar import Sonar
 from tools.lib.common import Json
 
@@ -35,6 +37,25 @@ def main() -> None:
     keys = [f"k{i}" for i in range(250)]
     assert [m["component"] for m in export_measures(Measures("http://127.0.0.1:9", "t"), keys)] == keys
     assert [len(c["projectKeys"].split(",")) for c in calls] == [100, 100, 50] and calls[0]["metricKeys"] == "ncloc,violations", calls
+
+    # SQ-48: only the "not bound" 404 means no binding; every other failure is recorded
+    class Binding(Sonar):
+        def __init__(self, status: int, text: str):
+            super().__init__("http://127.0.0.1:9", "t")
+            self.status, self.text = status, text
+
+        def get(self, path: str, **params: Any) -> Json:
+            if self.status == 200:
+                return {"key": "gh", "alm": "github"}
+            r = requests.Response()
+            r.status_code, r._content = self.status, self.text.encode()
+            raise requests.HTTPError(response=r)
+
+    not_bound = '{"errors":[{"msg":"Project \'k\' is not bound to any DevOps Platform"}]}'
+    assert export_binding(Binding(200, ""), "k") == {"binding": {"key": "gh", "alm": "github"}}
+    assert export_binding(Binding(404, not_bound), "k") == {"binding": None}
+    for status, text in ((404, '{"errors":[{"msg":"Project \'k\' not found"}]}'), (403, "Insufficient privileges"), (400, "bad")):
+        assert export_binding(Binding(status, text), "k") == {"binding_error": f"HTTP {status} {text}"}, status
 
 
 if __name__ == "__main__":

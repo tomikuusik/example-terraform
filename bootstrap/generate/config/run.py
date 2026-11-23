@@ -19,6 +19,10 @@ def convert(c: Converter) -> Json:
     if unreadable := c.snap.get("unreadable.json", []):
         sys.exit(f"{len(unreadable)} project(s) the token cannot read ({', '.join(unreadable[:5])}, ...): "
                  "give it Browse on every project and fetch again")
+    # SQ-48: a binding that can't be read would be dropped from the data, and so deleted by the apply.
+    if bad := c.snap.get("unreadable_bindings.json", {}):
+        sys.exit(f"{len(bad)} project binding(s) the token cannot read ({', '.join(f'{k}: {v}' for k, v in list(bad.items())[:3])}, ...): "
+                 "use an admin's user token and fetch again (bootstrap/README.md, Troubleshooting)")
     folders: dict[str, list[Json]] = {}
     for p in sorted(c.snap["projects.json"], key=lambda x: x["key"]):
         folders.setdefault(projects.folder(c, p), []).append(projects.project(c, p, gates, profiles, standard))

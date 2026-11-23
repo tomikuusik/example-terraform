@@ -5,7 +5,7 @@ the tools/transform and tools/generate scripts work on these files.
   uv run python -m bootstrap.fetch.sonarqube          # SONAR_HOST / SONAR_TOKEN from the environment (.mise.local.toml)
 
 The token needs 'Administer System' and Browse on every project (projects it cannot read
-are listed in unreadable.json). Secret values are never readable via the
+are listed in unreadable.json, bindings it cannot read in unreadable_bindings.json). Secret values are never readable via the
 API and so never end up in the snapshot; other setting values may still be sensitive, so
 keep .bootstrap/ out of git (it is ignored).
 """
@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import requests
 import truststore
 
 from bootstrap.lib.sonar import Sonar, log, progress
@@ -88,6 +89,19 @@ def export_profiles(api: Sonar) -> list[Any]:
     return profiles
 
 
+def export_binding(api: Sonar, key: str) -> Json:
+    """{"binding": the binding or None if not bound} or, if the binding can't be read, {"binding_error": ...}."""
+    try:
+        return {"binding": api.get("alm_settings/get_binding", project=key)}
+    except requests.HTTPError as e:
+        r = e.response
+        if r is None:
+            raise
+        if r.status_code == 404 and "is not bound" in r.text:  # any other 404 (project gone, no endpoint) is an error
+            return {"binding": None}
+        return {"binding_error": f"HTTP {r.status_code} {r.text[:200]}"}
+
+
 def export_project(api: Sonar, key: str) -> Json:
     show = api.get_or_none("components/show", component=key)
     if show is None:
@@ -113,8 +127,7 @@ def export_project(api: Sonar, key: str) -> Json:
         "branch_new_code_periods": [x for x in (api.get_or_none("new_code_periods/list", project=key) or {}).get("newCodePeriods", [])
                                     if not x.get("inherited")],
         "webhooks": (api.get_or_none("webhooks/list", project=key) or {}).get("webhooks", []),
-        "binding": api.get_or_none("alm_settings/get_binding", project=key),
-    }
+    } | export_binding(api, key)
 
 
 def export_measures(api: Sonar, keys: list[str]) -> list[Json]:
@@ -151,9 +164,11 @@ def export_all(api: Sonar, workers: int) -> dict[str, object]:
     for name, fetch in areas.items():
         log(name.removesuffix(".json").replace("_", " "))
         out[name] = fetch()
+    bad_bindings = {p["key"]: p.pop("binding_error") for p in projects if "binding_error" in p}
     return out | {
         "projects.json": [p for p in projects if not p.get("unreadable")],
         "unreadable.json": [p["key"] for p in projects if p.get("unreadable")],
+        "unreadable_bindings.json": bad_bindings,
     }
 
 

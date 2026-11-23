@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-48 | Bootstrap fetch: a failed binding read is recorded as "not bound" | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-49 | `moved_rules.toml`: rules for the six managed types without one | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-50 | `moved:generate`: no `removed {}` for a resource still declared with zero instances | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
@@ -50,16 +49,6 @@ Rules:
 | SQ-46 | Decommission PR for gate merge | ![blocked](badges/blocked.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
 ## Items
-
-### SQ-48: Bootstrap fetch: a failed binding read is recorded as "not bound"
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
-| **What** | `fetch/sonarqube.py` reads `alm_settings/get_binding` with `get_or_none`, which turns 400 / 403 / 404 into `null`. Only the "not bound" 404 should mean no binding; record other failures like `unreadable.json` and stop `generate`. |
-| **Why** | A token that can't read bindings silently drops every binding from the generated data and the plan. |
-| **Notes** | Found in use: `projects.json` had no bindings while the user expected some (the instance turned out to have none). Exact response for an unbound project not yet checked. |
-| **Done when** | Test case for each status; bootstrap README troubleshooting updated; `check` + `tools:test` pass. |
 
 ### SQ-49: `moved_rules.toml`: rules for the six managed types without one
 
