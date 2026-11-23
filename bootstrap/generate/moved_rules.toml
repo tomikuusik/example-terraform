@@ -103,6 +103,33 @@ identity = ["project"]
 [types.sonarqube_azure_binding]
 identity = ["project"]
 
+[types.sonarqube_alm_github]
+identity  = ["key"]
+force_new = ["key", "url", "app_id", "client_id", "client_secret", "private_key"] # not importable: a difference is unmatched
+
+[types.sonarqube_application]
+identity  = ["key"]
+force_new = ["key"]
+import_id = ["{key}"]
+
+[types.sonarqube_portfolio]
+identity  = ["key"]
+force_new = ["key", "visibility"]
+import_id = ["{key}"]
+
+[types.sonarqube_permission_template_default]
+identity  = ["qualifier"]
+force_new = ["qualifier"]
+import_id = ["{qualifier}"]
+
+[types.sonarqube_qualityprofile_usergroup_association]
+identity  = ["profile_name", "language", "group_name|login_name"]
+force_new = ["profile_name", "language", "group_name", "login_name"] # no importer
+
+[types.sonarqube_secured_setting]
+identity  = ["key", "component"] # component empty = instance-wide
+force_new = ["key", "component"] # no import_id: the import fails on SonarQube 26.11
+
 # ---- deletes that are not moves, but must not be destroyed either
 # [[forget]]: an unmatched delete matching a rule (`type` / `provider` regexes, `where` regexes on
 # the OLD values - every key a rule has must match) is forgotten

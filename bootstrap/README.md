@@ -254,14 +254,10 @@ managed". The bindings are managed anyway: every project bound to GitHub gets a 
 
 5. Resolve the conflict, depending on the state:
 
-   - **Older code manages the integration:** move it. Follow
-     [Take over an existing state](#take-over-an-existing-state) with this rule in
-     `bootstrap/generate/moved_rules.toml`:
-
-     ```toml
-     [types.sonarqube_alm_github]
-     identity = ["key"]
-     ```
+   - **Older code manages the integration:** move it: follow
+     [Take over an existing state](#take-over-an-existing-state). The move needs the old state's
+     `client_secret` and `private_key` in `TF_VAR_alm_secrets`: they are force-new, so a difference is
+     reported as unmatched.
 
    - **Empty state:** delete the integration in SonarQube just before the apply, so the apply creates it. If
      SonarQube removes its bindings with it, the same apply recreates the ones in the data: bindings depend
@@ -271,7 +267,9 @@ managed". The bindings are managed anyway: every project bound to GitHub gets a 
    a create of the existing integration fails.
 
 Later, to switch from placeholders to the real credentials, change `TF_VAR_alm_secrets`, then plan and apply.
-The plan updates the secrets in place.
+A change of `client_secret` or `private_key` replaces the integration (force-new in provider 0.16.30); a
+change of `webhook_secret` alone updates it. If SonarQube deletes the bindings with the integration, the next
+plan creates them again.
 
 Bindings are applied only on Developer edition or higher (`edition` in
 `environments/main/terraform.auto.tfvars.json`). On Community Build, a `check` warns and they are skipped.
@@ -392,8 +390,7 @@ To find out where X comes from, list the providers of the deletes:
 jq -r '.resource_changes[] | select(.change.actions==["delete"]) | "\(.provider_name) \(.type)"' environments/main/plan.json | sort | uniq -c
 ```
 
-`sonarqube_alm_github` and five other managed types have no rule yet; see [Limits](#limits). For the GitHub
-integration, a forget rule keeps it unmanaged; a move rule adopts it (see
+For the GitHub integration, a forget rule keeps it unmanaged; the built-in move rule adopts it (see
 [Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings)). A key-only
 entry is not a resource, so the plan deletes the integration an older state manages unless a forget rule
 keeps it.
@@ -523,7 +520,7 @@ Updates are expected only where the importer doesn't read a value back. They hap
 | `sonarqube_project` `setting` | The importer doesn't read project settings back. |
 | `sonarqube_permission_template` `description` | The module sets "Managed by OpenTofu from platform/conventions.tf". An intended change. |
 | `sonarqube_secured_setting` | Written from `TF_VAR_secured_settings`. The API never returns the value. |
-| `sonarqube_alm_github` | With `manage_alm: true`, after a move, when `TF_VAR_alm_secrets` differs from the secrets in the old state: written to SonarQube. |
+| `sonarqube_alm_github` | With `manage_alm: true`, after a move, when `webhook_secret` in `TF_VAR_alm_secrets` differs from the old state: written to SonarQube. Other secrets are force-new: a difference is unmatched. |
 
 On the testbed's first plan (2222 projects), these were the only updates: 1834 tags, 1178 `setting`, 1
 description. Measured on 1000 projects: `4006 create, 26 update, 2263 import`, where the creates were exactly
@@ -651,14 +648,6 @@ Other IDs are safe: main branches (`release/1.0`), bindings (`org/repo`) and lin
 
 ### Limits
 
-- **Failed binding reads look like "not bound".** `fetch` records a 400, 403 or 404 from `get_binding` as no
-  binding, without a warning (SQ-48).
-- **Types without a move rule.** `sonarqube_alm_github`, `sonarqube_application`, `sonarqube_portfolio`,
-  `sonarqube_permission_template_default`, `sonarqube_qualityprofile_usergroup_association` and
-  `sonarqube_secured_setting` are always unmatched in a takeover that changes their addresses (SQ-49).
-- **Forgetting a resource declared with zero instances.** If the new code declares a resource whose
-  `for_each` is empty (for example `sonarqube_alm_github.this` with `alm = {}`) at the same address as the
-  old one, a forget rule writes a `removed {}` that OpenTofu rejects. Use `tofu state rm` instead (SQ-50).
 - **Built-in project links.** `generate` leaves links of built-in types (`homepage`, `ci`, `issue`, `scm`,
   `scm_dev`) out, because SonarQube can't delete them. A state that already manages such links needs the
   [root README migration](../README.md#stop-managing-built-in-project-links); `moved:generate` can't forget

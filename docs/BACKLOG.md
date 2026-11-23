@@ -42,22 +42,11 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-49 | `moved_rules.toml`: rules for the six managed types without one | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-46 | Decommission PR for gate merge | ![blocked](badges/blocked.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
 ## Items
-
-### SQ-49: `moved_rules.toml`: rules for the six managed types without one
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | Add `[types.*]` rules for `sonarqube_alm_github`, `sonarqube_application`, `sonarqube_portfolio`, `sonarqube_permission_template_default`, `sonarqube_qualityprofile_usergroup_association`, `sonarqube_secured_setting`, with identity and force-new checked in provider 0.16.30. |
-| **Why** | A takeover that changes their addresses always reports them as `no rule for type`. |
-| **Notes** | `sonarqube_alm_github` can't be imported, so a force-new difference on it is unmatched, not imported. |
-| **Done when** | A `test_moved.py` case per type; `check` + `tools:test` pass. |
 
 ### SQ-44: Weekly cleanup scan workflow: one issue per candidate
 

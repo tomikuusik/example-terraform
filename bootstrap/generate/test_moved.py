@@ -48,8 +48,26 @@ def main() -> None:
                      ("sonarqube_project", {"project": "A:x"}), ("sonarqube_qualitygate", {"name": "Q"}),
                      ("sonarqube_qualitygate_project_association", {"gatename": "Q", "projectkey": "A:x"}),
                      ("sonarqube_qualityprofile_project_association", {"quality_profile": "P", "project": "A:x", "language": "java"}),
-                     ("sonarqube_setting", {"key": "sonar.a"})]:  # mixed-case logins: sonar_ids only (moves of user grants are rare)
+                     ("sonarqube_setting", {"key": "sonar.a"}), ("sonarqube_application", {"key": "app"}),
+                     ("sonarqube_portfolio", {"key": "pf"}), ("sonarqube_permission_template_default", {"qualifier": "TRK"})]:  # mixed-case logins: sonar_ids only (moves of user grants are rare)
         assert import_id(rules[rtype], v, {}) == sonar_ids.import_id(rtype, v), (rtype, v)
+    # SQ-49: one rule per managed type; same identity -> moved, a force-new difference -> import or unmatched
+    for rtype, v, changed in [
+        ("sonarqube_alm_github", {"key": "gh", "url": "u", "app_id": "1", "client_id": "c", "client_secret": "s", "private_key": "k"}, {"client_secret": "s2"}),
+        ("sonarqube_application", {"key": "app", "name": "App"}, None),
+        ("sonarqube_portfolio", {"key": "pf", "name": "PF", "visibility": "public"}, {"visibility": "private"}),
+        ("sonarqube_permission_template_default", {"qualifier": "TRK", "template_id": "T1"}, None),
+        ("sonarqube_qualityprofile_usergroup_association", {"profile_name": "P", "language": "java", "group_name": "G"}, None),
+        ("sonarqube_secured_setting", {"key": "sonar.x.secured", "value": "v"}, None),
+    ]:
+        old, new = rc(f"{rtype}.old", rtype, ["delete"], v), rc(f"module.m.{rtype}.new", rtype, ["create"], after=v)
+        assert plan_moves({"resource_changes": [old, new]}, rules).moved == [(f"{rtype}.old", f"module.m.{rtype}.new")], rtype
+        if changed:
+            rx = plan_moves({"resource_changes": [old, rc(f"module.m.{rtype}.new", rtype, ["create"], after=v | changed)]}, rules)
+            assert not rx.moved and (rx.imports or "not importable" in rx.unmatched[0]), (rtype, rx)
+    other = rc("module.m.q.new", "sonarqube_qualityprofile_usergroup_association", ["create"], after={"profile_name": "P", "language": "java", "login_name": "G"})
+    assert not plan_moves({"resource_changes": [rc("q.old", "sonarqube_qualityprofile_usergroup_association", ["delete"],
+                                                   {"profile_name": "P", "language": "java", "group_name": "G"}), other]}, rules).moved, "group G is not user G"
     assert resource_address('module.a["x"].b.c["k"]') == 'module.a["x"].b.c'
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
