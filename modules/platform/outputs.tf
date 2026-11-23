@@ -20,6 +20,6 @@ output "quality_profile_names" {
 }
 
 output "alm_keys" {
-  description = "Keys of the managed GitHub integrations."
-  value       = keys(sonarqube_alm_github.this)
+  description = "Keys bindings may name: the managed GitHub integrations, then the unmanaged ones."
+  value       = concat(keys(sonarqube_alm_github.this), sort([for k, v in var.alm : k if !v.managed]))
 }

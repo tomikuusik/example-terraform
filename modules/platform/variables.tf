@@ -84,13 +84,18 @@ variable "secured_settings" {
 }
 
 variable "alm" {
-  description = "GitHub integration key => { url, app_id, client_id } (platform/alm.tf after the overlay)."
+  description = "GitHub integration key => { url, app_id, client_id }, or { managed = false } for one OpenTofu leaves alone (platform/alm.tf after the overlay)."
   type = map(object({
-    url       = string
-    app_id    = string
-    client_id = string
+    managed   = optional(bool, true)
+    url       = optional(string)
+    app_id    = optional(string)
+    client_id = optional(string)
   }))
   default = {}
+  validation {
+    condition     = alltrue([for v in var.alm : v.managed ? v.url != null && v.app_id != null && v.client_id != null : v.url == null && v.app_id == null && v.client_id == null])
+    error_message = "A GitHub integration has url, app_id and client_id, or only managed = false."
+  }
 }
 
 variable "alm_secrets" {

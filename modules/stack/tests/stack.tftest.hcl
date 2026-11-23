@@ -47,7 +47,7 @@ run "environment" {
   variables {
     overlay = {
       instance = { settings = { "sonar.b" = null, "sonar.c" = "3" }, secured_settings = ["x.secured"] }
-      alm      = { gh = null, gh2 = { url = "https://ghe.example.com/api/v3", app_id = "2", client_id = "d" } }
+      alm      = { gh = null, gh2 = { url = "https://ghe.example.com/api/v3", app_id = "2", client_id = "d" }, gh3 = { managed = false } }
     }
     secured_settings    = { "x.secured" = "v" }
     extra_projects_dirs = ["tests/data/extra"]
@@ -76,8 +76,8 @@ run "environment" {
     error_message = "lists replace"
   }
   assert {
-    condition     = jsonencode(module.platform.alm_keys) == jsonencode(["gh2"])
-    error_message = "alm: null removes, a new key adds"
+    condition     = jsonencode(module.platform.alm_keys) == jsonencode(["gh2", "gh3"])
+    error_message = "alm: null removes, a new key adds, a key-only one is kept"
   }
 }
 

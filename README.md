@@ -94,7 +94,7 @@ Before your first `tofu apply`, configure a real backend in `environments/main/v
 A binding links a project to a repository, so SonarQube decorates its pull requests. Bindings need
 Developer edition or higher. On Community Build, a `check` warns and the bindings are skipped.
 
-1. Make sure the GitHub integration is in `platform/alm.tf`. See
+1. Make sure the GitHub integration is in `platform/alm.tf`, managed or key-only. See
    [Add the GitHub integration](#add-the-github-integration).
 2. Add a `binding` to the project file, or to `_team.yml` for every project of the folder:
 
@@ -145,6 +145,19 @@ replace the real ones and break pull request decoration until you apply the real
 
 You can set `alm_secrets` in `environments/main/terraform.tfvars` (or `*.local.tfvars`, passed with
 `-var-file`) instead; values there override `TF_VAR_alm_secrets`. Both are git-ignored.
+
+To bind projects to an integration whose secrets you don't have, or that you want to keep as it is in
+SonarQube, add it by key only, with no secrets:
+
+```hcl
+"my-github" = { managed = false }
+```
+
+OpenTofu then never creates, changes or deletes it, and bindings may name it; a binding's apply fails if
+the integration doesn't exist in SonarQube. To manage it later, replace the entry with `url`, `app_id` and
+`client_id` (the create fails while it exists, as above). The reverse, `managed = false` on a managed
+integration, deletes it in SonarQube unless you first run
+`tofu state rm 'module.stack.module.platform.sonarqube_alm_github.this["my-github"]'`.
 
 ### Move a project to another team
 
@@ -267,7 +280,7 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 |---|---|
 | `platform/conventions.tf` | Permission sets, standard groups (also the default permission template), standard tags, `project_key_pattern`. |
 | `platform/instance.tf` | Global settings (`settings`, `multi_settings`, `field_settings`), secured setting keys, new code period. |
-| `platform/alm.tf` | GitHub integrations: key, `url`, `app_id`, `client_id`. |
+| `platform/alm.tf` | GitHub integrations: key, `url`, `app_id`, `client_id`; or key only, `managed = false`. |
 | `config/quality_gates/<slug>.yaml` | One gate per file (`-2`, `-3`, … when two names give the same slug). At most one has `is_default`; with none, the built-in default stays. |
 | `config/quality_profiles/<language>/<slug>.yaml` | One profile per file: name, parent, default, editors. Its rules are tuned in the UI. |
 | `config/applications/`, `config/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). |
@@ -356,7 +369,7 @@ CI runs both.
 ### Limits
 
 - **DevOps platforms.** Only GitHub is supported. The provider can't import a GitHub integration, so an
-  existing one stays unmanaged (not in `platform/alm.tf`), with its bindings, until you
+  existing one stays unmanaged (key-only in `platform/alm.tf`, or absent) until you
   [add it](#add-the-github-integration).
 - **Permission templates.** Only the default project permission template is modelled.
 - **Web API v2.** The provider uses the v1 Web API, so what only v2 can set can't be managed, and the schemas
@@ -412,7 +425,8 @@ and GitHub login.
 It has two parts:
 
 - **The integration**, in `platform/alm.tf`: one GitHub App registration, with secrets from
-  `TF_VAR_alm_secrets`. Its key is the name bindings refer to.
+  `TF_VAR_alm_secrets`, or a key-only entry for one OpenTofu leaves alone. Its key is the name bindings
+  refer to.
 - **Bindings**, in project files: each links one project to one repository through that key.
 
 The provider can't import an integration, and the API never returns its secrets. So OpenTofu can only

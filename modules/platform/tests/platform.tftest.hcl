@@ -58,3 +58,31 @@ run "secured_key" {
   }
   expect_failures = [var.instance]
 }
+
+run "alm_key_only" {
+  command = plan
+  variables {
+    alm         = { gh = { url = "https://api.github.com", app_id = "1", client_id = "c" }, legacy = { managed = false } }
+    alm_secrets = { gh = { client_secret = "s", private_key = "k" } }
+  }
+  assert {
+    condition     = keys(sonarqube_alm_github.this) == ["gh"] && output.alm_keys == ["gh", "legacy"]
+    error_message = "key-only: not created, bindings may name it: ${jsonencode(output.alm_keys)}"
+  }
+}
+
+run "alm_managed_without_url" {
+  command = plan
+  variables {
+    alm = { gh = { app_id = "1", client_id = "c" } }
+  }
+  expect_failures = [var.alm]
+}
+
+run "alm_key_only_with_url" {
+  command = plan
+  variables {
+    alm = { gh = { managed = false, url = "https://api.github.com" } }
+  }
+  expect_failures = [var.alm]
+}
