@@ -26,7 +26,7 @@ CONFIG: Json = {
     "out": ".reports/plan.csv",
 }
 ORDER = ["delete", "replace", "forget", "create", "update", "import", "move", "read", "no-op"]
-COLUMNS = ["change", "address", "module", "type", "key", "project", "import_id", "moved_from", "changed", "replace_because", "reason"]
+COLUMNS = ["change", "address", "module", "type", "provider", "key", "project", "import_id", "moved_from", "changed", "replace_because", "reason"]
 
 
 def action(actions: list[str]) -> str:
@@ -54,6 +54,7 @@ def row(rc: Json) -> Json:
         "address": rc["address"],
         "module": rc.get("module_address", ""),
         "type": rc["type"],
+        "provider": rc.get("provider_name", ""),
         "key": json.loads(key[1]) if key and key[1].startswith('"') else (key[1] if key else ""),
         "project": project,
         "import_id": (ch.get("importing") or {}).get("id", ""),

@@ -151,6 +151,7 @@ One row per resource, risky rows (`delete`, `replace`, `forget`) first.
 |---|---|
 | `change` | `import`, `move`, `create`, `update`, `replace`, `forget` or `delete`, combined like `import, update`. `forget` means OpenTofu stops managing the object (`removed { destroy = false }`). |
 | `address`, `module`, `type`, `key`, `project` | Where the resource is and what it belongs to. |
+| `provider` | The provider address (`provider_name`), for example `registry.opentofu.org/jdamata/sonarqube`. Shows which resources of a takeover belong to an old provider. |
 | `import_id`, `moved_from` | For imports and moves. |
 | `changed` | The names of changed attributes, never their values, which may be secret. |
 | `replace_because` | The attributes that force a replace. |

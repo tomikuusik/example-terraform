@@ -15,7 +15,7 @@ def main() -> None:
         rc("sonarqube_qualitygate.this[\"g\"]", ["delete", "create"], replace_paths=[["name"]], action_reason="replace_because_cannot_update",
            change={"before": {"name": "a", "secret": "s"}, "after": {"name": "b", "secret": "s"}}),
         rc("sonarqube_setting.this[\"k\"]", ["delete"], change={"before": {"key": "k"}}),
-        rc("sonarqube_project.this[\"f\"]", ["forget"], change={"before": {"project": "f"}}),  # removed { destroy = false }
+        rc("sonarqube_project.this[\"f\"]", ["forget"], provider_name="registry.example.com/acme/sonarqube", change={"before": {"project": "f"}}),  # removed { destroy = false }
         rc("sonarqube_rule.this[\"r\"]", ["create"], change={"after": {"custom_key": "r"}}),
         rc("sonarqube_rule.this[\"m\"]", ["no-op"], previous_address="sonarqube_rule.old[\"m\"]"),
         {"mode": "data", "address": "data.x.y", "type": "x", "change": {"actions": ["read"]}},
@@ -27,6 +27,7 @@ def main() -> None:
     upd = data[4]
     assert upd["changed"] == "url" and upd["import_id"] == "L1/A:x" and upd["key"] == "Docs" and upd["project"] == "A:x", upd
     assert data[5]["module"] == 'module.p["A:x"]' and data[6]["moved_from"] == 'sonarqube_rule.old["m"]'
+    assert data[2]["provider"] == "registry.example.com/acme/sonarqube" and data[3]["provider"] == "", "provider_name, empty if absent"
     assert summary(data) == "1 delete, 1 replace, 1 forget, 1 create, 1 update, 2 import, 1 move", summary(data)
     with tempfile.TemporaryDirectory() as tmp:
         write_csv(data, Path(tmp, "p.csv"))
