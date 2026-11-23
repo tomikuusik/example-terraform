@@ -211,7 +211,10 @@ file. For the rules and the `--usage` format, see [tools/README.md](tools/README
 
 On GitHub, the `cleanup-scan` workflow runs this every Monday with `--usage`, and keeps one issue labelled
 `cleanup-candidate` per candidate. It needs the repository variable `SONAR_HOST` and the secret
-`SONAR_READ_TOKEN`, a token with *Administer System*. The workflow only reads SonarQube.
+`SONAR_READ_TOKEN`, a token with *Administer System*. The workflow only reads SonarQube. To act on a
+candidate, add the `approved-cleanup` label to its issue: the `cleanup-to-pr` workflow opens a pull request
+that deletes it, or merges a duplicate gate into its `merge_into`. See
+[tools/README.md](tools/README.md#approve_cleanup).
 
 ### Remove a user who leaves
 

@@ -43,8 +43,7 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
-| SQ-45 | `approved-cleanup` label → decommission PR | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| SQ-46 | Decommission PR for gate merge | ![blocked](badges/blocked.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
 
@@ -62,18 +61,8 @@ Rules:
 
 | | |
 |---|---|
-| **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
-| **What** | As `issue-to-pr.yml`: the label on a `cleanup-candidate` issue opens a PR. Project: `tools/cleanup.py` `delete`. Gate: delete its file (the apply deletes it). Profile: delete its file; the PR body lists the `state rm` per environment and says the profile (and its UI-tuned rules) is then deleted in SonarQube by hand. |
+| **Status** | ![waiting](badges/waiting.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
+| **What** | Built: `cleanup-to-pr.yml`, `tools/approve_cleanup.py` (projects, gates, profiles, gate merges). Left: the user's first run on GitHub. |
 | **Why** | Approval to PR in one step, through the normal review and plan. |
-| **Notes** | Profiles and projects have `prevent_destroy`: `state rm` before the apply, as README "Delete a project". A gate still used (stale issue) is refused. Blocked by SQ-44. |
-| **Done when** | Tool test cases per kind; README / tools README updated; `check` + `tools:test` pass; the user runs it once on GitHub. |
-
-### SQ-46: Decommission PR for gate merge
-
-| | |
-|---|---|
-| **Status** | ![blocked](badges/blocked.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
-| **What** | `approved-cleanup` on a `merge` candidate: repoint every `quality_gate` (project files, `_team.yml`, `project_overrides` listed for manual edit) to `merge_into`, then delete the gate file. |
-| **Why** | Identical gates are reported by SQ-40 but merged by hand. |
-| **Notes** | Decided: after the delete flow works (P3). Blocked by SQ-45. |
-| **Done when** | Test cases (project, `_team.yml`, default gate never merged away); `check` + `tools:test` pass. |
+| **Notes** | Waits on SQ-44's first real run (it creates the issues). The workflow never ran; the tool is tested offline. |
+| **Done when** | The label on one issue per kind opens the expected PR (user). |

@@ -75,6 +75,7 @@ Open `.reports/plan.csv` and filter the `change` column. For the columns, see [`
 | `cleanup.py` | `mise run project:cleanup -- FILE` | A decisions CSV, `projects/`, views | Moved or deleted project files, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` |
 | `candidates.py` | `mise run cleanup:candidates` | `config/`, `projects/`, `environments/*/main.tf` (`project_overrides`), `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` |
 | `cleanup_issues.py` | GitHub Actions (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup_issues`](#cleanup_issues). |
+| `approve_cleanup.py` | GitHub Actions (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `config/`, `projects/`, `environments/` | See [`approve_cleanup`](#approve_cleanup). |
 | `plan_csv.py` | `mise run plan:csv` | Your `environments/main/plan.json` | `.reports/plan.csv` |
 | `lib/common.py` | — | — | `Json`, YAML in and out, report history |
 | `lib/projects.py` | — | — | Find a project file by key, edit applications and portfolios, delete a project, `moved` and `state rm` text |
@@ -160,6 +161,22 @@ hidden marker `<!-- cleanup:<id> -->` (for example `<!-- cleanup:gate:strict -->
 
 Issues without a marker are left alone. The tool sends nothing: it writes the changes as JSON, and the
 workflow runs them with `gh`. A manual run (`workflow_dispatch`) only prints them unless `dry_run` is off.
+
+### `approve_cleanup`
+
+Runs in `cleanup-to-pr.yml` when a maintainer adds the `approved-cleanup` label to a `cleanup-candidate`
+issue. It reads the candidate from the issue's marker and changes the files; the workflow opens the pull
+request.
+
+| Candidate | Change | The pull request says |
+|---|---|---|
+| Project | Deletes the file and the key in applications and portfolios. | The `state rm` per environment. |
+| Gate `unused` | Deletes the file. The apply deletes the gate. | — |
+| Gate `duplicate` | Sets `quality_gate` to `merge_into` in every project file and `_team.yml` that names it (comments stay), then deletes the file. | `project_overrides` that name it, to edit before merging. |
+| Profile `unused` | Deletes the file. | The `state rm` per environment (`prevent_destroy`); then delete the profile in SonarQube by hand. |
+
+A gate or profile is checked again first: one that is used again or exempt is refused, as is a project
+without a file. A refusal changes nothing and comments on the issue.
 
 ### `plan:csv`
 
