@@ -141,7 +141,9 @@ The provider can't import an integration. If the integration already exists in S
 delete it in SonarQube before the apply, or adopt it from an existing state with a `moved` block.
 
 Each apply that creates or updates the integration sends its secrets to SonarQube. Placeholder secrets
-replace the real ones and break pull request decoration until you apply the real values.
+replace the real ones and break pull request decoration until you apply the real values. A change of
+`client_secret` or `private_key` replaces the integration (the provider treats them as force-new); a change
+of `webhook_secret` alone updates it.
 
 You can set `alm_secrets` in `environments/main/terraform.tfvars` (or `*.local.tfvars`, passed with
 `-var-file`) instead; values there override `TF_VAR_alm_secrets`. Both are git-ignored.
