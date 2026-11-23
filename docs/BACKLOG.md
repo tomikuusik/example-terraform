@@ -42,7 +42,7 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-46 | Decommission PR for gate merge | ![blocked](badges/blocked.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 
@@ -52,11 +52,11 @@ Rules:
 
 | | |
 |---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
-| **What** | `.github/workflows/cleanup-scan.yml` (weekly cron + `workflow_dispatch`): GET-only fetch with a read-only token → `usage.json` → `tools.candidates` → sync issues labelled `cleanup-candidate`, matched by a hidden marker (`<!-- cleanup:gate:<slug> -->`): open new, update evidence, close what is no longer a candidate. |
+| **Status** | ![waiting](badges/waiting.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
+| **What** | Built: `cleanup-scan.yml`, `.github/scripts/sonar-usage.sh`, `tools/cleanup_issues.py`. Left: the user's first run on GitHub. |
 | **Why** | Candidates reach a human as they appear, each decided on its own. |
-| **Notes** | Decided: one issue per candidate, no team notification. The fetch stays in the workflow (tools never call SonarQube). Fetch with `api/projects/search` (*Administer System*): a Browse-only token gets `search_projects`, but only the projects it can browse (241 of 2244 on a test instance), so stale / unmanaged ones are missed. Format: tools/README `cleanup:candidates`. Issue text built by the tool (JSON), synced by the workflow; only the user can run it on GitHub. |
-| **Done when** | Workflow + endpoint finding recorded; a dry run against a test instance gives the expected issues (user); `check` + `tools:test` pass. |
+| **Notes** | Waits on the user: set `SONAR_HOST` / `SONAR_READ_TOKEN`, run it with `dry_run`, then without. Script and tool checked against a test instance; the `gh` steps never ran. |
+| **Done when** | The user's dry run lists the expected issues and a real run creates them. |
 
 ### SQ-45: `approved-cleanup` label → decommission PR
 

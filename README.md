@@ -209,6 +209,10 @@ The tool writes `.reports/candidates.json`. It only suggests: check each candida
 To keep a project, gate or profile off the list, add `cleanup_exempt: "<reason> until <YYYY-MM-DD>"` to its
 file. For the rules and the `--usage` format, see [tools/README.md](tools/README.md#cleanupcandidates).
 
+On GitHub, the `cleanup-scan` workflow runs this every Monday with `--usage`, and keeps one issue labelled
+`cleanup-candidate` per candidate. It needs the repository variable `SONAR_HOST` and the secret
+`SONAR_READ_TOKEN`, a token with *Administer System*. The workflow only reads SonarQube.
+
 ### Remove a user who leaves
 
 Remove their `user_roles` entries in the same change that deactivates them. SonarQube drops a deactivated
