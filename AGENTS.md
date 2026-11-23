@@ -25,7 +25,7 @@ instance: `tofu plan` / `apply` / `import` / `state`.
   imperative, specific messages and `SQ-n` when working a backlog item.
   - Before each commit, both checks pass. A change that makes a doc sentence wrong fixes it in the same commit.
   - Delete a finished item in the same commit. A commit that only files items is `Backlog: file SQ-n …`.
-  - A pre-existing change you did not make is committed separately or surfaced. Never `git push` and never run `gh`: the user does every GitHub operation.
+  - A pre-existing change you did not make is committed separately or surfaced. Agents may `git push` `main` and `experiment` to `origin`; never force-push. Never run `gh`: the user does every other GitHub operation.
 - End of a task: what changed (commits), what was checked, what was not and its risk, what waits on the user.
 
 More detail, read as needed:
