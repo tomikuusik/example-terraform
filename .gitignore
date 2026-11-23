@@ -18,6 +18,9 @@ mise.*.local.toml
 .terraform.tfstate.lock.info
 *.tfplan
 plan.json
+# tfvars may hold secrets (OpenTofu loads terraform.tfvars on its own)
+terraform.tfvars
+*.local.tfvars
 plan.csv
 crash.log
 crash.*.log

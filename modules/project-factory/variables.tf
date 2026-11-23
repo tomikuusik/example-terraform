@@ -45,7 +45,7 @@ variable "quality_profile_names" {
 }
 
 variable "alm_keys" {
-  description = "Keys of the managed GitHub integrations, from module.platform.alm_keys."
+  description = "Keys of the GitHub integrations bindings may name, from module.platform.alm_keys."
   type        = list(string)
   default     = []
 }

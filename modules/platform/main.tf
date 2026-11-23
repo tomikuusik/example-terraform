@@ -112,7 +112,7 @@ resource "sonarqube_new_code_periods" "instance" {
 
 # ---------------------------------------------------------------- GitHub integration
 resource "sonarqube_alm_github" "this" {
-  for_each       = var.alm
+  for_each       = { for k, v in var.alm : k => v if v.managed }
   key            = each.key
   url            = each.value.url
   app_id         = each.value.app_id

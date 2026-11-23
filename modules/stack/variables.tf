@@ -22,7 +22,7 @@ variable "overlay" {
       secured_settings = optional(list(string))
       new_code_period  = optional(object({ type = string, value = optional(string) }))
     }), {})
-    alm = optional(map(object({ url = string, app_id = string, client_id = string })), {})
+    alm = optional(map(object({ managed = optional(bool), url = optional(string), app_id = optional(string), client_id = optional(string) })), {})
   })
   default = {}
 }

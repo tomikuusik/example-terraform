@@ -45,7 +45,6 @@ Rules:
 | SQ-48 | Bootstrap fetch: a failed binding read is recorded as "not bound" | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-49 | `moved_rules.toml`: rules for the six managed types without one | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-50 | `moved:generate`: no `removed {}` for a resource still declared with zero instances | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-51 | Git-ignore `terraform.tfvars` and `*.local.tfvars` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-52 | Bindings while the GitHub integration stays unmanaged | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
@@ -82,16 +81,6 @@ Rules:
 | **Why** | The forget fails at plan time instead of being reported with the `tofu state rm` hint. |
 | **Notes** | Not reproduced; follows from the code and OpenTofu's rule that `removed` must not target a declared resource. |
 | **Done when** | Test case with a zero-instance resource; `check` + `tools:test` pass. |
-
-### SQ-51: Git-ignore `terraform.tfvars` and `*.local.tfvars`
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | Add both patterns to `.gitignore`; README "Add the GitHub integration" then says they are ignored. |
-| **Why** | OpenTofu loads `terraform.tfvars` on its own, so users put secrets there; `git add .` would commit them. |
-| **Notes** | `terraform.auto.tfvars.json` stays committed (no secrets). |
-| **Done when** | `git check-ignore environments/main/terraform.tfvars` matches; README updated; `check` passes. |
 
 ### SQ-52: Bindings while the GitHub integration stays unmanaged
 
