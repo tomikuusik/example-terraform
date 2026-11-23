@@ -131,6 +131,19 @@ def resource_address(instance_address: str) -> str:
     return re.sub(r"\[[^\]]*\]$", "", instance_address)
 
 
+def declared(module: Json, prefix: str = "") -> set[str]:
+    """Managed resources the plan's `configuration` declares, without instance keys (module.m.a.b)."""
+    out = {prefix + r["address"] for r in module.get("resources", []) if r.get("mode") == "managed"}
+    for name, call in module.get("module_calls", {}).items():
+        out |= declared(call.get("module", {}), f"{prefix}module.{name}.")
+    return out
+
+
+def config_address(address: str) -> str:
+    """module.m["x"].a.b["k"] -> module.m.a.b: the address as the configuration declares it."""
+    return re.sub(r'\[(?:"(?:[^"\\]|\\.)*"|\d+)\]', "", address)
+
+
 def plan_moves(plan: Json, rules: Json, forget: list[Json] | None = None, forget_unmatched: bool = False) -> Moves:
     """forget_unmatched: every delete without a partner is forgotten too (removed, destroy = false)
     instead of reported - e.g. to drop the old provider; whatever the new code manages of
@@ -142,6 +155,8 @@ def plan_moves(plan: Json, rules: Json, forget: list[Json] | None = None, forget
     # removed {} takes a RESOURCE address, which must not exist in the configuration any more
     in_config = {resource_address(rc["address"]) for rc in plan.get("resource_changes", [])
                  if rc.get("mode") == "managed" and rc["change"]["actions"] != ["delete"]}
+    # SQ-50: also those declared with zero instances (an empty for_each), which have no change
+    in_declared = declared(plan.get("configuration", {}).get("root_module", {}))
     for rc in plan.get("resource_changes", []):
         if rc.get("mode") != "managed":
             continue
@@ -159,7 +174,7 @@ def plan_moves(plan: Json, rules: Json, forget: list[Json] | None = None, forget
         rule = forget_rule(forget or [], rc) or (f"--forget-unmatched: {why}" if forget_unmatched else None)
         if rule is None:
             result.unmatched.append(f"{rc['address']}  ({why})")
-        elif resource_address(rc["address"]) in in_config:
+        elif resource_address(rc["address"]) in in_config or config_address(rc["address"]) in in_declared:
             result.unmatched.append(f"{rc['address']}  (matches [[forget]] {rule}, but its resource is still in the configuration - tofu state rm it)")
         else:
             result.forgotten[resource_address(rc["address"])] = f"{rule} ({rc.get('provider_name', '?')})"

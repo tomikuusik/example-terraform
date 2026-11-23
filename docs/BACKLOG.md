@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | SQ-49 | `moved_rules.toml`: rules for the six managed types without one | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-50 | `moved:generate`: no `removed {}` for a resource still declared with zero instances | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-46 | Decommission PR for gate merge | ![blocked](badges/blocked.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -59,16 +58,6 @@ Rules:
 | **Why** | A takeover that changes their addresses always reports them as `no rule for type`. |
 | **Notes** | `sonarqube_alm_github` can't be imported, so a force-new difference on it is unmatched, not imported. |
 | **Done when** | A `test_moved.py` case per type; `check` + `tools:test` pass. |
-
-### SQ-50: `moved:generate`: no `removed {}` for a resource still declared with zero instances
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `plan_moves` decides "still in the configuration" from the plan's non-delete changes. A resource declared with an empty `for_each` (for example `sonarqube_alm_github.this` with `alm = {}`) has none, so a forget rule writes a `removed {}` that OpenTofu rejects. Read the declared resources from `configuration` in the plan JSON instead. |
-| **Why** | The forget fails at plan time instead of being reported with the `tofu state rm` hint. |
-| **Notes** | Not reproduced; follows from the code and OpenTofu's rule that `removed` must not target a declared resource. |
-| **Done when** | Test case with a zero-instance resource; `check` + `tools:test` pass. |
 
 ### SQ-44: Weekly cleanup scan workflow: one issue per candidate
 
