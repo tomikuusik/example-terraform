@@ -82,7 +82,7 @@ resource "sonarqube_project_links" "this" {
     precondition {
       # SonarQube types a link by its lower-cased name and refuses to delete built-in types, so a later delete fails the apply.
       condition     = !contains(["homepage", "ci", "issue", "scm", "scm_dev"], lower(each.key))
-      error_message = "Project ${var.config.key}: link '${each.key}' is a built-in link type, set by the scanner (sonar.links.*); remove it from the file (README \"Built-in project links\")."
+      error_message = "Project ${var.config.key}: link '${each.key}' is a built-in link type, set by the scanner (sonar.links.*); remove it from the file (README \"Stop managing built-in project links\")."
     }
   }
 }

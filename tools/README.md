@@ -1,56 +1,158 @@
 # tools/
 
-Day-to-day tools for the data files. They stay when [`bootstrap/`](../bootstrap/README.md) is deleted:
-nothing here imports it (ruff enforces it). Each is run as a module from the repository root
-(`uv run python -m tools.<name> --help`), has a `CONFIG` block with its defaults (CLI flags
-override them) and a `test_<name>.py` beside it. Every function is typed (mypy, in `mise run check`).
-None of them calls SonarQube or runs OpenTofu; they read and write local files only.
+Day-to-day helpers for the data files. Each tool reads and writes local files only: none calls SonarQube or
+runs OpenTofu. They stay when [`bootstrap/`](../bootstrap/README.md) is deleted: nothing here imports it, and
+ruff enforces that.
 
-| Script | Task | Reads | Writes |
-|---|---|---|---|
-| `schemas.py` | `mise run schemas` | `platform/conventions.tf`, `platform/alm.tf`, `config/`, `projects/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
-| `issue_to_project.py` | GitHub Actions (issue → PR) | parsed issue form (`$ISSUE_JSON`) | create / update `projects/<team>/<KEY>.yaml` (update: set fields replace, `group_roles` merge, the rest stays; comments are dropped); rename (as `rename_project.py`); delete the file and the key in applications / portfolios |
-| `rename_project.py` | `mise run project:rename -- OLD NEW` | the project file, `config/applications/`, `config/portfolios/` | the renamed file, the views listing the key, a `moved` block in `modules/stack/moved.tf` |
-| `cleanup.py` | `mise run project:cleanup -- FILE` | a decisions CSV (`key`, `action`, `team`, optional `sof_code`), `projects/`, views | moved / deleted project files, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` (+ `history/`) |
-| `candidates.py` | `mise run cleanup:candidates` | `config/`, `projects/`, `environments/*/main.tf` (`project_overrides`), `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` (+ `history/`): gates / profiles / projects that could be deleted or merged |
-| `plan_csv.py` | `mise run plan:csv` | **your** `environments/main/plan.json` | `.reports/plan.csv` (+ `history/`), one row per resource |
-| `lib/common.py` | - | - | `Json`, YAML in / out, report history |
-| `lib/projects.py` | - | - | find a project file by key, edit applications / portfolios, delete a project, `moved` / `state rm` text |
-| `lib/platform.py` | - | - | read a `locals` value of `platform/*.tf` (python-hcl2); an expression is refused |
+Run a tool through its mise task, or as a module from the repository root:
 
 ```bash
-mise run tools:test             # every test_*.py in tools/ and bootstrap/ (no SonarQube or GitHub needed)
+uv run python -m tools.<name> --help
 ```
 
-**`project:rename`** changes the key line (comments and layout kept), renames the file
-(`:` → `_`), updates `projects:` lists in applications / portfolios and appends
-`moved { from = module.project_factory.module.project["OLD"] to = ...["NEW"] }` to
-`modules/stack/moved.tf` (dropping an earlier block a rename back makes invalid, and chaining one with the same target:
-A → B, B → C, C → B leaves A → C, C → B): the module
-instance is keyed by the project key, so without it the plan would destroy and recreate the
-project. It refuses an unknown old key, an existing new key or file name, and a key outside
-`platform/conventions.tf` `project_key_pattern`.
+Each tool has a `CONFIG` block with its defaults (command-line flags override them) and a `test_<name>.py`
+beside it.
 
-**`project:cleanup`** checks every row first (unknown key, action or team folder: nothing is
-written). `move` moves the file to `projects/<team>/` (a folder `s<N>` sets `service_id: N`, a
-`sof_code` cell sets `sof_code`); `delete` is the issue form's delete; empty = `keep`. Delete the
-listed projects in SonarQube and run each `state rm` before the apply. Gates / profiles: by hand.
+## How-to guides
 
-**`cleanup:candidates`** resolves every project's gate and profiles as OpenTofu does (`_team.yml`, then the
-project file; every environment's `project_overrides` count as uses too) and lists: a gate no project uses
-(`unused`; never the `is_default` one, which projects without a gate use), a gate with the same conditions as
-another (`duplicate`, `merge_into`: the default, else the most used, else the first slug), a profile no project
-uses that is not a default and no profile's `parent` (`unused`). A gate / profile with `/` in its name is never listed: the
-provider cannot associate it, so the files do not show who uses it. Complete only if every SonarQube project has a
-file: `--usage FILE` checks that and adds projects. FILE is a JSON list of `{key, name?, lastAnalysisDate?, ncloc?}`
-from `api/projects/search` (needs *Administer System*; a Browse-only token lists only what it can browse) joined
-with `api/measures/search` `ncloc`. Rules: `never_analyzed` (the API gives no creation date, so at once),
-`stale` (last analysis over `stale_after_days`, 180), `empty` (0 lines of code), `unmanaged` (no project file; its
-gate / profile is then not counted, so fix those first). Deleting a profile needs its `tofu state rm` first (`prevent_destroy`). A file with `cleanup_exempt: "<reason> until
-<YYYY-MM-DD>"` goes to `exempt` through that date, then back to `candidates` with the reason in its evidence (a
-malformed value stops the run; OpenTofu ignores the field).
+### Rename a project key
 
-**`plan:csv`** columns: `change` (import, move, create, update, replace, forget, delete - combined like
-`import, update`; forget = OpenTofu stops managing it, `removed { destroy = false }`), address, module, type, key, project, import ID, moved from, the **names** of
-changed attributes (never values - they may be secret), what forces a replace. Risky rows
-(delete, replace, forget) come first.
+```bash
+mise run project:rename -- OLD_KEY NEW_KEY
+```
+
+Then plan and apply in each environment. The plan shows a move of the project, not a replace. For what the
+tool changes, see [`project:rename`](#projectrename).
+
+### Move or delete many projects at once
+
+1. Write a decisions CSV with the columns `key`, `action`, `team` and, optionally, `sof_code`. `action` is
+   `move`, `delete` or empty (`keep`).
+2. Apply the decisions to the files:
+
+   ```bash
+   mise run project:cleanup -- decisions.csv
+   ```
+
+3. For each project in `.reports/delete_in_sonarqube.csv`, run its `tofu state rm` in each environment
+   before the apply, and delete the project in SonarQube if you want it gone.
+
+Move or delete gates and profiles by hand. For the rules, see [`project:cleanup`](#projectcleanup).
+
+### Find unused gates, profiles and projects
+
+1. Optional: to include projects, export the project list as a JSON list of
+   `{key, name?, lastAnalysisDate?, ncloc?}`. Take it from `api/projects/search` (needs *Administer System*;
+   a *Browse*-only token lists only what it can browse) joined with `api/measures/search` `ncloc`.
+2. Run the tool:
+
+   ```bash
+   mise run cleanup:candidates                    # gates and profiles only
+   mise run cleanup:candidates -- --usage FILE    # also projects
+   ```
+
+3. Review `.reports/candidates.json`, then delete what you agree with by hand.
+
+### Review a plan as a spreadsheet
+
+```bash
+cd environments/main
+mise exec -- tofu plan -out=plan.tfplan
+mise exec -- tofu show -json plan.tfplan > plan.json
+cd ../..
+mise run plan:csv
+```
+
+Open `.reports/plan.csv` and filter the `change` column. For the columns, see [`plan:csv`](#plancsv).
+
+## Reference
+
+| Tool | Task | Reads | Writes |
+|---|---|---|---|
+| `schemas.py` | `mise run schemas` | `platform/conventions.tf`, `platform/alm.tf`, `config/`, `projects/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
+| `issue_to_project.py` | GitHub Actions (issue to PR) | The parsed issue form (`$ISSUE_JSON`) | See [`issue_to_project`](#issue_to_project). |
+| `rename_project.py` | `mise run project:rename -- OLD NEW` | The project file, `config/applications/`, `config/portfolios/` | The renamed file, the views listing the key, a `moved` block in `modules/stack/moved.tf` |
+| `cleanup.py` | `mise run project:cleanup -- FILE` | A decisions CSV, `projects/`, views | Moved or deleted project files, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` |
+| `candidates.py` | `mise run cleanup:candidates` | `config/`, `projects/`, `environments/*/main.tf` (`project_overrides`), `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` |
+| `plan_csv.py` | `mise run plan:csv` | Your `environments/main/plan.json` | `.reports/plan.csv` |
+| `lib/common.py` | — | — | `Json`, YAML in and out, report history |
+| `lib/projects.py` | — | — | Find a project file by key, edit applications and portfolios, delete a project, `moved` and `state rm` text |
+| `lib/platform.py` | — | — | Read a `locals` value of `platform/*.tf` (python-hcl2). An expression is refused. |
+
+Every report in `.reports/` also gets a copy in `.reports/history/`.
+
+To run every test in `tools/` and `bootstrap/` (no SonarQube or GitHub needed):
+
+```bash
+mise run tools:test
+```
+
+### `issue_to_project`
+
+Runs in GitHub Actions when a maintainer adds the `approved-request` label to an issue from the form.
+
+| Action | Effect |
+|---|---|
+| create | Writes `projects/<team>/<KEY>.yaml`. |
+| update | Fields set in the form replace the file's; `group_roles` merge; the rest stays. Comments in the file are dropped. |
+| rename | As [`project:rename`](#projectrename). |
+| delete | Deletes the file and the key in applications and portfolios. |
+
+Moving a project between teams is a manual pull request.
+
+### `project:rename`
+
+- Changes the `key` line; comments and layout stay.
+- Renames the file (`:` becomes `_`).
+- Updates the `projects:` lists in applications and portfolios.
+- Appends `moved { from = module.project_factory.module.project["OLD"] to = …["NEW"] }` to
+  `modules/stack/moved.tf`. The module instance is keyed by the project key, so without the block the plan
+  would destroy and recreate the project. The tool drops an earlier block that a rename back makes invalid,
+  and chains blocks with the same target: A → B, B → C, C → B leaves A → C, C → B.
+
+It refuses an unknown old key, an existing new key or file name, and a key outside `project_key_pattern` in
+`platform/conventions.tf`.
+
+### `project:cleanup`
+
+- Checks every row first. An unknown key, action or team folder writes nothing.
+- `move` moves the file to `projects/<team>/`. A folder `s<N>` sets `service_id: N`; a `sof_code` cell sets
+  `sof_code`.
+- `delete` is the issue form's delete.
+- Empty means `keep`.
+
+### `cleanup:candidates`
+
+The tool resolves every project's gate and profiles as OpenTofu does (`_team.yml`, then the project file).
+Every environment's `project_overrides` count as uses too. It lists:
+
+| Kind | Rule |
+|---|---|
+| Gate `unused` | No project uses it. Never the `is_default` gate, which projects without a gate use. |
+| Gate `duplicate` | Same conditions as another gate. `merge_into` is the default gate, else the most used, else the first slug. |
+| Profile `unused` | No project uses it, it isn't a default, and it isn't any profile's `parent`. |
+| Project `never_analyzed` | No analysis. The API gives no creation date, so it is listed at once. Needs `--usage`. |
+| Project `stale` | Last analysis more than `stale_after_days` (180) ago. Needs `--usage`. |
+| Project `empty` | 0 lines of code. Needs `--usage`. |
+| Project `unmanaged` | In SonarQube, but no project file. Its gate and profiles aren't counted, so fix these first. Needs `--usage`. |
+
+- A gate or profile with `/` in its name is never listed. The provider can't associate it, so the files
+  don't show who uses it.
+- The result is complete only if every SonarQube project has a file; `--usage` checks that.
+- A file with `cleanup_exempt: "<reason> until <YYYY-MM-DD>"` is listed under `exempt` through that date,
+  then back under `candidates` with the reason in its evidence. A malformed value stops the run. OpenTofu
+  ignores the field.
+- Deleting a profile needs its `tofu state rm` first (`prevent_destroy`).
+
+### `plan:csv`
+
+One row per resource, risky rows (`delete`, `replace`, `forget`) first.
+
+| Column | Contents |
+|---|---|
+| `change` | `import`, `move`, `create`, `update`, `replace`, `forget` or `delete`, combined like `import, update`. `forget` means OpenTofu stops managing the object (`removed { destroy = false }`). |
+| `address`, `module`, `type`, `key`, `project` | Where the resource is and what it belongs to. |
+| `import_id`, `moved_from` | For imports and moves. |
+| `changed` | The names of changed attributes, never their values, which may be secret. |
+| `replace_because` | The attributes that force a replace. |
+| `reason` | OpenTofu's `action_reason`, for example why an instance is deleted. |

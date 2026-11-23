@@ -3,7 +3,7 @@ module "platform_data" {
 }
 
 # Another environment (environments/<env>) is a copy of this directory with its own backend,
-# and here what it changes - see README "Environments":
+# and here what it changes - see README "Add another environment":
 #   overlay             = { instance = { settings = { "sonar.core.serverBaseURL" = "https://sonar-test.example.com" } } }
 #   extra_projects_dirs = ["${path.root}/projects"]
 #   exclude_projects    = ["acme:legacy"]
