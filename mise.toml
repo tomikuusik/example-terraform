@@ -10,7 +10,7 @@ pre-commit = "4.7.0"
 UV_PYTHON = "3.14"
 
 # ---------------------------------------------------------------- day to day
-# No plan / apply tasks on purpose: OpenTofu is only run by hand (see README "Day to day").
+# No plan / apply tasks on purpose: OpenTofu is only run by hand (see README "How-to guides").
 [tasks.schemas]
 description = "Regenerate schemas/ and the issue form dropdowns from config/ + projects/"
 run = "uv run python -m tools.schemas"
