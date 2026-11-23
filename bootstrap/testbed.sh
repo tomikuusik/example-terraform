@@ -3,7 +3,7 @@
 # Writes to the testbed instance (a token, group iac-bootstrap with Browse on every private
 # project) and locally: .mise.local.toml (SONAR_HOST, SONAR_TOKEN, SETTINGS; other values kept),
 # .bootstrap/settings.yaml (ignores iac-bootstrap), .bootstrap/raw/github/ (the fake GitHub files).
-# Re-runnable. Needs curl, jq and a running, seeded testbed (bootstrap/README.md "Against the testbed").
+# Re-runnable. Needs curl, jq and a running, seeded testbed (bootstrap/README.md "Bootstrap against the testbed").
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

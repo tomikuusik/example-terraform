@@ -6,7 +6,7 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
 **Test repository**: no production instance or data. Agents may run anything, here and in
 [`../sonarqube-iac-testbed`](../sonarqube-iac-testbed) and against its instance: `tofu plan` / `apply` / `import` /
 `state`, `mise run bootstrap`, the testbed's own tasks. Branch `experiment` (and branches off it) uses the testbed;
-`main` never refers to it. How: [bootstrap/README.md](bootstrap/README.md#against-the-testbed).
+`main` never refers to it. How: [bootstrap/README.md](bootstrap/README.md#bootstrap-against-the-testbed).
 
 - **Blind to the testbed.** Use only its instance (through the API, as a real admin would), its credentials, the
   commands in that guide, and its fake GitHub files `seed/out/github/*.json`. Never read its code, docs or other
@@ -41,6 +41,6 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
 More detail, read as needed:
 - [README.md](README.md): layout, project file format, precedence, day-to-day operations
 - [tools/README.md](tools/README.md): day-to-day tools (schemas, issue form, rename, plan CSV)
-- [bootstrap/README.md](bootstrap/README.md): bootstrap steps, reports, moved rules, decommission
+- [bootstrap/README.md](bootstrap/README.md): bootstrap tutorial, takeover, GitHub integration, reports, move rules, decommission
 - [docs/BACKLOG.md](docs/BACKLOG.md): open work. Check it first, file what you find
 - [docs/DECISIONS.md](docs/DECISIONS.md): decisions agents made without asking; add yours when working autonomously

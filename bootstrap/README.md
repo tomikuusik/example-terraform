@@ -1,296 +1,714 @@
 # bootstrap/
 
-One-time tools that build this repository's data files from an existing SonarQube (+ GitHub)
-and adopt the existing objects into OpenTofu (imports, moves). Nothing day to day depends on
-them: `tools/` never imports `bootstrap/` (ruff enforces it), so when the bootstrap is done the
-whole folder can go - see [Decommission](#decommission).
+One-time tools that fill this repository's data files from an existing SonarQube instance, plus GitHub
+repository custom properties, and adopt the existing objects into OpenTofu with `import` and `moved` blocks.
 
-Each script is run as a module from the repository root (`uv run python -m bootstrap.<group>.<name> --help`),
-has a `CONFIG` block with its defaults (CLI flags override them) and a `test_<name>.py` beside it.
-They talk to each other only through files, so every step can be run, inspected and re-run on its own.
+The tools only read SonarQube and GitHub, and write local files. Nothing day to day depends on them:
+`tools/` never imports `bootstrap/` (ruff enforces it). When the bootstrap is done, you
+[delete the folder](#decommission-the-bootstrap).
 
-**Strictly read-only.** SonarQube and GitHub are only read. The SonarQube client
-(`lib/sonar.py`) uses `ReadOnlySession`, which refuses every HTTP method but GET / HEAD
-(`lib/test_sonar.py` checks it); GitHub is read with `gh api --method GET` and no request body
-(`fetch/test_github.py` checks the command). No script runs `tofu`; `generate/moved.py` only
-reads a plan JSON you produced. The only writes are local files: `.bootstrap/` (incl. every
-report, see "Audit trail"), `platform/`, `config/`, `projects/`, `environments/main/terraform.auto.tfvars.json`,
-`imports.tf`, `moved.tf` and `moved_imports.tf` (and, through `tools.schemas`, `schemas/` and the issue form).
-
-| Group | Rule |
+| You want to | Read |
 |---|---|
-| `fetch/` | **only grab raw data** from an API and write it unchanged - no interpretation |
-| `transform/` | raw data → derived data (`.bootstrap/derived/`), offline |
-| `generate/` | raw / derived data → files of this repository, offline |
-| `lib/` | shared code, no scripts |
+| Bootstrap a repository for the first time | [Tutorial: bootstrap from an existing instance](#tutorial-bootstrap-from-an-existing-instance) |
+| Take over a state that older code already manages | [Take over an existing state](#take-over-an-existing-state) |
+| Manage the GitHub integration and bindings | [Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings) |
+| Fix an error | [Troubleshooting](#troubleshooting) |
+| Look up a setting, report or rule | [Reference](#reference) |
+| Understand why it works this way | [Explanation](#explanation) |
 
-| Script | Reads | Writes |
-|---|---|---|
-| `fetch/sonarqube.py` | SonarQube Web API (read-only) | `.bootstrap/raw/sonarqube/*.json` |
-| `fetch/github.py` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos` (read-only; a repo list the token cannot read only warns) | `.bootstrap/raw/github/<org>.json`, `.bootstrap/raw/github_repos/<org>.json` |
-| `transform/github_properties.py` | `.bootstrap/raw/github/` | `.bootstrap/derived/github_properties.json` (`<org>:<repo>` → `sof_code`, `service_id`) |
-| `transform/match_projects.py` | raw SonarQube projects + GitHub properties | `.bootstrap/derived/project_properties.json`, `.bootstrap/reports/match.md` |
-| `generate/config/` (`context`, `platform`, `projects`, `run`, `write`) | raw SonarQube + project properties + `bootstrap.yaml` | `platform/`, `config/`, `projects/`, `environments/main/terraform.auto.tfvars.json`, `.bootstrap/reports/config.md` |
-| `generate/imports.py` | the data files (`platform/`, `config/`, `projects/`) + raw SonarQube - **no plan** | `environments/main/imports.tf` |
-| `generate/cleanup.py` | raw SonarQube (incl. `measures.json`) + project properties + GitHub repo lists + `bootstrap.yaml` | `.bootstrap/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` (cleanup tables, see "Audit trail") |
-| `generate/moved.py` | **your** `environments/main/plan.json` + `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf` (+ `moved_imports.tf`) |
-| `lib/sonar.py` | - | read-only SonarQube API client, progress output |
-| `lib/sonar_ids.py` | - | provider import ID formats, what can safely be created instead |
-| `bootstrap.sh` | wrapper: `fetch`, `transform`, `generate` (incl. schemas and imports), `all` (= all three); prints the tofu commands, never runs them | - |
-| `bootstrap.yaml` | settings for all of the above | - |
-| `try.sh` | offline dry run of all steps on a snapshot folder, in a temp dir (`mise run bootstrap:try`) | a temp dir |
-| `tasks.toml` | the mise tasks `bootstrap`, `bootstrap:try` and `moved:generate` (included by the root `mise.toml`) | - |
+## Tutorial: bootstrap from an existing instance
+
+In this tutorial, you read an existing instance, generate the data files, and apply a first plan that only
+imports what exists. It assumes an empty state, so no older OpenTofu code manages the instance. If one
+does, follow [Take over an existing state](#take-over-an-existing-state) from step 5 instead.
+
+### Before you begin
+
+- Complete steps 1 and 2 of the [root tutorial](../README.md#tutorial-run-your-first-plan): `.mise.local.toml`
+  with `SONAR_HOST` and `SONAR_TOKEN`.
+- The token's user needs *Browse* on every project. Projects it can't read stop `generate`, because every
+  project must be imported.
+- For GitHub: `gh auth login`, or `GH_TOKEN` in `.mise.local.toml`, with read access to the orgs' custom
+  properties. Without GitHub, set `NO_GITHUB=1` for the `fetch` and `transform` steps; projects then get no
+  `sof_code` or `service_id`.
+
+Run every step through mise (`mise run bootstrap -- <step>`), so the variables in `.mise.local.toml` are
+loaded. The scripts never read a dotenv file.
+
+### 1. Configure the bootstrap
+
+Edit `bootstrap/bootstrap.yaml`. Every key is optional; for the full list, see [Settings](#settings). Set at
+least:
+
+- `github.orgs`: the orgs whose repositories you read.
+- `github.properties`: the names of the custom properties that hold `sof_code` and `service_id`.
+- `github.match.key_patterns`, if your project keys don't follow `<org>:<repo>`, `FOO:<repo>`,
+  `FOO_<repo>` or `<repo>`.
+- `manage_alm`: leave it `false` for now. See
+  [Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings).
+
+### 2. Read SonarQube and GitHub
 
 ```bash
-mise run bootstrap -- all       # = bootstrap/bootstrap.sh all
-mise run bootstrap:try -- <snapshot dir> [settings.yaml]   # offline dry run in a temp dir
+mise run bootstrap -- fetch
 ```
 
-`bootstrap:try` (`try.sh`) runs transform → generate → schemas → imports on a raw snapshot folder
-(`sonarqube/` + optional `github/`, as `fetch` writes them) in a temp dir, and fails if any project
-of the snapshot does not get exactly one file. Use it to try settings, or at scale on a large
-fake snapshot. After a refactor, compare two runs' `OUT=` folders with `diff -r`.
+The step writes the raw API data to `.bootstrap/raw/`, and nothing else. Check that
+`.bootstrap/raw/sonarqube/unreadable.json` is `[]`. If it lists projects, give the token's user *Browse* on
+them and fetch again.
 
-## Against the testbed
+### 3. Match projects to repositories
 
-[`../sonarqube-iac-testbed`](../sonarqube-iac-testbed) runs a throwaway SonarQube with messy fake data
-(`localhost:9110`, login `admin` / `admin`) and writes fake GitHub custom properties to `seed/out/github/<org>.json`
-(the body of `GET /orgs/{org}/properties/values`, property names `sof_code` / `service_id`). It does not know this
-repo; this branch only uses its instance, its credentials and those files.
+```bash
+mise run bootstrap -- transform
+```
 
-Do not reset or reseed the instance while someone else uses it. Steps, from this repository on `experiment`:
+Open `.bootstrap/reports/match.md`. It lists each project's repository (by binding or by key pattern), the
+conflicts, and the projects without a match. If too few projects match, adjust
+`github.match.key_patterns` and run `transform` again.
 
-1. **A throwaway worktree**, so 2000+ generated project files, `imports.tf` and the state never reach a commit.
-   `--detach` because `experiment` is already checked out here:
+### 4. Generate the data files
+
+```bash
+mise run bootstrap -- generate
+```
+
+The step writes `platform/`, `config/`, `projects/`, `schemas/`, `environments/main/terraform.auto.tfvars.json`
+and `environments/main/imports.tf`. It prints what the first plan must show, for example
+`2262 import, 4006 idempotent, 0 new`.
+
+Open `.bootstrap/reports/config.md`. It says where each project went and why, what stays unmanaged, what to
+check before the apply, and which secrets to provide. Put those secrets in `.mise.local.toml`.
+
+To generate again after a change, add `FORCE=1`: without it, `generate` refuses to overwrite existing data
+files.
+
+### 5. Plan
+
+```bash
+cd environments/main
+mise exec -- tofu init
+mise exec -- tofu plan -out=plan.tfplan
+mise exec -- tofu show -json plan.tfplan > plan.json
+cd ../..
+mise run plan:csv
+```
+
+Compare the plan with what `generate` printed. For `2262 import, 4006 idempotent, 0 new`, the plan must show
+2262 to import, 4006 to add and **0 to destroy**. More adds mean an address didn't match: in
+`.reports/plan.csv`, filter `change` for `create`. The only updates must be the
+[expected ones](#expected-first-plan-updates).
+
+### 6. Apply
+
+1. Configure a real backend in `environments/main/versions.tf`.
+2. Apply the plan:
+
+   ```bash
+   cd environments/main
+   mise exec -- tofu apply plan.tfplan
+   ```
+
+3. Delete `environments/main/imports.tf`.
+4. Commit the data files.
+
+Next, sort out the `_cleanup`, `_conflict` and `_unowned` folders (see the
+[root README](../README.md#sort-out-_cleanup-_conflict-and-_unowned)), then
+[decommission the bootstrap](#decommission-the-bootstrap).
+
+## How-to guides
+
+### Bootstrap against the testbed
+
+[`../sonarqube-iac-testbed`](../../sonarqube-iac-testbed) runs a throwaway SonarQube with messy fake data
+(`localhost:9110`, login `admin` / `admin`). It writes fake GitHub custom properties to
+`seed/out/github/<org>.json`: the body of `GET /orgs/{org}/properties/values`, with property names
+`sof_code` and `service_id`. It doesn't know this repository; this branch only uses its instance, its
+credentials and those files.
+
+Don't reset or reseed the instance while someone else uses it. From this repository, on `experiment`:
+
+1. Create a throwaway worktree, so the 2000+ generated project files, `imports.tf` and the state never reach
+   a commit. Use `--detach`, because `experiment` is already checked out here:
 
    ```bash
    git worktree add --detach ../iac-live experiment && cd ../iac-live
    ```
 
-2. **Connect**: `bootstrap/testbed.sh` (needs `curl`, `jq`; re-runnable, ~2 min). Against the instance it creates a
-   token and gives `admin` Browse on every private project, which [fetch](#bootstrapping-step-by-step) needs and the
-   testbed does not grant, through a group `iac-bootstrap`. Locally it writes `.mise.local.toml` (git-ignored, so
-   the worktree has none; from the example if missing, other values kept), with `SETTINGS` pointing at
-   `.bootstrap/settings.yaml`, which ignores that group so it never reaches the data. It also copies the fake
-   GitHub files to `.bootstrap/raw/github/`. Keep the example's fake `TF_VAR_secured_settings`: the testbed's
-   one secured setting is that key.
-3. **Bootstrap** as in the standard case, except that GitHub is not fetched (the files are in place).
+2. Connect with `bootstrap/testbed.sh` (needs `curl` and `jq`; re-runnable; about 2 minutes). On the instance,
+   it creates a token and, through a group `iac-bootstrap`, gives `admin` *Browse* on every private project,
+   which `fetch` needs and the testbed doesn't grant. Locally, it writes `.mise.local.toml` (from the example
+   if missing; other values kept), with `SETTINGS` pointing at `.bootstrap/settings.yaml`, which ignores
+   that group. It also copies the fake GitHub files to `.bootstrap/raw/github/`. Keep the example's fake
+   `TF_VAR_secured_settings`: the testbed's one secured setting is that key.
+
+3. Bootstrap as in the tutorial, but don't fetch GitHub, because the files are in place.
    `unreadable.json` must be `[]`:
 
    ```bash
    NO_GITHUB=1 mise run bootstrap -- fetch
    mise run bootstrap -- transform
-   FORCE=1 mise run bootstrap -- generate          # prints the expected first plan: N import, M idempotent
+   FORCE=1 mise run bootstrap -- generate
    ```
 
-   Unscanned, every project lands in `projects/_cleanup/` (never analyzed).
+   The projects are never scanned, so every project lands in `projects/_cleanup/`.
 
-4. **Plan, then apply** by hand ([step 4 below](#bootstrapping-step-by-step)), and compare with what `generate`
-   printed: `mise run plan:csv`. The plan takes ~7 min; it must show 0 to destroy and only the updates listed there.
-5. **Day 2**, once per seed: `(cd ../sonarqube-iac-testbed && mise run seed -- --drift)`, then plan again.
+4. Plan and apply as in the tutorial, and compare with what `generate` printed: `mise run plan:csv`. The plan
+   takes about 7 minutes. It must show 0 to destroy, and only the expected updates.
 
-Done: `cd - && git worktree remove --force ../iac-live` (the state goes with it).
+5. Day 2, once per seed: `(cd ../sonarqube-iac-testbed && mise run seed -- --drift)`, then plan again.
 
-## Bootstrapping, step by step
+When you're done, remove the worktree and its state: `cd - && git worktree remove --force ../iac-live`.
 
-Run everything through mise (`mise run bootstrap -- <step>`): it loads
-the variables from `.mise.local.toml` - see the table in the [README](../README.md#what-to-set-in-miselocaltoml).
-Scripts never read a dotenv file; run directly, they need the variables exported.
+Settings that the testbed run uses live in `.bootstrap/settings.yaml`, not `bootstrap/bootstrap.yaml`.
 
-1. **`fetch`** - `SONAR_HOST` / `SONAR_TOKEN` from the environment (admin token with Browse on every
-   project; unreadable projects are listed in `unreadable.json` and stop `generate`, because
-   every project must be imported). Also records each project's last analysis date and the
-   fetch time. GitHub is read with `gh api` (your `gh auth login`, or `GH_TOKEN`); orgs and
-   host from `bootstrap/bootstrap.yaml`.
-2. **`transform`** - which GitHub custom property holds `sof_code` / `service_id` is set in
-   `bootstrap/bootstrap.yaml` (`github.properties`). Which project belongs to which repository:
-   **its GitHub binding** in SonarQube if it has one (strongest; several projects bound to
-   one repository = monorepo, fine); otherwise `github.match.key_patterns`: regexes on the
-   SonarQube key, tried in order, whose `repo` group is compared with the repository name
-   (case-insensitive unless `ignore_case: false`; an optional `org` group must equal the org).
-   Defaults: `<org>:<repo>`, `FOO:<repo>` / `FOO_<repo>`, `<repo>`. A clean key-pattern match
-   of an unbound project carries a `suggested_binding`; with `add_matched_bindings: true`
-   (off by default, needs `manage_alm: true`) `generate` writes it as a real binding, which
-   the next plan creates (`imports` lists it as new). **Conflicts** - one key matching a repo name in several orgs, or
-   several keys (`FOO:pay`, `FOO_pay`) matching one repository - are kept and flagged
-   (`conflict` in `project_properties.json`, own sections in `reports/match.md`).
-   `NO_GITHUB=1` skips GitHub entirely.
-3. **`generate`** - writes **every** SonarQube project, each into exactly one folder (first rule wins):
+### Check what the fetch read
 
-   | Folder | When |
-   |---|---|
-   | `projects/_cleanup/` | never analyzed, or the last analysis is more than `cleanup_after_days` (default 180) before the fetch |
-   | `projects/_conflict/` | the GitHub match is ambiguous (see above): the project is generated, with the values it has; fix the key, the repository or the pattern and re-run `transform` + `generate` |
-   | `projects/_unowned/` | no GitHub repository for the key, or the repository has no `service_id` |
-   | `projects/s<service_id>/` | otherwise; values shared by all its projects go to its `_team.yml` |
-
-   `_cleanup/`, `_conflict/` and `_unowned/` get no shared defaults, so a file can be moved out of them
-   without changing the project. Refuses to overwrite existing data files unless `FORCE=1`
-   (it never deletes; files it did not write this run are listed under "Stale files"). `reports/config.md` lists why each project landed in `_cleanup` /
-   `_conflict` / `_unowned`, what stays unmanaged (e.g. project links of built-in types: `homepage`, `ci`, `issue`, `scm`, `scm_dev`, set by the
-   scanner; SonarQube cannot delete them), what to check before the apply and which secrets you must provide.
-   A state that already manages such links (an earlier bootstrap, an old setup): README *Built-in project links*
-   (`moved:generate` cannot forget them: `removed {}` takes the whole `sonarqube_project_links.this`).
-   `generate` also writes `environments/main/imports.tf` (`generate/imports.py`) - **no plan
-   needed**: it computes every resource address from the data files the same way the modules
-   build their `for_each` keys, and looks each object up in the raw SonarQube data:
-
-   | Class | Meaning |
-   |---|---|
-   | import | exists and the provider can import it → `import` block |
-   | idempotent | exists, cannot be imported (e.g. permissions on keys with `:`, global and secured settings - the last two fail to import on SonarQube 26.11), but creating it only re-applies the same state |
-   | new | not in SonarQube - a normal create (also every project added later) |
-   | conflict | exists, cannot be imported, create would fail → exit 1 (GitHub integration with `manage_alm: true`) |
-
-   It prints what the first plan must show, e.g. `2262 import, 4006 idempotent, 0 new` →
-   **2263 to import**, **4006 to add**, **0 to
-   destroy**. More adds mean an address did not match.
-4. **Plan - by hand.** In `environments/main`: `mise exec -- tofu init`,
-   `mise exec -- tofu plan -out=plan.tfplan`, `mise exec -- tofu show -json plan.tfplan > plan.json`.
-   Updates are expected only where the importer does not read a value back, and are one-time:
-
-   | Update | Why |
-   |---|---|
-   | `sonarqube_project` `tags` | tags derived from `sof_code` / `service_id` are added; and the factory sorts tags while `tags` is a list, so a project whose tags SonarQube returns in another order is rewritten once (likely - confirm on a live run) |
-   | `sonarqube_project` `setting` | project settings are not read back by the importer |
-   | `sonarqube_permission_template` `description` | the module sets "Managed by OpenTofu from platform/conventions.tf" - a real, intended change |
-   | `sonarqube_secured_setting` | written from `TF_VAR_secured_settings` (the API never returns the value) |
-
-   On the testbed's first plan (2222 projects) these were all the updates: 1834 tags, 1178 `setting`,
-   1 description (and 16 custom-rule updates, gone since SQ-21), and one template permission adding `architectureadmin` (gone: the API never grants it).
-5. **Review as a spreadsheet** - `mise run plan:csv` → `.reports/plan.csv`, one row
-   per resource: `change` (import, move, create, update, replace, delete - combined like
-   `import, update`), address, module, type, key, project, import ID, moved from, the
-   **names** of changed attributes (never values - they may be secret), what forces a
-   replace. Risky rows (delete, replace, forget) come first. Measured on 1000 projects:
-   `4006 create, 26 update, 2263 import` - the creates were exactly the idempotent set.
-
-Re-running any step is safe: `generate` rewrites `imports.tf` and overwrites data files file
-by file with `FORCE=1`. After the first apply, delete `environments/main/imports.tf`.
-
-### Moving resources at takeover (`mise run moved:generate`)
-
-When a refactor changes resource addresses (a module restructure, a `for_each` key change),
-plan first, then `mise run moved:generate` (`generate/moved.py`, the same tool as in
-example-2; a plain project key change does not need it, see `mise run project:rename`): it matches every planned delete to a planned create of the same type by
-**identity** - rules per resource type in `bootstrap/generate/moved_rules.toml`, e.g.
-`identity = ["project"]` for projects, `["group_name|login_name", "project_key|template_name"]`
-for permissions - and writes `moved` blocks into `environments/main/moved.tf`, between its markers (an `import` +
-`removed { destroy = false }` into `moved_imports.tf` where a move would still replace).
-Deletes without a rule or a single partner are listed and the tool exits 1 - unless a
-`[[forget]]` rule matches: those get `removed { lifecycle { destroy = false } }` in `moved.tf`
-and stay as they are, unmanaged. A rule matches by `type` and/or `provider` (regexes) and
-optional `where` (regexes on the old values). Defaults: the built-in "Sonar way" gate /
-profiles and assignments to them (the generated data does not manage built-ins). For
-resources of **another provider** the new code does not use (e.g. an in-house one), one rule
-covers all of them - uncomment and adapt the example at the end of the rules file:
-
-```toml
-[[forget]]
-provider = "artifactory\\.acme\\.example/.*"   # provider address as in the plan
-```
-
-That provider must stay installable (mirror + token) until the apply that forgets its
-resources: `tofu init` installs it for everything still in the state, even with no
-`required_providers` entry left (checked with OpenTofu 1.13.9).
-
-### Taking over from an old setup and dropping its provider
-
-The old state (old code, maybe another provider) under `environments/main`, then:
+The raw data is plain JSON in `.bootstrap/raw/sonarqube/`. `projects.json` is a list with one object per
+project. Examples:
 
 ```bash
-rm -f environments/main/imports.tf                                  # the state manages things already
-# 1. plan (new code vs old state) -> environments/main/plan.json
-mise run moved:generate -- --forget-unmatched                       # moves what pairs, forgets ALL the rest
-# 2. plan again -> plan.json: no deletes left; the forgotten objects the new data has are creates now
-uv run python -m bootstrap.generate.imports --only-creates environments/main/plan.json   # imports for exactly those
-# 3. plan again: moves + forgets + imports (+ idempotent creates), 0 to destroy -> apply
+# projects with a binding, and per DevOps platform
+jq '[.[] | select(.binding != null)] | length' .bootstrap/raw/sonarqube/projects.json
+jq -r '[.[] | .binding.alm // "none"] | group_by(.) | map("\(.[0]): \(length)")[]' .bootstrap/raw/sonarqube/projects.json
+
+# one project's binding
+jq '.[] | select(.key == "PROJECT_KEY") | .binding' .bootstrap/raw/sonarqube/projects.json
+
+# the GitHub integration keys
+jq -r '.github[].key' .bootstrap/raw/sonarqube/alm.json
+
+# gates and profiles, and how many are built in (built-ins get no file)
+jq '[length, (map(select(.isBuiltIn)) | length)]' .bootstrap/raw/sonarqube/quality_gates.json
+jq '[length, (map(select(.isBuiltIn)) | length)]' .bootstrap/raw/sonarqube/quality_profiles.json
 ```
 
-`--forget-unmatched` turns every unpaired delete into `removed { destroy = false }` (the
-reason is in `moved.md`), so after the apply nothing in the state uses the old provider any
-more - remove it from `required_providers` / the mirror then (`tofu providers` must not list
-it). Keep it installable until that apply. `--only-creates` writes import blocks only for
-what that plan creates; planned creates it does not know are listed as "not covered" in
-`imports.csv` - check those before applying (a create of an existing object fails or
-duplicates). Without the flags, both tools behave as before.
+A GitHub binding looks like `{"key": "<integration key>", "alm": "github", "repository": "my-org/my-repo", …}`.
+`binding.key` is the integration key.
 
-## Audit trail: `.bootstrap/reports/`
+### Rerun a step
 
-Every tool writes its report here (git-ignored - values may be sensitive), and a copy of each
-run to `.bootstrap/reports/history/<UTC time>/`, so earlier runs can be audited later:
+Each step reads only files, so you can rerun any step on its own:
 
-| File | From | What |
-|---|---|---|
-| `match.md` | `transform/match_projects.py` | GitHub ↔ SonarQube: by binding, by key pattern, conflicts, unmatched |
-| `config.md` | `generate/config/` | where each project went and why, what is left as is / not managed, permissions that differ, what to check before the apply, secrets to provide |
-| `needs_rename.csv` | `generate/config/` | gates / profiles with `/` in the name (their associations are left out) |
-| `projects.csv` | `generate/cleanup.py` | one row per project, to decide what to delete or move (`tools/cleanup.py` applies the decisions): folder and why, last analysis and days since, branches, gate, non-default profiles, tags, applications / portfolios, `sof_code` / `service_id`, matched repository, conflict, binding, lines of code, issues, repo archived / last push, `action` / `team` pre-filled with the suggestion (`keep`, `delete`, `move` + `team`, `decide`; rules in the script's docstring): review, then `mise run project:cleanup -- projects.csv`, which refuses `decide` rows |
-| `quality_gates.csv` | `generate/cleanup.py` | default, built-in, projects (count + keys), conditions, CaYC status, `same_as` (another gate with the same conditions), `suggested_action` (`keep`, `delete`, `merge` + `merge_into`) |
-| `quality_profiles.csv` | `generate/cleanup.py` | language, parent, default, built-in, projects, active / deprecated rules, rules updated, `suggested_action` (`delete` only if unused and no profile inherits from it) |
-| `imports.csv` | `generate/imports.py` | every resource of the first apply: `import` (with ID), `idempotent`, `new`, `conflict` |
-| `moved.md` | `generate/moved.py` | moved, imported instead of moved, forgotten (with the rule and provider), unmatched |
-
-The plan JSON itself is not copied: it contains attribute values, including sensitive ones. `--dry-run`
-prints instead of writing; `--config` takes your own rules file.
-
-## Project permissions and the standard
-
-`generate` takes the **standard groups** from the default permission template
-(`platform/conventions.tf` `standard_groups`). Every project whose standard groups have exactly
-those permissions gets **nothing written** for them: the factory adds them to every project
-(`data_merges`), so changing `standard_groups` changes all those projects at once.
-
-- **The project creator.** If the template grants the project creator permissions (the
-  "Project Creators" entry, e.g. `admin`), every project has that user with those
-  permissions. They are recognised, not written per project, and stay as they are in
-  SonarQube (`config.md` "Left as is").
-- **Projects that differ** (an older template, manual changes) are listed in `config.md`.
-  `follow_standard_permissions: false` (default) keeps their permissions, written per project
-  (`group_roles` / `exclude_standard_groups`). `true` gives them the standard on the next
-  apply; `config.md` "Permissions set to the standard" lists every change (`group: current ->
-  standard`). Projects whose key contains `:` cannot import permissions (the provider's import
-  ID splits on `:`), so there the first apply only *adds* the missing permissions and the
-  second removes the extra ones (plan, apply, plan, apply - `plan:csv` shows what is left;
-  from the provider source: its create only adds, its update applies the difference - not yet tested).
-
-## Troubleshooting
-
-**`resourceSonarqubeQualityGateProjectAssociationRead: Project '...' not found`** - two causes:
-
-1. **The gate name contains `/`.** The provider (v0.16.30) builds the ID as `<gate>/<project>`
-   and splits it on `/`, so "Team A/B" + `PAY:x` reads project `B`. Not fixable by an import ID;
-   a created association fails the same way on every later plan. The same split breaks
-   **quality profile** associations whose profile name contains `/` (silently: the association
-   disappears from the state and is planned again every time). `generate` therefore leaves
-   those associations out (they stay as they are in SonarQube) and lists the names in
-   **`.bootstrap/reports/needs_rename.csv`** (kind, name, language, suggested name, projects).
-   Rename them in SonarQube (UI, or `api/qualitygates/rename` / `api/qualityprofiles/rename`),
-   then `fetch` + `generate` again - the associations come back. Then rename the slug in
-   `config/` too if you want.
-2. **The project does not exist under that key** (deleted or renamed after the fetch). The
-   provider fails instead of dropping it. Fetch again shortly before planning; for an
-   existing state, `tofu state rm` the project's resources or fix the key.
-
-Other ID formats are safe: main branches (`release/1.0`), bindings (`org/repo`) and links
-split only on the first `/`, and project keys cannot contain `/`.
-
-## Settings
-
-| Where | What |
+| You changed | Rerun |
 |---|---|
-| `bootstrap/bootstrap.yaml` | GitHub host, orgs, property names; `cleanup_after_days`, key pattern, permission set names, ignored groups, `standard_tags`, team defaults, `manage_alm`, skipped settings |
-| `.mise.local.toml` | `SONAR_HOST`, `SONAR_TOKEN`, `TF_VAR_sonar_host`, `TF_VAR_sonar_token`, `GH_TOKEN` (optional), `TF_VAR_secured_settings`, `TF_VAR_alm_secrets` |
-| `bootstrap/bootstrap.sh` environment | `SETTINGS` (default `bootstrap/bootstrap.yaml`), `FORCE=1`, `NO_GITHUB=1` |
-| `CONFIG` in each script / CLI flags | input and output paths, `--workers` (parallel SonarQube requests, default 8) |
+| SonarQube or GitHub (new projects, bindings, properties), the token, `github.host`, `github.orgs` | `fetch`, `transform`, `FORCE=1 … generate` |
+| `github.properties`, `github.match` | `transform`, `FORCE=1 … generate` |
+| Any other setting, including `manage_alm` and `add_matched_bindings` | `FORCE=1 … generate` |
 
-## Decommission
+`FORCE=1` overwrites data files one by one, so hand edits to generated files are lost. Commit or back them up
+first, and diff afterwards. `generate` never deletes a file; files it didn't write in this run are listed under
+"Stale files" in `config.md`.
+
+### Try settings offline
+
+To try settings without touching the repository, run every step after `fetch` on a raw snapshot in a temp
+directory:
+
+```bash
+mise run bootstrap:try -- SNAPSHOT_DIR [SETTINGS_FILE]
+```
+
+`SNAPSHOT_DIR` holds `sonarqube/` and, optionally, `github/`, as `fetch` writes them. The run fails if any
+project of the snapshot doesn't get exactly one file. After a refactor, compare two runs' `OUT=` folders with
+`diff -r`.
+
+### Manage the GitHub integration and bindings
+
+With `manage_alm: false` (the default), the GitHub integration and its bindings stay in SonarQube,
+unmanaged, and `config.md` lists them under "Not managed" and "Left as is". To manage them:
+
+1. In the settings file (`bootstrap/bootstrap.yaml`, or the file `SETTINGS` points to), set:
+
+   ```yaml
+   manage_alm: true
+   ```
+
+2. Generate again. You don't need to fetch again: `fetch` always reads the integrations and bindings.
+
+   ```bash
+   FORCE=1 mise run bootstrap -- generate
+   ```
+
+   `platform/alm.tf` now holds each GitHub integration, and every project bound to GitHub gets a `binding`
+   in its own file (never in `_team.yml`).
+
+3. Expect `generate` to exit with `CONFLICT - exist in SonarQube but cannot be imported`, naming
+   `sonarqube_alm_github`. The integration exists and the provider can't import it. The data files,
+   schemas and `imports.tf` are already written; only the cleanup CSVs of `generate.cleanup` are skipped.
+   Any other address in that list is a real problem.
+
+4. Set the secrets, one entry per key in `platform/alm.tf`. The key is case-sensitive. To list the keys, run
+   `jq -r '.github[].key' .bootstrap/raw/sonarqube/alm.json`.
+
+   ```toml
+   TF_VAR_alm_secrets = '{"KEY": {"client_secret": "...", "private_key": "...", "webhook_secret": "..."}}'
+   ```
+
+   Without the real credentials, you can use placeholders. The apply then writes them to SonarQube, which
+   breaks pull request decoration until you apply the real values. SonarQube may reject a placeholder
+   `private_key` that isn't PEM; a throwaway key from `openssl genrsa 2048` (newlines as `\n`) works around
+   that.
+
+5. Resolve the conflict, depending on the state:
+
+   - **Older code manages the integration:** move it. Follow
+     [Take over an existing state](#take-over-an-existing-state) with this rule in
+     `bootstrap/generate/moved_rules.toml`:
+
+     ```toml
+     [types.sonarqube_alm_github]
+     identity = ["key"]
+     ```
+
+   - **Empty state:** delete the integration in SonarQube just before the apply, so the apply creates it. If
+     SonarQube removes its bindings with it, the same apply recreates the ones in the data: bindings depend
+     on the integration.
+
+6. Plan. The integration shows `move, update` (step 5, first case) or a create. If it shows a replace, stop:
+   a create of the existing integration fails.
+
+Later, to switch from placeholders to the real credentials, change `TF_VAR_alm_secrets`, then plan and apply.
+The plan updates the secrets in place.
+
+Bindings are applied only on Developer edition or higher (`edition` in
+`environments/main/terraform.auto.tfvars.json`). On Community Build, a `check` warns and they are skipped.
+
+### Add bindings from the repository match
+
+`transform` gives each project without a binding that cleanly matches one repository a
+`suggested_binding` (listed in `match.md`). `generate` can write it as a real binding, which the next plan
+creates.
+
+1. Make sure the GitHub integration is managed: steps 1–4 of
+   [Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings).
+2. In the settings file, set:
+
+   ```yaml
+   manage_alm: true
+   add_matched_bindings: true
+   matched_binding_alm:        # empty: the only GitHub integration in SonarQube; else its key
+   ```
+
+3. Generate again:
+
+   ```bash
+   FORCE=1 mise run bootstrap -- generate
+   ```
+
+4. In `config.md`, check "Bindings added from the match". Projects with a conflict never get one, and an
+   existing binding is never replaced.
+
+If SonarQube has no GitHub integration, `platform/alm.tf` stays empty and no binding is added. Add the
+integration to `platform/alm.tf` by hand (see the
+[root README](../README.md#add-the-github-integration)), set `matched_binding_alm` to its key, and generate
+again.
+
+### Take over an existing state
+
+Use this when older OpenTofu code already manages the instance: an earlier bootstrap, a module restructure, or
+another team's root. You plan the new code against the old state, and `moved:generate` writes `moved` blocks,
+so the apply destroys nothing.
+
+Before you begin, put the old state where `environments/main` reads it: its backend, or a copy of the state
+file.
+
+1. If the old state uses another provider (not `jdamata/sonarqube`), add a forget rule for it to
+   `bootstrap/generate/moved_rules.toml`. See [Forget rules](#forget-rules) for how to write `provider`.
+   Resources of another provider can't move, so they are forgotten and imported again.
+
+   ```toml
+   [[forget]]
+   provider = 'registry\.example\.com/acme/sonar'
+   ```
+
+2. Remove the import blocks, because the state already manages these objects, and plan:
+
+   ```bash
+   rm -f environments/main/imports.tf
+   cd environments/main
+   mise exec -- tofu plan -out=plan.tfplan
+   mise exec -- tofu show -json plan.tfplan > plan.json
+   cd ../..
+   ```
+
+3. Try the moves first, then write them:
+
+   ```bash
+   mise run moved:generate -- --dry-run
+   mise run moved:generate
+   ```
+
+   The summary reads `N moved, N imported, … N forgotten by [[forget]] rules, 0 unmatched`. Details are in
+   `.bootstrap/reports/moved.md`. If anything is unmatched, the tool writes nothing for it and exits 1: see
+   [Fix unmatched deletes](#fix-unmatched-deletes), then go back to step 2.
+
+4. Plan again (step 2 without the `rm`). No deletes are left. Objects that the old state didn't manage, or
+   that step 1 forgot, now show as creates. Write imports for exactly those:
+
+   ```bash
+   uv run python -m bootstrap.generate.imports --only-creates environments/main/plan.json
+   ```
+
+   Check `.bootstrap/reports/imports.csv` for "planned create, not covered by the generator" rows. A create
+   of an object that already exists fails or makes a duplicate.
+
+5. Plan again, then `mise run plan:csv`. Check:
+
+   - 0 to destroy.
+   - `move` rows for what moved, `forget` rows for what was forgotten, `import` rows for step 4.
+   - The [expected updates](#expected-first-plan-updates), and nothing unexpected.
+
+6. Apply. Then:
+
+   - Delete `imports.tf`, `moved_imports.tf` and the generated part of `moved.tf`.
+   - If step 1 forgot another provider, remove it from `required_providers` and the mirror.
+     `tofu providers` must not list it. Keep it installable until this apply: `tofu init` still needs it while
+     its resources are in the state.
+
+You can rerun steps 2 and 3 as often as you like: the tool replaces only the part between its BEGIN and END
+markers.
+
+To forget everything that doesn't pair, instead of failing, add `--forget-unmatched` to step 3. It turns every
+unpaired delete into `removed { destroy = false }`, so it also forgets objects you might have wanted to move.
+Prefer a `[[forget]]` rule that names the provider or type.
+
+### Fix unmatched deletes
+
+`moved:generate` fails with `FAILED: N unmatched deletes` when the plan wants to delete resources it can't pair
+with a create. Applying would really destroy them. `.bootstrap/reports/moved.md` lists each with its reason:
+
+| Reason | Cause | Fix |
+|---|---|---|
+| `no rule for type X in the config` | `moved_rules.toml` has no `[types.X]` table. | If X belongs to the old provider, add a `[[forget]]` rule for that provider. If X is a `sonarqube_*` type the new code manages, add a `[types.X]` rule (see [Move rules](#move-rules)). If X should no longer be managed, add `[[forget]] type = "X"`. |
+| `no matching new resource; identity=…` | The new data doesn't have that object, or has it under another key, name or language. | Fix the data and plan again. To leave the object unmanaged, add a `[[forget]]` rule. |
+| `N possible targets` | Several new resources have the same identity. | Fix the duplicate in the data. |
+| `force-new change in […], and not importable` | The move would replace the object, and the rule has no `import_id`. | Make the attribute equal in the data, or add an `import_id`. |
+| `matches [[forget]] …, but its resource is still in the configuration` | `removed {}` can't target a resource address the code still declares. | `tofu state rm` that instance. |
+
+To find out where X comes from, list the providers of the deletes:
+
+```bash
+jq -r '.resource_changes[] | select(.change.actions==["delete"]) | "\(.provider_name) \(.type)"' environments/main/plan.json | sort | uniq -c
+```
+
+`sonarqube_alm_github` and five other managed types have no rule yet; see [Limits](#limits). For the GitHub
+integration, a forget rule keeps it unmanaged; a move rule adopts it (see
+[Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings)). With
+`manage_alm: false`, forget `sonarqube_github_binding` too: the new data has no bindings, so the plan would
+delete them.
+
+### Decommission the bootstrap
 
 When the first apply is done and the state manages everything:
 
-1. `git rm -r bootstrap/` - the code, its tests, `bootstrap.yaml`, the mise tasks.
-2. Delete `environments/main/imports.tf`, and `moved.tf` / `moved_imports.tf` once applied.
-3. In `pyproject.toml`: drop `"bootstrap"` from `[tool.mypy] files` and the `bootstrap/**` ruff
-   lines; in `mise.toml`: the `[task_config]` include (mise ignores a missing file, but it is dead).
-4. `rm -rf .bootstrap/` (git-ignored local data; values may be sensitive).
-5. `mise run check` and `mise run tools:test` pass.
+1. `git rm -r bootstrap/`: the code, its tests, `bootstrap.yaml` and the mise tasks.
+2. Delete `environments/main/imports.tf`, and `moved.tf` and `moved_imports.tf` once applied.
+3. In `pyproject.toml`, drop `"bootstrap"` from `[tool.mypy] files` and the `bootstrap/**` ruff lines. In
+   `mise.toml`, drop the `[task_config]` include: mise ignores a missing file, but the line is dead.
+4. `rm -rf .bootstrap/`. It is git-ignored local data, and its values may be sensitive.
+5. Run `mise run check` and `mise run tools:test`. Both must pass.
+
+## Reference
+
+### Steps and scripts
+
+Each script runs as a module from the repository root (`uv run python -m bootstrap.<group>.<name> --help`),
+has a `CONFIG` block with its defaults (command-line flags override them), and has a `test_<name>.py` beside
+it. Scripts talk to each other only through files.
+
+| Group | Rule |
+|---|---|
+| `fetch/` | Only grabs raw data from an API and writes it unchanged. No interpretation. |
+| `transform/` | Raw data to derived data (`.bootstrap/derived/`), offline. |
+| `generate/` | Raw and derived data to files of this repository, offline. |
+| `lib/` | Shared code, no scripts. |
+
+| Script | Reads | Writes |
+|---|---|---|
+| `fetch/sonarqube.py` | SonarQube Web API (GET only) | `.bootstrap/raw/sonarqube/*.json` |
+| `fetch/github.py` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`. A repository list the token can't read only warns. | `.bootstrap/raw/github/<org>.json`, `.bootstrap/raw/github_repos/<org>.json` |
+| `transform/github_properties.py` | `.bootstrap/raw/github/` | `.bootstrap/derived/github_properties.json` (`<org>:<repo>` to `sof_code`, `service_id`) |
+| `transform/match_projects.py` | Raw SonarQube projects, GitHub properties | `.bootstrap/derived/project_properties.json`, `.bootstrap/reports/match.md` |
+| `generate/config/` | Raw SonarQube data, project properties, settings | `platform/`, `config/`, `projects/`, `environments/main/terraform.auto.tfvars.json`, `.bootstrap/reports/config.md` |
+| `generate/imports.py` | The data files and raw SonarQube data. No plan. | `environments/main/imports.tf`, `.bootstrap/reports/imports.csv` |
+| `generate/cleanup.py` | Raw SonarQube data (including `measures.json`), project properties, GitHub repository lists, settings | `.bootstrap/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` |
+| `generate/moved.py` | Your `environments/main/plan.json`, `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf`, plus `moved_imports.tf` |
+| `lib/sonar.py` | — | Read-only SonarQube API client, progress output |
+| `lib/sonar_ids.py` | — | Provider import ID formats, what can safely be created instead |
+| `bootstrap.sh` | — | Wrapper: `fetch`, `transform`, `generate` (including schemas and imports), `all`. Prints the `tofu` commands, never runs them. |
+| `try.sh` | A raw snapshot folder | A temp directory (`mise run bootstrap:try`) |
+| `tasks.toml` | — | The mise tasks `bootstrap`, `bootstrap:try` and `moved:generate`, included by the root `mise.toml` |
+
+`mise run bootstrap -- all` runs `fetch`, `transform` and `generate`, then prints the plan commands.
+
+### Settings
+
+`bootstrap/bootstrap.yaml` (or the file in `SETTINGS`). Every key is optional; the file shows the defaults.
+
+| Key | Default | Effect |
+|---|---|---|
+| `github.host` | `github.com` | GitHub Enterprise Server: your host name. |
+| `github.orgs` | `[]` | Orgs whose repository custom properties are fetched. |
+| `github.properties` | `sof_code`, `service_id` | Project field to the name of the custom property that holds it. |
+| `github.match.ignore_case` | `true` | Case-insensitive repository name match. |
+| `github.match.key_patterns` | `<org>:<repo>`, `FOO:<repo>` / `FOO_<repo>`, `<repo>` | Regexes on the project key, tried in order. Group `repo` is the repository name; optional group `org` must equal the org. |
+| `cleanup_after_days` | `180` | Projects without an analysis for this long before the fetch, or never analyzed, go to `projects/_cleanup/`. |
+| `project_key_pattern` | `^\S+$` | Written to `platform/conventions.tf`. Existing keys can't change by importing, so the default accepts any key. |
+| `permission_set_names` | `admin`, `developer`, `reader`, `scanner` | Name for a set of permissions. Other combinations get `set-<permissions>`. |
+| `ignore_groups` | `[Anyone]` | Groups never managed. |
+| `standard_tags` | `[]` | Tags every project must carry. |
+| `factor_team_defaults` | `true` | Values shared by every project of an `s<service_id>` folder go to its `_team.yml`. |
+| `min_projects_for_team_defaults` | `2` | Fewest projects a folder needs for a `_team.yml`. |
+| `manage_alm` | `false` | `true` writes the GitHub integrations to `platform/alm.tf` and the GitHub bindings to project files. |
+| `add_matched_bindings` | `false` | `true` writes each `suggested_binding` as a real binding. Needs `manage_alm: true`. |
+| `matched_binding_alm` | empty | Integration key for those bindings. Empty: the only GitHub integration in SonarQube. |
+| `follow_standard_permissions` | `false` | `true` gives projects whose standard groups differ the standard permissions on the next apply. See [Project permissions and the standard](#project-permissions-and-the-standard). |
+| `skip_settings` | `sonar.core.id`, `sonar.core.startTime` | Global settings never written to `platform/instance.tf`. |
+
+Environment variables of `bootstrap.sh`:
+
+| Variable | Effect |
+|---|---|
+| `SETTINGS` | Settings file. Default: `bootstrap/bootstrap.yaml`. |
+| `FORCE=1` | Lets `generate` overwrite existing data files. It never deletes any. |
+| `NO_GITHUB=1` | Skips the GitHub fetch and match: no `sof_code` or `service_id`. |
+
+Each script's `CONFIG` block and flags set input and output paths, and `--workers` (parallel SonarQube
+requests, default 8).
+
+### Project folders
+
+`generate` writes every SonarQube project into exactly one folder, first rule wins:
+
+| Folder | When |
+|---|---|
+| `projects/_cleanup/` | Never analyzed, or the last analysis is more than `cleanup_after_days` before the fetch. |
+| `projects/_conflict/` | The GitHub match is ambiguous. The project is generated with the values it has. Fix the key, the repository or the pattern, then run `transform` and `generate` again. |
+| `projects/_unowned/` | No GitHub repository for the key, or the repository has no `service_id`. |
+| `projects/s<service_id>/` | Otherwise. Values shared by all its projects go to its `_team.yml`. |
+
+`_cleanup/`, `_conflict/` and `_unowned/` get no shared defaults, so you can move a file out of them without
+changing the project.
+
+What `generate` writes for gates and profiles:
+
+- `config/quality_gates/<slug>.yaml`: every gate except built-in ones such as "Sonar way". Name, default flag,
+  conditions.
+- `config/quality_profiles/<language>/<slug>.yaml`: every profile except built-in ones. Name, language,
+  parent, default flag, editors. Not the rules.
+
+### Import classes
+
+`generate/imports.py` computes every resource address from the data files, the way the modules build their
+`for_each` keys, and looks each object up in the raw data:
+
+| Class | Meaning |
+|---|---|
+| import | Exists, and the provider can import it: an `import` block. |
+| idempotent | Exists, can't be imported, but creating it only reapplies the same state. Examples: permissions on keys with `:`, global and secured settings (both fail to import on SonarQube 26.11). |
+| new | Not in SonarQube: a normal create, as for every project added later. |
+| conflict | Exists, can't be imported, and a create would fail. `generate` exits 1. Today only the GitHub integration with `manage_alm: true`. |
+
+With `--only-creates PLAN_JSON`, the script keeps only what that plan creates, and lists planned creates it
+doesn't know as "not covered".
+
+### Expected first-plan updates
+
+Updates are expected only where the importer doesn't read a value back. They happen once:
+
+| Update | Why |
+|---|---|
+| `sonarqube_project` `tags` | Tags derived from `sof_code` and `service_id` are added. The factory also sorts tags, so a project whose tags SonarQube returns in another order is rewritten once. |
+| `sonarqube_project` `setting` | The importer doesn't read project settings back. |
+| `sonarqube_permission_template` `description` | The module sets "Managed by OpenTofu from platform/conventions.tf". An intended change. |
+| `sonarqube_secured_setting` | Written from `TF_VAR_secured_settings`. The API never returns the value. |
+| `sonarqube_alm_github` | With `manage_alm: true`, after a move, when `TF_VAR_alm_secrets` differs from the secrets in the old state: written to SonarQube. |
+
+On the testbed's first plan (2222 projects), these were the only updates: 1834 tags, 1178 `setting`, 1
+description. Measured on 1000 projects: `4006 create, 26 update, 2263 import`, where the creates were exactly
+the idempotent set.
+
+### Move rules
+
+`bootstrap/generate/moved_rules.toml` has one table per resource type. `moved:generate` pairs a planned delete
+with a planned create of the same type whose identity matches, never by address. Types without a table are
+never paired. To use your own file, pass `--config`.
+
+```toml
+[types.sonarqube_project]
+identity  = ["project"]
+force_new = ["name"]
+import_id = ["{project}?retrieve_badge_token=false"]
+```
+
+| Field | Meaning |
+|---|---|
+| `identity` | Attribute expressions old and new must agree on. `"a\|b\|c"` is the first non-empty one; its name counts too, so `project_key=X` never equals `template_name=X`. |
+| `force_new` | Attributes the provider replaces the object on. If one differs, a `moved` would still plan a replace, so the tool writes `import` plus `removed` instead. |
+| `import_id` | Import ID templates; the first whose placeholders are all non-empty wins. `{a\|b}` is the first non-empty attribute of the new values; `{old.a}` is from the old. Without it, a force-new difference is unmatched. |
+| `import_id_reject` | Regex; an import ID that matches is unusable (unmatched). |
+| `resolve.<attr>` | `{ type, match, use, as }`: before matching, replace `<attr>` by attribute `use` of the `type` instance in the prior state whose `match` equals it, stored as `as`. For example, a template ID to the template name. |
+
+### Forget rules
+
+A `[[forget]]` rule writes `removed { lifecycle { destroy = false } }` for a delete that didn't pair. The
+object stays in SonarQube, unmanaged. Rules apply only to deletes without a partner, so a resource that pairs
+is always moved.
+
+```toml
+[[forget]]
+provider = 'artifactory\.acme\.example/acme/sonar'   # the old provider
+
+[[forget]]
+type  = "sonarqube_webhook"
+where = { name = "legacy-.*" }                         # only some of them
+```
+
+| Field | Matches |
+|---|---|
+| `type` | Regex on the resource type. |
+| `provider` | Regex on `provider_name` in the plan JSON, the full address such as `registry.opentofu.org/jdamata/sonarqube`. |
+| `where` | Regexes on the old attribute values. |
+
+A rule needs `type`, `provider` or both. Every regex must match the whole value. To write `provider`:
+
+1. Copy the name from the plan:
+
+   ```bash
+   jq -r '.resource_changes[] | select(.change.actions==["delete"]) | .provider_name' environments/main/plan.json | sort | uniq -c
+   ```
+
+   It is also in `.terraform.lock.hcl` and the output of `tofu providers`.
+
+2. Escape each `.` as `\.`. In a TOML literal string (`'…'`) write `\.`; in a basic string (`"…"`) write
+   `\\.`.
+
+3. Check it with `mise run moved:generate -- --dry-run`. The forgotten count should be that provider's deletes,
+   minus any that paired. If it is 0, the regex doesn't match.
+
+The default rules forget the built-in "Sonar way" gate and profiles and assignments to them, because the
+generated data doesn't manage built-ins.
+
+### Reports
+
+Every tool writes its report to `.bootstrap/reports/`, and a copy of each run to
+`.bootstrap/reports/history/<UTC time>/`. The folder is git-ignored, because values may be sensitive.
+
+| File | From | Contents |
+|---|---|---|
+| `match.md` | `transform/match_projects.py` | GitHub to SonarQube: by binding, by key pattern, conflicts, unmatched, suggested bindings. |
+| `config.md` | `generate/config/` | Where each project went and why, what is left as is or not managed, permissions that differ, what to check before the apply, secrets to provide. |
+| `needs_rename.csv` | `generate/config/` | Gates and profiles with `/` in the name, whose associations are left out. |
+| `projects.csv` | `generate/cleanup.py` | One row per project, to decide what to delete or move: folder and reason, last analysis, branches, gate, profiles, tags, views, `sof_code`, `service_id`, repository, conflict, binding, lines of code, issues, repository archived or last push, and `action` / `team` filled in with a suggestion (`keep`, `delete`, `move` + `team`, `decide`). Review it, then run `mise run project:cleanup -- .bootstrap/reports/projects.csv`, which refuses `decide` rows. |
+| `quality_gates.csv` | `generate/cleanup.py` | Default, built-in, projects, conditions, CaYC status, `same_as`, `suggested_action` (`keep`, `delete`, `merge` + `merge_into`). |
+| `quality_profiles.csv` | `generate/cleanup.py` | Language, parent, default, built-in, projects, active and deprecated rules, rules updated, `suggested_action` (`delete` only if unused and no profile inherits from it). |
+| `imports.csv` | `generate/imports.py` | Every resource of the first apply: `import` with ID, `idempotent`, `new`, `conflict`, and planned creates not covered. |
+| `moved.md` | `generate/moved.py` | Moved, imported instead of moved, forgotten (with rule and provider), unmatched (with reason). |
+
+The plan JSON itself is never copied: it contains attribute values, including sensitive ones.
+
+### Troubleshooting
+
+**`generate` exits with `CONFLICT - exist in SonarQube but cannot be imported`.** With `manage_alm: true`
+this is the GitHub integration, and expected. See step 5 of
+[Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings).
+
+**No project file has a `binding`.** Check, in this order:
+
+1. `manage_alm: true` is in the settings file `generate` reads. If `SETTINGS` is set, that file, not
+   `bootstrap/bootstrap.yaml`.
+2. You ran `generate` with `FORCE=1`.
+3. The raw data has bindings ([Check what the fetch read](#check-what-the-fetch-read)). If it has none but
+   SonarQube shows some, test one project with the token the fetch used:
+
+   ```bash
+   mise exec -- bash -c 'curl -s -w "\nHTTP %{http_code}\n" -u "$SONAR_TOKEN:" "$SONAR_HOST/api/alm_settings/get_binding?project=PROJECT_KEY"'
+   ```
+
+   A 403 means the token can't read bindings: use a user token of an admin, then fetch again. A 200 with a
+   binding means the raw data is stale or from another host: fetch again.
+
+**`Project '...' not found` from `resourceSonarqubeQualityGateProjectAssociationRead`.** Two causes:
+
+1. **The gate name contains `/`.** Provider 0.16.30 builds the ID as `<gate>/<project>` and splits it on `/`,
+   so "Team A/B" with `PAY:x` reads project `B`. An import ID can't fix this, and a created association fails
+   the same way on every later plan. Quality profile associations break the same way, silently: the
+   association leaves the state and is planned again each time. `generate` leaves those associations out, so
+   they stay as they are in SonarQube, and lists the names in `needs_rename.csv`. Rename them in SonarQube
+   (UI, `api/qualitygates/rename` or `api/qualityprofiles/rename`), then run `fetch` and `generate` again. The
+   associations come back.
+2. **The project doesn't exist under that key**, because it was deleted or renamed after the fetch. Fetch
+   again shortly before you plan. For an existing state, `tofu state rm` the project's resources or fix the
+   key.
+
+Other IDs are safe: main branches (`release/1.0`), bindings (`org/repo`) and links split only on the first
+`/`, and project keys can't contain `/`.
+
+### Limits
+
+- **Failed binding reads look like "not bound".** `fetch` records a 400, 403 or 404 from `get_binding` as no
+  binding, without a warning (SQ-48).
+- **Types without a move rule.** `sonarqube_alm_github`, `sonarqube_application`, `sonarqube_portfolio`,
+  `sonarqube_permission_template_default`, `sonarqube_qualityprofile_usergroup_association` and
+  `sonarqube_secured_setting` are always unmatched in a takeover that changes their addresses (SQ-49).
+- **Forgetting a resource declared with zero instances.** If the new code declares a resource whose
+  `for_each` is empty (for example `sonarqube_alm_github.this` with `alm = {}`) at the same address as the
+  old one, a forget rule writes a `removed {}` that OpenTofu rejects. Use `tofu state rm` instead (SQ-50).
+- **Built-in project links.** `generate` leaves links of built-in types (`homepage`, `ci`, `issue`, `scm`,
+  `scm_dev`) out, because SonarQube can't delete them. A state that already manages such links needs the
+  [root README migration](../README.md#stop-managing-built-in-project-links); `moved:generate` can't forget
+  them, because `removed {}` takes the whole `sonarqube_project_links.this`.
+
+## Explanation
+
+### Read-only by design
+
+SonarQube and GitHub are only read. The SonarQube client (`lib/sonar.py`) uses `ReadOnlySession`, which refuses
+every HTTP method except GET and HEAD (`lib/test_sonar.py` checks it). GitHub is read with
+`gh api --method GET` and no request body (`fetch/test_github.py` checks the command). No script runs `tofu`;
+`generate/moved.py` only reads a plan JSON you produced. The only writes are local files: `.bootstrap/`,
+`platform/`, `config/`, `projects/`, `environments/main/terraform.auto.tfvars.json`, `imports.tf`, `moved.tf`,
+`moved_imports.tf`, and, through `tools.schemas`, `schemas/` and the issue form.
+
+### How projects are matched to repositories
+
+A project's repository comes from its GitHub binding in SonarQube, if it has one. That is the strongest signal;
+several projects bound to one repository are a monorepo, which is fine. Otherwise `github.match.key_patterns`
+apply: regexes on the key, tried in order, whose `repo` group is compared with the repository name.
+
+A match is a conflict when one key matches a repository name in several orgs, or several keys (`FOO:pay`,
+`FOO_pay`) match one repository. Conflicts are kept and flagged: `conflict` in `project_properties.json`, own
+sections in `match.md`, and the `projects/_conflict/` folder.
+
+### Project permissions and the standard
+
+`generate` takes the standard groups from the default permission template (`standard_groups` in
+`platform/conventions.tf`). A project whose standard groups have exactly those permissions gets nothing written
+for them: the factory adds them to every project, so changing `standard_groups` changes all those projects at
+once.
+
+- **The project creator.** If the template grants the project creator permissions (the "Project Creators"
+  entry, for example `admin`), every project has that user with those permissions. They are recognized, not
+  written per project, and stay as they are in SonarQube (`config.md` "Left as is").
+- **Projects that differ** (an older template, manual changes) are listed in `config.md`. With
+  `follow_standard_permissions: false`, their permissions are kept and written per project (`group_roles`,
+  `exclude_standard_groups`). With `true`, they get the standard on the next apply; `config.md` "Permissions
+  set to the standard" lists every change.
+- **Keys with `:`** can't import permissions, because the provider's import ID splits on `:`. For them, the
+  first apply only adds the missing permissions, and the second removes the extra ones. From the provider
+  source, not yet tested.
+
+### Why moves work only within one provider
+
+A `moved` block changes a resource's address in the state. It can't change the resource type or the provider,
+so `acme_sonar_project.x` can't become `sonarqube_project.x`. That is why `moved:generate` pairs only deletes
+and creates of the same type, and why a takeover from another provider forgets the old resources and imports
+the objects again under the new one. Nothing in SonarQube changes either way.
+
+### Why the GitHub integration needs special handling
+
+The provider can't import `sonarqube_alm_github`, and the API never returns its secrets. An existing
+integration can therefore enter the state only by a move from an older state, or by being deleted and created
+again. Every create or update sends the secrets in `TF_VAR_alm_secrets`. That is why `manage_alm` defaults to
+`false`, and why `generate` reports the integration as a conflict when it is on.
