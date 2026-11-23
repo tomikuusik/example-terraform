@@ -138,7 +138,7 @@ def main() -> None:
               "2. Otherwise the key patterns, in order (bootstrap.yaml github.match):", "",
               *[f"   - `{x}`" for x in cfg["key_patterns"]], "", f"ignore_case: {cfg.get('ignore_case', True)}", "",
               "Conflicts are generated into projects/_conflict/ - fix the key, the repository, the binding or the pattern, then re-run.",
-              "Suggested bindings become real ones with add_matched_bindings: true (and manage_alm: true) in bootstrap.yaml.", ""]
+              "Suggested bindings become real ones with add_matched_bindings: true in bootstrap.yaml.", ""]
     for path, text in ((args.out, json.dumps(matched, indent=1, sort_keys=True) + "\n"),
                        (args.report, "\n".join(header + [line for title, items in report.items()
                                                          for line in (f"## {title} ({len(items)})", "", *[f"- {i}" for i in items], "")]))):

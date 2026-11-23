@@ -87,7 +87,7 @@ def main() -> None:
     assert {f["projects/_conflict/FOO_dup.yaml"]["key"], f["projects/_conflict/FOO_dup__2.yaml"]["key"]} == {"FOO:dup", "FOO_dup"}, "same file name: both kept"
     # public: implicit user/codeviewer on both sides, so the standard "Admins" grant is not repeated
     assert f["projects/_unowned/lonely.yaml"] == {"key": "lonely", "name": "lonely", "visibility": "public", "tags": ["x"],
-                                                   "main_branch": "master"}, f["projects/_unowned/lonely.yaml"]
+                                                   "main_branch": "master", "binding": {"alm": "gh", "repository": "o/r", "monorepo": False}}, f["projects/_unowned/lonely.yaml"]
     assert f["platform/conventions.tf"]["standard_groups"] == {"Admins": "set-admin-user"}
     nm = conv.report["Not managed"]
     assert f["projects/_unowned/org_nosvc.yaml"]["links"] == {"Runbook": "https://r"}, "SQ-47: built-in link types are not managed"
@@ -119,7 +119,9 @@ def main() -> None:
     old = Converter(snap4, load_settings(None))
     convert(old)
     assert any("'Old' has projectKeyPattern .*" in x for x in old.report["Check before the apply"]), old.report
-    assert f["platform/alm.tf"] == {} and sum("integration gh" in x or "integration gl" in x for x in conv.report["Not managed"]) == 2
+    # SQ-52: manage_alm false writes the integration key-only and keeps its bindings
+    assert f["platform/alm.tf"] == {"gh": {"managed": False}}
+    assert sum("integration gh" in x or "integration gl" in x for x in conv.report["Not managed"]) == 2
     managed = Converter(snap, load_settings(None) | {"manage_alm": True})
     convert(managed)
     g = {k: v[0] for k, v in managed.files.items()}
@@ -130,9 +132,9 @@ def main() -> None:
     b = {k: v[0] for k, v in bound.files.items()}
     assert b["projects/s42/org_one.yaml"]["binding"] == {"alm": "gh", "repository": "org/one"}, b["projects/s42/org_one.yaml"]
     assert b["projects/_unowned/lonely.yaml"]["binding"]["repository"] == "o/r", "an existing binding is never replaced"
-    no_alm = Converter(snap, load_settings(None) | {"add_matched_bindings": True}, props)
-    convert(no_alm)
-    assert "binding" not in no_alm.files["projects/s42/org_one.yaml"][0] and no_alm.report["Bindings not added"], "needs manage_alm"
+    key_only = Converter(snap, load_settings(None) | {"add_matched_bindings": True}, props)
+    convert(key_only)
+    assert key_only.files["projects/s42/org_one.yaml"][0]["binding"] == {"alm": "gh", "repository": "org/one"}, "key-only is enough"
     try:  # an unreadable project would be missing from the data -> refuse
         convert(Converter(snap | {"unreadable.json": ["org:hidden"]}, load_settings(None)))
         raise AssertionError("unreadable projects must stop the generation")

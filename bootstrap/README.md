@@ -215,8 +215,10 @@ project of the snapshot doesn't get exactly one file. After a refactor, compare 
 
 ### Manage the GitHub integration and bindings
 
-With `manage_alm: false` (the default), the GitHub integration and its bindings stay in SonarQube,
-unmanaged, and `config.md` lists them under "Not managed" and "Left as is". To manage them:
+With `manage_alm: false` (the default), `platform/alm.tf` holds each GitHub integration key-only
+(`managed = false`): OpenTofu never creates, changes or deletes it, and `config.md` lists it under "Not
+managed". The bindings are managed anyway: every project bound to GitHub gets a `binding` in its own file
+(never in `_team.yml`), imported by `imports.tf`. To manage the integration too:
 
 1. In the settings file (`bootstrap/bootstrap.yaml`, or the file `SETTINGS` points to), set:
 
@@ -230,8 +232,7 @@ unmanaged, and `config.md` lists them under "Not managed" and "Left as is". To m
    FORCE=1 mise run bootstrap -- generate
    ```
 
-   `platform/alm.tf` now holds each GitHub integration, and every project bound to GitHub gets a `binding`
-   in its own file (never in `_team.yml`).
+   `platform/alm.tf` now holds each GitHub integration with its `url`, `app_id` and `client_id`.
 
 3. Expect `generate` to exit with `CONFLICT - exist in SonarQube but cannot be imported`, naming
    `sonarqube_alm_github`. The integration exists and the provider can't import it. The data files,
@@ -280,23 +281,20 @@ Bindings are applied only on Developer edition or higher (`edition` in
 `suggested_binding` (listed in `match.md`). `generate` can write it as a real binding, which the next plan
 creates.
 
-1. Make sure the GitHub integration is managed: steps 1–4 of
-   [Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings).
-2. In the settings file, set:
+1. In the settings file, set:
 
    ```yaml
-   manage_alm: true
    add_matched_bindings: true
    matched_binding_alm:        # empty: the only GitHub integration in SonarQube; else its key
    ```
 
-3. Generate again:
+2. Generate again:
 
    ```bash
    FORCE=1 mise run bootstrap -- generate
    ```
 
-4. In `config.md`, check "Bindings added from the match". Projects with a conflict never get one, and an
+3. In `config.md`, check "Bindings added from the match". Projects with a conflict never get one, and an
    existing binding is never replaced.
 
 If SonarQube has no GitHub integration, `platform/alm.tf` stays empty and no binding is added. Add the
@@ -395,9 +393,9 @@ jq -r '.resource_changes[] | select(.change.actions==["delete"]) | "\(.provider_
 
 `sonarqube_alm_github` and five other managed types have no rule yet; see [Limits](#limits). For the GitHub
 integration, a forget rule keeps it unmanaged; a move rule adopts it (see
-[Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings)). With
-`manage_alm: false`, forget `sonarqube_github_binding` too: the new data has no bindings, so the plan would
-delete them.
+[Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings)). A key-only
+entry is not a resource, so the plan deletes the integration an older state manages unless a forget rule
+keeps it.
 
 ### Decommission the bootstrap
 
@@ -461,8 +459,8 @@ it. Scripts talk to each other only through files.
 | `standard_tags` | `[]` | Tags every project must carry. |
 | `factor_team_defaults` | `true` | Values shared by every project of an `s<service_id>` folder go to its `_team.yml`. |
 | `min_projects_for_team_defaults` | `2` | Fewest projects a folder needs for a `_team.yml`. |
-| `manage_alm` | `false` | `true` writes the GitHub integrations to `platform/alm.tf` and the GitHub bindings to project files. |
-| `add_matched_bindings` | `false` | `true` writes each `suggested_binding` as a real binding. Needs `manage_alm: true`. |
+| `manage_alm` | `false` | `false` writes the GitHub integrations key-only to `platform/alm.tf`; `true` with `url`, `app_id`, `client_id`, to be managed. GitHub bindings are written to project files either way. |
+| `add_matched_bindings` | `false` | `true` writes each `suggested_binding` as a real binding. |
 | `matched_binding_alm` | empty | Integration key for those bindings. Empty: the only GitHub integration in SonarQube. |
 | `follow_standard_permissions` | `false` | `true` gives projects whose standard groups differ the standard permissions on the next apply. See [Project permissions and the standard](#project-permissions-and-the-standard). |
 | `skip_settings` | `sonar.core.id`, `sonar.core.startTime` | Global settings never written to `platform/instance.tf`. |
@@ -617,10 +615,8 @@ this is the GitHub integration, and expected. See step 5 of
 
 **No project file has a `binding`.** Check, in this order:
 
-1. `manage_alm: true` is in the settings file `generate` reads. If `SETTINGS` is set, that file, not
-   `bootstrap/bootstrap.yaml`.
-2. You ran `generate` with `FORCE=1`.
-3. The raw data has bindings ([Check what the fetch read](#check-what-the-fetch-read)). If it has none but
+1. You ran `generate` with `FORCE=1` after the last fetch.
+2. The raw data has bindings ([Check what the fetch read](#check-what-the-fetch-read)). If it has none but
    SonarQube shows some, test one project with the token the fetch used:
 
    ```bash
@@ -714,4 +710,4 @@ the objects again under the new one. Nothing in SonarQube changes either way.
 The provider can't import `sonarqube_alm_github`, and the API never returns its secrets. An existing
 integration can therefore enter the state only by a move from an older state, or by being deleted and created
 again. Every create or update sends the secrets in `TF_VAR_alm_secrets`. That is why `manage_alm` defaults to
-`false`, and why `generate` reports the integration as a conflict when it is on.
+`false` (the integration is written key-only), and why `generate` reports the integration as a conflict when it is on.

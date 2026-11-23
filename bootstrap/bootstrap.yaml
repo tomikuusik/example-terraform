@@ -54,12 +54,12 @@ min_projects_for_team_defaults: 2
 
 # --- what to manage ------------------------------------------------------------------
 # The provider cannot import GitHub integrations (sonarqube_alm_github): managing them means
-# OpenTofu would try to CREATE existing ones and fail. Leave false to keep the integration
-# and the repository bindings unmanaged (listed in the report).
+# OpenTofu would try to CREATE existing ones and fail. false = write each integration key-only
+# (managed = false: never created, changed or deleted) and still manage the repository bindings.
 manage_alm: false
 # Projects WITHOUT a binding that the key patterns matched to exactly one repository get a
 # suggested_binding (.bootstrap/reports/match.md). true = write it into the project file as
-# a real binding, so the next plan creates it (needs manage_alm: true). Existing bindings are
+# a real binding, so the next plan creates it. Existing bindings are
 # never replaced; conflicts get none.
 add_matched_bindings: false
 # GitHub integration for those bindings; empty = the only GitHub integration in SonarQube.

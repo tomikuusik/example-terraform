@@ -139,19 +139,15 @@ def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[s
     if b := p.get("binding"):
         if b.get("alm") != "github":
             c.note("Left as is", f"{key}: {b.get('alm')} binding to {b.get('key')} (only GitHub is supported)")
-        elif c.cfg["manage_alm"]:
+        else:
             d["binding"] = {"alm": b["key"], "repository": b.get("repository", "")}
             if b.get("monorepo") is not None:
                 d["binding"]["monorepo"] = b["monorepo"]
             if b.get("summaryCommentEnabled") is not None:
                 d["binding"]["summary_comment_enabled"] = b["summaryCommentEnabled"]
-        else:
-            c.note("Left as is", f"{key}: GitHub binding to {b.get('key')} (manage_alm is false)")
     elif c.cfg["add_matched_bindings"] and (repo := c.properties.get(key, {}).get("suggested_binding")):
         alm = c.cfg["matched_binding_alm"] or only_github_alm(c)
-        if not c.cfg["manage_alm"]:
-            c.note("Bindings not added", f"{key}: {repo} - add_matched_bindings needs manage_alm: true")
-        elif not alm:
+        if not alm:
             c.note("Bindings not added", f"{key}: {repo} - set matched_binding_alm (no single GitHub integration)")
         else:
             d["binding"] = {"alm": alm, "repository": repo}

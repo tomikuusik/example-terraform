@@ -148,7 +148,7 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
         add(f"{P}sonarqube_secured_setting.this{idx(key)}", "sonarqube_secured_setting", {"key": key})
     if inst.get("new_code_period"):
         add(f"{P}sonarqube_new_code_periods.instance[0]", "sonarqube_new_code_periods", dict(inst["new_code_period"]))
-    for key in alm:
+    for key in (k for k, v in alm.items() if v.get("managed", True)):
         add(f"{P}sonarqube_alm_github.this{idx(key)}", "sonarqube_alm_github", {"key": key})
 
     # ---- modules/project-factory + modules/project (precedence: _team.yml -> project file)

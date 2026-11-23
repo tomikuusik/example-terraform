@@ -72,7 +72,8 @@ def alm(c: Converter) -> None:
             if kind != "github":
                 c.note("Not managed", f"DevOps integration {a['key']} ({kind}) - only GitHub is supported")
             elif not c.cfg["manage_alm"]:
-                c.note("Not managed", f"GitHub integration {a['key']} - manage_alm is false")
+                alms[a["key"]] = {"managed": False}
+                c.note("Not managed", f"GitHub integration {a['key']} - key-only (manage_alm is false); its bindings are managed")
             else:
                 alms[a["key"]] = {"url": a.get("url", ""), "app_id": a.get("appId"), "client_id": a.get("clientId")}
                 c.note("Secrets to provide", f"TF_VAR_alm_secrets[\"{a['key']}\"] (client_secret, private_key, webhook_secret)")

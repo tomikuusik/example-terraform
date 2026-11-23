@@ -45,7 +45,6 @@ Rules:
 | SQ-48 | Bootstrap fetch: a failed binding read is recorded as "not bound" | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-49 | `moved_rules.toml`: rules for the six managed types without one | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-50 | `moved:generate`: no `removed {}` for a resource still declared with zero instances | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-52 | Bindings while the GitHub integration stays unmanaged | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-46 | Decommission PR for gate merge | ![blocked](badges/blocked.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -81,16 +80,6 @@ Rules:
 | **Why** | The forget fails at plan time instead of being reported with the `tofu state rm` hint. |
 | **Notes** | Not reproduced; follows from the code and OpenTofu's rule that `removed` must not target a declared resource. |
 | **Done when** | Test case with a zero-instance resource; `check` + `tools:test` pass. |
-
-### SQ-52: Bindings while the GitHub integration stays unmanaged
-
-| | |
-|---|---|
-| **Status** | ![decision](badges/decision.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
-| **What** | Let `platform/alm.tf` declare an integration by key only (not managed, no secrets), so bindings can be code before its credentials exist; bootstrap writes bindings in that mode. |
-| **Why** | Today bindings need a managed integration, whose create or update writes the secrets: placeholders break pull request decoration. |
-| **Notes** | The user chose placeholder secrets for now (2026-11-23) and accepted the break. Decide whether this mode is still wanted. |
-| **Done when** | `tofu test` case for a key-only entry; schemas and README updated; `check` + `tools:test` pass. |
 
 ### SQ-44: Weekly cleanup scan workflow: one issue per candidate
 

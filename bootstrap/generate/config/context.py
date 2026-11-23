@@ -24,7 +24,7 @@ DEFAULTS = {
     "min_projects_for_team_defaults": 2,
     "manage_alm": False,
     # Write a GitHub binding into projects that have none but were matched to a repository by
-    # key pattern (suggested_binding, bootstrap/transform/match_projects.py). Needs manage_alm.
+    # key pattern (suggested_binding, bootstrap/transform/match_projects.py).
     "add_matched_bindings": False,
     "matched_binding_alm": None,  # GitHub integration key; None = the only GitHub integration
     # Projects whose standard-group permissions differ from the default template (older

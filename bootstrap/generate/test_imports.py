@@ -27,7 +27,7 @@ def main() -> None:
         "platform/instance.tf": {"settings": {"sonar.a": "1"}, "multi_settings": {"sonar.m": ["a"]}, "plugins": ["x"]},
         "config/quality_gates/g.yaml": {"name": "Gate G", "editors": {"groups": ["Leads"]}},
         "config/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}}},
-        "platform/alm.tf": {"gh": {"url": "u", "app_id": "1", "client_id": "c"}},
+        "platform/alm.tf": {"gh": {"url": "u", "app_id": "1", "client_id": "c"}, "gk": {"managed": False}},
         "projects/s1/_team.yml": {"quality_gate": "g", "user_roles": {"ci": "dev"}},
         "projects/s1/A_x.yaml": {"key": "A:x", "name": "X", "quality_profiles": {"java": "p"}, "links": {"Docs": "https://x.acme.example"},
                                  "main_branch": "main", "exclude_standard_groups": ["Ops"],
@@ -50,6 +50,7 @@ def main() -> None:
     assert pub + 'users["bob"]' not in addrs and pub + 'users["ci"]' in addrs, "public: a grant of only implicit permissions is left out"
     assert PROJECT.format('"A:new"') + ".sonarqube_qualitygate_project_association.this[0]" in addrs
     assert not any(t in a for a in addrs for t in ("usergroup_association.this[\"g|", "activate_rule", "sonarqube_rule", "sonarqube_plugin")), "SQ-21: not managed"
+    assert not any('alm_github.this["gk"]' in a for a in addrs), "SQ-52: a key-only integration is never created"
     r = classify(creates, snap)
     imported = dict(r["import"])
     assert imported[f"{x}sonarqube_project.this"] == "A:x?retrieve_badge_token=false"
