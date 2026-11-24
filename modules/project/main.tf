@@ -51,17 +51,17 @@ resource "sonarqube_qualityprofile_project_association" "this" {
 }
 
 resource "sonarqube_permissions" "groups" {
-  for_each    = { for g, set in local.group_roles : g => set if length(local.group_permissions[g]) > 0 }
+  for_each    = var.config.group_permissions
   project_key = sonarqube_project.this.project
   group_name  = each.key
-  permissions = local.group_permissions[each.key]
+  permissions = each.value
 }
 
 resource "sonarqube_permissions" "users" {
-  for_each    = { for u, set in var.config.user_roles : u => set if length(local.user_permissions[u]) > 0 }
+  for_each    = var.config.user_permissions
   project_key = sonarqube_project.this.project
   login_name  = each.key
-  permissions = local.user_permissions[each.key]
+  permissions = each.value
 
   lifecycle {
     precondition {

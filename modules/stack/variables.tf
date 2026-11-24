@@ -1,16 +1,6 @@
-# ① INPUTS: from modules/platform (conventions, and the template and integration keys the projects wait
-# for) and the resolved data files (modules/data outputs), one variable per domain, or any value of the
-# same shape. Attributes not listed here (e.g. a project's team) are dropped.
-variable "conventions" {
-  description = "Permission sets, standard groups and tags, project key pattern."
-  type = object({
-    permission_sets     = map(list(string))
-    standard_groups     = map(string)
-    standard_tags       = list(string)
-    project_key_pattern = string
-  })
-}
-
+# ① INPUTS: the resolved data files (modules/data outputs), one variable per domain, or any value of the
+# same shape, and from modules/platform the template and integration keys the projects wait for.
+# Attributes not listed here (e.g. a project's team) are dropped.
 variable "permission_template" {
   description = "Name of the default permission template (modules/platform output): new projects wait for it and its grants."
   type        = string
@@ -40,23 +30,22 @@ variable "quality" {
 }
 
 variable "projects" {
-  description = "Project key => project after the file precedence; projects.tf adds the standard groups and tags and maps gate and profile slugs to names."
+  description = "Project key => fully resolved project (modules/data projects): what modules/project creates."
   type = map(object({
-    key                     = string
-    name                    = string
-    visibility              = string
-    quality_gate            = string
-    quality_profiles        = map(string)
-    tags                    = list(string)
-    group_roles             = map(string)
-    user_roles              = map(string)
-    exclude_standard_groups = list(string)
-    settings                = map(string)
-    multi_settings          = map(list(string))
-    field_settings          = map(list(map(string)))
-    links                   = map(string)
-    main_branch             = string
-    new_code_period         = object({ type = string, value = optional(string) })
+    key               = string
+    name              = string
+    visibility        = string
+    quality_gate      = string
+    quality_profiles  = map(string)
+    tags              = list(string)
+    group_permissions = map(list(string))
+    user_permissions  = map(list(string))
+    settings          = map(string)
+    multi_settings    = map(list(string))
+    field_settings    = map(list(map(string)))
+    links             = map(string)
+    main_branch       = string
+    new_code_period   = object({ type = string, value = optional(string) })
     binding = object({
       alm                     = string
       repository              = string
@@ -65,10 +54,6 @@ variable "projects" {
     })
   }))
 
-  validation {
-    condition     = alltrue([for p in var.projects : p.binding == null || contains(var.alm_keys, try(p.binding.alm, "-"))])
-    error_message = "Unknown binding.alm (see modules/platform/variables.tf (alm)): ${join("; ", [for k, p in var.projects : "${k}: '${p.binding.alm}'" if p.binding != null && !contains(var.alm_keys, try(p.binding.alm, "-"))])}"
-  }
 }
 
 variable "views" {

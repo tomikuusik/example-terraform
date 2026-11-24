@@ -15,8 +15,10 @@ module "platform" {
 #   exclude_projects    = ["acme:legacy"]
 #   project_overrides   = { "acme:billing" = { quality_gate = "relaxed" } }
 module "data" {
-  source   = "../../modules/data"
-  data_dir = "${path.root}/../.."
+  source      = "../../modules/data"
+  data_dir    = "${path.root}/../.."
+  conventions = module.platform.conventions
+  alm         = module.platform.alm
 }
 
 # ③ modules/stack: gates, profiles, projects, views. Resources only one environment has go in plain .tf
@@ -25,7 +27,6 @@ module "data" {
 module "stack" {
   source = "../../modules/stack"
 
-  conventions         = module.platform.conventions
   permission_template = module.platform.permission_template
   alm_keys            = module.platform.alm_keys
   quality             = module.data.quality
