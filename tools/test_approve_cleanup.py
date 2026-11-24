@@ -37,8 +37,8 @@ def main() -> None:
         write(pr / "s2/b.yaml", "key: A:y\nname: Y\nquality_gate: 'strict'\n")
         write(pr / "s2/c.yaml", "key: A:z\nname: Z\nquality_gate: used\n")
         for env in ("main", "test"):
-            write(root / f"environments/{env}/main.tf", 'module "stack" {\n  project_overrides = {}\n}\n')
-        write(root / "environments/test/main.tf", 'module "stack" {\n  project_overrides = { "A:z" = { quality_gate = "strict" } }\n}\n')
+            write(root / f"environments/{env}/main.tf", 'module "data" {\n  project_overrides = {}\n}\n')
+        write(root / "environments/test/main.tf", 'module "data" {\n  project_overrides = { "A:z" = { quality_gate = "strict" } }\n}\n')
 
         refused(root, "gate:used", "no longer a cleanup candidate")
         refused(root, "gate:kept", "no longer a cleanup candidate")  # exempt

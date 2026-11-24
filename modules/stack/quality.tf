@@ -1,6 +1,6 @@
 # ④ INSTANCE: quality gates and profiles, from config/quality_gates and config/quality_profiles.
 resource "sonarqube_qualitygate" "this" {
-  for_each   = local.by_file.quality_gates
+  for_each   = var.data.quality_gates
   name       = each.value.name
   is_default = try(each.value.is_default, false)
 
@@ -12,19 +12,11 @@ resource "sonarqube_qualitygate" "this" {
       threshold = condition.value.threshold
     }
   }
-
-  lifecycle {
-    precondition {
-      # 0 = a built-in gate ("Sonar way") stays the default.
-      condition     = length([for g in local.by_file.quality_gates : g if try(g.is_default, false)]) <= 1
-      error_message = "At most one quality gate may have is_default: true."
-    }
-  }
 }
 
 # Created here; its rules are tuned in the UI (inherited from parent, changed by its editors).
 resource "sonarqube_qualityprofile" "this" {
-  for_each   = local.profiles
+  for_each   = var.data.profiles
   name       = each.value.name
   language   = each.value.language
   parent     = try(each.value.parent, null)
@@ -40,7 +32,7 @@ resource "sonarqube_qualityprofile" "this" {
 }
 
 resource "sonarqube_qualityprofile_usergroup_association" "this" {
-  for_each     = local.profile_editors
+  for_each     = var.data.profile_editors
   profile_name = sonarqube_qualityprofile.this[each.value.profile].name
   language     = sonarqube_qualityprofile.this[each.value.profile].language
   group_name   = each.value.group

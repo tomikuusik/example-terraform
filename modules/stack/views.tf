@@ -1,7 +1,7 @@
 # ⑥ VIEWS: applications and portfolios, from config/applications and config/portfolios. They list
 # projects, so they reference the project modules (and are created after them).
 resource "sonarqube_application" "this" {
-  for_each    = local.views.applications
+  for_each    = var.data.views.applications
   key         = each.key
   name        = each.value.name
   description = try(each.value.description, null)
@@ -11,7 +11,7 @@ resource "sonarqube_application" "this" {
 }
 
 resource "sonarqube_portfolio" "this" {
-  for_each       = local.views.portfolios
+  for_each       = var.data.views.portfolios
   key            = each.key
   name           = each.value.name
   description    = each.value.description

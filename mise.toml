@@ -52,7 +52,7 @@ done
 """
 
 [tasks."modules:test"]
-description = "tofu test every module with tests/ (mock provider, no SonarQube): platform and project checks, environment overlays"
+description = "tofu test every module with tests/ (no SonarQube): data checks and environment options (modules/data), resources (mock provider)"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail

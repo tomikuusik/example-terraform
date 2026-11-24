@@ -149,7 +149,7 @@ def load_projects(projects_dirs: list[Path]) -> dict[str, Json]:
 
 
 def load_overrides(environments_dir: Path) -> list[Json]:
-    """Every environment's module "stack" project_overrides values (literal HCL only)."""
+    """Every environment's project_overrides values (of any module block, literal HCL only)."""
     out = []
     for f in sorted(environments_dir.glob("*/main.tf")):
         with f.open() as fh:

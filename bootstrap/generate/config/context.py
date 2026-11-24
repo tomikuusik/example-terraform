@@ -38,11 +38,11 @@ CLEANUP = "_cleanup"  # no analysis within cleanup_after_days (or never analyzed
 CONFLICT = "_conflict"  # ambiguous GitHub match (bootstrap/transform/match_projects.py): fix it by hand
 UNOWNED = "_unowned"  # no matching GitHub repository, or one without service_id
 HEADER = "# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.\n"
-# Same as modules/stack resolve.tf property_tag_prefixes: these tags come from the fields.
+# Same as modules/data resolve.tf property_tag_prefixes: these tags come from the fields.
 PROPERTY_TAG_PREFIXES = {"sof_code": "sof-", "service_id": "service-"}
 IMPLICIT_PUBLIC = {"user", "codeviewer"}  # implicit for everyone on public projects
 # What the permissions API grants (SonarQube 26.11; it also lists architectureadmin, never granted)
-# and global settings only API v2 sets - as modules/stack validates (variables.tf, outputs.tf).
+# and global settings only API v2 sets - as modules/data checks (outputs.tf).
 PROJECT_PERMISSIONS = ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
 V2_ONLY_SETTINGS = ["sonar.multi-quality-mode.enabled"]
 PROJECT_UNLISTED = {"architectureadmin"}  # never listed on a project by permissions/groups (SonarQube 26.11)

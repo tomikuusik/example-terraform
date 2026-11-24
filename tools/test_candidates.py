@@ -55,7 +55,7 @@ def main() -> None:
         write(projects / "s2/c.yaml", "key: c\nname: C\nquality_gate: strict-copy\n")
         write(projects / "s2/d.yaml", "key: d\nname: D\nquality_gate: strict-copy\n")
         write(envs / "test/projects/s3/e.yaml", "key: e\nname: E\nquality_gate: extra\n")
-        write(envs / "test/main.tf", 'module "stack" {\n  data_dir = "${path.root}/../.."\n  project_overrides = { "a" = { quality_gate = "env" } }\n}\n')
+        write(envs / "test/main.tf", 'module "data" {\n  data_dir = "${path.root}/../.."\n  project_overrides = { "a" = { quality_gate = "env" } }\n}\n')
 
         dirs = [projects, envs / "test/projects"]
         got = {c["id"]: c for c in find(config, load_projects(dirs), load_overrides(envs))}
@@ -65,7 +65,7 @@ def main() -> None:
         assert got["gate:unused"]["rule"] == "unused" and got["gate:unused"]["file"] == str(config / "quality_gates/unused.yaml")
         # default, team (_team.yml), env (override), extra (extra projects dir), base (a parent), dflt, teamp: kept
 
-        write(envs / "bad/main.tf", 'module "stack" {\n  project_overrides = { "a" = { quality_gate = "${var.x}" } }\n}\n')
+        write(envs / "bad/main.tf", 'module "data" {\n  project_overrides = { "a" = { quality_gate = "${var.x}" } }\n}\n')
         try:
             load_overrides(envs)
         except CandidatesError:

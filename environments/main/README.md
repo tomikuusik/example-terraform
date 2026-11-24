@@ -21,7 +21,7 @@ Before the first apply, set a real backend in `versions.tf`.
 
 | File | Contents |
 |---|---|
-| `main.tf` | `module "platform_data"` (`platform/`) and `module "stack"`. |
+| `main.tf` | `module "data"` (reads and resolves the data files and `platform/`) and `module "stack"` (the resources). |
 | `*.tf` (your own) | Resources only this environment has; they may use `module.stack` outputs. |
 | `moved.tf` | Not committed: the blocks `mise run moved:generate` writes between its markers. Delete them once applied. |
 | `moved_imports.tf` | Written by `mise run moved:generate` where a move would still replace: `import` plus `removed { destroy = false }`. Delete it once applied. |

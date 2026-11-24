@@ -150,7 +150,7 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     for key in (k for k, v in alm.items() if v.get("managed", True)):
         add(f"{P}sonarqube_alm_github.this{idx(key)}", "sonarqube_alm_github", {"key": key})
 
-    # ---- resolve.tf + modules/project (precedence: _team.yml -> project file)
+    # ---- modules/data resolve.tf + modules/project (precedence: _team.yml -> project file)
     standard = conv.get("standard_groups") or {}
     gate_names = {slug: g["name"] for slug, g in gates.items()}
     profile_names = {(pk.split("/")[0], pk.split("/", 1)[1]): p["name"] for pk, p in profiles.items()}

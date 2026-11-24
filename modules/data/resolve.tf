@@ -1,11 +1,12 @@
 # ③ RESOLVE: the environment's overlay, project precedence, standard groups and tags. Pure data:
-# references to resources (gate and profile names) are made in projects.tf.
+# references to resources (gate and profile names) are made in modules/stack projects.tf.
 locals {
-  # The overlay on the platform data: maps merge key by key (a null value removes the key), lists
-  # and scalars replace. Conventions are never overlaid.
-  conventions = var.platform.conventions
-  base        = var.platform.instance
+  # The platform data (platform/*.tf), with the defaults of its optional fields.
+  conventions = merge({ project_key_pattern = "^\\S+$" }, module.platform.conventions)
+  base        = merge({ settings = {}, multi_settings = {}, field_settings = {}, secured_settings = [], new_code_period = null }, module.platform.instance)
   ov          = var.overlay.instance
+  # The overlay: maps merge key by key (a null value removes the key), lists and scalars replace.
+  # Conventions are never overlaid.
   instance = {
     settings         = { for k, v in merge(local.base.settings, local.ov.settings) : k => v if v != null }
     multi_settings   = { for k, v in merge(local.base.multi_settings, local.ov.multi_settings) : k => v if v != null }
@@ -13,9 +14,10 @@ locals {
     secured_settings = local.ov.secured_settings != null ? local.ov.secured_settings : local.base.secured_settings
     new_code_period  = local.ov.new_code_period != null ? local.ov.new_code_period : local.base.new_code_period
   }
-  alm = { for k, v in merge(var.platform.alm, var.overlay.alm) : k => v if v != null }
-  # Secret values are sensitive, their keys are not (for_each needs known, non-sensitive keys).
-  secured_setting_keys = toset(local.instance.secured_settings)
+  alm = {
+    for k, v in merge(module.platform.alm, var.overlay.alm) :
+    k => merge({ managed = true, url = null, app_id = null, client_id = null }, v) if v != null
+  }
 
   # "<lang>/<slug>" => profile, and "<profile>|<group:|user:><name>" => who may edit its rules.
   profiles = merge([
@@ -88,7 +90,7 @@ locals {
     )
   ])
 
-  # Views without the projects this environment excludes; any other unknown key still fails in views.tf.
+  # Views without the projects this environment excludes; any other unknown key still fails in modules/stack views.tf.
   views = {
     for d in ["applications", "portfolios"] : d => {
       for k, v in local.by_file[d] : k => merge(v, { projects = [for p in try(v.projects, []) : p if !contains(var.exclude_projects, p)] })

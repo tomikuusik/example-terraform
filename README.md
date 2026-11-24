@@ -248,10 +248,10 @@ An environment is one root module per SonarQube instance, for example a test ins
 
 1. Copy `environments/main` to `environments/<env>`.
 2. Give it its own backend in `versions.tf`, and its own secrets.
-3. In its `main.tf`, give `module "stack"` only what differs:
+3. In its `main.tf`, give `module "data"` only what differs:
 
    ```hcl
-   module "stack" {
+   module "data" {
      # ... as in environments/main
      overlay = {
        instance = { settings = { "sonar.core.serverBaseURL" = "https://sonar-test.example.com", "sonar.x" = null } }
@@ -321,7 +321,8 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `projects/<folder>/<KEY>.yaml` | One project. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name. The key inside the file is what counts. |
 | `schemas/` | Generated JSON Schemas and issue form dropdowns (`mise run schemas`). |
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, overlay ([environments/main](environments/main/README.md)). |
-| `modules/stack` | One instance, one file per stage: `variables.tf` (inputs), `data.tf` (reads `config/`, `projects/`), `resolve.tf` (overlay, precedence), `instance.tf` and `quality.tf` (template, settings, GitHub integration, gates, profiles), `projects.tf` (one `module.project` per key), `views.tf` (applications, portfolios), `outputs.tf`. `moved.tf` holds key renames. |
+| `modules/data` | No provider, no resources: reads `platform/` (`main.tf`), `config/` and `projects/` (`data.tf`), resolves the environment's options and precedence (`resolve.tf`), and checks it all (`outputs.tf`). |
+| `modules/stack` | The resources, from the resolved data (`var.data`), one file per stage: `instance.tf` and `quality.tf` (template, settings, GitHub integration, gates, profiles), `projects.tf` (one `module.project` per key), `views.tf` (applications, portfolios), `outputs.tf`. `moved.tf` holds key renames. |
 | `modules/project` | One project: tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
@@ -378,7 +379,7 @@ CI needs none of them: `check`, `validate` and `tools:test` run without SonarQub
 
 ### Environment options
 
-Options of `module "stack"` in `environments/<env>/main.tf`:
+Options of `module "data"` in `environments/<env>/main.tf`:
 
 | Option | Effect |
 |---|---|
@@ -393,7 +394,7 @@ CI validates every tracked `environments/*/`, and the project schemas also check
 
 | Command | What it runs |
 |---|---|
-| `mise run check` | pre-commit: schemas, generated files up to date, ruff, mypy, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules with a mock provider. It also fails on a file under `projects/` or `config/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
+| `mise run check` | pre-commit: schemas, generated files up to date, ruff, mypy, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `projects/` or `config/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
 | `mise run tools:test` | Every `test_*.py`. |
 
 CI runs both.
@@ -429,10 +430,14 @@ CI runs both.
 ### How the pieces fit
 
 The data files describe what should exist. `environments/<env>` is the root module OpenTofu runs. It calls
-`modules/stack` with `platform/` and the data folders. The stack runs top to bottom, one file per stage: read
-the data files (`data.tf`), resolve the overlay and precedence (`resolve.tf`), create the instance-wide objects
-(`instance.tf`, `quality.tf`), then the projects (`projects.tf`, one `modules/project` each), then the
-applications and portfolios (`views.tf`).
+two modules, top to bottom:
+
+1. `modules/data` reads `platform/` and the data files, applies the environment's options (overlay, extra
+   folders, excludes, overrides) and precedence, and checks the result. It has no provider and no resources.
+2. `modules/stack` gets that resolved data as `data` and creates the resources, one file per stage: the
+   instance-wide objects (`instance.tf`, `quality.tf`), then the projects (`projects.tf`, one
+   `modules/project` each), then the applications and portfolios (`views.tf`). It reads no files, so any
+   value of the same shape can replace `module.data`.
 
 Nothing checks the SonarQube edition: what the data files contain is applied. Applications and bindings
 need Developer edition or higher, portfolios Enterprise or higher; on a lower edition, their apply fails.

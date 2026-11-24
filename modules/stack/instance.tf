@@ -5,7 +5,7 @@
 
 # ---------------------------------------------------------------- permission template
 # Default template = permissions every NEW project gets at creation. The same standard groups
-# are also applied to every managed project (resolve.tf group_roles).
+# are also applied to every managed project (modules/data resolve.tf group_roles).
 resource "sonarqube_permission_template" "default" {
   name        = var.permission_template_name
   description = "Managed by OpenTofu from platform/conventions.tf"
@@ -21,16 +21,16 @@ resource "sonarqube_permission_template_default" "projects" {
 }
 
 resource "sonarqube_permissions" "template" {
-  for_each = local.conventions.standard_groups
+  for_each = var.data.conventions.standard_groups
   # By name, not ID: the name is known at plan time and survives re-creating the template.
   template_name = sonarqube_permission_template.default.name
   group_name    = each.key
-  permissions   = local.conventions.permission_sets[each.value]
+  permissions   = var.data.conventions.permission_sets[each.value]
 }
 
 # ---------------------------------------------------------------- settings
 resource "sonarqube_setting" "this" {
-  for_each = local.instance.settings
+  for_each = var.data.instance.settings
   key      = each.key
   value    = each.value
   # Settings such as sonar.auth.github.enabled need their secured settings first.
@@ -38,19 +38,19 @@ resource "sonarqube_setting" "this" {
 }
 
 resource "sonarqube_setting" "multi" {
-  for_each = local.instance.multi_settings
+  for_each = var.data.instance.multi_settings
   key      = each.key
   values   = each.value
 }
 
 resource "sonarqube_setting" "fields" {
-  for_each     = local.instance.field_settings
+  for_each     = var.data.instance.field_settings
   key          = each.key
   field_values = each.value
 }
 
 resource "sonarqube_secured_setting" "this" {
-  for_each = local.secured_setting_keys
+  for_each = toset(var.data.instance.secured_settings)
   key      = each.key
   value    = var.secured_settings[each.key]
 
@@ -63,14 +63,14 @@ resource "sonarqube_secured_setting" "this" {
 }
 
 resource "sonarqube_new_code_periods" "instance" {
-  count = local.instance.new_code_period == null ? 0 : 1
-  type  = local.instance.new_code_period.type
-  value = local.instance.new_code_period.value
+  count = var.data.instance.new_code_period == null ? 0 : 1
+  type  = var.data.instance.new_code_period.type
+  value = var.data.instance.new_code_period.value
 }
 
 # ---------------------------------------------------------------- GitHub integration
 resource "sonarqube_alm_github" "this" {
-  for_each       = { for k, v in local.alm : k => v if v.managed }
+  for_each       = { for k, v in var.data.alm : k => v if v.managed }
   key            = each.key
   url            = each.value.url
   app_id         = each.value.app_id

@@ -44,3 +44,15 @@ run "built_in_link" {
   }
   expect_failures = [sonarqube_project_links.this]
 }
+
+# No edition gating: a binding in the config is planned.
+run "binding" {
+  command = plan
+  variables {
+    config = { key = "acme:a", name = "A", binding = { alm = "gh", repository = "acme/a" } }
+  }
+  assert {
+    condition     = length(sonarqube_github_binding.this) == 1
+    error_message = "the binding is not planned"
+  }
+}

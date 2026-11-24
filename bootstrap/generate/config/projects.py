@@ -1,4 +1,4 @@
-"""Project files and their folders (modules/stack resolve.tf, modules/project)."""
+"""Project files and their folders (modules/data resolve.tf, modules/project)."""
 
 import re
 from datetime import datetime
