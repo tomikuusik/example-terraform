@@ -309,15 +309,54 @@ Set up once per environment:
    Artifactory host), `organization` (its Terraform backend repository), the workspace `name`.
 2. Create a GitHub Environment named `<env>` with the variable `SONAR_HOST` and the secrets
    `SONAR_TOKEN`, `ARTIFACTORY_TOKEN` and, if the data needs them, `SECURED_SETTINGS` and `ALM_SECRETS`
-   (the JSON of `TF_VAR_secured_settings`, `TF_VAR_alm_secrets`).
+   (the JSON of `TF_VAR_secured_settings`, `TF_VAR_alm_secrets`), or `SOPS_AGE_KEY` for a committed
+   `secrets.enc.json` ([Keep secrets encrypted in the repository](#keep-secrets-encrypted-in-the-repository)).
 3. In `.github/workflows/ci.yaml`, rename `TF_TOKEN_artifactory_example_com` to `TF_TOKEN_` plus your
    host with `.` and `-` replaced by `_`, here and in `.env.example`.
 
 After the first apply after a bootstrap, delete `environments/main/imports.tf` in a pull request.
 
+### Keep secrets encrypted in the repository
+
+Instead of `TF_VAR_secured_settings` and `TF_VAR_alm_secrets`, an environment can commit its secrets in
+`environments/<env>/secrets.enc.json`, encrypted with [SOPS](https://getsops.io) and an
+[age](https://age-encryption.org) key. `bin/plan` decrypts it to `secrets.auto.tfvars.json` (git-ignored),
+which OpenTofu reads like any `*.auto.tfvars.json`, and deletes it when it ends. The values in it win over
+the `TF_VAR_*` variables. `terraform.auto.tfvars.json` stays plain: OpenTofu can't read encrypted values,
+and the bootstrap rewrites that file.
+
+1. Create a key per environment and keep it out of the repository (`*.agekey` is git-ignored):
+
+   ```bash
+   age-keygen -o main.agekey
+   ```
+
+2. Write the secrets as plain JSON, encrypt them, and delete the plain file:
+
+   ```json
+   {
+     "secured_settings": {},
+     "alm_secrets": { "GitHub": { "client_secret": "…", "private_key": "-----BEGIN RSA PRIVATE KEY-----\n…", "webhook_secret": "…" } }
+   }
+   ```
+
+   ```bash
+   sops encrypt --age "$(age-keygen -y main.agekey)" secrets.json > environments/main/secrets.enc.json
+   rm secrets.json
+   ```
+
+   To change a value later: `SOPS_AGE_KEY_FILE=main.agekey sops edit environments/main/secrets.enc.json`.
+
+3. Give the key to whoever plans: `SOPS_AGE_KEY_FILE=<path>` in `.mise.local.toml`, `SOPS_AGE_KEY=<the
+   AGE-SECRET-KEY-… line>` in `.env` for Docker, and the secret `SOPS_AGE_KEY` of the GitHub Environment
+   for CI.
+
+The key decrypts every past version of the file: if it leaks, rotate the secrets themselves, not only the
+key. The state still holds the values in plain text, as with `TF_VAR_*`.
+
 ### Run OpenTofu in Docker
 
-The `Dockerfile` holds OpenTofu, `bash` and `jq`. It and CI are the source of truth for their versions;
+The `Dockerfile` holds OpenTofu, SOPS, `bash` and `jq`. It and CI are the source of truth for their versions;
 `mise.toml` pins the same tools for local use and is kept in step by hand. The repository is mounted, so
 the image also works on Windows with Docker Desktop. Copy `.env.example` to `.env` (git-ignored) and fill it in.
 
@@ -365,8 +404,8 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `modules/project` | One project from its resolved config: tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
-| `bin/` | `plan`, `apply` (OpenTofu per environment, used by CI and Docker), `summary` (plan JSON to Markdown), `functions.sh` (shared by them). |
-| `Dockerfile` | The image CI and Docker users run `bin/` in: OpenTofu, `bash`, `jq`. |
+| `bin/` | `plan` (decrypts `secrets.enc.json` first), `apply` (OpenTofu per environment, used by CI and Docker), `summary` (plan JSON to Markdown), `functions.sh` (shared by them). |
+| `Dockerfile` | The image CI and Docker users run `bin/` in: OpenTofu, SOPS, `bash`, `jq`. |
 | `.github/` | Issue form, issue-to-PR workflow, CI: plan and apply per environment. |
 
 The platform data is the `default` of a typed variable, HCL with literal values only: `tools/schemas.py`

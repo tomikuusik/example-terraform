@@ -39,6 +39,7 @@ jobs:
       TF_VAR_secured_settings: ${{ secrets.SECURED_SETTINGS || '{}' }}
       TF_VAR_alm_secrets: ${{ secrets.ALM_SECRETS || '{}' }}
       TF_TOKEN_artifactory_example_com: ${{ secrets.ARTIFACTORY_TOKEN }}
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,7 +50,7 @@ jobs:
         run: >-
           podman run --rm -v "$PWD:/repo"
           -e CI -e TF_VAR_sonar_host -e TF_VAR_sonar_token -e TF_VAR_secured_settings -e TF_VAR_alm_secrets
-          -e TF_TOKEN_artifactory_example_com
+          -e TF_TOKEN_artifactory_example_com -e SOPS_AGE_KEY
           localhost/sonarqube-iac bin/plan "$ENV_NAME"
       - name: summary
         if: always()

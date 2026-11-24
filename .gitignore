@@ -19,6 +19,8 @@ mise.*.local.toml
 .terraform.tfstate.lock.info
 *.tfplan
 plan.json
+secrets.auto.tfvars.json
+*.agekey
 # tfvars may hold secrets (OpenTofu loads terraform.tfvars on its own)
 terraform.tfvars
 *.local.tfvars

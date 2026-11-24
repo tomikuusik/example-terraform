@@ -14,6 +14,7 @@ or Python, state in Artifactory (placeholders), automatic apply on `main`, no pl
 | Plan and apply are separate steps; `bin/apply` only applies the plan `bin/plan` saved, and runs only on a push to `main`. | Asked for. The apply cannot do more than the plan in the same job showed. |
 | Only the Markdown summary goes to the job summary; nothing is uploaded. | `*.tfplan` and `plan.json` hold secret values; the text plan is already in the job log. |
 | The image is built with buildah in every run and run with podman, no registry. | buildah asked for; podman uses buildah's image store and passes secrets by name (`-e NAME`), not on the command line. |
+| Secrets may be committed SOPS-encrypted (age) in `environments/<env>/secrets.enc.json`; `bin/plan` decrypts it to a git-ignored `secrets.auto.tfvars.json` and deletes it on exit. Only the plan decrypts: a saved plan carries its variables. | Asked for: secrets in the repository, encrypted. Not in `terraform.auto.tfvars.json`: OpenTofu can't read encrypted values and the bootstrap rewrites it. age: one key file, no cloud KMS, works on Windows. |
 | The Dockerfile and CI are the source of truth for tool versions; `mise.toml` is kept in step by hand, unchecked. `jq` is Debian's. | Asked for: mise is a local convenience. |
 
 ## 2026-11-24: the platform data in modules/defaults, its resources in modules/platform (branch `linear`)

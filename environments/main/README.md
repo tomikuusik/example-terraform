@@ -39,7 +39,9 @@ placeholders ([Run OpenTofu in CI](../../README.md#run-opentofu-in-ci)).
 | `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `overlay.instance.secured_settings`. |
 | `alm_secrets` | `TF_VAR_alm_secrets` | JSON, one entry per `alm` in `modules/defaults/variables.tf` key. |
 
-All `TF_VAR_*` values come from `.mise.local.toml`, `.env` (Docker) or the GitHub Environment `main` (CI). For a variable set in both a `TF_VAR_*` environment
+All `TF_VAR_*` values come from `.mise.local.toml`, `.env` (Docker) or the GitHub Environment `main` (CI).
+`secured_settings` and `alm_secrets` can instead be committed encrypted in `secrets.enc.json`
+([Keep secrets encrypted in the repository](../../README.md#keep-secrets-encrypted-in-the-repository)). For a variable set in both a `TF_VAR_*` environment
 variable and a `*.tfvars` file, the file wins.
 
 Groups and users are never created here. They exist in SonarQube (local, AD or SCIM), and the data refers to

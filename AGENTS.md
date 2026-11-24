@@ -25,7 +25,8 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
     (enforced). Local files only. Only `bin/plan` and `bin/apply` run OpenTofu (CI, Docker).
   - Generated files (`schemas/`, `environments/main/terraform.auto.tfvars.json`, `imports.tf`) change only through
     their generator.
-- Secrets: reading and using the testbed's credentials is fine; never commit a value (`.mise.local.toml`, `.env*`,
+- Secrets: reading and using the testbed's credentials is fine; never commit a value, except SOPS-encrypted in
+  `environments/<env>/secrets.enc.json` (`.mise.local.toml`, `.env*`, `*.agekey`, `secrets.auto.tfvars.json`,
   `*.tfstate*`, `*.tfplan`, `plan.json`, `.bootstrap/raw/` stay git-ignored). Tests use fake data only.
   A committed value: stop, say what and where, recommend rotation.
 - Writing (code, docs, replies): brief, precise, correct terminology. Correct mistakes when you find them, including the user's.

@@ -1,5 +1,7 @@
 import json
+import os
 import subprocess
+import tempfile
 from pathlib import Path
 
 BIN = Path(__file__).parent
@@ -47,6 +49,23 @@ def main() -> None:
     ), run("summary", stdin=json.dumps(plan)).stdout
     assert run("summary", stdin=json.dumps({"resource_changes": [change("gate.h", ["no-op"])]})).stdout == "No changes.\n"
     assert run("summary", stdin="{}").stdout == "No changes.\n"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        key = Path(tmp, "key.agekey")
+        subprocess.run(["age-keygen", "-o", str(key)], check=True, capture_output=True)
+        recipient = subprocess.run(["age-keygen", "-y", str(key)], check=True, capture_output=True, text=True).stdout.strip()
+        secrets = {"alm_secrets": {"GitHub": {"client_secret": "s", "private_key": "k"}}}
+        Path(tmp, "plain.json").write_text(json.dumps(secrets))
+        encrypted = subprocess.run(["sops", "encrypt", "--age", recipient, str(Path(tmp, "plain.json"))], check=True, capture_output=True, text=True).stdout
+        assert "ENC[" in encrypted and '"k"' not in encrypted
+        Path(tmp, "secrets.enc.json").write_text(encrypted)
+        decrypt = ["bash", "-c", f'source "{BIN}/functions.sh" && decrypt_secrets "$1"', "_", tmp]
+        subprocess.run(decrypt, check=True, env=os.environ | {"SOPS_AGE_KEY_FILE": str(key)})
+        assert json.loads(Path(tmp, "secrets.auto.tfvars.json").read_text()) == secrets
+        Path(tmp, "secrets.enc.json").unlink()
+        Path(tmp, "secrets.auto.tfvars.json").unlink()
+        subprocess.run(decrypt, check=True)
+        assert not Path(tmp, "secrets.auto.tfvars.json").exists(), "no encrypted file, nothing written"
 
 
 if __name__ == "__main__":
