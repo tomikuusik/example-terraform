@@ -1,4 +1,4 @@
 output "projects_resolved" {
   description = "Final merged config per project."
-  value       = module.data.projects
+  value       = module.stack.projects_resolved
 }

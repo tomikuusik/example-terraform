@@ -38,20 +38,22 @@ module "platform" {
 # ③ The data files (../../data) plus projects only this environment has (projects/ here), with a last
 # precedence layer for this environment.
 module "data" {
-  source      = "../../modules/data"
-  data_dir    = "${path.root}/../../data"
-  conventions = module.defaults.conventions
-  alm         = module.defaults.alm
+  source   = "../../modules/data"
+  data_dir = "${path.root}/../../data"
 
   extra_projects_dirs = ["${path.root}/projects"]
   project_overrides   = { "example:demo" = { visibility = "public", tags = ["showcase"] } }
   # exclude_projects  = ["acme:legacy"] # a key from data/projects this instance does not manage
 }
 
-# ④ Gates, profiles, projects, views, after the instance-wide resources and this environment's group.
+# ④ The conventions after the overlay, applied to every project (here: example-auditors and the tag
+# example); gates, profiles, projects, views, after the instance-wide resources and this environment's group.
 module "stack" {
   source     = "../../modules/stack"
   depends_on = [module.platform, sonarqube_group.example]
+
+  conventions = module.defaults.conventions
+  alm         = module.defaults.alm
 
   quality  = module.data.quality
   projects = module.data.projects

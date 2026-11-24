@@ -21,7 +21,7 @@ Before the first apply, set a real backend in `versions.tf`.
 
 | File | Contents |
 |---|---|
-| `main.tf` | `module "defaults"` (the platform data, the overlay), `module "platform"` (the instance-wide resources), `module "data"` (reads and resolves the data files) and `module "stack"` (gates, profiles, projects, views). |
+| `main.tf` | `module "defaults"` (the platform data, the overlay), `module "platform"` (the instance-wide resources), `module "data"` (reads the data files) and `module "stack"` (applies the conventions; gates, profiles, projects, views). |
 | `*.tf` (your own) | Resources only this environment has; they may use `module.defaults`, `module.platform` and `module.stack` outputs. |
 | `moved_layout.tf` | Moves the instance-wide resources from `module.stack` to `module.platform`. Delete it once applied. |
 | `moved.tf` | Not committed: the blocks `mise run moved:generate` writes between its markers. Delete them once applied. |

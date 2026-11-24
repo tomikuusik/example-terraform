@@ -313,8 +313,8 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, overlay ([environments/main](environments/main/README.md); [environments/example](environments/example/README.md) shows every option). |
 | `modules/defaults` | No provider, no resources. The platform data (`conventions`, `instance`, `alm`: typed variables whose `default` is the data) and the environment's `overlay` (`variables.tf`), the merge (`locals.tf`), one output per value. |
 | `modules/platform` | The checks of the platform data, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys`. |
-| `modules/data` | No provider, no resources. Reads the data files (`data/`), one file per domain that resolves and checks its data and outputs it: `quality.tf` (gates, profiles), `projects.tf` (precedence with the conventions as the lowest layer, extra folders, excludes, overrides; resolved to permissions and gate and profile names, and checked), `views.tf` (applications, portfolios). Takes `conventions` and `alm` from `modules/defaults`. |
-| `modules/stack` | The content, one file per stage: `quality.tf` (gates, profiles), `projects.tf` (one `module.project` per key, the resolved project as it is), `views.tf` (applications, portfolios), `outputs.tf`. Takes `quality`, `projects`, `views` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
+| `modules/data` | No provider, no resources. Reads the data files (`data/`), one file per domain that checks its data and outputs it: `quality.tf` (gates, profiles), `projects.tf` (only what the files set: precedence, extra folders, excludes, overrides; gate and profile slugs to names; checked), `views.tf` (applications, portfolios). |
+| `modules/stack` | The content, one file per stage: `quality.tf` (gates, profiles), `projects.tf` (the conventions applied: standard groups and tags, permission sets into permissions; then one `module.project` per key), `views.tf` (applications, portfolios), `outputs.tf`. Takes `conventions`, `alm` (`modules/defaults` outputs, checked against the projects in `variables.tf`) and `quality`, `projects`, `views` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
 | `modules/project` | One project from its resolved config: tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
@@ -430,13 +430,14 @@ four modules, top to bottom:
    provider and no resources. Environment resources that need the platform data use its outputs.
 2. `modules/platform` checks that data and creates the instance-wide resources (`main.tf`). Groups the
    template grants must wait for go in its `after` input.
-3. `modules/data` reads the data files (`data/`), applies the environment's project options
-   (extra folders, excludes, overrides) and precedence, with the conventions from `modules/defaults` as
-   the lowest layer, and resolves each project to what is created: permission sets become permissions,
-   gate and profile slugs become names. It checks the result and has no provider and no resources.
-4. `modules/stack` gets the resolved data, one typed variable per domain, and creates the content as it
-   is given, one file per stage: the gates and profiles (`quality.tf`), then the projects (`projects.tf`,
-   one `modules/project` each), then the applications and portfolios (`views.tf`). The environment calls
+3. `modules/data` reads the data files (`data/`) and applies the environment's project options
+   (extra folders, excludes, overrides) and precedence: only what the files set, gate and profile slugs
+   as names. It checks the files and has no provider and no resources.
+4. `modules/stack` gets the conventions from `modules/defaults` and the data, one typed variable per
+   domain. It applies the conventions to each project (standard groups and tags, permission sets into
+   permissions; checked in `variables.tf`) and creates the content, one file per stage: the gates and
+   profiles (`quality.tf`), then the projects (`projects.tf`, one `modules/project` each), then the
+   applications and portfolios (`views.tf`). The environment calls
    it with `depends_on = [module.platform]`, so new projects get the template's grants and bindings find
    their integration; the projects also wait for the gates and profiles. Any value of the same shape can replace a `module.defaults` or `module.data`
    output, one domain at a time.
@@ -445,7 +446,7 @@ Nothing checks the SonarQube edition: what the data files contain is applied. Ap
 need Developer edition or higher, portfolios Enterprise or higher; on a lower edition, their apply fails.
 
 Resources only one environment has go in plain `.tf` files in `environments/<env>/`, next to
-`module "stack"`. The outputs of `module "stack"` (`projects`, `quality_gate_names`, `quality_profile_names`)
+`module "stack"`. The outputs of `module "stack"` (`projects`, `projects_resolved`, `quality_gate_names`, `quality_profile_names`)
 `module "defaults"` (`conventions`, `instance`, `alm`) and `module "platform"` (`alm_keys`) give them the keys and
 names to refer to.
 
@@ -454,8 +455,8 @@ by name.
 
 ### Precedence
 
-A project's final configuration is built in this order, later wins: `_team.yml`, the project file, the
-environment's `project_overrides`.
+A project's final configuration is built in this order, later wins: the conventions (`modules/stack`),
+`_team.yml`, the project file, the environment's `project_overrides` (`modules/data`).
 
 - **Maps** (`group_roles`, `settings`, `multi_settings`, …) merge key by key.
 - **Tags** are the union of `standard_tags`, the team's, the project's, and the ones derived from
@@ -463,7 +464,7 @@ environment's `project_overrides`.
 - **Standard groups** from `conventions` in `modules/defaults/variables.tf` are on every project, unless the project lists them in
   `exclude_standard_groups`.
 
-`environments/main` outputs `projects_resolved`, the final configuration of each project.
+`environments/main` outputs `projects_resolved` (`module.stack`), the final configuration of each project.
 
 ### GitHub integration and bindings
 

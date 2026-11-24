@@ -1,6 +1,6 @@
 # Projects: projects/<team>/_team.yml and <KEY>.yaml (+ extra_projects_dirs), with the precedence
-# conventions -> _team.yml -> project file -> project_overrides, resolved to what modules/project
-# creates: permission sets become permissions, gate and profile slugs become names.
+# _team.yml -> project file -> project_overrides: only what the files set. Gate and profile slugs become
+# names; the conventions (standard groups and tags, permission sets) are applied in modules/stack.
 locals {
   project_dirs = concat(["${var.data_dir}/projects"], var.extra_projects_dirs)
   # "<projects dir>/<team>" => _team.yml
@@ -48,53 +48,33 @@ locals {
       main_branch      = lookup(merge(l...), "main_branch", null)
       new_code_period  = lookup(merge(l...), "new_code_period", null)
       binding          = lookup(merge(l...), "binding", null)
-      # Standard groups are the lowest layer; a project may adjust them (or drop some, below).
-      group_roles = merge(var.conventions.standard_groups, [for x in l : lookup(x, "group_roles", {})]...)
-      # Tags: standard + every layer + property tags, lower-cased, de-duplicated, sorted.
-      tags = sort(distinct([
-        for t in flatten(concat(
-          var.conventions.standard_tags,
-          [for x in l : lookup(x, "tags", [])],
-          [for prop, prefix in local.property_tag_prefixes : "${prefix}${lookup(merge(l...), prop, "")}" if lookup(merge(l...), prop, null) != null],
-        )) : replace(lower(t), "/[^a-z0-9._+#-]/", "-")
-      ]))
+      group_roles      = merge([for x in l : lookup(x, "group_roles", {})]...)
+      # Tags: every layer + property tags (modules/stack adds the standard tags and normalises them).
+      tags = distinct(flatten(concat(
+        [for x in l : lookup(x, "tags", [])],
+        [for prop, prefix in local.property_tag_prefixes : "${prefix}${lookup(merge(l...), prop, "")}" if lookup(merge(l...), prop, null) != null],
+      )))
       exclude_standard_groups = distinct(flatten([for x in l : lookup(x, "exclude_standard_groups", [])]))
     }
   }
 
-  # What modules/project creates. SonarQube does not list some permissions on a project, so granting
-  # them would show as a change in every plan: codeviewer / user are implicit for everyone on a public
-  # project, architectureadmin is never listed (it stays as the permission template set it). A grant
-  # left empty is not managed.
+  # Gate and profile slugs become the names modules/project associates.
   resolved = {
     for key, p in local.projects : key => merge(p, {
-      group_roles = { for g, set in p.group_roles : g => set if !contains(p.exclude_standard_groups, g) }
-      group_permissions = { for g, perms in {
-        for g, set in p.group_roles : g => sort(setsubtract(lookup(var.conventions.permission_sets, set, []), local.unlisted[key]))
-        if !contains(p.exclude_standard_groups, g)
-      } : g => perms if length(perms) > 0 }
-      user_permissions = { for u, perms in {
-        for u, set in p.user_roles : u => sort(setsubtract(lookup(var.conventions.permission_sets, set, []), local.unlisted[key]))
-      } : u => perms if length(perms) > 0 }
       quality_gate     = p.quality_gate == null ? null : try(local.gates[p.quality_gate].name, p.quality_gate)
       quality_profiles = { for lang, slug in p.quality_profiles : lang => try(local.profiles["${lang}/${slug}"].name, slug) }
     })
   }
-  unlisted = { for key, p in local.projects : key => concat(p.visibility == "public" ? ["codeviewer", "user"] : [], ["architectureadmin"]) }
 
-  # References to the other domains (quality.tf, the platform's alm) and values the API would refuse.
+  # References to the other data files (quality.tf) and values the API would refuse.
   unknown_refs = flatten([
     for key, p in local.projects : concat(
       p.quality_gate == null || contains(keys(local.gates), coalesce(p.quality_gate, "-")) ? [] : ["${key}: unknown quality_gate '${p.quality_gate}'"],
       [for lang, slug in p.quality_profiles : "${key}: unknown quality profile '${lang}: ${slug}'" if !contains(keys(lookup(local.quality_profiles, lang, {})), slug)],
-      p.binding == null || contains(keys(var.alm), try(p.binding.alm, "-")) ? [] : ["${key}: unknown binding.alm '${try(p.binding.alm, "")}' (see modules/defaults/variables.tf, alm)"],
     )
   ])
   invalid = flatten([
     for key, p in local.projects : concat(
-      can(regex(var.conventions.project_key_pattern, key)) ? [] : ["${key}: key does not match project_key_pattern ${var.conventions.project_key_pattern}"],
-      [for s in distinct(concat(values(p.group_roles), values(p.user_roles))) : "${key}: unknown permission set '${s}' (known: ${join(", ", keys(var.conventions.permission_sets))})" if !contains(keys(var.conventions.permission_sets), s)],
-      [for g in p.exclude_standard_groups : "${key}: exclude_standard_groups lists '${g}', not a standard group" if !contains(keys(var.conventions.standard_groups), g)],
       contains(["public", "private"], p.visibility) ? [] : ["${key}: visibility must be 'public' or 'private'"],
       contains(["SPECIFIC_ANALYSIS", "PREVIOUS_VERSION", "NUMBER_OF_DAYS", "REFERENCE_BRANCH"], try(p.new_code_period.type, "PREVIOUS_VERSION")) ? [] : ["${key}: new_code_period.type must be SPECIFIC_ANALYSIS, PREVIOUS_VERSION, NUMBER_OF_DAYS or REFERENCE_BRANCH"],
       [for k in concat(keys(p.settings), keys(p.multi_settings), keys(p.field_settings)) : "${key}: setting '${k}' must start with 'sonar.'" if !startswith(k, "sonar.")],
@@ -108,7 +88,7 @@ locals {
 }
 
 output "projects" {
-  description = "Final config per project: what modules/project creates (permissions, gate and profile names), plus team, file and the merged group_roles."
+  description = "Project key => what its files set, merged (gate and profile names); modules/stack applies the conventions."
   value       = local.resolved
 
   precondition {

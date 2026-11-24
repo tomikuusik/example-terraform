@@ -1,18 +1,3 @@
-variable "conventions" {
-  description = "Permission sets, standard groups and tags, project key pattern (module.platform output)."
-  type = object({
-    permission_sets     = map(list(string))
-    standard_groups     = map(string)
-    standard_tags       = list(string)
-    project_key_pattern = string
-  })
-}
-
-variable "alm" {
-  description = "GitHub integration key => integration (module.platform output): the keys bindings may name."
-  type        = map(object({ managed = bool }))
-}
-
 variable "data_dir" {
   description = "The data folder: quality_gates/, quality_profiles/, applications/, portfolios/, projects/."
   type        = string

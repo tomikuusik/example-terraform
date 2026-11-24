@@ -1,4 +1,4 @@
-# No provider: this module only reads and resolves data files.
+# No provider: this module only reads the data files.
 terraform {
   required_version = ">= 1.9"
 }

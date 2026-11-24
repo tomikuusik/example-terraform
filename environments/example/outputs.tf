@@ -1,6 +1,6 @@
 output "projects_resolved" {
   description = "Final merged config per project, the extra project and the override included."
-  value       = module.data.projects
+  value       = module.stack.projects_resolved
 }
 
 output "standard_groups" {
