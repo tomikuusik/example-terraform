@@ -2,6 +2,19 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-11-24: linear modules/stack (branch `linear`)
+
+Scope: "do the changes" after the layout proposal; the open choices were not answered.
+
+| Decision | Why |
+|---|---|
+| `platform/*.tf` stays HCL, read as an input (`module "platform_data"`), not moved to `config/platform.yaml`. | The user asked for more native `.tf`; it keeps the bootstrap HCL writer and the tools as they are. YAML stays an option. |
+| `modules/platform`, `project-factory` and `views` merged into `modules/stack`, one file per stage; `modules/project` kept. | One module reads, resolves and creates top to bottom; resource references replace the outputs passed between modules. A `for_each` module per project is the idiomatic grouping. |
+| Edition handling removed (`edition`, `features`, the `check`, `bindings_enabled`). | Asked for. Bootstrap fetches no applications, portfolios or bindings on an edition without them, so generated data still fits. |
+| Schema-duplicate checks and multi-environment options kept. | Not decided by the user; both can go later. |
+| Instance-setting checks are preconditions on `output "instance"`; the GitHub integration check is a validation on `var.platform` and `var.overlay`. | They must see the value after the overlay; the integration check must run before the resource (a missing `url` errors first). |
+| `environments/main/moved.tf` (the older root-to-stack moves) deleted; `modules/stack/moved_layout.tf` moves the merged modules. | Chaining a root move into a module that no longer exists is not supported. A state from before the stack needs the old file's moves first. |
+
 ## 2026-11-23: backlog run (SQ-44 to SQ-52)
 
 Scope: "all backlog items". SQ-52 was decided by the user (build the key-only mode).
