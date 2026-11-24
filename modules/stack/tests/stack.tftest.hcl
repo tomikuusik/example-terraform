@@ -1,6 +1,3 @@
-# tofu test (from modules/stack, mise run modules:test): the conventions applied to the projects (standard
-# groups and tags, permission sets), and gates, profiles, projects and views from the data files, as
-# modules/data outputs them. Plan only, against a mock provider - no SonarQube.
 mock_provider "sonarqube" {}
 
 variables {

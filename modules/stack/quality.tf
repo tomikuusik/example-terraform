@@ -1,4 +1,3 @@
-# ④ QUALITY: quality gates and profiles, from data/quality_gates and data/quality_profiles.
 resource "sonarqube_qualitygate" "this" {
   for_each   = var.quality.gates
   name       = each.value.name
@@ -14,7 +13,6 @@ resource "sonarqube_qualitygate" "this" {
   }
 }
 
-# Created here; its rules are tuned in the UI (inherited from parent, changed by its editors).
 resource "sonarqube_qualityprofile" "this" {
   for_each   = var.quality.profiles
   name       = each.value.name
@@ -23,11 +21,10 @@ resource "sonarqube_qualityprofile" "this" {
   is_default = each.value.is_default
 
   lifecycle {
-    # A replace deletes the profile, its UI-tuned rules and every profile inheriting from it.
-    # name / language changes stop the plan; parent (not read back by the importer) and
-    # is_default (moved in the UI) are set at creation only.
+    # a replace deletes the profile, its UI-tuned rules and every child profile
     prevent_destroy = true
-    ignore_changes  = [parent, is_default]
+    # parent: not read back by the importer; is_default: moved in the UI
+    ignore_changes = [parent, is_default]
   }
 }
 

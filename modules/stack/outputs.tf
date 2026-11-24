@@ -1,5 +1,3 @@
-# ⑦ OUTPUTS: for resources only one environment has (environments/<env>/*.tf). The platform data
-# itself is modules/defaults'.
 output "projects_resolved" {
   description = "Project key => final config: the files' values with the conventions applied, as modules/project creates it."
   value       = local.resolved

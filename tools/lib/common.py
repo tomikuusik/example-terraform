@@ -23,7 +23,7 @@ def load_yaml(path: Path) -> Any:
     return yaml.safe_load(Path(path).read_text()) or {}
 
 
-def dump_yaml(data: Any, schema: str | None = None, header: str = "") -> str:
-    """YAML text with an optional header and a yaml-language-server schema line."""
+def dump_yaml(data: Any, schema: str | None = None) -> str:
+    """YAML text with an optional yaml-language-server schema line."""
     schema_line = f"# yaml-language-server: $schema={schema}\n" if schema else ""
-    return header + schema_line + yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+    return schema_line + yaml.safe_dump(data, sort_keys=False, allow_unicode=True)

@@ -3,11 +3,10 @@ resource "sonarqube_project" "this" {
   name       = var.config.name
   visibility = var.config.visibility
   tags       = var.config.tags
-  # Keeps the badge token (a credential) out of state and needs no extra permission.
+  # keeps the badge token (a credential) out of state
   retrieve_badge_token = false
 
-  # sonarqube_setting has no project/component argument in the provider (global only),
-  # so project-scoped settings use the inline block of sonarqube_project.
+  # sonarqube_setting is global only: project settings are inline blocks
   dynamic "setting" {
     for_each = var.config.settings
     content {
@@ -32,7 +31,7 @@ resource "sonarqube_project" "this" {
 
   lifecycle {
     prevent_destroy = true
-    # The provider replaces a project on a name change, which prevent_destroy refuses: set at creation only.
+    # a name change replaces the project, which prevent_destroy refuses
     ignore_changes = [name]
   }
 }
@@ -65,7 +64,7 @@ resource "sonarqube_permissions" "users" {
 
   lifecycle {
     precondition {
-      # Provider 0.16.30 cannot read such a grant back: every apply would create it and fail.
+      # provider 0.16.30 cannot read such a grant back
       condition     = lower(each.key) == each.key
       error_message = "Project ${var.config.key}: user '${each.key}': logins with upper-case letters cannot be managed (provider bug); grant it through a group."
     }
@@ -80,7 +79,7 @@ resource "sonarqube_project_links" "this" {
 
   lifecycle {
     precondition {
-      # SonarQube types a link by its lower-cased name and refuses to delete built-in types, so a later delete fails the apply.
+      # SonarQube types a link by its lower-cased name and refuses to delete built-in types
       condition     = !contains(["homepage", "ci", "issue", "scm", "scm_dev"], lower(each.key))
       error_message = "Project ${var.config.key}: link '${each.key}' is a built-in link type, set by the scanner (sonar.links.*); remove it from the file (README \"Stop managing built-in project links\")."
     }
@@ -98,12 +97,10 @@ resource "sonarqube_new_code_periods" "this" {
   project = sonarqube_project.this.project
   type    = var.config.new_code_period.type
   value   = var.config.new_code_period.value
-  # REFERENCE_BRANCH may point at the renamed main branch.
+  # REFERENCE_BRANCH may name the renamed main branch
   depends_on = [sonarqube_project_main_branch.this]
 }
 
-# ---------------------------------------------------------------- GitHub repository binding (Developer edition+)
-# The factory only passes a binding when the edition supports it.
 resource "sonarqube_github_binding" "this" {
   count                   = var.config.binding == null ? 0 : 1
   alm_setting             = var.config.binding.alm

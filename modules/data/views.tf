@@ -1,12 +1,12 @@
-# Views: data/applications/<key>.yaml and data/portfolios/<key>.yaml, without the projects this
-# environment excludes. Any other unknown project key fails in modules/stack views.tf.
 locals {
+  view_files = {
+    for kind in ["applications", "portfolios"] : kind => {
+      for f in fileset("${var.data_dir}/${kind}", "*.yaml") : trimsuffix(f, ".yaml") => yamldecode(file("${var.data_dir}/${kind}/${f}"))
+    }
+  }
   views = {
-    for d in ["applications", "portfolios"] : d => {
-      for f in fileset("${var.data_dir}/${d}", "*.yaml") :
-      trimsuffix(f, ".yaml") => merge(yamldecode(file("${var.data_dir}/${d}/${f}")), {
-        projects = [for p in try(yamldecode(file("${var.data_dir}/${d}/${f}")).projects, []) : p if !contains(var.exclude_projects, p)]
-      })
+    for kind, by_key in local.view_files : kind => {
+      for key, view in by_key : key => merge(view, { projects = [for p in try(view.projects, []) : p if !contains(var.exclude_projects, p)] })
     }
   }
 }

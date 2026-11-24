@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.9" # validations that refer to other variables
+  required_version = ">= 1.9"
   required_providers {
     sonarqube = {
       source  = "jdamata/sonarqube"

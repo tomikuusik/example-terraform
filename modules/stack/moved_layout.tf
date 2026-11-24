@@ -1,6 +1,4 @@
-# The modules platform, project-factory and views were merged into this module. Needed by a
-# state from before that change; delete once every environment applied it. The instance-wide
-# resources have since moved on to modules/platform: environments/main/moved_layout.tf continues the chain.
+# Delete once every environment applied it; environments/main/moved_layout.tf continues the chain.
 moved {
   from = module.project_factory.module.project
   to   = module.project

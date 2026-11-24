@@ -1,7 +1,3 @@
-# ① INPUTS: the platform conventions (modules/defaults outputs) and the data files (modules/data outputs),
-# one variable per domain, or any value of the same shape. Attributes not listed here (e.g. a project's
-# team) are dropped. The environment calls this module with depends_on = [module.platform]: new projects
-# get the template's grants, bindings need their integration.
 variable "conventions" {
   description = "Permission sets, standard groups and tags, project key pattern: applied to every project (projects.tf)."
   type = object({
@@ -62,8 +58,8 @@ variable "projects" {
   }))
 
   validation {
-    condition     = length([for k, p in var.projects : k if !can(regex(var.conventions.project_key_pattern, k))]) == 0
-    error_message = "Keys not matching project_key_pattern ${var.conventions.project_key_pattern}: ${join(", ", [for k, p in var.projects : k if !can(regex(var.conventions.project_key_pattern, k))])}."
+    condition     = length([for key in keys(var.projects) : key if !can(regex(var.conventions.project_key_pattern, key))]) == 0
+    error_message = "Keys not matching project_key_pattern ${var.conventions.project_key_pattern}: ${join(", ", [for key in keys(var.projects) : key if !can(regex(var.conventions.project_key_pattern, key))])}."
   }
   validation {
     condition     = length(flatten([for k, p in var.projects : [for s in concat(values(p.group_roles), values(p.user_roles)) : s if !contains(keys(var.conventions.permission_sets), s)]])) == 0
@@ -93,7 +89,7 @@ variable "views" {
       name           = string
       description    = string
       visibility     = optional(string, "private")
-      selection_mode = optional(string, "MANUAL") # NONE, MANUAL, TAGS, REGEXP, REST
+      selection_mode = optional(string, "MANUAL")
       regexp         = optional(string)
       tags           = optional(list(string))
       projects       = list(string)

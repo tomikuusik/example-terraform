@@ -1,5 +1,3 @@
-# ⑥ VIEWS: applications and portfolios, from data/applications and data/portfolios. They list
-# projects, so they reference the project modules (and are created after them).
 resource "sonarqube_application" "this" {
   for_each    = var.views.applications
   key         = each.key

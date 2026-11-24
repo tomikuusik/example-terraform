@@ -1,5 +1,3 @@
-# tofu test (from modules/platform, mise run modules:test): the checks of the platform data and the
-# instance-wide resources. Plan only, against a mock provider - no SonarQube.
 mock_provider "sonarqube" {}
 
 variables {

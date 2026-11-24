@@ -1,6 +1,3 @@
-# tofu test (from modules/data, mise run modules:test): what the project files set, merged; an environment
-# with an extra, an excluded and an overridden project; data the API would refuse fails the plan. No
-# provider, no conventions (modules/stack applies them): the data files are tests/data.
 variables {
   data_dir = "tests/data"
 }
@@ -61,7 +58,6 @@ run "unknown_override_field" {
   expect_failures = [var.project_overrides]
 }
 
-# tests/data/config/applications/app.yaml lists acme:gone: excluding it leaves it out of the view.
 run "exclude_listed_in_view" {
   command = plan
   variables {

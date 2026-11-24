@@ -2,7 +2,7 @@ import copy
 import tempfile
 from pathlib import Path
 
-from bootstrap.generate.config.context import HEADER, Converter, load_settings, platform_key
+from bootstrap.generate.config.context import Converter, load_settings, platform_key
 from bootstrap.generate.config.run import convert
 from bootstrap.generate.config.write import write, write_needs_rename
 from tools.lib.common import Json
@@ -151,7 +151,7 @@ def main() -> None:
         assert "org:one: HTTP 403" in str(e.code), e.code
     with tempfile.TemporaryDirectory() as tmp:
         write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
-        assert (Path(tmp) / "data/projects/s42/org_one.yaml").read_text().startswith(HEADER)
+        assert (Path(tmp) / "data/projects/s42/org_one.yaml").read_text().startswith("# yaml-language-server: $schema=")
         assert "$schema=../../../schemas/project.schema.json" in (Path(tmp) / "data/projects/s42/org_one.yaml").read_text()
         assert all(load_default(Path(tmp, PLATFORM_FILE), n) == conv.files[platform_key(n)][0] for n in ("conventions", "instance", "alm")), "each default, one file"
         try:

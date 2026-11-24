@@ -1,5 +1,3 @@
-# tofu test (from modules/defaults, mise run modules:test): the platform data (set here instead of the
-# defaults) after an environment's overlay. No provider.
 variables {
   conventions = {
     permission_sets = { reader = ["codeviewer", "user"], admin = ["admin"] }

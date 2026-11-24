@@ -1,5 +1,3 @@
-# The platform data (modules/defaults outputs, or any value of the same shape), checked here before any
-# resource uses it, then the template name, the secrets and what the template grants wait for.
 variable "conventions" {
   description = "Permission sets, standard groups (on every project, and the default permission template), standard tags, project key pattern."
   type = object({
@@ -10,7 +8,7 @@ variable "conventions" {
   })
 
   validation {
-    # SonarQube 26.11 also lists architectureadmin, but its permissions API never grants it.
+    # SonarQube 26.11 lists architectureadmin too, but its permissions API never grants it
     condition     = alltrue([for p in flatten(values(var.conventions.permission_sets)) : contains(["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"], p)])
     error_message = "permission_sets may only use admin, codeviewer, issueadmin, scan, securityhotspotadmin, user."
   }
@@ -35,7 +33,6 @@ variable "instance" {
     error_message = "Global setting keys must start with sonar. or provisioning."
   }
   validation {
-    # api/settings/set (the provider) refuses it: "use the API v2".
     condition     = !contains(keys(var.instance.settings), "sonar.multi-quality-mode.enabled")
     error_message = "sonar.multi-quality-mode.enabled (MQR mode) can only be set through API v2: set it in the UI."
   }

@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from bootstrap.generate.config.context import DATA_DIRS, HEADER, Converter
+from bootstrap.generate.config.context import DATA_DIRS, Converter
 from bootstrap.lib.hcl import dump_default
 from tools.lib.common import Json, dump_yaml, keep_history
 from tools.lib.platform import PLATFORM_FILE
@@ -33,7 +33,7 @@ def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path,
             continue
         path = out / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(dump_yaml(data, schema, HEADER))
+        path.write_text(dump_yaml(data, schema))
     (out / env_dir).mkdir(parents=True, exist_ok=True)
     (out / env_dir / "terraform.auto.tfvars.json").write_text(json.dumps(tfvars, indent=2) + "\n")
     lines = ["# Generation report", "", "From bootstrap/generate/config/. Nothing listed here is changed by OpenTofu.", ""]
