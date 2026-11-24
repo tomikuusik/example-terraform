@@ -461,7 +461,7 @@ it. Scripts talk to each other only through files.
 | `add_matched_bindings` | `false` | `true` writes each `suggested_binding` as a real binding. |
 | `matched_binding_alm` | empty | Integration key for those bindings. Empty: the only GitHub integration in SonarQube. |
 | `follow_standard_permissions` | `false` | `true` gives projects whose standard groups differ the standard permissions on the next apply. See [Project permissions and the standard](#project-permissions-and-the-standard). |
-| `skip_settings` | `sonar.core.id`, `sonar.core.startTime` | Global settings never written to `instance` in `modules/defaults/variables.tf`. |
+| `skip_settings` | `sonar.core.id`, `sonar.core.startTime` | Global settings never managed: not written to `instance` in `modules/defaults/variables.tf`, nor, for a `.secured` key, to the overlay's `secured_settings` (no `TF_VAR_secured_settings` value needed; SonarQube keeps the stored one). |
 
 Environment variables of `bootstrap.sh`:
 

@@ -102,7 +102,9 @@ def instance(c: Converter) -> None:
         if mine := {k: v for k, v in data[kind].items() if INSTANCE_SPECIFIC.match(k)}:
             own[kind] = mine
             data[kind] = {k: v for k, v in data[kind].items() if k not in mine}
-    if secured := sorted(inst.get("secured_set", [])):
+    for key in sorted(k for k in inst.get("secured_set", []) if k in c.cfg["skip_settings"]):
+        c.note("Not managed", f"secured setting {key}: in skip_settings, stays as it is in SonarQube")
+    if secured := sorted(k for k in inst.get("secured_set", []) if k not in c.cfg["skip_settings"]):
         own["secured_settings"] = secured
     for key in secured:
         c.note("Secrets to provide", f"TF_VAR_secured_settings[\"{key}\"] - the API never returns the value")

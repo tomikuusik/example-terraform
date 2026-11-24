@@ -73,7 +73,8 @@ matched_binding_alm:
 # The template's project-creator grant (the user who created a project) is never pinned per
 # project and stays as it is in SonarQube.
 follow_standard_permissions: false
-# Global settings never written to modules/defaults/variables.tf (instance) (server-generated).
+# Global settings never managed (server-generated ones; secured ones such as
+# sonar.auth.github.clientSecret.secured then need no TF_VAR_secured_settings value).
 skip_settings:
   - sonar.core.id
   - sonar.core.startTime

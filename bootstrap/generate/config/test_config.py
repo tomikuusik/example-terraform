@@ -64,6 +64,9 @@ def main() -> None:
         "settings": {"sonar.core.serverBaseURL": "https://sq.acme.example", "sonar.auth.github.enabled": "true"},
         "secured_settings": ["sonar.x.secured"]}}}, "this instance's URL, auth and secured settings: the overlay, not the defaults"
     assert f[platform_key("instance")]["settings"] == {"sonar.a": "1"}, "SQ-12: MQR mode is API v2 only, reported"
+    skipped = Converter(snap, load_settings(None) | {"skip_settings": ["sonar.x.secured"]}, props)
+    assert "secured_settings" not in convert(skipped)["overlay"]["instance"], "a skipped secured setting is not managed"
+    assert "secured setting sonar.x.secured: in skip_settings, stays as it is in SonarQube" in skipped.report["Not managed"]
     assert any("sonar.multi-quality-mode.enabled" in x for x in conv.report["Not managed"])
     assert f[platform_key("instance")]["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"
     assert f["data/quality_profiles/java/my-java.yaml"] == {"name": "My Java", "language": "java", "parent": "Sonar way", "is_default": False,
