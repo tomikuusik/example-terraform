@@ -365,7 +365,7 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `modules/project` | One project from its resolved config: tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
-| `bin/` | `plan`, `apply` (OpenTofu per environment, used by CI and Docker), `summary` (plan JSON to Markdown). |
+| `bin/` | `plan`, `apply` (OpenTofu per environment, used by CI and Docker), `summary` (plan JSON to Markdown), `functions.sh` (shared by them). |
 | `Dockerfile` | The image CI and Docker users run `bin/` in: OpenTofu, `bash`, `jq`. |
 | `.github/` | Issue form, issue-to-PR workflow, CI: checks, plan and apply per environment. |
 

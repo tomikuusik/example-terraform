@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -o nounset -o errexit -o pipefail
 
 jq -r '
   def count($kind): map(select(if $kind == "import" then .import elif $kind == "move" then .move else .kind == $kind end)) | length;
