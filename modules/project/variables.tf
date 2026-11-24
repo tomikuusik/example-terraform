@@ -1,5 +1,5 @@
 variable "config" {
-  description = "Fully resolved project config (modules/data projects): permissions, gate and profile names. Checked there."
+  description = "Fully resolved project config (modules/stack projects_resolved): permissions, gate and profile names. Checked in modules/data and modules/stack."
   type = object({
     key               = string
     name              = string

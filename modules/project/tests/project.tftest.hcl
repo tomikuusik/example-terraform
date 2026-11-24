@@ -1,4 +1,4 @@
-# tofu test (from modules/project): resources from a resolved config (modules/data checks it). Plan only,
+# tofu test (from modules/project): resources from a resolved config (modules/data and modules/stack check it). Plan only,
 # against a mock provider - no SonarQube.
 mock_provider "sonarqube" {}
 
