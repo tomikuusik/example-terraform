@@ -297,9 +297,9 @@ Do this once, if an environment's state already manages links of a built-in type
 
 ### Run OpenTofu in CI
 
-`.github/workflows/tofu.yml` runs the checks (`validate.yml`), then one job per `environments/<env>`
-(`example` excluded) in the Docker image. On a pull request or another branch it runs `bin/plan <env>`; on
-a push to `main` it runs `bin/apply <env>`, which applies the plan it just made, without approval. The
+`.github/workflows/ci.yaml` runs the checks (`validate.yml`), then one job per `environments/<env>`
+(`example` excluded): it builds the image with buildah and runs `bin/plan <env>` in it with podman. Only on
+a push to `main`, a separate step then runs `bin/apply <env>`, which applies that saved plan, without approval. The
 job summary shows a table of changes per resource type and every delete, replace and forget; the job log has the full
 plan. One run per environment at a time.
 
@@ -310,7 +310,7 @@ Set up once per environment:
 2. Create a GitHub Environment named `<env>` with the variable `SONAR_HOST` and the secrets
    `SONAR_TOKEN`, `ARTIFACTORY_TOKEN` and, if the data needs them, `SECURED_SETTINGS` and `ALM_SECRETS`
    (the JSON of `TF_VAR_secured_settings`, `TF_VAR_alm_secrets`).
-3. In `.github/workflows/tofu.yml`, rename `TF_TOKEN_artifactory_example_com` to `TF_TOKEN_` plus your
+3. In `.github/workflows/ci.yaml`, rename `TF_TOKEN_artifactory_example_com` to `TF_TOKEN_` plus your
    host with `.` and `-` replaced by `_`, here and in `.env.example`.
 
 After the first apply after a bootstrap, delete `environments/main/imports.tf` in a pull request.
@@ -325,6 +325,9 @@ docker build -t sonarqube-iac .
 docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/plan main
 docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/apply main
 ```
+
+`bin/apply` applies the plan `bin/plan` saved (`environments/<env>/plan.tfplan`); without one it stops.
+Podman and buildah take the same commands (`buildah build -t sonarqube-iac .`, `podman run …`).
 
 Without Docker: `mise run tofu:plan -- main`, `mise run tofu:apply -- main`. `bin/plan` writes
 `.reports/<env>/plan.txt`, `.reports/<env>/summary.md` and, outside CI, `environments/<env>/plan.json` for

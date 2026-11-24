@@ -39,7 +39,7 @@ description = "Plan one environment: .reports/<env>/plan.txt and summary.md, env
 run = "bin/plan"
 
 [tasks."tofu:apply"]
-description = "Plan one environment, then apply exactly that plan. Usage: mise run tofu:apply -- ENV"
+description = "Apply the plan tofu:plan saved for one environment. Usage: mise run tofu:apply -- ENV"
 run = "bin/apply"
 
 [tasks.check]

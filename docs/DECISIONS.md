@@ -9,11 +9,11 @@ or Python, state in Artifactory (placeholders), automatic apply on `main`, no pl
 
 | Decision | Why |
 |---|---|
-| `validate.yml` is only a reusable workflow; `tofu.yml` calls it before the plans. | One run of the checks per push, and no plan of a change that fails them. Branch protection now names `tofu / validate`. |
+| `validate.yml` is only a reusable workflow; `ci.yaml` calls it before the plans. | One run of the checks per push, and no plan of a change that fails them. Branch protection now names `ci / validate`. |
 | The matrix is every `environments/*/` but `example`. | `example` is a sample; a new environment fails its plan until its GitHub Environment has secrets, so nothing applies by accident. |
-| `bin/apply` plans again and applies that saved plan. | The log shows exactly what was applied. |
+| Plan and apply are separate steps; `bin/apply` only applies the plan `bin/plan` saved, and runs only on a push to `main`. | Asked for. The apply cannot do more than the plan in the same job showed. |
 | Only the Markdown summary goes to the job summary; nothing is uploaded. | `*.tfplan` and `plan.json` hold secret values; the text plan is already in the job log. |
-| The image is built in every run, no registry. | One `docker build` of two layers; no image to publish or pin. |
+| The image is built with buildah in every run and run with podman, no registry. | buildah asked for; podman uses buildah's image store and passes secrets by name (`-e NAME`), not on the command line. |
 | OpenTofu's version is in `mise.toml` and the Dockerfile; `bin/check-tool-versions` (pre-commit) fails on a difference. `jq` is Debian's. | No mise in the image, as asked. |
 
 ## 2026-11-24: the platform data in modules/defaults, its resources in modules/platform (branch `linear`)

@@ -1,4 +1,4 @@
-name: tofu
+name: ci
 
 on:
   pull_request:
@@ -37,27 +37,34 @@ jobs:
       cancel-in-progress: false
     env:
       ENV_NAME: ${{ matrix.env }}
-      COMMAND: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'apply' || 'plan' }}
+      TF_VAR_sonar_host: ${{ vars.SONAR_HOST }}
+      TF_VAR_sonar_token: ${{ secrets.SONAR_TOKEN }}
+      TF_VAR_secured_settings: ${{ secrets.SECURED_SETTINGS || '{}' }}
+      TF_VAR_alm_secrets: ${{ secrets.ALM_SECRETS || '{}' }}
+      TF_TOKEN_artifactory_example_com: ${{ secrets.ARTIFACTORY_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build -t sonarqube-iac .
-      - name: tofu ${{ env.COMMAND }}
-        env:
-          TF_VAR_sonar_host: ${{ vars.SONAR_HOST }}
-          TF_VAR_sonar_token: ${{ secrets.SONAR_TOKEN }}
-          TF_VAR_secured_settings: ${{ secrets.SECURED_SETTINGS || '{}' }}
-          TF_VAR_alm_secrets: ${{ secrets.ALM_SECRETS || '{}' }}
-          TF_TOKEN_artifactory_example_com: ${{ secrets.ARTIFACTORY_TOKEN }}
+      - name: build image
+        run: buildah build --layers --format docker -t localhost/sonarqube-iac .
+      - name: tofu plan
         run: >-
-          docker run --rm -v "$PWD:/repo"
+          podman run --rm -v "$PWD:/repo"
           -e CI -e TF_VAR_sonar_host -e TF_VAR_sonar_token -e TF_VAR_secured_settings -e TF_VAR_alm_secrets
           -e TF_TOKEN_artifactory_example_com
-          sonarqube-iac "bin/$COMMAND" "$ENV_NAME"
-      - if: always()
+          localhost/sonarqube-iac bin/plan "$ENV_NAME"
+      - name: summary
+        if: always()
         run: |
           {
-            echo "## $ENV_NAME: $COMMAND"
+            echo "## $ENV_NAME"
             cat ".reports/$ENV_NAME/summary.md" 2>/dev/null || echo "No plan."
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: tofu apply
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: >-
+          podman run --rm -v "$PWD:/repo"
+          -e CI -e TF_VAR_sonar_host -e TF_VAR_sonar_token -e TF_VAR_secured_settings -e TF_VAR_alm_secrets
+          -e TF_TOKEN_artifactory_example_com
+          localhost/sonarqube-iac bin/apply "$ENV_NAME"

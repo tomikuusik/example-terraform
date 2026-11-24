@@ -2,6 +2,10 @@
 set -euo pipefail
 
 [[ $# -eq 1 ]] || { echo "usage: bin/apply <env>" >&2; exit 2; }
+env=$1
 root=$(cd "$(dirname "$0")/.." && pwd)
-"$root/bin/plan" "$1"
-tofu -chdir="$root/environments/$1" apply -input=false -no-color plan.tfplan
+dir=$root/environments/$env
+[[ $env =~ ^[A-Za-z0-9_-]+$ && -f $dir/versions.tf ]] || { echo "not an environment: environments/$env" >&2; exit 2; }
+[[ -f $dir/plan.tfplan ]] || { echo "no saved plan: run bin/plan $env first" >&2; exit 2; }
+
+tofu -chdir="$dir" apply -input=false -no-color plan.tfplan
