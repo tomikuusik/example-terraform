@@ -2,14 +2,14 @@
 
 Reads the JSON produced by stefanbuck/github-issue-parser from an environment variable
 (default ISSUE_JSON) and, by its action:
-  create / update  data/projects/<folder path>/<KEY with ':' -> '_'>.yaml, validated against schemas/project.schema.json
+  create / update  data/projects/<team>/<KEY with ':' -> '_'>.yaml, validated against schemas/project.schema.json
   rename           tools/rename_project.py: the file, applications / portfolios, a moved block
   delete           removes the file and the key from applications / portfolios; the state must
                    forget the project before the apply (`note`, in the PR body) - it stays in SonarQube
 Issue content is treated as data only: it is never executed. Writes only data/
 applications/ and portfolios/, and the moved file.
 
-  ISSUE_JSON='{"action":"create","folder":"payments/checkout","key":"my-org:my-repo","name":"My Repo"}' \\
+  ISSUE_JSON='{"action":"create","team":"team_x","key":"my-org:my-repo","name":"My Repo"}' \\
     uv run python -m tools.issue_to_project
 """
 
@@ -35,7 +35,7 @@ CONFIG: Json = {
     "moved": "modules/stack/moved.tf",
 }
 ACTIONS = ("create", "update", "rename", "delete")
-KEEP = "(keep / folder default)"  # dropdown value meaning "don't set"
+KEEP = "(keep / team default)"  # dropdown value meaning "don't set"
 
 
 class RequestError(Exception):
@@ -51,21 +51,21 @@ def answer(issue: Json, field: str) -> str:
 def apply_request(issue: Json, projects_dir: Path, schema: Json) -> tuple[str, str, Path, str]:
     """Returns (action, key, the file written or deleted, extra): the moved block of a rename,
     the state command of a delete, else ""."""
-    action, folder, key = answer(issue, "action"), answer(issue, "folder"), answer(issue, "key")
+    action, team, key = answer(issue, "action"), answer(issue, "team"), answer(issue, "key")
     if action not in ACTIONS:
         raise RequestError(f"action must be one of {', '.join(ACTIONS)}, got {action!r}")
     if not re.fullmatch(schema["properties"]["key"]["pattern"], key):
         raise RequestError(f"invalid project key {key!r} (expected <org>:<repo_name>)")
-    folders = schema["definitions"]["folder"]["enum"]
-    if folder not in folders:
-        raise RequestError(f"unknown folder {folder!r}; known: {', '.join(folders)}")
+    teams = schema["definitions"]["team"]["enum"]
+    if team not in teams:
+        raise RequestError(f"unknown team {team!r}; known: {', '.join(teams)}")
 
     if action in ("rename", "delete"):
-        return rename_or_delete(action, folder, key, answer(issue, "new_key"), projects_dir, schema)
+        return rename_or_delete(action, team, key, answer(issue, "new_key"), projects_dir, schema)
 
-    target = projects_dir / folder / f"{key.replace(':', '_')}.yaml"
-    if target.resolve().parent != (projects_dir / folder).resolve():
-        raise RequestError(f"project key {key!r} would write outside {projects_dir / folder}")
+    target = projects_dir / team / f"{key.replace(':', '_')}.yaml"
+    if target.resolve().parent != (projects_dir / team).resolve():
+        raise RequestError(f"project key {key!r} would write outside {projects_dir / team}")
     existing = find_project(projects_dir, key)
     if action == "create" and existing:
         raise RequestError(f"{key} already exists in {existing} - use action 'update'")
@@ -75,7 +75,7 @@ def apply_request(issue: Json, projects_dir: Path, schema: Json) -> tuple[str, s
         if not existing:
             raise RequestError(f"{key} does not exist - use action 'create'")
         if existing.resolve() != target.resolve():
-            raise RequestError(f"{key} lives in {existing}; moving between folders is a manual PR (see README)")
+            raise RequestError(f"{key} lives in {existing}; moving between teams is a manual PR (see README)")
 
     data: Json = yaml.safe_load(existing.read_text()) if existing else {"key": key}
     if name := answer(issue, "name"):
@@ -104,18 +104,18 @@ def apply_request(issue: Json, projects_dir: Path, schema: Json) -> tuple[str, s
         raise RequestError("; ".join(f"{'/'.join(map(str, e.path)) or '(root)'}: {e.message}" for e in errors))
 
     target.parent.mkdir(parents=True, exist_ok=True)
-    depth = "../" * (len(target.relative_to(projects_dir).parts) + 1)  # data/projects/<a>/<b>/ -> ../../../../
+    depth = "../" * (len(target.relative_to(projects_dir).parts) + 1)  # data/projects/<team>/ -> ../../../
     header = f"# yaml-language-server: $schema={depth}schemas/project.schema.json\n"
     target.write_text(header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
     return action, key, target, ""
 
 
-def rename_or_delete(action: str, folder: str, key: str, new_key: str, projects_dir: Path, schema: Json) -> tuple[str, str, Path, str]:
+def rename_or_delete(action: str, team: str, key: str, new_key: str, projects_dir: Path, schema: Json) -> tuple[str, str, Path, str]:
     existing = find_project(projects_dir, key)
     if existing is None:
         raise RequestError(f"{key} does not exist")
-    if existing.parent.resolve() != (projects_dir / folder).resolve():
-        raise RequestError(f"{key} lives in {existing}, not in folder {folder!r}")  # the folder is the requester's confirmation
+    if existing.parent.resolve() != (projects_dir / team).resolve():
+        raise RequestError(f"{key} lives in {existing}, not in team {team!r}")  # the team is the requester's confirmation
     if action == "rename":
         if not new_key:
             raise RequestError("rename needs a new project key")

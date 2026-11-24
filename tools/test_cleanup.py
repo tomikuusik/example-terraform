@@ -19,11 +19,11 @@ def main() -> None:
         app.write_text("name: App\nprojects:\n  - acme:b\n  - acme:b-api\n")
         decisions = data / "d.csv"
         # Excel: BOM, ';', extra columns
-        decisions.write_text("﻿key;action;move_to;sof_code;reason\nacme:a;move;s7;SOF-9;x\nacme:b;delete;;;\nacme:c;;;;\n", encoding="utf-8")
+        decisions.write_text("﻿key;action;team;sof_code;reason\nacme:a;move;s7;SOF-9;x\nacme:b;delete;;;\nacme:c;;;;\n", encoding="utf-8")
         rows = read_rows(decisions)
 
-        for bad in ({"key": "acme:nope", "action": "keep"}, {"key": "acme:a", "action": "move", "move_to": "s9"},
-                    {"key": "acme:a", "action": "move", "move_to": "../x"}, {"key": "acme:a", "action": "decide"}):
+        for bad in ({"key": "acme:nope", "action": "keep"}, {"key": "acme:a", "action": "move", "team": "s9"},
+                    {"key": "acme:a", "action": "move", "team": "../x"}, {"key": "acme:a", "action": "decide"}):
             try:
                 apply([*rows, bad], projects)
             except CleanupError:

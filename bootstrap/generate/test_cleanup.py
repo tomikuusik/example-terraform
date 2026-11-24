@@ -63,7 +63,7 @@ def main() -> None:
     # SQ-24: lines of code, repository activity, suggestions
     assert (rows["org:lost"]["ncloc"], rows["org:lost"]["issues"], rows["org:never"]["ncloc"]) == ("10", "3", "")
     assert (rows["org:nosvc"]["repo_archived"], rows["org:nosvc"]["repo_pushed_at"], rows["org:lost"]["repo_archived"]) == (True, "2024-01-01T00:00:00Z", "")
-    suggested = {k: (r["action"], r["move_to"]) for k, r in rows.items()}
+    suggested = {k: (r["action"], r["team"]) for k, r in rows.items()}
     assert suggested == {"org:one": ("keep", ""),  # service folder
                          "org:old": ("delete", ""), "org:never": ("delete", ""),  # 0 LOC / never analyzed
                          "org:nosvc": ("delete", ""),  # repository archived

@@ -15,25 +15,26 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         platform, config = Path(tmp, "platform"), Path(tmp, "data")
         projects = config / "projects"
-        for folder in (platform, config / "quality_profiles", config / "quality_gates", config / "applications", projects / "s1/web", projects / "_cleanup/x"):
+        for folder in (platform, config / "quality_profiles", config / "quality_gates", config / "applications", projects / "s1", projects / "_cleanup"):
             folder.mkdir(parents=True)
         (platform / "variables.tf").write_text('variable "conventions" {\n  default = {\n    permission_sets = { dev = ["user"] }\n'
                                                '    standard_groups = { "sonar-users" = "dev" }\n    project_key_pattern = "^[a-z]+:\\\\S+$"\n  }\n}\n\n'
                                                'variable "alm" {\n  default = { gh = { url = "u", app_id = "1", client_id = "c" } }\n}\n')
         d = collect(platform / "variables.tf", config)
-        assert d["folders"] == ["s1", "s1/web"], "nested folders, no triage folders: " + str(d["folders"])
+        assert d["teams"] == ["s1"], d["teams"]
         assert (d["permission_sets"], d["standard_groups"], d["alm"], d["key_pattern"]) == (["dev"], ["sonar-users"], ["gh"], r"^[a-z]+:\S+$"), d
         assert "_cleanup" not in build_issue_form(d)
 
         # SQ-30: files OpenTofu would silently skip
-        for f in ("s1/a_b.yaml", "s1/_defaults.yml", "s1/web/a_d.yaml", "s1/web/_application.yml", "s1/_portfolio.yml", ".gitkeep"):
+        for f in ("s1/a_b.yaml", "s1/_team.yml", ".gitkeep"):
             Path(projects, f).write_text("")
         (config / "quality_gates/g.yaml").write_text("")
         assert unread(config) == []
-        for f in ("s1/a_c.yml", "s1/_team.yml", "a_e.yaml"):
+        for f in ("s1/a_c.yml", "s1/sub/a_d.yaml", "a_e.yaml"):
+            Path(projects, f).parent.mkdir(exist_ok=True)
             Path(projects, f).write_text("")
         (config / "quality_gates/h.yml").write_text("")
-        assert unread(config) == [*(projects / f for f in ("a_e.yaml", "s1/_team.yml", "s1/a_c.yml")), config / "quality_gates/h.yml"], unread(config)
+        assert unread(config) == [*(projects / f for f in ("a_e.yaml", "s1/a_c.yml", "s1/sub/a_d.yaml")), config / "quality_gates/h.yml"], unread(config)
 
     schemas = build_schemas(d)
     project = schemas["project.schema.json"]
@@ -42,11 +43,7 @@ def main() -> None:
     assert valid(project, multi), "multi-value and field-set settings"
     assert not valid(project, multi | {"multi_settings": {"sonar.exclusions": "**/gen/**"}}), "a list, not a string"
     assert not valid(project, multi | {"field_settings": {"other.key": [{"a": "b"}]}}), "sonar.* keys only"
-    assert valid(schemas["folder_defaults.schema.json"], {"multi_settings": {"sonar.exclusions": ["x"]}}), "folder defaults too"
-    assert not valid(schemas["folder_defaults.schema.json"], {"name": "X"}), "a name is the project's own"
-    assert valid(schemas["folder_application.schema.json"], {"key": "web", "name": "Web"})
-    assert not valid(schemas["folder_application.schema.json"], {"key": "web", "name": "Web", "projects": ["a:b"]}), "its projects are the folder's"
-    assert not valid(schemas["folder_portfolio.schema.json"], {"key": "dept", "name": "Dept"}), "a portfolio needs a description"
+    assert valid(schemas["team.schema.json"], {"multi_settings": {"sonar.exclusions": ["x"]}}), "team defaults too"
 
     # Managed in the UI / by the deployment, not in data files.
     profile, gate = schemas["quality_profile.schema.json"], schemas["quality_gate.schema.json"]

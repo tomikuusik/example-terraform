@@ -32,8 +32,7 @@ def main() -> None:
         write(q / "kept.yaml", "name: Kept\nis_default: false\ncleanup_exempt: audit until 2999-01-01\n")
         write(root / "data/quality_profiles/java/lone.yaml", "language: java\nname: Lone\nis_default: false\n")
         write(root / "data/applications/app.yaml", "name: App\nprojects:\n  - A:x\n  - A:y\n")
-        write(pr / "s1/_defaults.yml", "quality_gate: strict # folder gate\n")
-        write(pr / "s2/web/_defaults.yml", "quality_gate: strict\n")
+        write(pr / "s1/_team.yml", "quality_gate: strict # team gate\n")
         write(pr / "s1/a.yaml", "key: A:x\nname: X\n")
         write(pr / "s2/b.yaml", "key: A:y\nname: Y\nquality_gate: 'strict'\n")
         write(pr / "s2/c.yaml", "key: A:z\nname: Z\nquality_gate: used\n")
@@ -49,10 +48,9 @@ def main() -> None:
 
         title, notes = approve(root, "gate:strict")
         assert title == "Cleanup: merge quality gate Strict into default", title
-        assert (pr / "s1/_defaults.yml").read_text() == "quality_gate: default # folder gate\n", "comment kept"
-        assert load_yaml(pr / "s2/web/_defaults.yml")["quality_gate"] == "default", "a nested folder's defaults too"
+        assert (pr / "s1/_team.yml").read_text() == "quality_gate: default # team gate\n", "comment kept"
         assert load_yaml(pr / "s2/b.yaml")["quality_gate"] == "default" and not (q / "strict.yaml").exists()
-        assert "3 file(s)" in notes and "`environments/test/main.tf`" in notes and "main/main.tf" not in notes, notes
+        assert "2 file(s)" in notes and "`environments/test/main.tf`" in notes and "main/main.tf" not in notes, notes
 
         title, notes = approve(root, "gate:unused")
         assert not (q / "unused.yaml").exists() and "the apply deletes the gate" in notes

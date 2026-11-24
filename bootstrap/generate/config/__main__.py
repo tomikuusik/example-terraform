@@ -52,7 +52,7 @@ def main() -> None:
     tfvars = convert(conv)
     out = Path(args.out)
     write(conv, tfvars, out, Path(args.env_dir), Path(args.report), args.force)
-    n_projects = sum(1 for k in conv.files if k.startswith("data/projects/") and not k.endswith("_defaults.yml"))
+    n_projects = sum(1 for k in conv.files if k.startswith("data/projects/") and not k.endswith("_team.yml"))
     n_props = sum(1 for x in snap["projects.json"] if x["key"] in properties)
     print(f"wrote {len(conv.files)} files ({n_projects} projects, {n_props} with GitHub properties) "
           f"under {out}/ and {Path(args.env_dir) / 'terraform.auto.tfvars.json'}")

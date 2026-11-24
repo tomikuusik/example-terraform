@@ -1,3 +1,0 @@
-visibility: public
-tags: [payments]
-settings: { sonar.a: "1", sonar.b: "1" }

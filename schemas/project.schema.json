@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "SonarQube project (data/projects/<folder path>/<KEY>.yaml)",
+  "title": "SonarQube project (data/projects/<team>/<KEY>.yaml)",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -192,7 +192,7 @@
     "name"
   ],
   "definitions": {
-    "folder": {
+    "team": {
       "enum": []
     }
   }

@@ -4,21 +4,13 @@ repos:
     rev: 0.39.0
     hooks:
       - id: check-jsonschema
-        name: schema - data/projects/<folder path>/<KEY>.yaml, environments/<env>/projects/…
-        files: ^(data|environments/[^/]+)/projects/([^/]+/)+[^/]+\.yaml$
+        name: schema - data/projects/<team>/<KEY>.yaml, environments/<env>/projects/…
+        files: ^(data|environments/[^/]+)/projects/[^/]+/[^/]+\.yaml$
         args: [--schemafile, schemas/project.schema.json]
       - id: check-jsonschema
-        name: schema - data/projects/<folder path>/_defaults.yml, environments/<env>/projects/…
-        files: ^(data|environments/[^/]+)/projects/([^/]+/)+_defaults\.yml$
-        args: [--schemafile, schemas/folder_defaults.schema.json]
-      - id: check-jsonschema
-        name: schema - data/projects/<folder path>/_application.yml, environments/<env>/projects/…
-        files: ^(data|environments/[^/]+)/projects/([^/]+/)+_application\.yml$
-        args: [--schemafile, schemas/folder_application.schema.json]
-      - id: check-jsonschema
-        name: schema - data/projects/<folder path>/_portfolio.yml, environments/<env>/projects/…
-        files: ^(data|environments/[^/]+)/projects/([^/]+/)+_portfolio\.yml$
-        args: [--schemafile, schemas/folder_portfolio.schema.json]
+        name: schema - data/projects/<team>/_team.yml, environments/<env>/projects/…
+        files: ^(data|environments/[^/]+)/projects/[^/]+/_team\.yml$
+        args: [--schemafile, schemas/team.schema.json]
       - id: check-jsonschema
         name: schema - data/quality_gates
         files: ^data/quality_gates/[^/]+\.yaml$

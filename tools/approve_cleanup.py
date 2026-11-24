@@ -3,7 +3,7 @@
 
   project           delete its file and its key in applications / portfolios (as an issue `delete`)
   gate, unused      delete its file: the apply deletes the gate
-  gate, duplicate   point every quality_gate that names it (project files, _defaults.yml) at merge_into, then
+  gate, duplicate   point every quality_gate that names it (project files, _team.yml) at merge_into, then
                     delete its file; project_overrides that name it are listed, to edit by hand
   profile           delete its file; the profile has prevent_destroy, so each environment needs a
                     `state rm` before the apply, and the profile is then deleted in SonarQube by hand
@@ -27,7 +27,7 @@ import yaml
 from tools.candidates import CandidatesError, find, load_overrides, load_projects, split_exempt
 from tools.cleanup_issues import MARKER
 from tools.lib.common import Json, load_yaml
-from tools.lib.projects import delete, find_project, folder_files, project_files, scalar
+from tools.lib.projects import delete, find_project, scalar
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
@@ -63,11 +63,11 @@ def current(root: Path, cid: str) -> Json:
 
 
 def repoint(root: Path, old: str, new: str) -> list[Path]:
-    """Point every project file / _defaults.yml whose quality_gate is `old` at `new`; nothing written on error."""
+    """Point every project file / _team.yml whose quality_gate is `old` at `new`; nothing written on error."""
     line = re.compile(rf"^(quality_gate:[ \t]*)(['\"]?){re.escape(old)}\2([ \t]*(?:#.*)?)$", re.M)
     edits = {}
     for d in project_dirs(root):
-        for f in [*project_files(d), *folder_files(d, "_defaults.yml")]:
+        for f in sorted([*d.glob("*/*.yaml"), *d.glob("*/_team.yml")]):
             if (load_yaml(f) or {}).get("quality_gate") != old:
                 continue
             text = line.sub(lambda m: m[1] + scalar(new) + m[3], f.read_text())

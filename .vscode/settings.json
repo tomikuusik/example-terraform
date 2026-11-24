@@ -1,20 +1,10 @@
 {
   "yaml.schemas": {
     "./schemas/project.schema.json": [
-      "data/projects/**/*.yaml",
-      "environments/*/projects/**/*.yaml"
+      "data/projects/*/*.yaml"
     ],
-    "./schemas/folder_defaults.schema.json": [
-      "data/projects/**/_defaults.yml",
-      "environments/*/projects/**/_defaults.yml"
-    ],
-    "./schemas/folder_application.schema.json": [
-      "data/projects/**/_application.yml",
-      "environments/*/projects/**/_application.yml"
-    ],
-    "./schemas/folder_portfolio.schema.json": [
-      "data/projects/**/_portfolio.yml",
-      "environments/*/projects/**/_portfolio.yml"
+    "./schemas/team.schema.json": [
+      "data/projects/*/_team.yml"
     ],
     "./schemas/quality_gate.schema.json": [
       "data/quality_gates/*.yaml"
@@ -32,8 +22,6 @@
   "yaml.validate": true,
   "yaml.completion": true,
   "files.associations": {
-    "_defaults.yml": "yaml",
-    "_application.yml": "yaml",
-    "_portfolio.yml": "yaml"
+    "_team.yml": "yaml"
   }
 }

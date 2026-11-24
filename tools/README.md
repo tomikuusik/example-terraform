@@ -26,7 +26,7 @@ tool changes, see [`project:rename`](#projectrename).
 
 ### Move or delete many projects at once
 
-1. Write a decisions CSV with the columns `key`, `action`, `move_to` and, optionally, `sof_code`. `action` is
+1. Write a decisions CSV with the columns `key`, `action`, `team` and, optionally, `sof_code`. `action` is
    `move`, `delete` or empty (`keep`).
 2. Apply the decisions to the files:
 
@@ -96,7 +96,7 @@ Runs in GitHub Actions when a maintainer adds the `approved-request` label to an
 
 | Action | Effect |
 |---|---|
-| create | Writes `data/projects/<folder path>/<KEY>.yaml`, in the folder the form names. |
+| create | Writes `data/projects/<team>/<KEY>.yaml`. |
 | update | Fields set in the form replace the file's; `group_roles` merge; the rest stays. Comments in the file are dropped. |
 | rename | As [`project:rename`](#projectrename). |
 | delete | Deletes the file and the key in applications and portfolios. |
@@ -118,15 +118,15 @@ It refuses an unknown old key, an existing new key or file name, and a key outsi
 
 ### `project:cleanup`
 
-- Checks every row first. An unknown key, action or folder writes nothing.
-- `move` moves the file to `data/projects/<move_to>/`, a folder path. A folder named `s<N>` sets `service_id: N`; a `sof_code` cell sets
+- Checks every row first. An unknown key, action or team folder writes nothing.
+- `move` moves the file to `data/projects/<team>/`. A folder `s<N>` sets `service_id: N`; a `sof_code` cell sets
   `sof_code`.
 - `delete` is the issue form's delete.
 - Empty means `keep`.
 
 ### `cleanup:candidates`
 
-The tool resolves every project's gate and profiles as OpenTofu does (the folders' `_defaults.yml`, outermost first, then the project file).
+The tool resolves every project's gate and profiles as OpenTofu does (`_team.yml`, then the project file).
 Every environment's `project_overrides` count as uses too. It lists:
 
 | Kind | Rule |
@@ -173,7 +173,7 @@ request.
 |---|---|---|
 | Project | Deletes the file and the key in applications and portfolios. | The `state rm` per environment. |
 | Gate `unused` | Deletes the file. The apply deletes the gate. | — |
-| Gate `duplicate` | Sets `quality_gate` to `merge_into` in every project file and `_defaults.yml` that names it (comments stay), then deletes the file. | `project_overrides` that name it, to edit before merging. |
+| Gate `duplicate` | Sets `quality_gate` to `merge_into` in every project file and `_team.yml` that names it (comments stay), then deletes the file. | `project_overrides` that name it, to edit before merging. |
 | Profile `unused` | Deletes the file. | The `state rm` per environment (`prevent_destroy`); then delete the profile in SonarQube by hand. |
 
 A gate or profile is checked again first: one that is used again or exempt is refused, as is a project

@@ -75,12 +75,12 @@ def main() -> None:
             "rules in quality profiles and custom rules - tuned in the UI"} <= set(conv.report["Not managed"]), conv.report["Not managed"]
     # folders: s<service_id>; stale or never analyzed -> _cleanup (even with a service_id); ambiguous match -> _conflict
     # (still generated, values kept where known); no repo / no service_id -> _unowned
-    projects = sorted(k for k in f if k.startswith("data/projects/") and not k.endswith("_defaults.yml"))
+    projects = sorted(k for k in f if k.startswith("data/projects/") and not k.endswith("_team.yml"))
     assert projects == ["data/projects/_cleanup/org_never.yaml", "data/projects/_cleanup/org_old.yaml", "data/projects/_conflict/FOO_dup.yaml", "data/projects/_conflict/FOO_dup__2.yaml",
                         "data/projects/_unowned/lonely.yaml",
                         "data/projects/_unowned/org_nosvc.yaml", "data/projects/s42/org_one.yaml", "data/projects/s42/org_two.yaml"], projects
-    assert f["data/projects/s42/_defaults.yml"] == {"tags": ["x"], "group_roles": {"Devs": "reader"}, "exclude_standard_groups": ["Admins"]}, f["data/projects/s42/_defaults.yml"]
-    assert f["data/projects/_unowned/_defaults.yml"] == {} and f["data/projects/_cleanup/_defaults.yml"] == {}, "no folder defaults in _ folders"
+    assert f["data/projects/s42/_team.yml"] == {"tags": ["x"], "group_roles": {"Devs": "reader"}, "exclude_standard_groups": ["Admins"]}, f["data/projects/s42/_team.yml"]
+    assert f["data/projects/_unowned/_team.yml"] == {} and f["data/projects/_cleanup/_team.yml"] == {}, "no team defaults in _ folders"
     # sof_code / service_id from the match (its suggested_binding is opt-in: no binding here); the existing sof-s1 tag is not repeated in tags
     assert f["data/projects/s42/org_one.yaml"] == {"key": "org:one", "name": "org:one", "sof_code": "S1", "service_id": "42", "tags": ["y"],
                                               "quality_gate": "strict-gate", "quality_profiles": {"java": "my-java"}}, f["data/projects/s42/org_one.yaml"]

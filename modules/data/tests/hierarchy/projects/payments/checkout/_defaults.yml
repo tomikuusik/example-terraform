@@ -1,3 +1,0 @@
-visibility: private
-settings: { sonar.b: "2" }
-group_roles: { Checkout Devs: developer }

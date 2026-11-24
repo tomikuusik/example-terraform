@@ -18,10 +18,10 @@ body:
   validations:
     required: true
 - type: dropdown
-  id: folder
+  id: team
   attributes:
-    label: Folder
-    description: 'rename / delete: the folder the project is in now'
+    label: Team folder
+    description: 'rename / delete: the team the project is in now'
     options: []
   validations:
     required: true
@@ -66,7 +66,7 @@ body:
     label: Quality gate
     description: ''
     options:
-    - (keep / folder default)
+    - (keep / team default)
   validations:
     required: false
 - type: input

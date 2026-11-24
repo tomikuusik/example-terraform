@@ -29,11 +29,7 @@ def main() -> None:
         "data/quality_gates/g.yaml": {"name": "Gate G", "editors": {"groups": ["Leads"]}},
         "data/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}}},
         platform_key("alm"): {"gh": {}, "gk": {"managed": False}},  # gh's details: the overlay
-        "data/projects/s1/_defaults.yml": {"quality_gate": "g", "user_roles": {"ci": "dev"}},
-        "data/projects/pay/_defaults.yml": {"user_roles": {"ops": "view"}, "visibility": "public"},  # view: only codeviewer + user
-        "data/projects/pay/web/_defaults.yml": {"visibility": "private"},
-        "data/projects/pay/web/_application.yml": {"key": "pay-web", "name": "Pay Web"},
-        "data/projects/pay/web/A_deep.yaml": {"key": "A:deep", "name": "Deep"},
+        "data/projects/s1/_team.yml": {"quality_gate": "g", "user_roles": {"ci": "dev"}},
         "data/projects/s1/A_x.yaml": {"key": "A:x", "name": "X", "quality_profiles": {"java": "p"}, "links": {"Docs": "https://x.acme.example"},
                                  "main_branch": "main", "exclude_standard_groups": ["Ops"],
                                  "binding": {"alm": "gh", "repository": "acme/x"}},
@@ -59,9 +55,6 @@ def main() -> None:
     pub = PROJECT.format('"A:pub"') + ".sonarqube_permissions."
     assert pub + 'users["bob"]' not in addrs and pub + 'users["ci"]' in addrs, "public: a grant of only implicit permissions is left out"
     assert PROJECT.format('"A:new"') + ".sonarqube_qualitygate_project_association.this[0]" in addrs
-    deep = PROJECT.format('"A:deep"') + ".sonarqube_permissions."
-    assert deep + 'users["ops"]' in addrs, "nested folders: the outer folder's defaults apply, the inner one's visibility wins"
-    assert "module.stack.sonarqube_application.this[\"pay-web\"]" in addrs, "a folder application"
     assert f"{x}sonarqube_github_binding.this[0]" in addrs, "no edition gating: a binding in the files is planned"
     assert not any(t in a for a in addrs for t in ("usergroup_association.this[\"g|", "activate_rule", "sonarqube_rule", "sonarqube_plugin")), "SQ-21: not managed"
     assert not any('alm_github.this["gk"]' in a for a in addrs), "SQ-52: a key-only integration is never created"

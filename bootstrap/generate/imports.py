@@ -33,7 +33,6 @@ from bootstrap.lib.sonar import REPORTS
 from bootstrap.lib.sonar_ids import IDEMPOTENT_CREATE, NO_IMPORTER, import_id
 from tools.lib.common import Json, keep_history, load_yaml
 from tools.lib.platform import PLATFORM_FILE, load_default
-from tools.lib.projects import folder_defaults, folder_files, project_files
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
@@ -169,18 +168,18 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     for key in (k for k, v in alm.items() if v.get("managed", True)):
         add(f"{P}sonarqube_alm_github.this{idx(key)}", "sonarqube_alm_github", {"key": key})
 
-    # ---- modules/data projects.tf + modules/project (precedence: folder _defaults.yml, outermost first -> project file)
+    # ---- modules/data projects.tf + modules/project (precedence: _team.yml -> project file)
     standard = conv.get("standard_groups") or {}
     gate_names = {slug: g["name"] for slug, g in gates.items()}
     profile_names = {(pk.split("/")[0], pk.split("/", 1)[1]): p["name"] for pk, p in profiles.items()}
     seen = set()
-    projects_dir = data / "data/projects"
-    for f in project_files(projects_dir):  # fileset order; the first file of a key wins
+    for f in sorted((data / "data/projects").glob("*/*.yaml")):  # fileset order; the first file of a key wins
         proj = load_yaml(f)
         if proj["key"] in seen:
             continue
         seen.add(proj["key"])
-        layers = [*folder_defaults([projects_dir], f.parent.relative_to(projects_dir)), proj]
+        team = load_yaml(f.parent / "_team.yml") if (f.parent / "_team.yml").exists() else {}
+        layers = [team, proj]
         # Like the factory's lookup(merge(l...)): the last layer that has the key wins, an explicit null too.
         last = lambda attr: next((x[attr] for x in reversed(layers) if attr in x), None)  # noqa: E731
         merged = lambda attr: {k: v for x in layers for k, v in (x.get(attr) or {}).items()}  # noqa: E731
@@ -214,11 +213,10 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
             add(f"{pre}sonarqube_github_binding.this[0]", "sonarqube_github_binding", {"project": key, "repository": b["repository"]})
 
     # ---- views: only an edition that has them gives fetch data for them
-    for kind, rtype, folder_file in (("applications", "sonarqube_application", "_application.yml"),
-                                     ("portfolios", "sonarqube_portfolio", "_portfolio.yml")):
-        keys = [*yaml_files(cfg / kind), *(load_yaml(f)["key"] for f in folder_files(projects_dir, folder_file))]
-        for k in keys:
-            add(f"{STACK}{rtype}.this{idx(k)}", rtype, {"key": k})
+    for k in yaml_files(cfg / "applications"):
+        add(f"{STACK}sonarqube_application.this{idx(k)}", "sonarqube_application", {"key": k})
+    for k in yaml_files(cfg / "portfolios"):
+        add(f"{STACK}sonarqube_portfolio.this{idx(k)}", "sonarqube_portfolio", {"key": k})
     return out
 
 
