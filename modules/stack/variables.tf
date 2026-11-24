@@ -1,16 +1,7 @@
 # ① INPUTS: the resolved data files (modules/data outputs), one variable per domain, or any value of the
-# same shape, and from modules/platform the template and integration keys the projects wait for.
-# Attributes not listed here (e.g. a project's team) are dropped.
-variable "permission_template" {
-  description = "Name of the default permission template (modules/platform output): new projects wait for it and its grants."
-  type        = string
-}
-
-variable "alm_keys" {
-  description = "GitHub integration keys bindings may name (modules/platform output): bindings wait for the integrations."
-  type        = list(string)
-}
-
+# same shape. Attributes not listed here (e.g. a project's team) are dropped. The environment calls this
+# module with depends_on = [module.platform]: new projects get the template's grants, bindings need
+# their integration.
 variable "quality" {
   description = "gates: slug => gate; profiles: \"<language>/<slug>\" => profile; profile_editors: who may edit a profile's rules."
   type = object({

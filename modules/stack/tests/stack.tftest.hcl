@@ -4,8 +4,6 @@
 mock_provider "sonarqube" {}
 
 variables {
-  permission_template = "Default template"
-  alm_keys            = ["gh", "legacy"]
   quality = {
     gates           = { strict = { name = "Strict", is_default = true, editors = { groups = ["ignored"] } } } # extra attributes are dropped
     profiles        = { "java/my-java" = { name = "My Java", language = "java" } }

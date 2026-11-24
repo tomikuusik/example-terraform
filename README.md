@@ -328,9 +328,9 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `schemas/` | Generated JSON Schemas and issue form dropdowns (`mise run schemas`). |
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, overlay ([environments/main](environments/main/README.md)). |
 | `modules/defaults` | No provider, no resources. The platform data (`conventions`, `instance`, `alm`: typed variables whose `default` is the data) and the environment's `overlay` (`variables.tf`), the merge (`locals.tf`), one output per value. |
-| `modules/platform` | The checks of the platform data, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `permission_template` and `alm_keys`. |
+| `modules/platform` | The checks of the platform data, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys`. |
 | `modules/data` | No provider, no resources. Reads the data files (`config/`, `projects/`), one file per domain that resolves and checks its data and outputs it: `quality.tf` (gates, profiles), `projects.tf` (precedence with the conventions as the lowest layer, extra folders, excludes, overrides; resolved to permissions and gate and profile names, and checked), `views.tf` (applications, portfolios). Takes `conventions` and `alm` from `modules/defaults`. |
-| `modules/stack` | The content, one file per stage: `quality.tf` (gates, profiles), `projects.tf` (one `module.project` per key, the resolved project as it is), `views.tf` (applications, portfolios), `outputs.tf`. Takes `quality`, `projects`, `views` (`modules/data` outputs) and `permission_template` and `alm_keys` (`modules/platform` outputs, for the order). `moved.tf` holds key renames. |
+| `modules/stack` | The content, one file per stage: `quality.tf` (gates, profiles), `projects.tf` (one `module.project` per key, the resolved project as it is), `views.tf` (applications, portfolios), `outputs.tf`. Takes `quality`, `projects`, `views` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
 | `modules/project` | One project from its resolved config: tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
@@ -452,9 +452,9 @@ four modules, top to bottom:
    gate and profile slugs become names. It checks the result and has no provider and no resources.
 4. `modules/stack` gets the resolved data, one typed variable per domain, and creates the content as it
    is given, one file per stage: the gates and profiles (`quality.tf`), then the projects (`projects.tf`,
-   one `modules/project` each), then the applications and portfolios (`views.tf`). The projects wait for
-   the gates, the profiles, and `permission_template` and `alm_keys`, outputs that wait for the template
-   and the integrations. Any value of the same shape can replace a `module.defaults` or `module.data`
+   one `modules/project` each), then the applications and portfolios (`views.tf`). The environment calls
+   it with `depends_on = [module.platform]`, so new projects get the template's grants and bindings find
+   their integration; the projects also wait for the gates and profiles. Any value of the same shape can replace a `module.defaults` or `module.data`
    output, one domain at a time.
 
 Nothing checks the SonarQube edition: what the data files contain is applied. Applications and bindings

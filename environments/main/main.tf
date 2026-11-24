@@ -30,15 +30,15 @@ module "data" {
   alm         = module.defaults.alm
 }
 
-# ④ modules/stack: gates, profiles, projects, views. Resources only one environment has go in plain .tf
-# files next to this one; module.defaults outputs conventions, instance and alm, module.platform
-# alm_keys, and module.stack projects, quality_gate_names and quality_profile_names for them.
+# ④ modules/stack: gates, profiles, projects, views, after the instance-wide resources (new projects get
+# the template's grants, bindings need their integration). Resources only one environment has go in
+# plain .tf files next to this one; module.defaults outputs conventions, instance and alm,
+# module.platform alm_keys, and module.stack projects, quality_gate_names and quality_profile_names.
 module "stack" {
-  source = "../../modules/stack"
+  source     = "../../modules/stack"
+  depends_on = [module.platform]
 
-  permission_template = module.platform.permission_template
-  alm_keys            = module.platform.alm_keys
-  quality             = module.data.quality
-  projects            = module.data.projects
-  views               = module.data.views
+  quality  = module.data.quality
+  projects = module.data.projects
+  views    = module.data.views
 }
