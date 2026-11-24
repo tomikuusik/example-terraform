@@ -219,7 +219,7 @@ project of the snapshot doesn't get exactly one file. After a refactor, compare 
 With `manage_alm: false` (the default), `alm` in `modules/defaults/variables.tf` holds each GitHub integration key-only
 (`managed = false`): OpenTofu never creates, changes or deletes it, and `config.md` lists it under "Not
 managed". The bindings are managed anyway: every project bound to GitHub gets a `binding` in its own file
-(never in `_team.yml`), imported by `imports.tf`. To manage the integration too:
+(never in `_defaults.yml`), imported by `imports.tf`. To manage the integration too:
 
 1. In the settings file (`bootstrap/bootstrap.yaml`, or the file `SETTINGS` points to), set:
 
@@ -483,7 +483,7 @@ requests, default 8).
 | `data/projects/_cleanup/` | Never analyzed, or the last analysis is more than `cleanup_after_days` before the fetch. |
 | `data/projects/_conflict/` | The GitHub match is ambiguous. The project is generated with the values it has. Fix the key, the repository or the pattern, then run `transform` and `generate` again. |
 | `data/projects/_unowned/` | No GitHub repository for the key, or the repository has no `service_id`. |
-| `data/projects/s<service_id>/` | Otherwise. Values shared by all its projects go to its `_team.yml`. |
+| `data/projects/s<service_id>/` | Otherwise. Values shared by all its projects go to its `_defaults.yml`. |
 
 `_cleanup/`, `_conflict/` and `_unowned/` get no shared defaults, so you can move a file out of them without
 changing the project.
@@ -597,7 +597,7 @@ Every tool writes its report to `.bootstrap/reports/`, and a copy of each run to
 | `match.md` | `transform/match_projects.py` | GitHub to SonarQube: by binding, by key pattern, conflicts, unmatched, suggested bindings. |
 | `config.md` | `generate/config/` | Where each project went and why, what is left as is or not managed, permissions that differ, what to check before the apply, secrets to provide. |
 | `needs_rename.csv` | `generate/config/` | Gates and profiles with `/` in the name, whose associations are left out. |
-| `projects.csv` | `generate/cleanup.py` | One row per project, to decide what to delete or move: folder and reason, last analysis, branches, gate, profiles, tags, views, `sof_code`, `service_id`, repository, conflict, binding, lines of code, issues, repository archived or last push, and `action` / `team` filled in with a suggestion (`keep`, `delete`, `move` + `team`, `decide`). Review it, then run `mise run project:cleanup -- .bootstrap/reports/projects.csv`, which refuses `decide` rows. |
+| `projects.csv` | `generate/cleanup.py` | One row per project, to decide what to delete or move: folder and reason, last analysis, branches, gate, profiles, tags, views, `sof_code`, `service_id`, repository, conflict, binding, lines of code, issues, repository archived or last push, and `action` / `move_to` filled in with a suggestion (`keep`, `delete`, `move` + `move_to`, `decide`). Review it, then run `mise run project:cleanup -- .bootstrap/reports/projects.csv`, which refuses `decide` rows. |
 | `quality_gates.csv` | `generate/cleanup.py` | Default, built-in, projects, conditions, CaYC status, `same_as`, `suggested_action` (`keep`, `delete`, `merge` + `merge_into`). |
 | `quality_profiles.csv` | `generate/cleanup.py` | Language, parent, default, built-in, projects, active and deprecated rules, rules updated, `suggested_action` (`delete` only if unused and no profile inherits from it). |
 | `imports.csv` | `generate/imports.py` | Every resource of the first apply: `import` with ID, `idempotent`, `new`, `conflict`, and planned creates not covered. |

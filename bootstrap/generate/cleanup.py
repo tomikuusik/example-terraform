@@ -2,7 +2,7 @@
 decide what to delete or move (tools/cleanup.py then applies a decisions CSV). Offline, from the
 raw SonarQube data, the GitHub match and repository list; the folder rule is generate's.
 
-Suggestions (a check, not a decision; in projects.csv the action / team columns tools/cleanup.py reads,
+Suggestions (a check, not a decision; in projects.csv the action / move_to columns tools/cleanup.py reads,
 so a reviewed file is applied as is - `decide` rows are refused until changed):
   project in _cleanup / _conflict / _unowned: no lines of code (never analyzed, or ncloc 0) or its
     repository archived -> delete; one matched repository with a service_id -> move s<id>; else decide.
@@ -35,7 +35,7 @@ CONFIG: Json = {
 }
 PROJECT_COLUMNS = ["key", "name", "folder", "reason", "last_analysis", "days_since", "branches", "quality_gate",
                    "quality_profiles", "tags", "in_views", "sof_code", "service_id", "matched_repo", "conflict", "binding",
-                   "ncloc", "issues", "repo_archived", "repo_pushed_at", "action", "team"]
+                   "ncloc", "issues", "repo_archived", "repo_pushed_at", "action", "move_to"]
 GATE_COLUMNS = ["name", "default", "builtin", "projects", "project_keys", "conditions", "cayc", "same_as", "suggested_action", "merge_into"]
 PROFILE_COLUMNS = ["language", "name", "parent", "default", "builtin", "projects", "active_rules", "deprecated_rules", "rules_updated",
                    "suggested_action"]
@@ -76,7 +76,7 @@ def project_rows(c: Converter, repos: dict[str, Json] | None = None) -> list[Jso
         ms = measures.get(p["key"], {})
         repo = (repos or {}).get(props.get("repo", "").replace(":", "/", 1).lower())
         archived = repo.get("archived") if repo else None
-        action, team = suggest(folder, last is not None, ms.get("ncloc", ""), archived, props)
+        action, move_to = suggest(folder, last is not None, ms.get("ncloc", ""), archived, props)
         rows.append({
             "key": p["key"], "name": p["name"], "folder": folder, "reason": reason,
             "last_analysis": (last or "")[:10],
@@ -90,7 +90,7 @@ def project_rows(c: Converter, repos: dict[str, Json] | None = None) -> list[Jso
             "binding": (p.get("binding") or {}).get("repository", ""),
             "ncloc": ms.get("ncloc", ""), "issues": ms.get("violations", ""),
             "repo_archived": "" if archived is None else archived, "repo_pushed_at": (repo or {}).get("pushed_at", ""),
-            "action": action, "team": team,
+            "action": action, "move_to": move_to,
         })
     return rows
 

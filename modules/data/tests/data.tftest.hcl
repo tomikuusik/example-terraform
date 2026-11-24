@@ -40,7 +40,7 @@ run "environment" {
     error_message = "the override wins over team defaults and the file: ${jsonencode(output.projects["acme:b"])}"
   }
   assert {
-    condition     = output.projects["acme:extra"].team == "s2" && output.projects["acme:extra"].quality_profiles == { java = "My Java" }
+    condition     = output.projects["acme:extra"].folder == "s2" && output.projects["acme:extra"].quality_profiles == { java = "My Java" }
     error_message = "the extra project keeps its own folder: ${jsonencode(output.projects["acme:extra"])}"
   }
 }

@@ -160,7 +160,7 @@ def only_github_alm(c: Converter) -> str | None:
     return keys[0] if len(keys) == 1 else None
 
 
-def team_defaults(c: Converter, projects: list[Json]) -> Json:
+def folder_defaults(c: Converter, projects: list[Json]) -> Json:
     """Values every project of the folder shares; removed from the projects."""
     team = {}
     for k in ("visibility", "quality_gate", "main_branch", "new_code_period"):

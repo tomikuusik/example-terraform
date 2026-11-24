@@ -1,8 +1,8 @@
 """Apply a decisions CSV (e.g. the bootstrap's cleanup CSV after editing) to the project files.
 
-Columns used (others are ignored): key, action, team, and optionally sof_code.
+Columns used (others are ignored): key, action, move_to, and optionally sof_code.
   keep (or empty)  nothing
-  move             moves the file to data/projects/<team>/; a team folder s<N> sets service_id N,
+  move             moves the file to data/projects/<move_to>/ (a folder path); a folder named s<N> sets service_id N,
                    a sof_code cell sets sof_code
   delete           deletes the file and the key in applications / portfolios (as an issue `delete`)
 Every row is checked before anything is written. Deleted keys go to a CSV for the deletion in
@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 from tools.lib.common import Json, dump_yaml, keep_history, load_yaml
-from tools.lib.projects import delete
+from tools.lib.projects import delete, project_files
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
@@ -26,6 +26,7 @@ CONFIG: Json = {
     "out": ".reports/delete_in_sonarqube.csv",
 }
 ACTIONS = ("keep", "move", "delete")
+FOLDER_PATH = r"[^/.][^/]*(/[^/.][^/]*)*"  # relative, no .. (as modules/data checks a folder path)
 
 
 class CleanupError(Exception):
@@ -41,7 +42,7 @@ def read_rows(path: Path) -> list[Json]:
 def check(rows: list[Json], files: dict[str, Path], projects_dir: Path) -> list[str]:
     errors, seen = [], set()
     for n, r in enumerate(rows, start=2):  # line 1 is the header
-        key, action, team = r.get("key", ""), r.get("action", "") or "keep", r.get("team", "")
+        key, action, folder = r.get("key", ""), r.get("action", "") or "keep", r.get("move_to", "")
         if action not in ACTIONS:
             errors.append(f"line {n}: {key}: action must be {', '.join(ACTIONS)} or empty, got {action!r}")
         if key not in files:
@@ -50,29 +51,30 @@ def check(rows: list[Json], files: dict[str, Path], projects_dir: Path) -> list[
             errors.append(f"line {n}: {key} is in more than one row")
         seen.add(key)
         if action == "move":
-            if not team or "/" in team or team.startswith(".") or not (projects_dir / team).is_dir():
-                errors.append(f"line {n}: {key}: unknown team {team!r} (a folder in {projects_dir}/)")
-            elif key in files and files[key].parent.name != team and (projects_dir / team / files[key].name).exists():
-                errors.append(f"line {n}: {key}: {projects_dir / team / files[key].name} already exists")
+            if not re.fullmatch(FOLDER_PATH, folder) or not (projects_dir / folder).is_dir():
+                errors.append(f"line {n}: {key}: unknown folder {folder!r} (a folder path in {projects_dir}/)")
+            elif key in files and files[key].parent != projects_dir / folder and (projects_dir / folder / files[key].name).exists():
+                errors.append(f"line {n}: {key}: {projects_dir / folder / files[key].name} already exists")
     return errors
 
 
 def apply(rows: list[Json], projects_dir: Path) -> tuple[list[str], list[Json]]:
     """Returns (what was done, one row per deleted project). CleanupError if any row is wrong (nothing written)."""
-    files = {load_yaml(p).get("key"): p for p in projects_dir.glob("*/*.yaml")}
+    files = {load_yaml(p).get("key"): p for p in project_files(projects_dir)}
     if errors := check(rows, files, projects_dir):
         raise CleanupError("\n".join(errors))
     done, deleted = [], []
     for r in rows:
-        key, action, team, path = r["key"], r.get("action") or "keep", r.get("team", ""), files[r["key"]]
+        key, action, folder, path = r["key"], r.get("action") or "keep", r.get("move_to", ""), files[r["key"]]
         if action == "move":
             data = load_yaml(path)
-            if m := re.fullmatch(r"s(\d+)", team):
+            if m := re.fullmatch(r"s(\d+)", Path(folder).name):
                 data["service_id"] = m[1]
             if r.get("sof_code"):
                 data["sof_code"] = r["sof_code"]
-            target = projects_dir / team / path.name
-            target.write_text(dump_yaml(data, "../../schemas/project.schema.json"))
+            target = projects_dir / folder / path.name
+            to_repository_root = "../" * (len(target.relative_to(projects_dir).parts) + 1)
+            target.write_text(dump_yaml(data, f"{to_repository_root}schemas/project.schema.json"))
             if target != path:
                 path.unlink()
             done.append(f"moved {key}: {path} -> {target}")
@@ -89,7 +91,7 @@ def apply(rows: list[Json], projects_dir: Path) -> tuple[list[str], list[Json]]:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("csv", help="decisions CSV: key, action, team[, sof_code]")
+    p.add_argument("csv", help="decisions CSV: key, action, move_to[, sof_code]")
     p.add_argument("--projects-dir", default=CONFIG["projects_dir"])
     p.add_argument("--out", default=CONFIG["out"], help="deleted projects (default: %(default)s)")
     args = p.parse_args()

@@ -13,7 +13,12 @@
                 <list>
                   <Item>
                     <option name="pattern" value="true" />
-                    <option name="path" value="data/projects/*/*.yaml" />
+                    <option name="path" value="data/projects/**/*.yaml" />
+                    <option name="mappingKind" value="Pattern" />
+                  </Item>
+                  <Item>
+                    <option name="pattern" value="true" />
+                    <option name="path" value="environments/*/projects/**/*.yaml" />
                     <option name="mappingKind" value="Pattern" />
                   </Item>
                 </list>
@@ -21,17 +26,68 @@
             </SchemaInfo>
           </value>
         </entry>
-        <entry key="SonarQube team defaults">
+        <entry key="SonarQube folder defaults">
           <value>
             <SchemaInfo>
-              <option name="name" value="SonarQube team defaults" />
-              <option name="relativePathToSchema" value="schemas/team.schema.json" />
+              <option name="name" value="SonarQube folder defaults" />
+              <option name="relativePathToSchema" value="schemas/folder_defaults.schema.json" />
               <option name="schemaVersion" value="JSON Schema version 7" />
               <option name="patterns">
                 <list>
                   <Item>
                     <option name="pattern" value="true" />
-                    <option name="path" value="data/projects/*/_team.yml" />
+                    <option name="path" value="data/projects/**/_defaults.yml" />
+                    <option name="mappingKind" value="Pattern" />
+                  </Item>
+                  <Item>
+                    <option name="pattern" value="true" />
+                    <option name="path" value="environments/*/projects/**/_defaults.yml" />
+                    <option name="mappingKind" value="Pattern" />
+                  </Item>
+                </list>
+              </option>
+            </SchemaInfo>
+          </value>
+        </entry>
+        <entry key="SonarQube folder application">
+          <value>
+            <SchemaInfo>
+              <option name="name" value="SonarQube folder application" />
+              <option name="relativePathToSchema" value="schemas/folder_application.schema.json" />
+              <option name="schemaVersion" value="JSON Schema version 7" />
+              <option name="patterns">
+                <list>
+                  <Item>
+                    <option name="pattern" value="true" />
+                    <option name="path" value="data/projects/**/_application.yml" />
+                    <option name="mappingKind" value="Pattern" />
+                  </Item>
+                  <Item>
+                    <option name="pattern" value="true" />
+                    <option name="path" value="environments/*/projects/**/_application.yml" />
+                    <option name="mappingKind" value="Pattern" />
+                  </Item>
+                </list>
+              </option>
+            </SchemaInfo>
+          </value>
+        </entry>
+        <entry key="SonarQube folder portfolio">
+          <value>
+            <SchemaInfo>
+              <option name="name" value="SonarQube folder portfolio" />
+              <option name="relativePathToSchema" value="schemas/folder_portfolio.schema.json" />
+              <option name="schemaVersion" value="JSON Schema version 7" />
+              <option name="patterns">
+                <list>
+                  <Item>
+                    <option name="pattern" value="true" />
+                    <option name="path" value="data/projects/**/_portfolio.yml" />
+                    <option name="mappingKind" value="Pattern" />
+                  </Item>
+                  <Item>
+                    <option name="pattern" value="true" />
+                    <option name="path" value="environments/*/projects/**/_portfolio.yml" />
                     <option name="mappingKind" value="Pattern" />
                   </Item>
                 </list>

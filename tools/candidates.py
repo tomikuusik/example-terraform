@@ -2,7 +2,7 @@
 --usage (SonarQube's project list) stale projects and projects without a file.
 
 Rules (a suggestion; a human decides):
-  gate     unused: no project's resolved quality_gate (_team.yml -> project file, plus any
+  gate     unused: no project's resolved quality_gate (folder _defaults.yml -> project file, plus any
            environment's project_overrides), not is_default (projects without a gate use the default)
            duplicate: same conditions as another gate -> merge_into (default, most used, first slug)
   profile  unused: no project's resolved quality_profiles, not is_default, no profile has it as parent
@@ -30,6 +30,7 @@ import hcl2
 
 from tools.lib.common import Json, keep_history, load_yaml
 from tools.lib.platform import OPTIONS, literal
+from tools.lib.projects import folder_defaults, last_set, project_files
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
@@ -132,17 +133,21 @@ def find_projects(projects: dict[str, Json], usage: list[Json], now: datetime, d
 
 
 def load_projects(projects_dirs: list[Path]) -> dict[str, Json]:
-    """key => {file, folder, quality_gate, quality_profiles, cleanup_exempt}, _team.yml under the project file."""
+    """key => {file, folder, quality_gate, quality_profiles, cleanup_exempt}, the folders' _defaults.yml
+    under the project file. projects_dirs[0] is data/projects; an environment's tree also inherits from it."""
     out = {}
     for d in projects_dirs:
-        for f in sorted(d.glob("*/*.yaml")):
-            p, team = load_yaml(f), load_yaml(f.parent / "_team.yml") if (f.parent / "_team.yml").exists() else {}
+        roots = list(dict.fromkeys([projects_dirs[0], d]))
+        for f in project_files(d):
+            folder = f.parent.relative_to(d)
+            p = load_yaml(f)
+            layers = [*folder_defaults(roots, folder), p]
             out[p["key"]] = {
                 "file": str(f),
-                "folder": f.parent.name,
-                "quality_gate": p.get("quality_gate", team.get("quality_gate")),
-                "quality_profiles": team.get("quality_profiles", {}) | p.get("quality_profiles", {}),
-                "cleanup_exempt": p.get("cleanup_exempt"),  # the project file's own, never _team.yml's
+                "folder": folder.as_posix(),
+                "quality_gate": last_set(layers, "quality_gate"),
+                "quality_profiles": {lang: slug for layer in layers for lang, slug in (layer.get("quality_profiles") or {}).items()},
+                "cleanup_exempt": p.get("cleanup_exempt"),  # the project file's own, never a folder's
             }
     return out
 

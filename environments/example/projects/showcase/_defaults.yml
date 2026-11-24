@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../../schemas/folder_defaults.schema.json
+# Inherited by every project below showcase/, the HCL folder in main.tf included.
+tags: [showcase]
+settings:
+  sonar.cpd.exclusions: "**/fixtures/**"

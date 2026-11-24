@@ -2,8 +2,8 @@
 
 This repository manages a SonarQube instance with OpenTofu and the
 [`jdamata/sonarqube`](https://registry.terraform.io/providers/jdamata/sonarqube) provider. YAML and HCL
-data files describe the instance: one file per project, defaults per team folder, instance-wide conventions,
-quality gates and quality profiles.
+data files describe the instance: one file per project in a folder tree (department, team, application,
+… with defaults inherited down the tree), instance-wide conventions, quality gates and quality profiles.
 
 The data files are the source of truth. You create, change, rename and delete projects by editing them, by
 hand or through the GitHub issue form, which opens a pull request. The helpers in [`tools/`](tools/README.md)
@@ -80,7 +80,8 @@ Before your first `tofu apply`, configure a real backend in `environments/main/v
 
 ### Add a project
 
-1. Create `data/projects/<team>/<KEY>.yaml`. For the fields, see [Project file](#project-file). Alternatively,
+1. Create `data/projects/<folder path>/<KEY>.yaml`, e.g. `data/projects/payments/checkout/my-org_checkout.yaml`.
+   For the fields, see [Project file](#project-file); for folders, [Folder tree](#folder-tree). Alternatively,
    open the GitHub issue form; a maintainer's `approved-request` label turns it into a pull request.
 2. Plan and apply in each `environments/<env>` that should have the project:
 
@@ -89,10 +90,10 @@ Before your first `tofu apply`, configure a real backend in `environments/main/v
    mise exec -- tofu apply plan.tfplan
    ```
 
-### Add a quality gate, quality profile or team folder
+### Add a quality gate, quality profile or folder
 
 1. Add the file (`data/quality_gates/<slug>.yaml`, `data/quality_profiles/<language>/<slug>.yaml`) or
-   the folder (`data/projects/<team>/`).
+   the folder (`data/projects/<folder path>/`).
 2. Regenerate the schemas and the issue form dropdowns:
 
    ```bash
@@ -106,7 +107,7 @@ Developer edition or higher. Nothing checks the edition: on Community Build, a b
 
 1. Make sure the GitHub integration is in `alm` in `modules/defaults/variables.tf`, managed or key-only. See
    [Add the GitHub integration](#add-the-github-integration).
-2. Add a `binding` to the project file, or to `_team.yml` for every project of the folder:
+2. Add a `binding` to the project file, or to a folder's `_defaults.yml` for every project below it:
 
    ```yaml
    binding:
@@ -191,10 +192,26 @@ says why each project landed there.
 - To decide many at once, fill in `.bootstrap/reports/projects.csv` and run
   `mise run project:cleanup -- .bootstrap/reports/projects.csv`.
 
-### Move a project to another team
+### Move a project to another folder
 
-Move its file to the other folder. The state address is the project key, so only the folder defaults
-change.
+Move its file to the other folder. The state address is the project key, so only what it inherits
+changes: the defaults of its folders, and the folder applications and portfolios it is in. The same holds
+for a whole folder.
+
+### Add an application or portfolio for a folder
+
+Add `_application.yml` (the projects below the folder) or `_portfolio.yml` (the folder applications below
+it, and the projects below it that are in none of them) to the folder, then run `mise run schemas`:
+
+```yaml
+# data/projects/payments/checkout/_portfolio.yml
+key: team-checkout
+name: Team Checkout
+description: Every project of team Checkout
+```
+
+A new project in the folder is in them on the next plan. For a view across folders, use
+`data/applications/` or `data/portfolios/` instead.
 
 ### Rename a project key
 
@@ -314,17 +331,18 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `data/quality_gates/<slug>.yaml` | One gate per file (`-2`, `-3`, … when two names give the same slug). At most one has `is_default`; with none, the built-in default stays. |
 | `data/quality_profiles/<language>/<slug>.yaml` | One profile per file: name, parent, default, editors. Its rules are tuned in the UI. |
 | `data/applications/`, `data/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). Applied as they are; on a lower edition the apply fails. |
-| `data/projects/s<service_id>/` | The projects of one service, from the GitHub match. `_team.yml` holds defaults for every project in the folder. |
+| `data/projects/<folder path>/` | The folder tree: any depth, e.g. department / team / application. See [Folder tree](#folder-tree). |
+| `data/projects/s<service_id>/` | The projects of one service, from the GitHub match at the bootstrap. `_defaults.yml` holds defaults for every project in the folder. |
 | `data/projects/_cleanup/` | No analysis within `cleanup_after_days`, or never analyzed: candidates for deletion. |
 | `data/projects/_conflict/` | Ambiguous GitHub match: one key, several repositories, or several keys (`FOO:pay`, `FOO_pay`) for one repository. Generated anyway; fix by hand (`.bootstrap/reports/match.md`). |
 | `data/projects/_unowned/` | No GitHub repository matches the key, or the repository has no `service_id`. |
-| `data/projects/_<name>/` | Folders starting with `_` are not offered as teams in the issue form. |
-| `data/projects/<folder>/<KEY>.yaml` | One project. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name. The key inside the file is what counts. |
+| `data/projects/_<name>/` | Folders starting with `_` (and what is below them) are not offered in the issue form. |
+| `data/projects/<folder path>/<KEY>.yaml` | One project. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name. The key inside the file is what counts. |
 | `schemas/` | Generated JSON Schemas and issue form dropdowns (`mise run schemas`). |
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, overlay ([environments/main](environments/main/README.md); [environments/example](environments/example/README.md) shows every option). |
 | `modules/defaults` | No provider, no resources. The platform data (`conventions`, `instance`, `alm`: typed variables whose `default` is the data) and the environment's `overlay` (`variables.tf`), the merge (`locals.tf`), one output per value. |
 | `modules/platform` | The checks of the platform data, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys`. |
-| `modules/data` | No provider, no resources. Reads the data files (`data/`), one file per domain that checks its data and outputs it: `quality.tf` (gates, profiles), `projects.tf` (only what the files set: precedence, extra folders, excludes, overrides; gate and profile slugs to names; checked), `views.tf` (applications, portfolios). |
+| `modules/data` | No provider, no resources. Reads the data files (`data/`) and `var.folders`, and outputs what they set, checked: `quality.tf` (gates, profiles), `folders.tf` (the folder tree: defaults, applications, portfolios per folder path), `projects.tf` (precedence down the tree, extra folders, excludes, overrides; gate and profile slugs to names), `views.tf` (applications and portfolios from their files and from folders), `outputs.tf`. |
 | `modules/stack` | The content, one file per stage: `quality.tf` (gates, profiles), `projects.tf` (the conventions applied: standard groups and tags, permission sets into permissions; then one `module.project` per key), `views.tf` (applications, portfolios), `outputs.tf`. Takes `conventions`, `alm` (`modules/defaults` outputs, checked against the projects in `variables.tf`) and `quality`, `projects`, `views` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
 | `modules/project` | One project from its resolved config: tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
@@ -361,8 +379,42 @@ binding: { alm: my-github, repository: my-org/billing }   # key in modules/defau
 cleanup_exempt: "kept for the audit until 2027-06-30"     # ignored by OpenTofu
 ```
 
-`_team.yml` takes the same fields except `key`, `name`, `sof_code`, `service_id` and `cleanup_exempt`. The
-schemas in `schemas/` are the complete definition.
+A folder's `_defaults.yml` takes the same fields except `key`, `name`, `sof_code`, `service_id` and
+`cleanup_exempt`. The schemas in `schemas/` are the complete definition.
+
+### Folder tree
+
+`data/projects/` is a tree of folders of any depth, for example department / team / application. A
+folder's meaning comes from the files in it, not from its depth:
+
+```
+data/projects/
+  payments/
+    _defaults.yml           # inherited by every project below payments/
+    _portfolio.yml          # a portfolio of what is below payments/
+    checkout/
+      _defaults.yml
+      web/
+        _application.yml    # an application of the projects below web/
+        my-org_checkout-ui.yaml
+      my-org_checkout-tools.yaml
+```
+
+| File | Fields | Effect |
+|---|---|---|
+| `_defaults.yml` | Those of a project file, except `key`, `name`, `sof_code`, `service_id`, `cleanup_exempt` | Inherited by every project below the folder, outermost folder first (see [Precedence](#precedence)). |
+| `_application.yml` | `key`, `name`, `description`, `visibility`, `tags` | An application of every project below the folder. Developer edition or higher. |
+| `_portfolio.yml` | `key`, `name`, `description`, `visibility` | A portfolio of the folder applications below the folder, and of the projects below it that are in none of them. Enterprise edition or higher. A folder portfolio inside another one fails the plan: the provider has no sub-portfolios. |
+
+Application and portfolio keys are unique among projects, applications and portfolios, folder ones and
+those in `data/applications/` and `data/portfolios/`; a clash fails the plan. The state address of a project
+or view is its key, never its folder, so moving files or folders replaces nothing.
+
+`extra_projects_dirs` and the environment option `folders` join the same tree: a folder path means the same
+folder in each. `folders` defines folders in HCL instead of files, one object per folder with its `path`
+and, optionally, `defaults`, `application`, `portfolio` (the fields of the files above) and `projects`
+(key => the fields of a project file). `environments/example` shows one. The tools (schemas, issue form,
+rename, cleanup) only read files: a project defined in HCL is edited by hand.
 
 ### Environment variables
 
@@ -388,7 +440,8 @@ Options in `environments/<env>/main.tf`: `overlay` of `module "defaults"`, the o
 | Option | Effect |
 |---|---|
 | `overlay.conventions`, `overlay.instance`, `overlay.alm` | Merged over the shared platform data in `modules/defaults/variables.tf`. Maps merge per key, lists and scalars replace, `null` removes. `environments/main` passes `var.overlay` (`terraform.auto.tfvars.json`). |
-| `extra_projects_dirs` | More project folders, same layout as `data/projects/`. A key in both `data/projects/` and an extra folder fails the plan. |
+| `extra_projects_dirs` | More project trees, laid out like `data/projects/` and joining its folder paths (a project in `<dir>/payments/` inherits `data/projects/payments/_defaults.yml`). A key, or a folder file, in both fails the plan. |
+| `folders` | Folders in HCL instead of files, joining the same tree: `path`, and optionally `defaults`, `application`, `portfolio`, `projects`. See [Folder tree](#folder-tree). |
 | `exclude_projects` | Keys not managed in this environment. They also leave its applications and portfolios. Excluding a project the environment already manages needs the `state rm` from [Delete a project](#delete-a-project). |
 | `project_overrides` | Per key, fields that win over the project file. An unknown key, or a field a project file can't have, fails the plan. |
 
@@ -441,9 +494,10 @@ four modules, top to bottom:
    provider and no resources. Environment resources that need the platform data use its outputs.
 2. `modules/platform` checks that data and creates the instance-wide resources (`main.tf`). Groups the
    template grants must wait for go in its `after` input.
-3. `modules/data` reads the data files (`data/`) and applies the environment's project options
-   (extra folders, excludes, overrides) and precedence: only what the files set, gate and profile slugs
-   as names. It checks the files and has no provider and no resources.
+3. `modules/data` reads the data files (`data/`) and the folders given in HCL (`folders`), applies the
+   environment's project options (extra folders, excludes, overrides) and the precedence down the folder
+   tree: only what the files set, gate and profile slugs as names, and the applications and portfolios of
+   folders. It checks the data and has no provider and no resources.
 4. `modules/stack` gets the conventions from `modules/defaults` and the data, one typed variable per
    domain. It applies the conventions to each project (standard groups and tags, permission sets into
    permissions; checked in `variables.tf`) and creates the content, one file per stage: the gates and
@@ -466,12 +520,15 @@ by name.
 
 ### Precedence
 
-A project's final configuration is built in this order, later wins: the conventions (`modules/stack`),
-`_team.yml`, the project file, the environment's `project_overrides` (`modules/data`).
+A project's final configuration is built in this order, later wins: the conventions (`modules/stack`), the
+`_defaults.yml` of each folder above the project from the outermost one in, the project file, the
+environment's `project_overrides` (`modules/data`).
 
 - **Maps** (`group_roles`, `settings`, `multi_settings`, …) merge key by key.
-- **Tags** are the union of `standard_tags`, the team's, the project's, and the ones derived from
-  `sof_code` and `service_id`. Derived tags are lower-cased, and characters SonarQube rejects become `-`.
+- **Scalars** (`visibility`, `quality_gate`, …): the last layer that sets one wins; `null` unsets it.
+- **Tags** and `exclude_standard_groups` are the union of every layer, so an inner layer can't remove one.
+  Tags: `standard_tags`, the folders', the project's, and the ones derived from `sof_code` and `service_id`;
+  all lower-cased, and characters SonarQube rejects become `-`.
 - **Standard groups** from `conventions` in `modules/defaults/variables.tf` are on every project, unless the project lists them in
   `exclude_standard_groups`.
 

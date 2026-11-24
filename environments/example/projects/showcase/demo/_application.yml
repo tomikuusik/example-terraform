@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../../../schemas/folder_application.schema.json
+# The projects below showcase/demo/.
+key: example-demo
+name: Example demo

@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../../schemas/folder_portfolio.schema.json
+# The folder applications below showcase/, and its projects in none of them.
+key: example-showcase
+name: Showcase
+description: Everything in the showcase department

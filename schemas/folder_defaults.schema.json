@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Team defaults (data/projects/<team>/_team.yml)",
+  "title": "Folder defaults (data/projects/<folder path>/_defaults.yml): inherited by every project below",
   "type": "object",
   "additionalProperties": false,
   "properties": {

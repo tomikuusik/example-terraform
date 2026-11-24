@@ -15,7 +15,7 @@ Writes `.reports/candidates.json` (`candidates`, `exempt`). A suggestion, never 
 
 | Kind | Rule | Source |
 |---|---|---|
-| gate | `unused`: no project uses it (after `_team.yml`, `project_overrides`), not `is_default` | data files |
+| gate | `unused`: no project uses it (after the folders' `_defaults.yml`, `project_overrides`), not `is_default` | data files |
 | gate | `duplicate`: same conditions as another gate, `merge_into` = the default, else most used, else first slug | data files |
 | profile | `unused`: no project uses it, not a default, no profile's `parent` | data files |
 | project | `never_analyzed`, `stale` (no analysis for 180 days), `empty` (0 lines of code) | `--usage` |
@@ -73,13 +73,13 @@ The only kind removed end to end: gates have no `prevent_destroy`, so the apply 
 
 Two passes:
 
-1. Point every use at `merge_into`: project files, `_team.yml`, and `project_overrides` in `environments/*/main.tf`
+1. Point every use at `merge_into`: project files, `_defaults.yml`, and `project_overrides` in `environments/*/main.tf`
    (by hand). For the YAML files:
 
    ```bash
    jq -r '.candidates[] | select(.rule=="duplicate") | "\(.id|ltrimstr("gate:")) \(.merge_into)"' .reports/candidates.json |
    while read -r g t; do
-     grep -rlE "^quality_gate: *\"?$g\"? *$" projects environments --include='*.yaml' --include='_team.yml' |
+     grep -rlE "^quality_gate: *\"?$g\"? *$" data/projects environments --include='*.yaml' --include='_defaults.yml' |
        xargs -r sed -i -E "s/^quality_gate: *\"?$g\"? *$/quality_gate: $t/"
    done
    grep -n 'quality_gate *=' environments/*/main.tf

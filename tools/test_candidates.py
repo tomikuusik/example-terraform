@@ -49,21 +49,25 @@ def main() -> None:
         }.items():
             write(config / f"quality_profiles/java/{p}.yaml", f"language: java\n{text}")
         write(config / "quality_profiles/py/lone.yaml", "language: py\nname: Lone\nis_default: false\n")
-        write(projects / "s1/_team.yml", "quality_gate: team\nquality_profiles: {java: teamp}\n")
+        write(projects / "s1/_defaults.yml", "quality_gate: team\nquality_profiles: {java: teamp}\n")
         write(projects / "s1/a.yaml", "key: a\nname: A\n")
         write(projects / "s2/b.yaml", "key: b\nname: B\nquality_gate: strict\nquality_profiles: {java: child}\n")
         write(projects / "s2/c.yaml", "key: c\nname: C\nquality_gate: strict-copy\n")
         write(projects / "s2/d.yaml", "key: d\nname: D\nquality_gate: strict-copy\n")
         write(envs / "test/projects/s3/e.yaml", "key: e\nname: E\nquality_gate: extra\n")
+        write(envs / "test/projects/s1/deep/f.yaml", "key: f\nname: F\n")
         write(envs / "test/main.tf", 'module "data" {\n  data_dir = "${path.root}/../.."\n  project_overrides = { "a" = { quality_gate = "env" } }\n}\n')
 
         dirs = [projects, envs / "test/projects"]
-        got = {c["id"]: c for c in find(config, load_projects(dirs), load_overrides(envs))}
+        loaded = load_projects(dirs)
+        assert (loaded["f"]["folder"], loaded["f"]["quality_gate"], loaded["f"]["quality_profiles"]) == ("s1/deep", "team", {"java": "teamp"}), \
+            "an environment's nested folder inherits data/projects' folders above it"
+        got = {c["id"]: c for c in find(config, loaded, load_overrides(envs))}
         assert sorted(got) == ["gate:strict", "gate:unused", "profile:java/lone", "profile:py/lone"], sorted(got)
         assert got["gate:strict"]["rule"] == "duplicate" and got["gate:strict"]["merge_into"] == "strict-copy", "most used wins"
         assert got["gate:unused"]["cleanup_exempt"] == "audit until 2026-03-01", "carried for split_exempt"
         assert got["gate:unused"]["rule"] == "unused" and got["gate:unused"]["file"] == str(config / "quality_gates/unused.yaml")
-        # default, team (_team.yml), env (override), extra (extra projects dir), base (a parent), dflt, teamp: kept
+        # default, team (_defaults.yml), env (override), extra (extra projects dir), base (a parent), dflt, teamp: kept
 
         write(envs / "bad/main.tf", 'module "data" {\n  project_overrides = { "a" = { quality_gate = "${var.x}" } }\n}\n')
         try:

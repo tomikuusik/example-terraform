@@ -36,15 +36,20 @@ module "platform" {
   alm_secrets              = var.alm_secrets
 }
 
-# ③ The data files (../../data) plus projects only this environment has (projects/ here), with a last
-# precedence layer for this environment.
+# ③ The data files (../../data) plus projects only this environment has: a folder tree in files
+# (projects/ here) and a folder in HCL, both joining the data's tree; then a last precedence layer.
 module "data" {
   source   = "../../modules/data"
   data_dir = "${path.root}/../../data"
 
   extra_projects_dirs = ["${path.root}/projects"]
-  project_overrides   = { "example:demo" = { visibility = "public", tags = ["showcase"] } }
-  # exclude_projects  = ["acme:legacy"] # a key from data/projects this instance does not manage
+  folders = [{
+    path     = "showcase/hcl"
+    defaults = { settings = { "sonar.cpd.exclusions" = "**/generated/**" } } # wins over showcase/_defaults.yml
+    projects = { "example:hcl" = { name = "Example HCL project", tags = ["hcl"] } }
+  }]
+  project_overrides = { "example:demo" = { visibility = "public" } }
+  # exclude_projects = ["acme:legacy"] # a key from data/projects this instance does not manage
 }
 
 # ④ The conventions after the overlay, applied to every project (here: example-auditors and the tag

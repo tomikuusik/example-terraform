@@ -16,8 +16,9 @@ import yaml
 
 from tools.candidates import EXEMPT
 from tools.issue_to_project import KEEP
-from tools.lib.common import Json
+from tools.lib.common import Json, load_yaml
 from tools.lib.platform import PLATFORM_FILE, load_default
+from tools.lib.projects import folder_files
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
@@ -48,16 +49,25 @@ def collect(platform_file: Path, data_dir: Path) -> Json:
         "standard_groups": sorted(conv.get("standard_groups", {})),
         "gates": sorted(p.stem for p in (data_dir / "quality_gates").glob("*.yaml")),
         "profiles": profiles,
-        # _cleanup / _conflict / _unowned are triage folders, not teams a request may pick
-        "teams": sorted(d.name for d in (data_dir / "projects").iterdir() if d.is_dir() and not d.name.startswith("_")),
+        "folders": folder_paths(data_dir / "projects"),
         "alm": sorted(load_default(platform_file, "alm")),
-        "applications": sorted(p.stem for p in (data_dir / "applications").glob("*.yaml")),
+        "applications": sorted(
+            [p.stem for p in (data_dir / "applications").glob("*.yaml")]
+            + [key for f in folder_files(data_dir / "projects", "_application.yml") if (key := (load_yaml(f) or {}).get("key"))]
+        ),
     }
 
 
-# What modules/data reads (quality.tf, projects.tf, views.tf); any other file there is silently ignored by OpenTofu.
-READ = re.compile(r"projects/[^/]+/([^/]+\.yaml|_team\.yml)|(applications|portfolios|quality_gates)/[^/]+\.yaml"
-                  r"|quality_profiles/[^/]+/[^/]+\.yaml")
+def folder_paths(projects_dir: Path) -> list[str]:
+    """Every folder path a request may put a project in; _cleanup / _conflict / _unowned (and what is
+    below them) are triage folders."""
+    paths = (d.relative_to(projects_dir) for d in projects_dir.rglob("*") if d.is_dir())
+    return sorted(p.as_posix() for p in paths if not p.parts[0].startswith("_") and not any(part.startswith(".") for part in p.parts))
+
+
+# What modules/data reads (quality.tf, folders.tf, projects.tf, views.tf); any other file there is silently ignored by OpenTofu.
+READ = re.compile(r"projects/[^/]+(/[^/]+)*/([^/]+\.yaml|_defaults\.yml|_application\.yml|_portfolio\.yml)"
+                  r"|(applications|portfolios|quality_gates)/[^/]+\.yaml|quality_profiles/[^/]+/[^/]+\.yaml")
 
 
 def unread(data_dir: Path) -> list[Path]:
@@ -155,7 +165,7 @@ def project_properties(d: Json) -> Json:
 def build_schemas(d: Json) -> dict[str, Json]:
     exempt = {"type": "string", "pattern": f"^{EXEMPT.pattern}$", "description": "Not a cleanup candidate until then: '<reason> until <YYYY-MM-DD>'"}
     head = lambda title: {"$schema": SCHEMA_BASE, "title": title}  # noqa: E731
-    project = head("SonarQube project (data/projects/<team>/<KEY>.yaml)") | obj(
+    project = head("SonarQube project (data/projects/<folder path>/<KEY>.yaml)") | obj(
         {
             "key": {"type": "string", "pattern": d["key_pattern"], "description": "e.g. my-org:my-repo; file name = key with ':' -> '_' (+ __2, __3 if two keys give the same name)"},
             "name": {"type": "string", "minLength": 1, "description": "Display name, set at creation; later changes are ignored (rename in the UI)"},
@@ -166,9 +176,29 @@ def build_schemas(d: Json) -> dict[str, Json]:
         },
         ["key", "name"],
     )
-    # Team folders are not a project field (the folder is the team); listed here for tools/issue_to_project.py.
-    project["definitions"] = {"team": {"enum": d["teams"]}}
-    team = head("Team defaults (data/projects/<team>/_team.yml)") | obj(project_properties(d))
+    # Folders are not a project field (the file's place is its folder); listed here for tools/issue_to_project.py.
+    project["definitions"] = {"folder": {"enum": d["folders"]}}
+    folder_defaults = head("Folder defaults (data/projects/<folder path>/_defaults.yml): inherited by every project below") | obj(project_properties(d))
+    view_key = {"type": "string", "minLength": 1, "description": "SonarQube key, unique among projects, applications and portfolios"}
+    folder_application = head("Folder application (data/projects/<folder path>/_application.yml): the projects below - Developer edition+") | obj(
+        {
+            "key": view_key,
+            "name": {"type": "string", "minLength": 1},
+            "description": {"type": "string"},
+            "visibility": {"enum": ["public", "private"]},
+            "tags": {"type": "array", "items": {"type": "string"}, "uniqueItems": True},
+        },
+        ["key", "name"],
+    )
+    folder_portfolio = head("Folder portfolio (data/projects/<folder path>/_portfolio.yml): the folder applications below, and the projects below in none of them - Enterprise edition+") | obj(
+        {
+            "key": view_key,
+            "name": {"type": "string", "minLength": 1},
+            "description": {"type": "string"},
+            "visibility": {"enum": ["public", "private"]},
+        },
+        ["key", "name", "description"],
+    )
     gate = head("Quality gate (data/quality_gates/<slug>.yaml)") | obj(
         {
             "name": {"type": "string", "maxLength": 100},
@@ -225,7 +255,9 @@ def build_schemas(d: Json) -> dict[str, Json]:
     )
     return {
         "project.schema.json": project,
-        "team.schema.json": team,
+        "folder_defaults.schema.json": folder_defaults,
+        "folder_application.schema.json": folder_application,
+        "folder_portfolio.schema.json": folder_portfolio,
         "quality_gate.schema.json": gate,
         "quality_profile.schema.json": profile,
         "application.schema.json": application,
@@ -258,7 +290,7 @@ def build_issue_form(d: Json) -> str:
         "body": [
             dropdown("action", "Action", ["create", "update", "rename", "delete"], True,
                      "delete stops managing the project (it stays in SonarQube); rename keeps its history"),
-            dropdown("team", "Team folder", d["teams"], True, "rename / delete: the team the project is in now"),
+            dropdown("folder", "Folder", d["folders"], True, "rename / delete: the folder the project is in now"),
             text("key", "Project key", "<org>:<repo_name>, e.g. my-org:my-repo", required=True),
             text("new_key", "New project key", "rename only"),
             text("name", "Project name", "Display name; create only (later, rename in the SonarQube UI)"),
@@ -290,7 +322,8 @@ def main() -> None:
     args = p.parse_args()
     if ignored := unread(Path(args.data_dir)):
         for f in ignored:
-            print(f"ignored by OpenTofu: {f} - data/projects/<team>/<KEY>.yaml, _team.yml, data/<kind>/<slug>.yaml", file=sys.stderr)
+            print(f"ignored by OpenTofu: {f} - data/projects/<folder path>/<KEY>.yaml, _defaults.yml, _application.yml, _portfolio.yml, "
+                  "data/<kind>/<slug>.yaml", file=sys.stderr)
         sys.exit(1)
     d = collect(Path(args.platform_file), Path(args.data_dir))
     outputs = {Path(args.schemas_dir) / n: json.dumps(s, indent=2) + "\n" for n, s in build_schemas(d).items()}

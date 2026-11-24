@@ -1,15 +1,40 @@
-"""Project files: find one by key, the applications / portfolios that list it, state blocks."""
+"""Project files: find one by key, the folder defaults it inherits, the applications / portfolios
+that list it, state blocks."""
 
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 import yaml
 
-from tools.lib.common import load_yaml
+from tools.lib.common import Json, load_yaml
 
 ADDRESS = "module.project[{}]"  # in modules/stack, keyed by project key
 VIEWS = ("applications", "portfolios")  # in the data folder
+FOLDER_FILES = ("_defaults.yml", "_application.yml", "_portfolio.yml")
+
+
+def project_files(root: Path) -> list[Path]:
+    """<folder path>/<KEY>.yaml under a project root, at any depth (like modules/data)."""
+    return sorted(root.glob("*/**/*.yaml"))
+
+
+def folder_files(root: Path, name: str) -> list[Path]:
+    """Every <folder path>/<name> (one of FOLDER_FILES) under a project root."""
+    return sorted(root.glob(f"*/**/{name}"))
+
+
+def folder_defaults(roots: list[Path], folder: Path) -> list[Json]:
+    """The _defaults.yml of each folder from the top down to `folder` (relative to a root), outermost
+    first; the roots share folder paths (like modules/data)."""
+    lineage = [Path(*folder.parts[:depth]) for depth in range(1, len(folder.parts) + 1)]
+    return [load_yaml(f) or {} for path in lineage for root in roots if (f := root / path / "_defaults.yml").exists()]
+
+
+def last_set(layers: list[Json], field: str) -> Any:
+    """The value of the last layer that sets `field` (an explicit null too), like merge() in modules/data."""
+    return next((layer[field] for layer in reversed(layers) if field in layer), None)
 
 
 def scalar(value: str) -> str:
@@ -18,7 +43,7 @@ def scalar(value: str) -> str:
 
 
 def find_project(projects_dir: Path, key: str) -> Path | None:
-    for path in projects_dir.glob("*/*.yaml"):
+    for path in project_files(projects_dir):
         if (yaml.safe_load(path.read_text()) or {}).get("key") == key:
             return path
     return None

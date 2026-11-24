@@ -23,14 +23,3 @@ locals {
     )
   ]...)
 }
-
-output "quality" {
-  description = "gates: slug => gate; profiles: \"<language>/<slug>\" => profile; profile_editors: \"<profile>|<group:|user:><name>\" => { profile, group, user }."
-  value       = { gates = local.gates, profiles = local.profiles, profile_editors = local.profile_editors }
-
-  precondition {
-    # 0 = a built-in gate ("Sonar way") stays the default.
-    condition     = length([for g in local.gates : g if try(g.is_default, false)]) <= 1
-    error_message = "At most one quality gate may have is_default: true."
-  }
-}
