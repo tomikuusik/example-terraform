@@ -1,17 +1,15 @@
-# Quality: config/quality_gates/<slug>.yaml and config/quality_profiles/<language>/<slug>.yaml.
+# Quality: data/quality_gates/<slug>.yaml and data/quality_profiles/<language>/<slug>.yaml.
 locals {
-  config_dir = "${var.data_dir}/config"
-
   gates = {
-    for f in fileset("${local.config_dir}/quality_gates", "*.yaml") :
-    trimsuffix(f, ".yaml") => yamldecode(file("${local.config_dir}/quality_gates/${f}"))
+    for f in fileset("${var.data_dir}/quality_gates", "*.yaml") :
+    trimsuffix(f, ".yaml") => yamldecode(file("${var.data_dir}/quality_gates/${f}"))
   }
   # language folder => slug => profile
   quality_profiles = {
-    for lang in distinct([for f in fileset("${local.config_dir}/quality_profiles", "*/*.yaml") : dirname(f)]) :
+    for lang in distinct([for f in fileset("${var.data_dir}/quality_profiles", "*/*.yaml") : dirname(f)]) :
     lang => {
-      for f in fileset("${local.config_dir}/quality_profiles/${lang}", "*.yaml") :
-      trimsuffix(f, ".yaml") => yamldecode(file("${local.config_dir}/quality_profiles/${lang}/${f}"))
+      for f in fileset("${var.data_dir}/quality_profiles/${lang}", "*.yaml") :
+      trimsuffix(f, ".yaml") => yamldecode(file("${var.data_dir}/quality_profiles/${lang}/${f}"))
     }
   }
   # "<lang>/<slug>" => profile, and "<profile>|<group:|user:><name>" => who may edit its rules.

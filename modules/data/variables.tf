@@ -14,7 +14,7 @@ variable "alm" {
 }
 
 variable "data_dir" {
-  description = "Folder with config/ (gates, profiles, views) and projects/."
+  description = "The data folder: quality_gates/, quality_profiles/, applications/, portfolios/, projects/."
   type        = string
 }
 

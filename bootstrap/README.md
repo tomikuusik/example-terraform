@@ -74,7 +74,7 @@ conflicts, and the projects without a match. If too few projects match, adjust
 mise run bootstrap -- generate
 ```
 
-The step writes the defaults in `modules/defaults/`, `config/`, `projects/`, `schemas/`, `environments/main/terraform.auto.tfvars.json`
+The step writes the defaults in `modules/defaults/`, `data/`, `schemas/`, `environments/main/terraform.auto.tfvars.json`
 and `environments/main/imports.tf`. It prints what the first plan must show, for example
 `2262 import, 4006 idempotent, 0 new`.
 
@@ -152,7 +152,7 @@ Don't reset or reseed the instance while someone else uses it. From this reposit
    FORCE=1 mise run bootstrap -- generate
    ```
 
-   The projects are never scanned, so every project lands in `projects/_cleanup/`.
+   The projects are never scanned, so every project lands in `data/projects/_cleanup/`.
 
 4. Plan and apply as in the tutorial, and compare with what `generate` printed: `mise run plan:csv`. The plan
    takes about 7 minutes. It must show 0 to destroy, and only the expected updates.
@@ -426,7 +426,7 @@ it. Scripts talk to each other only through files.
 | `fetch/github.py` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`. A repository list the token can't read only warns. | `.bootstrap/raw/github/<org>.json`, `.bootstrap/raw/github_repos/<org>.json` |
 | `transform/github_properties.py` | `.bootstrap/raw/github/` | `.bootstrap/derived/github_properties.json` (`<org>:<repo>` to `sof_code`, `service_id`) |
 | `transform/match_projects.py` | Raw SonarQube projects, GitHub properties | `.bootstrap/derived/project_properties.json`, `.bootstrap/reports/match.md` |
-| `generate/config/` | Raw SonarQube data, project properties, settings | `modules/defaults/` (defaults), `config/`, `projects/`, `environments/main/terraform.auto.tfvars.json`, `.bootstrap/reports/config.md` |
+| `generate/config/` | Raw SonarQube data, project properties, settings | `modules/defaults/` (defaults), `data/`, `environments/main/terraform.auto.tfvars.json`, `.bootstrap/reports/config.md` |
 | `generate/imports.py` | The data files and raw SonarQube data. No plan. | `environments/main/imports.tf`, `.bootstrap/reports/imports.csv` |
 | `generate/cleanup.py` | Raw SonarQube data (including `measures.json`), project properties, GitHub repository lists, settings | `.bootstrap/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` |
 | `generate/moved.py` | Your `environments/main/plan.json`, `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf`, plus `moved_imports.tf` |
@@ -449,7 +449,7 @@ it. Scripts talk to each other only through files.
 | `github.properties` | `sof_code`, `service_id` | Project field to the name of the custom property that holds it. |
 | `github.match.ignore_case` | `true` | Case-insensitive repository name match. |
 | `github.match.key_patterns` | `<org>:<repo>`, `FOO:<repo>` / `FOO_<repo>`, `<repo>` | Regexes on the project key, tried in order. Group `repo` is the repository name; optional group `org` must equal the org. |
-| `cleanup_after_days` | `180` | Projects without an analysis for this long before the fetch, or never analyzed, go to `projects/_cleanup/`. |
+| `cleanup_after_days` | `180` | Projects without an analysis for this long before the fetch, or never analyzed, go to `data/projects/_cleanup/`. |
 | `project_key_pattern` | `^\S+$` | Written to `conventions` in `modules/defaults/variables.tf`. Existing keys can't change by importing, so the default accepts any key. |
 | `permission_set_names` | `admin`, `developer`, `reader`, `scanner` | Name for a set of permissions. Other combinations get `set-<permissions>`. |
 | `ignore_groups` | `[Anyone]` | Groups never managed. |
@@ -479,19 +479,19 @@ requests, default 8).
 
 | Folder | When |
 |---|---|
-| `projects/_cleanup/` | Never analyzed, or the last analysis is more than `cleanup_after_days` before the fetch. |
-| `projects/_conflict/` | The GitHub match is ambiguous. The project is generated with the values it has. Fix the key, the repository or the pattern, then run `transform` and `generate` again. |
-| `projects/_unowned/` | No GitHub repository for the key, or the repository has no `service_id`. |
-| `projects/s<service_id>/` | Otherwise. Values shared by all its projects go to its `_team.yml`. |
+| `data/projects/_cleanup/` | Never analyzed, or the last analysis is more than `cleanup_after_days` before the fetch. |
+| `data/projects/_conflict/` | The GitHub match is ambiguous. The project is generated with the values it has. Fix the key, the repository or the pattern, then run `transform` and `generate` again. |
+| `data/projects/_unowned/` | No GitHub repository for the key, or the repository has no `service_id`. |
+| `data/projects/s<service_id>/` | Otherwise. Values shared by all its projects go to its `_team.yml`. |
 
 `_cleanup/`, `_conflict/` and `_unowned/` get no shared defaults, so you can move a file out of them without
 changing the project.
 
 What `generate` writes for gates and profiles:
 
-- `config/quality_gates/<slug>.yaml`: every gate except built-in ones such as "Sonar way". Name, default flag,
+- `data/quality_gates/<slug>.yaml`: every gate except built-in ones such as "Sonar way". Name, default flag,
   conditions.
-- `config/quality_profiles/<language>/<slug>.yaml`: every profile except built-in ones. Name, language,
+- `data/quality_profiles/<language>/<slug>.yaml`: every profile except built-in ones. Name, language,
   parent, default flag, editors. Not the rules.
 
 ### Import classes
@@ -660,7 +660,7 @@ SonarQube and GitHub are only read. The SonarQube client (`lib/sonar.py`) uses `
 every HTTP method except GET and HEAD (`lib/test_sonar.py` checks it). GitHub is read with
 `gh api --method GET` and no request body (`fetch/test_github.py` checks the command). No script runs `tofu`;
 `generate/moved.py` only reads a plan JSON you produced. The only writes are local files: `.bootstrap/`,
-`modules/defaults/`, `config/`, `projects/`, `environments/main/terraform.auto.tfvars.json`, `imports.tf`, `moved.tf`,
+`modules/defaults/`, `data/`, `environments/main/terraform.auto.tfvars.json`, `imports.tf`, `moved.tf`,
 `moved_imports.tf`, and, through `tools.schemas`, `schemas/` and the issue form.
 
 ### How projects are matched to repositories
@@ -671,7 +671,7 @@ apply: regexes on the key, tried in order, whose `repo` group is compared with t
 
 A match is a conflict when one key matches a repository name in several orgs, or several keys (`FOO:pay`,
 `FOO_pay`) match one repository. Conflicts are kept and flagged: `conflict` in `project_properties.json`, own
-sections in `match.md`, and the `projects/_conflict/` folder.
+sections in `match.md`, and the `data/projects/_conflict/` folder.
 
 ### Project permissions and the standard
 

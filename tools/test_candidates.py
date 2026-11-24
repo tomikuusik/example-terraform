@@ -27,7 +27,7 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        config, projects, envs = root / "config", root / "projects", root / "environments"
+        config, projects, envs = root / "data", root / "data/projects", root / "environments"
         for g, text in {
             "default": "name: Default\nis_default: true\n",
             "strict": f"name: Strict\nis_default: false\n{COND}",

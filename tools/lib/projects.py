@@ -9,7 +9,7 @@ import yaml
 from tools.lib.common import load_yaml
 
 ADDRESS = "module.project[{}]"  # in modules/stack, keyed by project key
-VIEWS = ("config/applications", "config/portfolios")
+VIEWS = ("applications", "portfolios")  # in the data folder
 
 
 def scalar(value: str) -> str:

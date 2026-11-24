@@ -1,8 +1,8 @@
 # environments/main
 
 The root module for the instance the data describes. It sets up the provider, the backend and the secrets,
-and calls `modules/defaults` (the platform data), `modules/platform` (its checks and the instance-wide resources), `modules/data` with the data folders at the repository
-root (`config/`, `projects/`), and `modules/stack` with their outputs. To add another instance, see
+and calls `modules/defaults` (the platform data), `modules/platform` (its checks and the instance-wide resources), `modules/data` with the data folder
+(`data/`), and `modules/stack` with their outputs. To add another instance, see
 [Add another environment](../../README.md#add-another-environment).
 
 ## Run OpenTofu

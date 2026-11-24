@@ -30,7 +30,7 @@ only (any other HTTP method is refused), and nothing else depends on it, so you 
 In this tutorial, you connect the repository to a SonarQube instance and review what OpenTofu would change.
 Nothing changes in SonarQube: you stop before `tofu apply`.
 
-If `projects/` and `config/` are still empty, start with the
+If `data/projects/` and `data/` are still empty, start with the
 [bootstrap tutorial](bootstrap/README.md#tutorial-bootstrap-from-an-existing-instance) instead. It ends with
 this plan.
 
@@ -80,7 +80,7 @@ Before your first `tofu apply`, configure a real backend in `environments/main/v
 
 ### Add a project
 
-1. Create `projects/<team>/<KEY>.yaml`. For the fields, see [Project file](#project-file). Alternatively,
+1. Create `data/projects/<team>/<KEY>.yaml`. For the fields, see [Project file](#project-file). Alternatively,
    open the GitHub issue form; a maintainer's `approved-request` label turns it into a pull request.
 2. Plan and apply in each `environments/<env>` that should have the project:
 
@@ -91,8 +91,8 @@ Before your first `tofu apply`, configure a real backend in `environments/main/v
 
 ### Add a quality gate, quality profile or team folder
 
-1. Add the file (`config/quality_gates/<slug>.yaml`, `config/quality_profiles/<language>/<slug>.yaml`) or
-   the folder (`projects/<team>/`).
+1. Add the file (`data/quality_gates/<slug>.yaml`, `data/quality_profiles/<language>/<slug>.yaml`) or
+   the folder (`data/projects/<team>/`).
 2. Regenerate the schemas and the issue form dropdowns:
 
    ```bash
@@ -316,20 +316,20 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | Path | Contents |
 |---|---|
 | `modules/defaults/variables.tf` | The platform data: three typed variables, each with its value as the `default`. `conventions`: permission sets, standard groups (also the default permission template), standard tags, `project_key_pattern`. `instance`: global settings (`settings`, `multi_settings`, `field_settings`), secured setting keys, new code period. `alm`: GitHub integrations: key, `url`, `app_id`, `client_id`; or key only, `managed = false`. |
-| `config/quality_gates/<slug>.yaml` | One gate per file (`-2`, `-3`, … when two names give the same slug). At most one has `is_default`; with none, the built-in default stays. |
-| `config/quality_profiles/<language>/<slug>.yaml` | One profile per file: name, parent, default, editors. Its rules are tuned in the UI. |
-| `config/applications/`, `config/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). Applied as they are; on a lower edition the apply fails. |
-| `projects/s<service_id>/` | The projects of one service, from the GitHub match. `_team.yml` holds defaults for every project in the folder. |
-| `projects/_cleanup/` | No analysis within `cleanup_after_days`, or never analyzed: candidates for deletion. |
-| `projects/_conflict/` | Ambiguous GitHub match: one key, several repositories, or several keys (`FOO:pay`, `FOO_pay`) for one repository. Generated anyway; fix by hand (`.bootstrap/reports/match.md`). |
-| `projects/_unowned/` | No GitHub repository matches the key, or the repository has no `service_id`. |
-| `projects/_<name>/` | Folders starting with `_` are not offered as teams in the issue form. |
-| `projects/<folder>/<KEY>.yaml` | One project. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name. The key inside the file is what counts. |
+| `data/quality_gates/<slug>.yaml` | One gate per file (`-2`, `-3`, … when two names give the same slug). At most one has `is_default`; with none, the built-in default stays. |
+| `data/quality_profiles/<language>/<slug>.yaml` | One profile per file: name, parent, default, editors. Its rules are tuned in the UI. |
+| `data/applications/`, `data/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). Applied as they are; on a lower edition the apply fails. |
+| `data/projects/s<service_id>/` | The projects of one service, from the GitHub match. `_team.yml` holds defaults for every project in the folder. |
+| `data/projects/_cleanup/` | No analysis within `cleanup_after_days`, or never analyzed: candidates for deletion. |
+| `data/projects/_conflict/` | Ambiguous GitHub match: one key, several repositories, or several keys (`FOO:pay`, `FOO_pay`) for one repository. Generated anyway; fix by hand (`.bootstrap/reports/match.md`). |
+| `data/projects/_unowned/` | No GitHub repository matches the key, or the repository has no `service_id`. |
+| `data/projects/_<name>/` | Folders starting with `_` are not offered as teams in the issue form. |
+| `data/projects/<folder>/<KEY>.yaml` | One project. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name. The key inside the file is what counts. |
 | `schemas/` | Generated JSON Schemas and issue form dropdowns (`mise run schemas`). |
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, overlay ([environments/main](environments/main/README.md)). |
 | `modules/defaults` | No provider, no resources. The platform data (`conventions`, `instance`, `alm`: typed variables whose `default` is the data) and the environment's `overlay` (`variables.tf`), the merge (`locals.tf`), one output per value. |
 | `modules/platform` | The checks of the platform data, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys`. |
-| `modules/data` | No provider, no resources. Reads the data files (`config/`, `projects/`), one file per domain that resolves and checks its data and outputs it: `quality.tf` (gates, profiles), `projects.tf` (precedence with the conventions as the lowest layer, extra folders, excludes, overrides; resolved to permissions and gate and profile names, and checked), `views.tf` (applications, portfolios). Takes `conventions` and `alm` from `modules/defaults`. |
+| `modules/data` | No provider, no resources. Reads the data files (`data/`), one file per domain that resolves and checks its data and outputs it: `quality.tf` (gates, profiles), `projects.tf` (precedence with the conventions as the lowest layer, extra folders, excludes, overrides; resolved to permissions and gate and profile names, and checked), `views.tf` (applications, portfolios). Takes `conventions` and `alm` from `modules/defaults`. |
 | `modules/stack` | The content, one file per stage: `quality.tf` (gates, profiles), `projects.tf` (one `module.project` per key, the resolved project as it is), `views.tf` (applications, portfolios), `outputs.tf`. Takes `quality`, `projects`, `views` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
 | `modules/project` | One project from its resolved config: tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
@@ -338,18 +338,18 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 
 The platform data is the `default` of a typed variable, HCL with literal values only: `tools/schemas.py`
 reads it, and an expression fails. Keep `default` the variable's last attribute: the bootstrap rewrites it
-there. Until the first `generate`, the defaults and `config/` hold an empty skeleton, so CI can validate. Gates, profiles, views and projects are YAML, for the issue form.
+there. Until the first `generate`, the defaults and `data/` hold an empty skeleton, so CI can validate. Gates, profiles, views and projects are YAML, for the issue form.
 Every module directory has `main.tf`, `locals.tf`, `variables.tf` and `outputs.tf`.
 
 ### Project file
 
 ```yaml
-# projects/s4711/my-org_billing.yaml
+# data/projects/s4711/my-org_billing.yaml
 key: my-org:billing          # required
 name: Billing Service        # required; set at creation only
 sof_code: SOF-12             # tag sof-sof-12
 service_id: "4711"           # tag service-4711
-quality_gate: strict         # slug = file name in config/quality_gates/
+quality_gate: strict         # slug = file name in data/quality_gates/
 quality_profiles: { java: my-java }
 tags: [pci]
 group_roles: { Team Search: reader }   # group => permission set (modules/defaults/variables.tf (conventions))
@@ -393,7 +393,7 @@ Options in `environments/<env>/main.tf`: `overlay` of `module "defaults"`, the o
 | Option | Effect |
 |---|---|
 | `overlay.conventions`, `overlay.instance`, `overlay.alm` | Merged over the platform data in `modules/defaults/variables.tf`. Maps merge per key, lists and scalars replace, `null` removes. |
-| `extra_projects_dirs` | More project folders, same layout as `projects/`. A key in both `projects/` and an extra folder fails the plan. |
+| `extra_projects_dirs` | More project folders, same layout as `data/projects/`. A key in both `data/projects/` and an extra folder fails the plan. |
 | `exclude_projects` | Keys not managed in this environment. They also leave its applications and portfolios. Excluding a project the environment already manages needs the `state rm` from [Delete a project](#delete-a-project). |
 | `project_overrides` | Per key, fields that win over the project file. An unknown key, or a field a project file can't have, fails the plan. |
 
@@ -403,7 +403,7 @@ CI validates every tracked `environments/*/`, and the project schemas also check
 
 | Command | What it runs |
 |---|---|
-| `mise run check` | pre-commit: schemas, generated files up to date, ruff, mypy, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `projects/` or `config/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
+| `mise run check` | pre-commit: schemas, generated files up to date, ruff, mypy, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
 | `mise run tools:test` | Every `test_*.py`. |
 
 CI runs both.
@@ -446,7 +446,7 @@ four modules, top to bottom:
    provider and no resources. Environment resources that need the platform data use its outputs.
 2. `modules/platform` checks that data and creates the instance-wide resources (`main.tf`). Groups the
    template grants must wait for go in its `after` input.
-3. `modules/data` reads the data files (`config/`, `projects/`), applies the environment's project options
+3. `modules/data` reads the data files (`data/`), applies the environment's project options
    (extra folders, excludes, overrides) and precedence, with the conventions from `modules/defaults` as
    the lowest layer, and resolves each project to what is created: permission sets become permissions,
    gate and profile slugs become names. It checks the result and has no provider and no resources.

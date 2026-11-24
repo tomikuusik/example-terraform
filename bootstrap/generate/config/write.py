@@ -16,7 +16,7 @@ REPO = Path(__file__).resolve().parents[3]  # the committed modules/defaults/var
 
 def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path, force: bool) -> None:
     # The platform data (modules/defaults/variables.tf) is always overwritten; real data files only with --force.
-    existing = [*(out / "projects").rglob("*.y*ml"), *(out / "config").glob("*/**/*.yaml")]
+    existing = [p for p in (out / "data").rglob("*.y*ml")]
     if existing and not force:
         sys.exit(f"{out} already has data files ({existing[0]}, ...) - use --force to overwrite file by file")
     # The full layout, so people (and generate/schemas.py) can add files to empty folders too.

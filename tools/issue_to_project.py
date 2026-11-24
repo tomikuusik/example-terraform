@@ -2,11 +2,11 @@
 
 Reads the JSON produced by stefanbuck/github-issue-parser from an environment variable
 (default ISSUE_JSON) and, by its action:
-  create / update  projects/<team>/<KEY with ':' -> '_'>.yaml, validated against schemas/project.schema.json
+  create / update  data/projects/<team>/<KEY with ':' -> '_'>.yaml, validated against schemas/project.schema.json
   rename           tools/rename_project.py: the file, applications / portfolios, a moved block
   delete           removes the file and the key from applications / portfolios; the state must
                    forget the project before the apply (`note`, in the PR body) - it stays in SonarQube
-Issue content is treated as data only: it is never executed. Writes only projects/, config/
+Issue content is treated as data only: it is never executed. Writes only data/
 applications/ and portfolios/, and the moved file.
 
   ISSUE_JSON='{"action":"create","team":"team_x","key":"my-org:my-repo","name":"My Repo"}' \\
@@ -30,7 +30,7 @@ from tools.rename_project import RenameError, rename
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "env_var": "ISSUE_JSON",
-    "projects_dir": "projects",
+    "projects_dir": "data/projects",
     "schema": "schemas/project.schema.json",
     "moved": "modules/stack/moved.tf",
 }
@@ -104,7 +104,7 @@ def apply_request(issue: Json, projects_dir: Path, schema: Json) -> tuple[str, s
         raise RequestError("; ".join(f"{'/'.join(map(str, e.path)) or '(root)'}: {e.message}" for e in errors))
 
     target.parent.mkdir(parents=True, exist_ok=True)
-    depth = "../" * (len(target.relative_to(projects_dir).parts))  # projects/<team>/ -> ../../
+    depth = "../" * (len(target.relative_to(projects_dir).parts) + 1)  # data/projects/<team>/ -> ../../../
     header = f"# yaml-language-server: $schema={depth}schemas/project.schema.json\n"
     target.write_text(header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
     return action, key, target, ""

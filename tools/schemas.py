@@ -1,5 +1,5 @@
 """Generate JSON Schemas (schemas/*.schema.json) and the GitHub issue form dropdowns
-from the platform data (modules/defaults/), config/ and projects/, so editors autocomplete only values that really exist.
+from the platform data (modules/defaults/) and data/, so editors autocomplete only values that really exist.
 
   uv run python -m tools.schemas           # (re)write the files
   uv run python -m tools.schemas --check   # exit 1 if any generated file is stale (CI / pre-commit)
@@ -22,8 +22,7 @@ from tools.lib.platform import PLATFORM_FILE, load_default
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "platform_file": PLATFORM_FILE,
-    "config_dir": "config",
-    "projects_dir": "projects",
+    "data_dir": "data",  # quality_gates/, quality_profiles/, applications/, portfolios/, projects/
     "schemas_dir": "schemas",
     "issue_form": ".github/ISSUE_TEMPLATE/sonarqube-project.yml",
 }
@@ -36,36 +35,36 @@ KEY_PATTERN = "^\\S+$"
 SCHEMA_BASE = "http://json-schema.org/draft-07/schema#"
 
 
-def collect(platform_file: Path, config_dir: Path, projects_dir: Path) -> Json:
+def collect(platform_file: Path, data_dir: Path) -> Json:
     conv = load_default(platform_file, "conventions")
     profiles = {
         d.name: sorted(p.stem for p in d.glob("*.yaml"))
-        for d in sorted((config_dir / "quality_profiles").iterdir())
+        for d in sorted((data_dir / "quality_profiles").iterdir())
         if d.is_dir()
     }
     return {
         "key_pattern": conv.get("project_key_pattern", KEY_PATTERN),
         "permission_sets": sorted(conv.get("permission_sets", {})),
         "standard_groups": sorted(conv.get("standard_groups", {})),
-        "gates": sorted(p.stem for p in (config_dir / "quality_gates").glob("*.yaml")),
+        "gates": sorted(p.stem for p in (data_dir / "quality_gates").glob("*.yaml")),
         "profiles": profiles,
         # _cleanup / _conflict / _unowned are triage folders, not teams a request may pick
-        "teams": sorted(d.name for d in projects_dir.iterdir() if d.is_dir() and not d.name.startswith("_")),
+        "teams": sorted(d.name for d in (data_dir / "projects").iterdir() if d.is_dir() and not d.name.startswith("_")),
         "alm": sorted(load_default(platform_file, "alm")),
-        "applications": sorted(p.stem for p in (config_dir / "applications").glob("*.yaml")),
+        "applications": sorted(p.stem for p in (data_dir / "applications").glob("*.yaml")),
     }
 
 
 # What modules/data reads (quality.tf, projects.tf, views.tf); any other file there is silently ignored by OpenTofu.
-READ = re.compile(r"projects/[^/]+/([^/]+\.yaml|_team\.yml)|config/(applications|portfolios|quality_gates)/[^/]+\.yaml"
-                  r"|config/quality_profiles/[^/]+/[^/]+\.yaml")
+READ = re.compile(r"projects/[^/]+/([^/]+\.yaml|_team\.yml)|(applications|portfolios|quality_gates)/[^/]+\.yaml"
+                  r"|quality_profiles/[^/]+/[^/]+\.yaml")
 
 
-def unread(config_dir: Path, projects_dir: Path) -> list[Path]:
-    """Files under config/ and projects/ that OpenTofu does not read (dotfiles like .gitkeep aside)."""
+def unread(data_dir: Path) -> list[Path]:
+    """Files under data/ that OpenTofu does not read (dotfiles like .gitkeep aside)."""
     return sorted(
-        f for root, name in ((config_dir, "config"), (projects_dir, "projects")) for f in root.rglob("*")
-        if f.is_file() and not f.name.startswith(".") and not READ.fullmatch(f"{name}/{f.relative_to(root).as_posix()}")
+        f for f in data_dir.rglob("*")
+        if f.is_file() and not f.name.startswith(".") and not READ.fullmatch(f.relative_to(data_dir).as_posix())
     )
 
 
@@ -113,10 +112,10 @@ def project_properties(d: Json) -> Json:
     perm_set = {"enum": d["permission_sets"], "description": "Permission set from modules/defaults/variables.tf (conventions)"}
     return {
         "visibility": {"enum": ["public", "private"]},
-        "quality_gate": {"enum": d["gates"], "description": "Slug = file name in config/quality_gates/"},
+        "quality_gate": {"enum": d["gates"], "description": "Slug = file name in data/quality_gates/"},
         "quality_profiles": obj(
             {lang: {"enum": slugs} for lang, slugs in d["profiles"].items()},
-            description="language: profile slug (file name in config/quality_profiles/<language>/)",
+            description="language: profile slug (file name in data/quality_profiles/<language>/)",
         ),
         "tags": {"type": "array", "items": {"type": "string", "pattern": "^[a-zA-Z0-9._+#-]+$"}, "uniqueItems": True},
         "group_roles": {
@@ -156,7 +155,7 @@ def project_properties(d: Json) -> Json:
 def build_schemas(d: Json) -> dict[str, Json]:
     exempt = {"type": "string", "pattern": f"^{EXEMPT.pattern}$", "description": "Not a cleanup candidate until then: '<reason> until <YYYY-MM-DD>'"}
     head = lambda title: {"$schema": SCHEMA_BASE, "title": title}  # noqa: E731
-    project = head("SonarQube project (projects/<team>/<KEY>.yaml)") | obj(
+    project = head("SonarQube project (data/projects/<team>/<KEY>.yaml)") | obj(
         {
             "key": {"type": "string", "pattern": d["key_pattern"], "description": "e.g. my-org:my-repo; file name = key with ':' -> '_' (+ __2, __3 if two keys give the same name)"},
             "name": {"type": "string", "minLength": 1, "description": "Display name, set at creation; later changes are ignored (rename in the UI)"},
@@ -169,8 +168,8 @@ def build_schemas(d: Json) -> dict[str, Json]:
     )
     # Team folders are not a project field (the folder is the team); listed here for tools/issue_to_project.py.
     project["definitions"] = {"team": {"enum": d["teams"]}}
-    team = head("Team defaults (projects/<team>/_team.yml)") | obj(project_properties(d))
-    gate = head("Quality gate (config/quality_gates/<slug>.yaml)") | obj(
+    team = head("Team defaults (data/projects/<team>/_team.yml)") | obj(project_properties(d))
+    gate = head("Quality gate (data/quality_gates/<slug>.yaml)") | obj(
         {
             "name": {"type": "string", "maxLength": 100},
             "is_default": {"type": "boolean", "description": "At most one gate may be the default (none: the built-in default stays)"},
@@ -189,7 +188,7 @@ def build_schemas(d: Json) -> dict[str, Json]:
         },
         ["name", "is_default"],
     )
-    profile = head("Quality profile (config/quality_profiles/<language>/<slug>.yaml)") | obj(
+    profile = head("Quality profile (data/quality_profiles/<language>/<slug>.yaml)") | obj(
         {
             "name": {"type": "string", "maxLength": 100, "description": "Rename in the UI first, then here"},
             "language": {"type": "string", "pattern": "^[a-z0-9]+$", "examples": LANGUAGES, "description": "Language key = the folder name"},
@@ -201,7 +200,7 @@ def build_schemas(d: Json) -> dict[str, Json]:
         ["name", "language", "is_default"],
     )
     project_list = {"type": "array", "uniqueItems": True, "items": {"type": "string", "pattern": d["key_pattern"]}}
-    application = head("Application (config/applications/<key>.yaml) - Developer edition+") | obj(
+    application = head("Application (data/applications/<key>.yaml) - Developer edition+") | obj(
         {
             "name": {"type": "string", "minLength": 1},
             "description": {"type": "string"},
@@ -211,7 +210,7 @@ def build_schemas(d: Json) -> dict[str, Json]:
         },
         ["name"],
     )
-    portfolio = head("Portfolio (config/portfolios/<key>.yaml) - Enterprise edition+") | obj(
+    portfolio = head("Portfolio (data/portfolios/<key>.yaml) - Enterprise edition+") | obj(
         {
             "name": {"type": "string", "minLength": 1},
             "description": {"type": "string"},
@@ -277,7 +276,7 @@ def build_issue_form(d: Json) -> str:
             text("justification", "Why?", "Context for the reviewer", kind="textarea"),
         ],
     }
-    header = "# GENERATED by tools/schemas.py from modules/defaults/, config/ and projects/ - do not edit by hand.\n"
+    header = "# GENERATED by tools/schemas.py from modules/defaults/ and data/ - do not edit by hand.\n"
     return header + yaml.safe_dump(form, sort_keys=False, allow_unicode=True, width=200)
 
 
@@ -285,16 +284,15 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--check", action="store_true", help="do not write; exit 1 if anything is out of date")
     p.add_argument("--platform-file", default=CONFIG["platform_file"])
-    p.add_argument("--config-dir", default=CONFIG["config_dir"])
-    p.add_argument("--projects-dir", default=CONFIG["projects_dir"])
+    p.add_argument("--data-dir", default=CONFIG["data_dir"])
     p.add_argument("--schemas-dir", default=CONFIG["schemas_dir"])
     p.add_argument("--issue-form", default=CONFIG["issue_form"])
     args = p.parse_args()
-    if ignored := unread(Path(args.config_dir), Path(args.projects_dir)):
+    if ignored := unread(Path(args.data_dir)):
         for f in ignored:
-            print(f"ignored by OpenTofu: {f} - projects/<team>/<KEY>.yaml, _team.yml, config/<kind>/<slug>.yaml", file=sys.stderr)
+            print(f"ignored by OpenTofu: {f} - data/projects/<team>/<KEY>.yaml, _team.yml, data/<kind>/<slug>.yaml", file=sys.stderr)
         sys.exit(1)
-    d = collect(Path(args.platform_file), Path(args.config_dir), Path(args.projects_dir))
+    d = collect(Path(args.platform_file), Path(args.data_dir))
     outputs = {Path(args.schemas_dir) / n: json.dumps(s, indent=2) + "\n" for n, s in build_schemas(d).items()}
     outputs[Path(args.issue_form)] = build_issue_form(d)
 

@@ -47,7 +47,7 @@ IMPLICIT_PUBLIC = {"user", "codeviewer"}  # implicit for everyone on public proj
 PROJECT_PERMISSIONS = ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
 V2_ONLY_SETTINGS = ["sonar.multi-quality-mode.enabled"]
 PROJECT_UNLISTED = {"architectureadmin"}  # never listed on a project by permissions/groups (SonarQube 26.11)
-DATA_DIRS = ["projects", *(f"config/{d}" for d in ("quality_gates", "quality_profiles", "applications", "portfolios"))]
+DATA_DIRS = [f"data/{d}" for d in ("projects", "quality_gates", "quality_profiles", "applications", "portfolios")]
 
 
 def platform_key(name: str) -> str:

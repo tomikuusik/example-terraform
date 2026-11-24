@@ -13,7 +13,7 @@ github:
   # 1. its GitHub binding in SonarQube, if it has one (strongest - the key is not looked at);
   # 2. otherwise these regexes on the key, tried in order; group `repo` = repository name,
   #    optional group `org` = its org. The first pattern that finds a repository decides.
-  # Ambiguous matches are kept and flagged (projects/_conflict/, .bootstrap/reports/match.md).
+  # Ambiguous matches are kept and flagged (data/projects/_conflict/, .bootstrap/reports/match.md).
   match:
     ignore_case: true
     key_patterns:
@@ -24,11 +24,11 @@ github:
 
 # --- where each project goes (bootstrap/generate/config/) ------------------------------
 # Every SonarQube project is generated (so all can be imported), into exactly one folder:
-#   projects/_cleanup/       no analysis within cleanup_after_days of the fetch, or never analyzed
-#   projects/_conflict/      ambiguous GitHub match (see github.match) - fix by hand
-#   projects/_unowned/       no GitHub repository matches the key (github.match),
+#   data/projects/_cleanup/       no analysis within cleanup_after_days of the fetch, or never analyzed
+#   data/projects/_conflict/      ambiguous GitHub match (see github.match) - fix by hand
+#   data/projects/_unowned/       no GitHub repository matches the key (github.match),
 #                            or the repository has no service_id
-#   projects/s<service_id>/  everything else, one folder per service
+#   data/projects/s<service_id>/  everything else, one folder per service
 cleanup_after_days: 180
 
 # Written to modules/defaults/variables.tf (conventions). Existing keys cannot be changed by importing, so the

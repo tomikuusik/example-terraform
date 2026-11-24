@@ -2,7 +2,7 @@
 
 Columns used (others are ignored): key, action, team, and optionally sof_code.
   keep (or empty)  nothing
-  move             moves the file to projects/<team>/; a team folder s<N> sets service_id N,
+  move             moves the file to data/projects/<team>/; a team folder s<N> sets service_id N,
                    a sof_code cell sets sof_code
   delete           deletes the file and the key in applications / portfolios (as an issue `delete`)
 Every row is checked before anything is written. Deleted keys go to a CSV for the deletion in
@@ -22,7 +22,7 @@ from tools.lib.projects import delete
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
-    "projects_dir": "projects",
+    "projects_dir": "data/projects",
     "out": ".reports/delete_in_sonarqube.csv",
 }
 ACTIONS = ("keep", "move", "delete")

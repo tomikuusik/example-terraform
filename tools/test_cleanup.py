@@ -12,10 +12,10 @@ def main() -> None:
         projects = data / "projects"
         for team in ("_unowned", "s7"):
             (projects / team).mkdir(parents=True)
-        (data / "config/applications").mkdir(parents=True)
+        (data / "applications").mkdir(parents=True)
         for key in ("acme:a", "acme:b", "acme:c"):
             (projects / "_unowned" / f"{key.replace(':', '_')}.yaml").write_text(f"key: {key}\nname: {key[-1].upper()}\n")
-        app = data / "config/applications/app.yaml"
+        app = data / "applications/app.yaml"
         app.write_text("name: App\nprojects:\n  - acme:b\n  - acme:b-api\n")
         decisions = data / "d.csv"
         # Excel: BOM, ';', extra columns

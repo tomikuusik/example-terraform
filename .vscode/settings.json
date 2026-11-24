@@ -1,22 +1,22 @@
 {
   "yaml.schemas": {
     "./schemas/project.schema.json": [
-      "projects/*/*.yaml"
+      "data/projects/*/*.yaml"
     ],
     "./schemas/team.schema.json": [
-      "projects/*/_team.yml"
+      "data/projects/*/_team.yml"
     ],
     "./schemas/quality_gate.schema.json": [
-      "config/quality_gates/*.yaml"
+      "data/quality_gates/*.yaml"
     ],
     "./schemas/quality_profile.schema.json": [
-      "config/quality_profiles/*/*.yaml"
+      "data/quality_profiles/*/*.yaml"
     ],
     "./schemas/application.schema.json": [
-      "config/applications/*.yaml"
+      "data/applications/*.yaml"
     ],
     "./schemas/portfolio.schema.json": [
-      "config/portfolios/*.yaml"
+      "data/portfolios/*.yaml"
     ]
   },
   "yaml.validate": true,

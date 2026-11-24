@@ -25,7 +25,7 @@ def main() -> None:
         projects = Path(tmp, "projects")
         (projects / "team_x").mkdir(parents=True)
         (projects / "team_y").mkdir()
-        (Path(tmp) / "config/applications").mkdir(parents=True)
+        (Path(tmp) / "applications").mkdir(parents=True)
         req = {"action": "create", "team": "team_x", "key": "my-org:demo", "name": "Demo", "tags": "B, a, b",
                "sof_code": "SOF-1", "service_id": "42", "group_roles": "Team Search: reader", "quality_gate": KEEP}
         _, _, path, extra = apply_request(req, projects, schema)
@@ -52,7 +52,7 @@ def main() -> None:
             refused(bad, projects, schema)
 
         # SQ-14: rename and delete; the team must be where the project is
-        app = Path(tmp) / "config/applications/app.yaml"
+        app = Path(tmp) / "applications/app.yaml"
         app.write_text("name: App\nprojects:\n  - my-org:demo\n  - my-org:demo-api\n  - other:x\n")  # SQ-29: a longer sibling stays
         ren = {"action": "rename", "team": "team_x", "key": "my-org:demo", "new_key": "my-org:demo2"}
         for bad in ({**ren, "team": "team_y"}, {**ren, "new_key": ""}, {**ren, "key": "my-org:nope"}, {**ren, "new_key": "bad key"}):

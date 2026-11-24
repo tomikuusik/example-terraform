@@ -19,13 +19,13 @@ module "platform" {
   alm_secrets              = var.alm_secrets
 }
 
-# ③ modules/data: the data files (config/, projects/) and this environment's project options, resolved:
+# ③ modules/data: the data files (data/) and this environment's project options, resolved:
 #   extra_projects_dirs = ["${path.root}/projects"]
 #   exclude_projects    = ["acme:legacy"]
 #   project_overrides   = { "acme:billing" = { quality_gate = "relaxed" } }
 module "data" {
   source      = "../../modules/data"
-  data_dir    = "${path.root}/../.."
+  data_dir    = "${path.root}/../../data"
   conventions = module.defaults.conventions
   alm         = module.defaults.alm
 }

@@ -1,6 +1,6 @@
 """Write `import` blocks for every object the data files describe that already exists in
 SonarQube, so the first apply adopts instead of duplicating. Offline, and WITHOUT a plan:
-the addresses are computed from the data files (modules/defaults/variables.tf, config/, projects/) the same way the modules
+the addresses are computed from the data files (modules/defaults/variables.tf, data/) the same way the modules
 build their for_each keys, and existence + server IDs come from the raw SonarQube data.
 
   uv run python -m bootstrap.generate.imports
@@ -36,7 +36,7 @@ from tools.lib.platform import PLATFORM_FILE, load_default
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
-    "data": ".",  # repository root: config/ and projects/
+    "data": ".",  # repository root: data/ and modules/defaults/
     "snapshot": ".bootstrap/raw/sonarqube",
     "out_dir": "environments/main",
     "file_name": "imports.tf",
@@ -115,7 +115,7 @@ class Snapshot:
 def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     """(address, resource type, attribute values) of every resource the data files produce -
     what a plan against an empty state would create. Mirrors the modules' for_each keys."""
-    cfg = data / "config"
+    cfg = data / "data"
     conv, inst, alm = (load_default(data / PLATFORM_FILE, n) for n in ("conventions", "instance", "alm"))
     gates = yaml_files(cfg / "quality_gates")
     profiles = {f"{d.name}/{slug}": p for d in sorted((cfg / "quality_profiles").glob("*/")) for slug, p in yaml_files(d).items()}
@@ -154,7 +154,7 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     gate_names = {slug: g["name"] for slug, g in gates.items()}
     profile_names = {(pk.split("/")[0], pk.split("/", 1)[1]): p["name"] for pk, p in profiles.items()}
     seen = set()
-    for f in sorted((data / "projects").glob("*/*.yaml")):  # fileset order; the first file of a key wins
+    for f in sorted((data / "data/projects").glob("*/*.yaml")):  # fileset order; the first file of a key wins
         proj = load_yaml(f)
         if proj["key"] in seen:
             continue
@@ -235,7 +235,7 @@ def render(imports: list[tuple[str, str]]) -> str:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--data", default=CONFIG["data"], help="directory with config/ and projects/ (default: %(default)s)")
+    p.add_argument("--data", default=CONFIG["data"], help="repository root with data/ and modules/defaults/ (default: %(default)s)")
     p.add_argument("--snapshot", default=CONFIG["snapshot"], help="raw SonarQube data (default: %(default)s)")
     p.add_argument("--out-dir", default=CONFIG["out_dir"], help="root module directory (default: %(default)s)")
     p.add_argument("--only-creates", metavar="PLAN_JSON",

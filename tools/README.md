@@ -70,13 +70,13 @@ Open `.reports/plan.csv` and filter the `change` column. For the columns, see [`
 
 | Tool | Task | Reads | Writes |
 |---|---|---|---|
-| `schemas.py` | `mise run schemas` | `conventions` in `modules/defaults/variables.tf`, `alm` in `modules/defaults/variables.tf`, `config/`, `projects/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
+| `schemas.py` | `mise run schemas` | `conventions` in `modules/defaults/variables.tf`, `alm` in `modules/defaults/variables.tf`, `data/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
 | `issue_to_project.py` | GitHub Actions (issue to PR) | The parsed issue form (`$ISSUE_JSON`) | See [`issue_to_project`](#issue_to_project). |
-| `rename_project.py` | `mise run project:rename -- OLD NEW` | The project file, `config/applications/`, `config/portfolios/` | The renamed file, the views listing the key, a `moved` block in `modules/stack/moved.tf` |
-| `cleanup.py` | `mise run project:cleanup -- FILE` | A decisions CSV, `projects/`, views | Moved or deleted project files, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` |
-| `candidates.py` | `mise run cleanup:candidates` | `config/`, `projects/`, `environments/*/main.tf` (`project_overrides`), `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` |
+| `rename_project.py` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/` | The renamed file, the views listing the key, a `moved` block in `modules/stack/moved.tf` |
+| `cleanup.py` | `mise run project:cleanup -- FILE` | A decisions CSV, `data/projects/`, views | Moved or deleted project files, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` |
+| `candidates.py` | `mise run cleanup:candidates` | `data/`, `environments/*/main.tf` (`project_overrides`), `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` |
 | `cleanup_issues.py` | GitHub Actions (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup_issues`](#cleanup_issues). |
-| `approve_cleanup.py` | GitHub Actions (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `config/`, `projects/`, `environments/` | See [`approve_cleanup`](#approve_cleanup). |
+| `approve_cleanup.py` | GitHub Actions (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `data/`, `environments/` | See [`approve_cleanup`](#approve_cleanup). |
 | `plan_csv.py` | `mise run plan:csv` | Your `environments/main/plan.json` | `.reports/plan.csv` |
 | `lib/common.py` | — | — | `Json`, YAML in and out, report history |
 | `lib/projects.py` | — | — | Find a project file by key, edit applications and portfolios, delete a project, `moved` and `state rm` text |
@@ -96,7 +96,7 @@ Runs in GitHub Actions when a maintainer adds the `approved-request` label to an
 
 | Action | Effect |
 |---|---|
-| create | Writes `projects/<team>/<KEY>.yaml`. |
+| create | Writes `data/projects/<team>/<KEY>.yaml`. |
 | update | Fields set in the form replace the file's; `group_roles` merge; the rest stays. Comments in the file are dropped. |
 | rename | As [`project:rename`](#projectrename). |
 | delete | Deletes the file and the key in applications and portfolios. |
@@ -119,7 +119,7 @@ It refuses an unknown old key, an existing new key or file name, and a key outsi
 ### `project:cleanup`
 
 - Checks every row first. An unknown key, action or team folder writes nothing.
-- `move` moves the file to `projects/<team>/`. A folder `s<N>` sets `service_id: N`; a `sof_code` cell sets
+- `move` moves the file to `data/projects/<team>/`. A folder `s<N>` sets `service_id: N`; a `sof_code` cell sets
   `sof_code`.
 - `delete` is the issue form's delete.
 - Empty means `keep`.

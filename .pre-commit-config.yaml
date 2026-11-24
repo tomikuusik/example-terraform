@@ -4,28 +4,28 @@ repos:
     rev: 0.39.0
     hooks:
       - id: check-jsonschema
-        name: schema - [environments/<env>/]projects/<team>/<KEY>.yaml
-        files: ^(environments/[^/]+/)?projects/[^/]+/[^/]+\.yaml$
+        name: schema - data/projects/<team>/<KEY>.yaml, environments/<env>/projects/…
+        files: ^(data|environments/[^/]+)/projects/[^/]+/[^/]+\.yaml$
         args: [--schemafile, schemas/project.schema.json]
       - id: check-jsonschema
-        name: schema - [environments/<env>/]projects/<team>/_team.yml
-        files: ^(environments/[^/]+/)?projects/[^/]+/_team\.yml$
+        name: schema - data/projects/<team>/_team.yml, environments/<env>/projects/…
+        files: ^(data|environments/[^/]+)/projects/[^/]+/_team\.yml$
         args: [--schemafile, schemas/team.schema.json]
       - id: check-jsonschema
-        name: schema - config/quality_gates
-        files: ^config/quality_gates/[^/]+\.yaml$
+        name: schema - data/quality_gates
+        files: ^data/quality_gates/[^/]+\.yaml$
         args: [--schemafile, schemas/quality_gate.schema.json]
       - id: check-jsonschema
-        name: schema - config/quality_profiles
-        files: ^config/quality_profiles/[^/]+/[^/]+\.yaml$
+        name: schema - data/quality_profiles
+        files: ^data/quality_profiles/[^/]+/[^/]+\.yaml$
         args: [--schemafile, schemas/quality_profile.schema.json]
       - id: check-jsonschema
-        name: schema - config/applications/*.yaml
-        files: ^config/applications/[^/]+\.yaml$
+        name: schema - data/applications/*.yaml
+        files: ^data/applications/[^/]+\.yaml$
         args: [--schemafile, schemas/application.schema.json]
       - id: check-jsonschema
-        name: schema - config/portfolios/*.yaml
-        files: ^config/portfolios/[^/]+\.yaml$
+        name: schema - data/portfolios/*.yaml
+        files: ^data/portfolios/[^/]+\.yaml$
         args: [--schemafile, schemas/portfolio.schema.json]
 
   - repo: local
@@ -35,7 +35,7 @@ repos:
         language: system
         entry: uv run python -m tools.schemas --check
         pass_filenames: false
-        files: ^(config/|projects/|schemas/|tools/schemas\.py|\.github/ISSUE_TEMPLATE/)
+        files: ^(data/|modules/defaults/|schemas/|tools/schemas\.py|\.github/ISSUE_TEMPLATE/)
       - id: ruff
         name: ruff (unused names, import order, tools/ never imports bootstrap/)
         language: system

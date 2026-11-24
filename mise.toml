@@ -16,7 +16,7 @@ includes = ["bootstrap/tasks.toml"]
 # ---------------------------------------------------------------- day to day
 # No plan / apply tasks on purpose: OpenTofu is only run by hand (see README "How-to guides").
 [tasks.schemas]
-description = "Regenerate schemas/ and the issue form dropdowns from config/ + projects/"
+description = "Regenerate schemas/ and the issue form dropdowns from modules/defaults/ + data/"
 run = "uv run python -m tools.schemas"
 
 [tasks."project:rename"]

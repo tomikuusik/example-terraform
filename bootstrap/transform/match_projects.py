@@ -13,7 +13,7 @@ sof_code / service_id. Offline.
    repository decides. A clean pattern match carries `suggested_binding` ("org/repo"), which
    bootstrap/generate/config/ can turn into a real binding (add_matched_bindings, off by default).
 
-Conflicts are kept, not dropped - every project is still generated, into projects/_conflict/
+Conflicts are kept, not dropped - every project is still generated, into data/projects/_conflict/
 (bootstrap/generate/config/), and reports/match.md says what clashes:
   * one project, several repositories (same repo name in two orgs): no values are taken
   * one repository, several projects, not all of them bound: each gets the values, flagged
@@ -137,7 +137,7 @@ def main() -> None:
     header = ["# GitHub -> SonarQube match", "", "1. A GitHub binding in SonarQube decides.",
               "2. Otherwise the key patterns, in order (bootstrap.yaml github.match):", "",
               *[f"   - `{x}`" for x in cfg["key_patterns"]], "", f"ignore_case: {cfg.get('ignore_case', True)}", "",
-              "Conflicts are generated into projects/_conflict/ - fix the key, the repository, the binding or the pattern, then re-run.",
+              "Conflicts are generated into data/projects/_conflict/ - fix the key, the repository, the binding or the pattern, then re-run.",
               "Suggested bindings become real ones with add_matched_bindings: true in bootstrap.yaml.", ""]
     for path, text in ((args.out, json.dumps(matched, indent=1, sort_keys=True) + "\n"),
                        (args.report, "\n".join(header + [line for title, items in report.items()

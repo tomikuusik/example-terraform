@@ -30,9 +30,9 @@ def convert(c: Converter) -> Json:
         # _cleanup / _unowned must not silently lose values it shared with its neighbours.
         factor = (c.cfg["factor_team_defaults"] and not name.startswith("_")
                   and len(members) >= c.cfg["min_projects_for_team_defaults"])
-        c.emit(f"projects/{name}/_team.yml", projects.team_defaults(c, members) if factor else {}, "team")
+        c.emit(f"data/projects/{name}/_team.yml", projects.team_defaults(c, members) if factor else {}, "team")
         for p in members:
-            base = f"projects/{name}/{p['key'].replace(':', '_')}"
+            base = f"data/projects/{name}/{p['key'].replace(':', '_')}"
             path = c.free(base, "__")  # e.g. "FOO:pay" and "FOO_pay" - the key is in the file, the name is cosmetic
             if path != f"{base}.yaml":
                 c.note("File names", f"{p['key']}: {path} ({base}.yaml is taken by another key)")

@@ -26,16 +26,16 @@ def main() -> None:
         platform_key("conventions"): {"permission_sets": {"dev": ["user", "scan"], "view": ["codeviewer", "user"]}, "standard_groups": {"Devs": "dev", "Ops": "dev"}, "standard_tags": []},
         # plugins, gate editors, profile rules: stale fields (SQ-21), must produce nothing
         platform_key("instance"): {"settings": {"sonar.a": "1"}, "multi_settings": {"sonar.m": ["a"]}, "plugins": ["x"]},
-        "config/quality_gates/g.yaml": {"name": "Gate G", "editors": {"groups": ["Leads"]}},
-        "config/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}}},
+        "data/quality_gates/g.yaml": {"name": "Gate G", "editors": {"groups": ["Leads"]}},
+        "data/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}}},
         platform_key("alm"): {"gh": {"url": "u", "app_id": "1", "client_id": "c"}, "gk": {"managed": False}},
-        "projects/s1/_team.yml": {"quality_gate": "g", "user_roles": {"ci": "dev"}},
-        "projects/s1/A_x.yaml": {"key": "A:x", "name": "X", "quality_profiles": {"java": "p"}, "links": {"Docs": "https://x.acme.example"},
+        "data/projects/s1/_team.yml": {"quality_gate": "g", "user_roles": {"ci": "dev"}},
+        "data/projects/s1/A_x.yaml": {"key": "A:x", "name": "X", "quality_profiles": {"java": "p"}, "links": {"Docs": "https://x.acme.example"},
                                  "main_branch": "main", "exclude_standard_groups": ["Ops"],
                                  "binding": {"alm": "gh", "repository": "acme/x"}},
-        "projects/s1/A_new.yaml": {"key": "A:new", "name": "New"},
-        "projects/s1/A_null.yaml": {"key": "A:null", "name": "Null", "quality_gate": None},  # SQ-8: unsets the team gate
-        "projects/s1/A_pub.yaml": {"key": "A:pub", "name": "Pub", "visibility": "public", "user_roles": {"bob": "view"}},
+        "data/projects/s1/A_new.yaml": {"key": "A:new", "name": "New"},
+        "data/projects/s1/A_null.yaml": {"key": "A:null", "name": "Null", "quality_gate": None},  # SQ-8: unsets the team gate
+        "data/projects/s1/A_pub.yaml": {"key": "A:pub", "name": "Pub", "visibility": "public", "user_roles": {"bob": "view"}},
     }
     with tempfile.TemporaryDirectory() as tmp:
         write_platform(Path(tmp), {k.split("#")[1]: v for k, v in files.items() if "#" in k})

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Quality gate (config/quality_gates/<slug>.yaml)",
+  "title": "Quality gate (data/quality_gates/<slug>.yaml)",
   "type": "object",
   "additionalProperties": false,
   "properties": {

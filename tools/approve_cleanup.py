@@ -47,13 +47,13 @@ def environments(root: Path) -> list[str]:
 
 def project_dirs(root: Path) -> list[Path]:
     # shortcut: extra_projects_dirs assumed at environments/<env>/projects, as in tools/candidates.py
-    return [root / "projects", *sorted(d for d in (root / "environments").glob("*/projects") if d.is_dir())]
+    return [root / "data" / "projects", *sorted(d for d in (root / "environments").glob("*/projects") if d.is_dir())]
 
 
 def current(root: Path, cid: str) -> Json:
     """The candidate as it is now, from the data files; ApproveError if it no longer is one."""
     try:
-        found = find(root / "config", load_projects(project_dirs(root)), load_overrides(root / "environments"))
+        found = find(root / "data", load_projects(project_dirs(root)), load_overrides(root / "environments"))
         keep, _ = split_exempt(found, date.today())
     except CandidatesError as e:
         raise ApproveError(str(e)) from None
@@ -88,7 +88,7 @@ def approve(root: Path, cid: str) -> tuple[str, str]:
         if path is None:
             raise ApproveError(f"{ref} has no project file (unmanaged): delete it in SonarQube by hand")
         try:
-            cmd = delete(root, path, ref)
+            cmd = delete(root / "data", path, ref)
         except ValueError as e:
             raise ApproveError(str(e)) from None
         rms = "\n".join(cmd.replace("<env>", e) for e in envs)

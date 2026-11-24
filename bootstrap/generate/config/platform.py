@@ -15,7 +15,7 @@ def gates(c: Converter) -> dict[str, str]:
     for g in sorted(c.snap["quality_gates.json"], key=lambda g: g["name"]):  # stable winner on a slug clash
         if g.get("isBuiltIn"):
             continue
-        path = c.free(f"config/quality_gates/{slug(g['name'])}", "-")
+        path = c.free(f"data/quality_gates/{slug(g['name'])}", "-")
         s = Path(path).stem
         if s != slug(g["name"]):
             c.note("File names", f"gate '{g['name']}': {path} (slug taken by another gate)")
@@ -50,7 +50,7 @@ def profiles(c: Converter) -> dict[tuple[str, str], str]:
     for p in sorted(c.snap["quality_profiles.json"], key=lambda p: (p["language"], p["name"])):
         if p["isBuiltIn"]:
             continue
-        path = c.free(f"config/quality_profiles/{p['language']}/{slug(p['name'])}", "-")
+        path = c.free(f"data/quality_profiles/{p['language']}/{slug(p['name'])}", "-")
         s = Path(path).stem
         if s != slug(p["name"]):
             c.note("File names", f"profile '{p['name']}' ({p['language']}): {path} (slug taken by another profile)")
@@ -147,7 +147,7 @@ def views(c: Converter) -> None:
         for br in a.get("branches", []):
             if not br.get("isMain"):
                 c.note("Not managed", f"application {a['key']}: branch {br['name']}")
-        c.emit(f"config/applications/{a['key']}.yaml", {
+        c.emit(f"data/applications/{a['key']}.yaml", {
             "name": a["name"], "description": a.get("description", ""), "visibility": a.get("visibility", "private"),
             "tags": a.get("tags", []), "projects": sorted(p["key"] for p in a.get("projects", []))}, "application")
     for v in c.snap.get("portfolios.json", []):
@@ -161,4 +161,4 @@ def views(c: Converter) -> None:
             data["projects"] = sorted(x.get("projectKey", x.get("key")) for x in v["selectedProjects"])
         if v.get("subViews"):
             c.note("Not managed", f"portfolio {v['key']}: sub-portfolios")
-        c.emit(f"config/portfolios/{v['key']}.yaml", data, "portfolio")
+        c.emit(f"data/portfolios/{v['key']}.yaml", data, "portfolio")

@@ -13,7 +13,7 @@
                 <list>
                   <Item>
                     <option name="pattern" value="true" />
-                    <option name="path" value="projects/*/*.yaml" />
+                    <option name="path" value="data/projects/*/*.yaml" />
                     <option name="mappingKind" value="Pattern" />
                   </Item>
                 </list>
@@ -31,7 +31,7 @@
                 <list>
                   <Item>
                     <option name="pattern" value="true" />
-                    <option name="path" value="projects/*/_team.yml" />
+                    <option name="path" value="data/projects/*/_team.yml" />
                     <option name="mappingKind" value="Pattern" />
                   </Item>
                 </list>
@@ -49,7 +49,7 @@
                 <list>
                   <Item>
                     <option name="pattern" value="true" />
-                    <option name="path" value="config/quality_gates/*.yaml" />
+                    <option name="path" value="data/quality_gates/*.yaml" />
                     <option name="mappingKind" value="Pattern" />
                   </Item>
                 </list>
@@ -67,7 +67,7 @@
                 <list>
                   <Item>
                     <option name="pattern" value="true" />
-                    <option name="path" value="config/quality_profiles/*/*.yaml" />
+                    <option name="path" value="data/quality_profiles/*/*.yaml" />
                     <option name="mappingKind" value="Pattern" />
                   </Item>
                 </list>
@@ -85,7 +85,7 @@
                 <list>
                   <Item>
                     <option name="pattern" value="true" />
-                    <option name="path" value="config/applications/*.yaml" />
+                    <option name="path" value="data/applications/*.yaml" />
                     <option name="mappingKind" value="Pattern" />
                   </Item>
                 </list>
@@ -103,7 +103,7 @@
                 <list>
                   <Item>
                     <option name="pattern" value="true" />
-                    <option name="path" value="config/portfolios/*.yaml" />
+                    <option name="path" value="data/portfolios/*.yaml" />
                     <option name="mappingKind" value="Pattern" />
                   </Item>
                 </list>

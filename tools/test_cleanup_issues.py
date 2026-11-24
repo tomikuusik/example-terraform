@@ -5,7 +5,7 @@ from tools.lib.common import Json
 def cand(cid: str, rule: str = "unused", **kw: str) -> Json:
     kind, _, rest = cid.partition(":")
     return {"id": cid, "kind": kind, "name": rest.title(), "rule": rule, "evidence": "no project uses it",
-            "file": f"config/{rest}.yaml", "folder": "", "merge_into": ""} | kw
+            "file": f"data/{rest}.yaml", "folder": "", "merge_into": ""} | kw
 
 
 def main() -> None:

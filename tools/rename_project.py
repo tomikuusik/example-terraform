@@ -21,7 +21,7 @@ from tools.lib.projects import append, find_project, moved_block, scalar, view_e
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
-    "data": ".",  # repository root: projects/, config/
+    "data": "data",  # projects/, applications/, portfolios/
     "moved": "modules/stack/moved.tf",
     "schema": "schemas/project.schema.json",  # its key pattern (from modules/defaults/variables.tf (conventions))
 }

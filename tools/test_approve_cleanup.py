@@ -24,14 +24,14 @@ def refused(root: Path, cid: str, why: str) -> None:
 def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        q, pr = root / "config/quality_gates", root / "projects"
+        q, pr = root / "data/quality_gates", root / "data/projects"
         write(q / "default.yaml", f"name: Default\nis_default: true\n{COND}")
         write(q / "strict.yaml", f"name: Strict\nis_default: false\n{COND}")  # same as the default: merged into it
         write(q / "used.yaml", "name: Used\nis_default: false\n")
         write(q / "unused.yaml", "name: Unused\nis_default: false\n")
         write(q / "kept.yaml", "name: Kept\nis_default: false\ncleanup_exempt: audit until 2999-01-01\n")
-        write(root / "config/quality_profiles/java/lone.yaml", "language: java\nname: Lone\nis_default: false\n")
-        write(root / "config/applications/app.yaml", "name: App\nprojects:\n  - A:x\n  - A:y\n")
+        write(root / "data/quality_profiles/java/lone.yaml", "language: java\nname: Lone\nis_default: false\n")
+        write(root / "data/applications/app.yaml", "name: App\nprojects:\n  - A:x\n  - A:y\n")
         write(pr / "s1/_team.yml", "quality_gate: strict # team gate\n")
         write(pr / "s1/a.yaml", "key: A:x\nname: X\n")
         write(pr / "s2/b.yaml", "key: A:y\nname: Y\nquality_gate: 'strict'\n")
@@ -56,13 +56,13 @@ def main() -> None:
         assert not (q / "unused.yaml").exists() and "the apply deletes the gate" in notes
 
         title, notes = approve(root, "profile:java/lone")
-        assert title == "Cleanup: delete quality profile Lone (java)" and not (root / "config/quality_profiles/java/lone.yaml").exists()
+        assert title == "Cleanup: delete quality profile Lone (java)" and not (root / "data/quality_profiles/java/lone.yaml").exists()
         assert "tofu -chdir=environments/main state rm 'module.stack.sonarqube_qualityprofile.this[\"java/lone\"]'" in notes, notes
         assert "environments/test state rm" in notes
 
         title, notes = approve(root, "project:A:x")
         assert title == "Cleanup: delete project A:x" and not (pr / "s1/a.yaml").exists()
-        assert load_yaml(root / "config/applications/app.yaml")["projects"] == ["A:y"]
+        assert load_yaml(root / "data/applications/app.yaml")["projects"] == ["A:y"]
         assert "tofu -chdir=environments/test state rm 'module.stack.module.project[\"A:x\"]'" in notes, notes
 
 

@@ -13,13 +13,14 @@ def valid(schema: Json, data: Json) -> bool:
 
 def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
-        platform, config, projects = Path(tmp, "platform"), Path(tmp, "config"), Path(tmp, "projects")
+        platform, config = Path(tmp, "platform"), Path(tmp, "data")
+        projects = config / "projects"
         for folder in (platform, config / "quality_profiles", config / "quality_gates", config / "applications", projects / "s1", projects / "_cleanup"):
             folder.mkdir(parents=True)
         (platform / "variables.tf").write_text('variable "conventions" {\n  default = {\n    permission_sets = { dev = ["user"] }\n'
                                                '    standard_groups = { "sonar-users" = "dev" }\n    project_key_pattern = "^[a-z]+:\\\\S+$"\n  }\n}\n\n'
                                                'variable "alm" {\n  default = { gh = { url = "u", app_id = "1", client_id = "c" } }\n}\n')
-        d = collect(platform / "variables.tf", config, projects)
+        d = collect(platform / "variables.tf", config)
         assert d["teams"] == ["s1"], d["teams"]
         assert (d["permission_sets"], d["standard_groups"], d["alm"], d["key_pattern"]) == (["dev"], ["sonar-users"], ["gh"], r"^[a-z]+:\S+$"), d
         assert "_cleanup" not in build_issue_form(d)
@@ -28,12 +29,12 @@ def main() -> None:
         for f in ("s1/a_b.yaml", "s1/_team.yml", ".gitkeep"):
             Path(projects, f).write_text("")
         (config / "quality_gates/g.yaml").write_text("")
-        assert unread(config, projects) == []
+        assert unread(config) == []
         for f in ("s1/a_c.yml", "s1/sub/a_d.yaml", "a_e.yaml"):
             Path(projects, f).parent.mkdir(exist_ok=True)
             Path(projects, f).write_text("")
         (config / "quality_gates/h.yml").write_text("")
-        assert unread(config, projects) == [config / "quality_gates/h.yml", *(projects / f for f in ("a_e.yaml", "s1/a_c.yml", "s1/sub/a_d.yaml"))], unread(config, projects)
+        assert unread(config) == [*(projects / f for f in ("a_e.yaml", "s1/a_c.yml", "s1/sub/a_d.yaml")), config / "quality_gates/h.yml"], unread(config)
 
     schemas = build_schemas(d)
     project = schemas["project.schema.json"]

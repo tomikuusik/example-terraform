@@ -1,12 +1,12 @@
-"""Generate the data files (modules/defaults/, config/, projects/) from the raw SonarQube data, plus the
+"""Generate the data files (modules/defaults/, data/) from the raw SonarQube data, plus the
 variables of the root module. Offline - no SonarQube access.
 
   uv run python -m bootstrap.generate.config
 
 Inputs: raw SonarQube data (bootstrap/fetch/sonarqube.py) and, if present, the per-project
-sof_code / service_id (bootstrap/transform/match_projects.py). Folders: projects/s<service_id>/,
-projects/_cleanup/ (no analysis within cleanup_after_days), projects/_conflict/ (the GitHub match
-is ambiguous - see reports/match.md), projects/_unowned/ (no GitHub repository, or one without
+sof_code / service_id (bootstrap/transform/match_projects.py). Folders: data/projects/s<service_id>/,
+data/projects/_cleanup/ (no analysis within cleanup_after_days), data/projects/_conflict/ (the GitHub match
+is ambiguous - see reports/match.md), data/projects/_unowned/ (no GitHub repository, or one without
 service_id). Every project is generated. Settings: bootstrap.yaml.
 Everything that cannot be expressed in the data files is listed in .bootstrap/reports/config.md -
 read it before planning.
@@ -36,7 +36,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--snapshot", default=CONFIG["snapshot"], help="raw SonarQube data (default: %(default)s)")
     p.add_argument("--properties", default=CONFIG["properties"], help="project key => sof_code/service_id; skipped if missing (default: %(default)s)")
-    p.add_argument("--out", default=CONFIG["out"], help="repository root for config/ and projects/ (default: %(default)s)")
+    p.add_argument("--out", default=CONFIG["out"], help="repository root for data/ (default: %(default)s)")
     p.add_argument("--env-dir", default=CONFIG["env_dir"], help="root module dir, relative to --out (default: %(default)s)")
     p.add_argument("--settings", default=CONFIG["settings"], help="mapping settings (default: %(default)s)")
     p.add_argument("--report", default=CONFIG["report"], help="report file (default: %(default)s)")
@@ -52,7 +52,7 @@ def main() -> None:
     tfvars = convert(conv)
     out = Path(args.out)
     write(conv, tfvars, out, Path(args.env_dir), Path(args.report), args.force)
-    n_projects = sum(1 for k in conv.files if k.startswith("projects/") and not k.endswith("_team.yml"))
+    n_projects = sum(1 for k in conv.files if k.startswith("data/projects/") and not k.endswith("_team.yml"))
     n_props = sum(1 for x in snap["projects.json"] if x["key"] in properties)
     print(f"wrote {len(conv.files)} files ({n_projects} projects, {n_props} with GitHub properties) "
           f"under {out}/ and {Path(args.env_dir) / 'terraform.auto.tfvars.json'}")

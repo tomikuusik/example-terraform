@@ -1,4 +1,4 @@
-# ④ QUALITY: quality gates and profiles, from config/quality_gates and config/quality_profiles.
+# ④ QUALITY: quality gates and profiles, from data/quality_gates and data/quality_profiles.
 resource "sonarqube_qualitygate" "this" {
   for_each   = var.quality.gates
   name       = each.value.name

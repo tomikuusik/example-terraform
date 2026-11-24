@@ -33,8 +33,7 @@ from tools.lib.platform import OPTIONS, literal
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
-    "config_dir": "config",
-    "projects_dir": "projects",
+    "data_dir": "data",  # quality_gates/, quality_profiles/, projects/
     "environments_dir": "environments",
     "out": ".reports/candidates.json",
     "usage": None,  # optional, see the docstring
@@ -163,9 +162,9 @@ def load_overrides(environments_dir: Path) -> list[Json]:
     return out
 
 
-def find(config_dir: Path, projects: dict[str, Json], overrides: list[Json]) -> list[Json]:
-    gates = {f.stem: load_yaml(f) for f in sorted((config_dir / "quality_gates").glob("*.yaml"))}
-    profiles = {f"{f.parent.name}/{f.stem}": load_yaml(f) for f in sorted((config_dir / "quality_profiles").glob("*/*.yaml"))}
+def find(data_dir: Path, projects: dict[str, Json], overrides: list[Json]) -> list[Json]:
+    gates = {f.stem: load_yaml(f) for f in sorted((data_dir / "quality_gates").glob("*.yaml"))}
+    profiles = {f"{f.parent.name}/{f.stem}": load_yaml(f) for f in sorted((data_dir / "quality_profiles").glob("*/*.yaml"))}
     default_gate = next((g for g, v in gates.items() if v.get("is_default")), None)
     gate_users: dict[str, int] = {}
     profile_users: dict[str, int] = {}
@@ -194,7 +193,7 @@ def find(config_dir: Path, projects: dict[str, Json], overrides: list[Json]) -> 
                 "name": gates[g]["name"],
                 "rule": rule,
                 "evidence": evidence,
-                "file": str(config_dir / "quality_gates" / f"{g}.yaml"),
+                "file": str(data_dir / "quality_gates" / f"{g}.yaml"),
                 "folder": "",
                 "merge_into": target,
                 "cleanup_exempt": gates[g].get("cleanup_exempt"),
@@ -212,7 +211,7 @@ def find(config_dir: Path, projects: dict[str, Json], overrides: list[Json]) -> 
                     "name": v["name"],
                     "rule": "unused",
                     "evidence": "no project uses it, not a parent",
-                    "file": str(config_dir / "quality_profiles" / f"{pid}.yaml"),
+                    "file": str(data_dir / "quality_profiles" / f"{pid}.yaml"),
                     "folder": "",
                     "merge_into": "",
                     "cleanup_exempt": v.get("cleanup_exempt"),
@@ -223,8 +222,7 @@ def find(config_dir: Path, projects: dict[str, Json], overrides: list[Json]) -> 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--config-dir", default=CONFIG["config_dir"])
-    p.add_argument("--projects-dir", default=CONFIG["projects_dir"])
+    p.add_argument("--data-dir", default=CONFIG["data_dir"])
     p.add_argument("--environments-dir", default=CONFIG["environments_dir"], help="project_overrides, extra <env>/projects/")
     p.add_argument("--out", default=CONFIG["out"], help="(default: %(default)s)")
     p.add_argument("--usage", default=CONFIG["usage"], help="SonarQube project list (JSON, see above); without it: gates / profiles only")
@@ -232,10 +230,10 @@ def main() -> None:
     args = p.parse_args()
     envs = Path(args.environments_dir)
     # shortcut: extra_projects_dirs assumed at environments/<env>/projects (the README's example), read the HCL if others appear
-    dirs = [Path(args.projects_dir), *sorted(d for d in envs.glob("*/projects") if d.is_dir())]
+    dirs = [Path(args.data_dir) / "projects", *sorted(d for d in envs.glob("*/projects") if d.is_dir())]
     try:
         projects = load_projects(dirs)
-        found = find(Path(args.config_dir), projects, load_overrides(envs))
+        found = find(Path(args.data_dir), projects, load_overrides(envs))
         if args.usage:
             found += find_projects(projects, json.loads(Path(args.usage).read_text()), datetime.now().astimezone(), args.stale_after_days)
         candidates, exempt = split_exempt(found, date.today())

@@ -19,7 +19,7 @@ TF_VAR_sonar_token = "{{ env.SONAR_TOKEN }}"
 # GH_TOKEN = "replace-me"              # github.com
 # GH_ENTERPRISE_TOKEN = "replace-me"   # GitHub Enterprise Server (github.host in bootstrap.yaml)
 
-# --- secrets OpenTofu writes to SonarQube (required once config/ lists them) ----------
+# --- secrets OpenTofu writes to SonarQube (required once modules/defaults lists them) ----------
 # The SonarQube API never returns secret values: take them from your vault.
 # One entry per key in modules/defaults/variables.tf (instance) `secured_settings` (.bootstrap/reports/config.md lists them).
 TF_VAR_secured_settings = '{"sonar.auth.github.clientSecret.secured": "replace-me"}'
