@@ -21,7 +21,8 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
 - Every behaviour change gets a check: a case in the touched module's `test_*.py`, or a schema / validate rule.
 - Never break (properties of the code, not agent limits):
   - `tools/` (day to day) never imports `bootstrap/` (one-time, deletable; ruff enforces it).
-  - No tool runs OpenTofu or writes to SonarQube; `bootstrap/` sends GET requests only (enforced). Local files only.
+  - No tool in `tools/` or `bootstrap/` runs OpenTofu or writes to SonarQube; `bootstrap/` sends GET requests only
+    (enforced). Local files only. Only `bin/plan` and `bin/apply` run OpenTofu (CI, Docker).
   - Generated files (`schemas/`, `environments/main/terraform.auto.tfvars.json`, `imports.tf`) change only through
     their generator.
 - Secrets: reading and using the testbed's credentials is fine; never commit a value (`.mise.local.toml`, `.env*`,

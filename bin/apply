@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ $# -eq 1 ]] || { echo "usage: bin/apply <env>" >&2; exit 2; }
+root=$(cd "$(dirname "$0")/.." && pwd)
+"$root/bin/plan" "$1"
+tofu -chdir="$root/environments/$1" apply -input=false -no-color plan.tfplan

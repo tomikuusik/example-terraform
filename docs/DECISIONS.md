@@ -2,6 +2,20 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-11-24: OpenTofu in CI (branch `linear`)
+
+Scope: asked for: a plan / apply pipeline per environment, commands in `bin/`, a Dockerfile without mise
+or Python, state in Artifactory (placeholders), automatic apply on `main`, no plan CSV in CI.
+
+| Decision | Why |
+|---|---|
+| `validate.yml` is only a reusable workflow; `tofu.yml` calls it before the plans. | One run of the checks per push, and no plan of a change that fails them. Branch protection now names `tofu / validate`. |
+| The matrix is every `environments/*/` but `example`. | `example` is a sample; a new environment fails its plan until its GitHub Environment has secrets, so nothing applies by accident. |
+| `bin/apply` plans again and applies that saved plan. | The log shows exactly what was applied. |
+| Only the Markdown summary goes to the job summary; nothing is uploaded. | `*.tfplan` and `plan.json` hold secret values; the text plan is already in the job log. |
+| The image is built in every run, no registry. | One `docker build` of two layers; no image to publish or pin. |
+| OpenTofu's version is in `mise.toml` and the Dockerfile; `bin/check-tool-versions` (pre-commit) fails on a difference. `jq` is Debian's. | No mise in the image, as asked. |
+
 ## 2026-11-24: the platform data in modules/defaults, its resources in modules/platform (branch `linear`)
 
 Scope: asked for, step by step: the platform data typed, environments pass what they change, its

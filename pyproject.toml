@@ -24,7 +24,7 @@ dev = [
 ]
 
 [tool.mypy]
-files = ["tools", "bootstrap"]
+files = ["tools", "bootstrap", "bin"]
 disallow_untyped_defs = true
 disallow_any_generics = true
 check_untyped_defs = true

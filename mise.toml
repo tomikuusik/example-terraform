@@ -3,6 +3,10 @@ opentofu = "1.13.9"
 python = "3.14"
 uv = "0.13.8"
 pre-commit = "4.7.0"
+jq = "1.8.2"
+shellcheck = "0.11.0"
+actionlint = "1.7.12"
+hadolint = "2.15.1"
 
 [env]
 UV_PYTHON = "3.14"
@@ -29,6 +33,14 @@ run = "uv run python -m tools.candidates"
 [tasks."plan:csv"]
 description = "Plan JSON -> CSV for Excel: what is imported, moved, created, updated, replaced, deleted. Usage: mise run plan:csv [-- --plan x.json --out x.csv] (default .reports/plan.csv)"
 run = "uv run python -m tools.plan_csv"
+
+[tasks."tofu:plan"]
+description = "Plan one environment: .reports/<env>/plan.txt and summary.md, environments/<env>/plan.json for plan:csv. Usage: mise run tofu:plan -- ENV"
+run = "bin/plan"
+
+[tasks."tofu:apply"]
+description = "Plan one environment, then apply exactly that plan. Usage: mise run tofu:apply -- ENV"
+run = "bin/apply"
 
 [tasks.check]
 description = "Run all pre-commit hooks on all files"
@@ -57,11 +69,11 @@ done
 """
 
 [tasks."tools:test"]
-description = "Run every test_*.py in tools/ and bootstrap/ (no SonarQube or GitHub needed)"
+description = "Run every test_*.py in tools/, bootstrap/ and bin/ (no SonarQube or GitHub needed)"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
-for f in $(find $(ls -d tools bootstrap 2>/dev/null) -name 'test_*.py' | sort); do
+for f in $(find $(ls -d tools bootstrap bin 2>/dev/null) -name 'test_*.py' | sort); do
   m=$(echo "${f%.py}" | tr / .)
   printf '%-40s ' "$m"; uv run python -m "$m" >/dev/null; echo ok
 done

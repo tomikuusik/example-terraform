@@ -38,15 +38,37 @@ repos:
       - id: ruff
         name: ruff (unused names, import order, tools/ never imports bootstrap/)
         language: system
-        entry: uv run ruff check tools bootstrap
+        entry: uv run ruff check tools bootstrap bin
         pass_filenames: false
-        files: ^(tools|bootstrap)/.*\.py$
+        files: ^(tools|bootstrap|bin)/.*\.py$
       - id: mypy
         name: mypy (every function typed)
         language: system
         entry: uv run mypy
         pass_filenames: false
-        files: ^((tools|bootstrap)/.*\.py|pyproject\.toml)$
+        files: ^((tools|bootstrap|bin)/.*\.py|pyproject\.toml)$
+      - id: shellcheck
+        name: shellcheck bin/
+        language: system
+        entry: shellcheck
+        files: ^bin/[^.]+$
+      - id: actionlint
+        name: actionlint (workflows)
+        language: system
+        entry: actionlint
+        pass_filenames: false
+        files: ^\.github/workflows/
+      - id: hadolint
+        name: hadolint Dockerfile
+        language: system
+        entry: hadolint
+        files: ^Dockerfile$
+      - id: tool-versions
+        name: OpenTofu version in the Dockerfile matches mise.toml
+        language: system
+        entry: bin/check-tool-versions
+        pass_filenames: false
+        files: ^(Dockerfile|mise\.toml)$
       - id: tofu-fmt
         name: tofu fmt -check -recursive
         language: system

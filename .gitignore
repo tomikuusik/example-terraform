@@ -6,6 +6,7 @@ mise.local.toml
 mise.*.local.toml
 .env
 .env.*
+!.env.example
 
 # --- bootstrap: raw SonarQube / GitHub data (setting values may be sensitive), derived data, reports
 .bootstrap/

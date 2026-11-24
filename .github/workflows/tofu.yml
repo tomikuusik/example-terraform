@@ -1,0 +1,63 @@
+name: tofu
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
+  environments:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        run: echo "list=$(find environments -mindepth 1 -maxdepth 1 -type d ! -name example -printf '%f\n' | sort | jq -Rsc 'split("\n") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+
+  tofu:
+    needs: [validate, environments]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: ${{ fromJSON(needs.environments.outputs.list) }}
+    environment: ${{ matrix.env }}
+    concurrency:
+      group: tofu-${{ matrix.env }}
+      cancel-in-progress: false
+    env:
+      ENV_NAME: ${{ matrix.env }}
+      COMMAND: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'apply' || 'plan' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t sonarqube-iac .
+      - name: tofu ${{ env.COMMAND }}
+        env:
+          TF_VAR_sonar_host: ${{ vars.SONAR_HOST }}
+          TF_VAR_sonar_token: ${{ secrets.SONAR_TOKEN }}
+          TF_VAR_secured_settings: ${{ secrets.SECURED_SETTINGS || '{}' }}
+          TF_VAR_alm_secrets: ${{ secrets.ALM_SECRETS || '{}' }}
+          TF_TOKEN_artifactory_example_com: ${{ secrets.ARTIFACTORY_TOKEN }}
+        run: >-
+          docker run --rm -v "$PWD:/repo"
+          -e CI -e TF_VAR_sonar_host -e TF_VAR_sonar_token -e TF_VAR_secured_settings -e TF_VAR_alm_secrets
+          -e TF_TOKEN_artifactory_example_com
+          sonarqube-iac "bin/$COMMAND" "$ENV_NAME"
+      - if: always()
+        run: |
+          {
+            echo "## $ENV_NAME: $COMMAND"
+            cat ".reports/$ENV_NAME/summary.md" 2>/dev/null || echo "No plan."
+          } >> "$GITHUB_STEP_SUMMARY"

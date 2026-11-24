@@ -7,8 +7,8 @@ quality gates and quality profiles.
 
 The data files are the source of truth. You create, change, rename and delete projects by editing them, by
 hand or through the GitHub issue form, which opens a pull request. The helpers in [`tools/`](tools/README.md)
-read and write local files only: no tool runs OpenTofu or talks to SonarQube. You run every `tofu plan` and
-`tofu apply` yourself.
+read and write local files only: no tool runs OpenTofu or talks to SonarQube. The `tofu` CI workflow plans
+every environment on a pull request and applies it on `main` ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 
 The data is bootstrapped once from an existing instance, plus GitHub repository custom properties, by
 [`bootstrap/`](bootstrap/README.md). The first apply only imports what exists. `bootstrap/` sends GET requests
@@ -74,7 +74,8 @@ this plan.
 5. Open `.reports/plan.csv` and filter the `change` column. Risky rows (`delete`, `replace`, `forget`) come
    first.
 
-Before your first `tofu apply`, configure a real backend in `environments/main/versions.tf`.
+Before your first `tofu apply`, replace the Artifactory placeholders of the backend in
+`environments/main/versions.tf` ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 
 ## How-to guides
 
@@ -82,12 +83,7 @@ Before your first `tofu apply`, configure a real backend in `environments/main/v
 
 1. Create `data/projects/<team>/<KEY>.yaml`. For the fields, see [Project file](#project-file). Alternatively,
    open the GitHub issue form; a maintainer's `approved-request` label turns it into a pull request.
-2. Plan and apply in each `environments/<env>` that should have the project:
-
-   ```bash
-   mise exec -- tofu plan -out=plan.tfplan
-   mise exec -- tofu apply plan.tfplan
-   ```
+2. Open a pull request: CI plans it in every environment. Merging it to `main` applies it.
 
 ### Add a quality gate, quality profile or team folder
 
@@ -259,7 +255,8 @@ An environment is one root module per SonarQube instance, for example a test ins
 platform data (conventions included), extra projects, an override, and resources only that environment has.
 
 1. Copy `environments/example` (or `environments/main`) to `environments/<env>`.
-2. Give it its own backend in `versions.tf`, and its own secrets.
+2. Give it its own backend workspace in `versions.tf`, and a GitHub Environment named `<env>` with its
+   secrets ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 3. In its `main.tf`, keep only what differs: `overlay` on `module "defaults"` (at least this instance's
    own values: `sonar.core.serverBaseURL`, its `sonar.auth.*` settings and secured setting keys, its GitHub
    integration details), and `extra_projects_dirs`,
@@ -298,6 +295,41 @@ Do this once, if an environment's state already manages links of a built-in type
    This also stops managing custom links you removed in the same change, so make this change on its own.
 3. Plan again. It shows no link changes.
 
+### Run OpenTofu in CI
+
+`.github/workflows/tofu.yml` runs the checks (`validate.yml`), then one job per `environments/<env>`
+(`example` excluded) in the Docker image. On a pull request or another branch it runs `bin/plan <env>`; on
+a push to `main` it runs `bin/apply <env>`, which applies the plan it just made, without approval. The
+job summary shows the counts per change and every delete, replace and forget; the job log has the full
+plan. One run per environment at a time.
+
+Set up once per environment:
+
+1. In `environments/<env>/versions.tf`, replace the placeholders of `backend "remote"`: `hostname` (your
+   Artifactory host), `organization` (its Terraform backend repository), the workspace `name`.
+2. Create a GitHub Environment named `<env>` with the variable `SONAR_HOST` and the secrets
+   `SONAR_TOKEN`, `ARTIFACTORY_TOKEN` and, if the data needs them, `SECURED_SETTINGS` and `ALM_SECRETS`
+   (the JSON of `TF_VAR_secured_settings`, `TF_VAR_alm_secrets`).
+3. In `.github/workflows/tofu.yml`, rename `TF_TOKEN_artifactory_example_com` to `TF_TOKEN_` plus your
+   host with `.` and `-` replaced by `_`, here and in `.env.example`.
+
+After the first apply after a bootstrap, delete `environments/main/imports.tf` in a pull request.
+
+### Run OpenTofu in Docker
+
+The `Dockerfile` holds OpenTofu (the version in `mise.toml`), `bash` and `jq`; the repository is mounted, so
+it also works on Windows with Docker Desktop. Copy `.env.example` to `.env` (git-ignored) and fill it in.
+
+```bash
+docker build -t sonarqube-iac .
+docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/plan main
+docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/apply main
+```
+
+Without Docker: `mise run tofu:plan -- main`, `mise run tofu:apply -- main`. `bin/plan` writes
+`.reports/<env>/plan.txt`, `.reports/<env>/summary.md` and, outside CI, `environments/<env>/plan.json` for
+`mise run plan:csv`.
+
 ### Review a plan
 
 `mise run plan:csv` turns `environments/main/plan.json` into `.reports/plan.csv`, one row per resource, for a
@@ -329,12 +361,13 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `modules/project` | One project from its resolved config: tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
-| `.github/` | Issue form, issue-to-PR workflow, CI validation. |
+| `bin/` | `plan`, `apply` (OpenTofu per environment, used by CI and Docker), `summary` (plan JSON to Markdown), `check-tool-versions`. |
+| `Dockerfile` | The image CI and Docker users run `bin/` in: OpenTofu, `bash`, `jq`. |
+| `.github/` | Issue form, issue-to-PR workflow, CI: checks, plan and apply per environment. |
 
 The platform data is the `default` of a typed variable, HCL with literal values only: `tools/schemas.py`
 reads it, and an expression fails. Keep `default` the variable's last attribute: the bootstrap rewrites it
 there. Until the first `generate`, the defaults and `data/` hold an empty skeleton, so CI can validate. Gates, profiles, views and projects are YAML, for the issue form.
-Every module directory has `main.tf`, `locals.tf`, `variables.tf` and `outputs.tf`.
 
 ### Project file
 
@@ -379,7 +412,8 @@ and mise loads it for every `mise run` and `mise exec`. The template is `.mise.l
 | `TF_VAR_alm_secrets` | Once `alm` in `modules/defaults/variables.tf` has integrations | JSON `{"<alm key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
 
 After a bootstrap, `.bootstrap/reports/config.md` lists exactly which secret keys the generated data needs.
-CI needs none of them: `check`, `validate` and `tools:test` run without SonarQube.
+The checks need none of them: `check`, `validate` and `tools:test` run without SonarQube. CI's plan and apply
+take them from each environment's GitHub Environment ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 
 ### Environment options
 
@@ -398,7 +432,7 @@ CI validates every tracked `environments/*/`, and the project schemas also check
 
 | Command | What it runs |
 |---|---|
-| `mise run check` | pre-commit: schemas, generated files up to date, ruff, mypy, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
+| `mise run check` | pre-commit: schemas, generated files up to date, ruff, mypy, shellcheck (`bin/`), actionlint, hadolint, the Dockerfile's OpenTofu version against `mise.toml`, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
 | `mise run tools:test` | Every `test_*.py`. |
 
 CI runs both.

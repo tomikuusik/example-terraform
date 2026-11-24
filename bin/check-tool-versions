@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+mise=${1:-$root/mise.toml}
+dockerfile=${2:-$root/Dockerfile}
+want=$(sed -n 's/^opentofu = "\(.*\)"$/\1/p' "$mise")
+got=$(sed -n 's/^ARG TOFU_VERSION=//p' "$dockerfile")
+[[ -n $want && $want == "$got" ]] || { echo "OpenTofu: mise.toml has '$want', the Dockerfile '$got'" >&2; exit 1; }

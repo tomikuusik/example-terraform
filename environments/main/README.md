@@ -7,15 +7,12 @@ and calls `modules/defaults` (the platform data), `modules/platform` (its checks
 
 ## Run OpenTofu
 
-Run `tofu` in this directory through mise, so it loads `.mise.local.toml`:
+CI plans this environment on a pull request and applies it on `main`. To run it yourself:
+`mise run tofu:plan -- main` and `mise run tofu:apply -- main`, or the same `bin/` commands in Docker
+([Run OpenTofu in Docker](../../README.md#run-opentofu-in-docker)).
 
-```bash
-mise exec -- tofu init
-mise exec -- tofu plan -out=plan.tfplan
-mise exec -- tofu apply plan.tfplan
-```
-
-Before the first apply, set a real backend in `versions.tf`.
+The state is in Artifactory (`backend "remote"` in `versions.tf`). Before the first apply, replace its
+placeholders ([Run OpenTofu in CI](../../README.md#run-opentofu-in-ci)).
 
 ## Files
 
@@ -42,7 +39,7 @@ Before the first apply, set a real backend in `versions.tf`.
 | `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `overlay.instance.secured_settings`. |
 | `alm_secrets` | `TF_VAR_alm_secrets` | JSON, one entry per `alm` in `modules/defaults/variables.tf` key. |
 
-All `TF_VAR_*` values come from `.mise.local.toml`. For a variable set in both a `TF_VAR_*` environment
+All `TF_VAR_*` values come from `.mise.local.toml`, `.env` (Docker) or the GitHub Environment `main` (CI). For a variable set in both a `TF_VAR_*` environment
 variable and a `*.tfvars` file, the file wins.
 
 Groups and users are never created here. They exist in SonarQube (local, AD or SCIM), and the data refers to
