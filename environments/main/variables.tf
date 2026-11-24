@@ -15,14 +15,14 @@ variable "permission_template_name" {
 }
 
 variable "secured_settings" {
-  description = "Values for the secured settings listed in modules/platform/variables.tf (instance). Set via TF_VAR_secured_settings (JSON)."
+  description = "Values for the secured settings listed in modules/defaults/variables.tf (instance). Set via TF_VAR_secured_settings (JSON)."
   type        = map(string)
   default     = {}
   sensitive   = true
 }
 
 variable "alm_secrets" {
-  description = "GitHub integration secrets per modules/platform/variables.tf (alm) key: client_secret, private_key, webhook_secret. Set via TF_VAR_alm_secrets (JSON)."
+  description = "GitHub integration secrets per modules/defaults/variables.tf (alm) key: client_secret, private_key, webhook_secret. Set via TF_VAR_alm_secrets (JSON)."
   type        = any
   default     = {}
   sensitive   = true

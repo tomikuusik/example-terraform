@@ -2,22 +2,22 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
-## 2026-11-24: the platform data as typed variables of modules/platform (branch `linear`)
+## 2026-11-24: the platform data in modules/defaults, its resources in modules/platform (branch `linear`)
 
-Scope: asked for (the platform data typed, environments pass what they change), then `modules/platform`
-chosen over keeping it in `modules/stack`, then (option B, dependency outputs) the instance-wide resources
-moved into it. Supersedes below: `platform/*.tf` read as an input by
-`modules/data`, and every data check on a `modules/data` output.
+Scope: asked for, step by step: the platform data typed, environments pass what they change, its
+resources apart from the content (option B, dependency outputs), one file per kind, then the data and
+its merge in `modules/defaults`. Supersedes below: `platform/*.tf` read as an input by `modules/data`,
+and every data check on a `modules/data` output.
 
 | Decision | Why |
 |---|---|
-| `platform/` is gone: `var.conventions`, `var.instance` and `var.alm` in `modules/platform/variables.tf`, typed, the data as their `default` (each variable's last attribute). The module has one file per kind: `variables.tf`, `locals.tf`, `main.tf` (resources), `outputs.tf`, `versions.tf`. | `optional()` fills the defaults and a wrong shape fails at the variable; tests set the variables (no `override_module`). |
-| `modules/platform` is its own module, called by the environment, not part of `modules/stack`. | Inside the stack, an environment resource built from the platform data that the stack `depends_on` (a test instance's groups from `standard_groups`) is a cycle. |
+| `platform/` is gone: `var.conventions`, `var.instance` and `var.alm` in `modules/defaults/variables.tf`, typed, the data as their `default` (each variable's last attribute). `modules/defaults` also takes the environment's `overlay` (conventions included), merges it (`locals.tf`) and outputs the result; the root passes it to `modules/platform` and `modules/data`. One file per kind in both modules. | `optional()` fills the defaults and a wrong shape fails at the variable; tests set the variables (no `override_module`). |
+| `modules/defaults` and `modules/platform` are their own modules, called by the environment, not part of `modules/stack`. | Inside the stack, an environment resource built from the platform data that the stack `depends_on` (a test instance's groups from `standard_groups`) is a cycle. |
 | The instance-wide resources (template and grants, settings, secured settings, new code period, GitHub integrations) are `modules/platform`'s (`main.tf`); the stack keeps gates, profiles, projects, views. | Asked for: platform configuration and content apart. Root `moved` blocks (`environments/main/moved_layout.tf`) chain with the stack's older ones. |
 | The projects wait through inputs: `module "project"` `depends_on = [var.permission_template, var.alm_keys]`, outputs with `depends_on` on the template grants and integrations. The template grants wait for `var.after` (groups an environment creates). | No module-level `depends_on`, so an environment's groups can use `module.platform.conventions` and still come before the grants (tested: no cycle). |
 | The bootstrap overwrites `variables.tf`: the committed file with each data variable's `default` set (`bootstrap/lib/hcl.py` `dump_default`, by variable name); `tools/lib/platform.py` reads it. | Asked for: all variables in one file; the bootstrap need not edit in place (it is deleted after the first real apply). `type` and `validation` stay hand-written. |
-| The checks of the merged values (settings keys, MQR mode, `.secured` keys, GitHub integrations) are validations of `var.overlay`, referring to `var.instance` and `var.alm`; `binding.alm` is a validation of the stack's `var.projects` against `var.alm`. | Validations run before anything uses the value (OpenTofu ≥ 1.9 allows the references; a validation can't use locals). |
-| `modules/data` takes `conventions` and `alm` from `module.platform` and resolves each project completely: standard groups and tags as the lowest layer, excluded groups dropped, permission sets into permissions (minus what SonarQube never lists), gate and profile names; every project check is there. `modules/stack` and `modules/project` create resources from the values they are given. | Asked for: the stack uses the data it is given. Ordering comes from `depends_on` (gates, profiles, template, integrations), not from looking names up through resources. `projects_resolved` is `module.data.projects`. |
+| The checks of the platform data are validations of `modules/platform`'s required `var.conventions`, `var.instance` and `var.alm`, which get the merged values. | Validations run before any resource uses the value; with the merge in `modules/defaults`, they check one variable each. |
+| `modules/data` takes `conventions` and `alm` from `module.defaults` and resolves each project completely: standard groups and tags as the lowest layer, excluded groups dropped, permission sets into permissions (minus what SonarQube never lists), gate and profile names; every project check is there. `modules/stack` and `modules/project` create resources from the values they are given. | Asked for: the stack uses the data it is given. Ordering comes from `depends_on` (gates, profiles, template, integrations), not from looking names up through resources. `projects_resolved` is `module.data.projects`. |
 
 ## 2026-11-24: linear modules/stack (branch `linear`)
 

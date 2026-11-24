@@ -1,20 +1,5 @@
-# For modules/stack and for environment resources that need the platform data. permission_template and
-# alm_keys also carry the dependency: what uses them waits for the template and the integrations.
-output "conventions" {
-  description = "Permission sets, standard groups and tags, project key pattern."
-  value       = var.conventions
-}
-
-output "instance" {
-  description = "Global settings, secured setting keys and new-code period, after the overlay."
-  value       = local.instance
-}
-
-output "alm" {
-  description = "GitHub integration key => { managed, url, app_id, client_id }, after the overlay."
-  value       = local.alm
-}
-
+# For modules/stack: permission_template and alm_keys carry the dependency - what uses them waits for
+# the template and the integrations. The platform data itself: modules/defaults outputs.
 output "permission_template" {
   description = "Name of the default project permission template, once it and its grants exist."
   value       = sonarqube_permission_template.default.name
@@ -23,5 +8,5 @@ output "permission_template" {
 
 output "alm_keys" {
   description = "Keys bindings may name: the managed GitHub integrations (once created), then the unmanaged ones."
-  value       = concat(keys(sonarqube_alm_github.this), sort([for k, v in local.alm : k if !v.managed]))
+  value       = concat(keys(sonarqube_alm_github.this), sort([for k, v in var.alm : k if !v.managed]))
 }

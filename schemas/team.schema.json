@@ -36,7 +36,7 @@
       },
       "additionalProperties": {
         "enum": [],
-        "description": "Permission set from modules/platform/variables.tf (conventions)"
+        "description": "Permission set from modules/defaults/variables.tf (conventions)"
       }
     },
     "user_roles": {
@@ -47,7 +47,7 @@
       },
       "additionalProperties": {
         "enum": [],
-        "description": "Permission set from modules/platform/variables.tf (conventions)"
+        "description": "Permission set from modules/defaults/variables.tf (conventions)"
       }
     },
     "exclude_standard_groups": {
@@ -141,7 +141,7 @@
       "properties": {
         "alm": {
           "enum": [],
-          "description": "GitHub integration = key in modules/platform/variables.tf (alm)"
+          "description": "GitHub integration = key in modules/defaults/variables.tf (alm)"
         },
         "repository": {
           "type": "string",

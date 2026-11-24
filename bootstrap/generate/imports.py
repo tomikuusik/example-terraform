@@ -1,6 +1,6 @@
 """Write `import` blocks for every object the data files describe that already exists in
 SonarQube, so the first apply adopts instead of duplicating. Offline, and WITHOUT a plan:
-the addresses are computed from the data files (modules/platform/variables.tf, config/, projects/) the same way the modules
+the addresses are computed from the data files (modules/defaults/variables.tf, config/, projects/) the same way the modules
 build their for_each keys, and existence + server IDs come from the raw SonarQube data.
 
   uv run python -m bootstrap.generate.imports

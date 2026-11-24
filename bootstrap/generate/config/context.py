@@ -30,7 +30,7 @@ DEFAULTS = {
     "matched_binding_alm": None,  # GitHub integration key; None = the only GitHub integration
     # Projects whose standard-group permissions differ from the default template (older
     # template, manual changes): false = keep their current permissions (written per project),
-    # true = give them the standard ones, so a change in the conventions (modules/platform/variables.tf (conventions)) reaches every project.
+    # true = give them the standard ones, so a change in the conventions (modules/defaults/variables.tf (conventions)) reaches every project.
     "follow_standard_permissions": False,
     "skip_settings": ["sonar.core.id", "sonar.core.startTime"],
 }

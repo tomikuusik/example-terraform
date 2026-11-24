@@ -23,7 +23,7 @@ from tools.lib.projects import append, find_project, moved_block, scalar, view_e
 CONFIG: Json = {
     "data": ".",  # repository root: projects/, config/
     "moved": "modules/stack/moved.tf",
-    "schema": "schemas/project.schema.json",  # its key pattern (from modules/platform/variables.tf (conventions))
+    "schema": "schemas/project.schema.json",  # its key pattern (from modules/defaults/variables.tf (conventions))
 }
 
 

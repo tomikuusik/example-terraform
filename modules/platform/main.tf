@@ -1,4 +1,4 @@
-# The instance-wide resources, from the platform data after the overlay (local.instance, local.alm).
+# The instance-wide resources, from the platform data (variables.tf, modules/defaults after the overlay).
 # Groups and users are not created here: they exist already (local, AD, SCIM) and are referenced by
 # name. Not managed on purpose: rules in profiles and custom rules (tuned in the UI by admins and
 # profile editors), gate editors (gates are code), plugins (part of the server deployment; installing
@@ -33,7 +33,7 @@ resource "sonarqube_permissions" "template" {
 
 # ---------------------------------------------------------------- settings
 resource "sonarqube_setting" "this" {
-  for_each = local.instance.settings
+  for_each = var.instance.settings
   key      = each.key
   value    = each.value
   # Settings such as sonar.auth.github.enabled need their secured settings first.
@@ -41,19 +41,19 @@ resource "sonarqube_setting" "this" {
 }
 
 resource "sonarqube_setting" "multi" {
-  for_each = local.instance.multi_settings
+  for_each = var.instance.multi_settings
   key      = each.key
   values   = each.value
 }
 
 resource "sonarqube_setting" "fields" {
-  for_each     = local.instance.field_settings
+  for_each     = var.instance.field_settings
   key          = each.key
   field_values = each.value
 }
 
 resource "sonarqube_secured_setting" "this" {
-  for_each = toset(local.instance.secured_settings)
+  for_each = toset(var.instance.secured_settings)
   key      = each.key
   value    = var.secured_settings[each.key]
 
@@ -66,14 +66,14 @@ resource "sonarqube_secured_setting" "this" {
 }
 
 resource "sonarqube_new_code_periods" "instance" {
-  count = local.instance.new_code_period == null ? 0 : 1
-  type  = local.instance.new_code_period.type
-  value = local.instance.new_code_period.value
+  count = var.instance.new_code_period == null ? 0 : 1
+  type  = var.instance.new_code_period.type
+  value = var.instance.new_code_period.value
 }
 
 # ---------------------------------------------------------------- GitHub integration
 resource "sonarqube_alm_github" "this" {
-  for_each       = { for k, v in local.alm : k => v if v.managed }
+  for_each       = { for k, v in var.alm : k => v if v.managed }
   key            = each.key
   url            = each.value.url
   app_id         = each.value.app_id

@@ -87,7 +87,7 @@ locals {
     for key, p in local.projects : concat(
       p.quality_gate == null || contains(keys(local.gates), coalesce(p.quality_gate, "-")) ? [] : ["${key}: unknown quality_gate '${p.quality_gate}'"],
       [for lang, slug in p.quality_profiles : "${key}: unknown quality profile '${lang}: ${slug}'" if !contains(keys(lookup(local.quality_profiles, lang, {})), slug)],
-      p.binding == null || contains(keys(var.alm), try(p.binding.alm, "-")) ? [] : ["${key}: unknown binding.alm '${try(p.binding.alm, "")}' (see modules/platform/variables.tf, alm)"],
+      p.binding == null || contains(keys(var.alm), try(p.binding.alm, "-")) ? [] : ["${key}: unknown binding.alm '${try(p.binding.alm, "")}' (see modules/defaults/variables.tf, alm)"],
     )
   ])
   invalid = flatten([

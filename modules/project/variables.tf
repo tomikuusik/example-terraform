@@ -16,7 +16,7 @@ variable "config" {
     main_branch       = optional(string)
     new_code_period   = optional(object({ type = string, value = optional(string) }))
     binding = optional(object({
-      alm                     = string # key in modules/platform/variables.tf (alm)
+      alm                     = string # key in modules/defaults/variables.tf (alm)
       repository              = string # org/repo
       monorepo                = optional(bool, false)
       summary_comment_enabled = optional(bool)

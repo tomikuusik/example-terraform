@@ -11,11 +11,11 @@ from bootstrap.lib.hcl import dump_default
 from tools.lib.common import Json, dump_yaml, keep_history
 from tools.lib.platform import PLATFORM_FILE
 
-REPO = Path(__file__).resolve().parents[3]  # the committed modules/platform/variables.tf is the template
+REPO = Path(__file__).resolve().parents[3]  # the committed modules/defaults/variables.tf is the template
 
 
 def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path, force: bool) -> None:
-    # The platform data (modules/platform/variables.tf) is always overwritten; real data files only with --force.
+    # The platform data (modules/defaults/variables.tf) is always overwritten; real data files only with --force.
     existing = [*(out / "projects").rglob("*.y*ml"), *(out / "config").glob("*/**/*.yaml")]
     if existing and not force:
         sys.exit(f"{out} already has data files ({existing[0]}, ...) - use --force to overwrite file by file")

@@ -8,7 +8,7 @@ import hcl2
 
 OPTIONS = hcl2.SerializationOptions(strip_string_quotes=True, explicit_blocks=False, with_comments=False)
 # The file holding the platform data variables (relative to the repository root), and their names.
-PLATFORM_FILE = "modules/platform/variables.tf"
+PLATFORM_FILE = "modules/defaults/variables.tf"
 DATA = ("conventions", "instance", "alm")
 TEMPLATE = re.compile(r"(?<![$%])[$%]\{")  # ${...} / %{...}; $${ and %%{ are escapes for the literal text
 

@@ -1,4 +1,4 @@
-"""Write decoded data as the `default` of a platform variable (modules/platform/variables.tf), formatted as `tofu fmt` does."""
+"""Write decoded data as the `default` of a platform variable (modules/defaults/variables.tf), formatted as `tofu fmt` does."""
 
 import json
 import re
