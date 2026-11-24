@@ -1,7 +1,7 @@
 # The platform data: var.conventions, var.instance and var.alm (conventions.tf, instance.tf, alm.tf; their
 # defaults are the data, edited by the platform owners and written by the bootstrap), after this
 # environment's overlay: maps merge key by key (a null value removes the key), lists and scalars replace.
-# Conventions are never overlaid.
+# Conventions are never overlaid. The resources: resources.tf.
 locals {
   ov = var.overlay.instance
   instance = {

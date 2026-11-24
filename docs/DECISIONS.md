@@ -5,13 +5,16 @@ Decisions agents made without asking, newest first. Each names its item (`git lo
 ## 2026-11-24: the platform data as typed variables of modules/platform (branch `linear`)
 
 Scope: asked for (the platform data typed, environments pass what they change), then `modules/platform`
-chosen over keeping it in `modules/stack`. Supersedes below: `platform/*.tf` read as an input by
+chosen over keeping it in `modules/stack`, then (option B, dependency outputs) the instance-wide resources
+moved into it. Supersedes below: `platform/*.tf` read as an input by
 `modules/data`, and every data check on a `modules/data` output.
 
 | Decision | Why |
 |---|---|
 | `platform/` is gone: `var.conventions`, `var.instance` and `var.alm` in `modules/platform/{conventions,instance,alm}.tf`, typed, the data as their `default` (the last attribute). | `optional()` fills the defaults and a wrong shape fails at the variable; tests set the variables (no `override_module`). |
 | `modules/platform` is its own module, called by the environment, not part of `modules/stack`. | Inside the stack, an environment resource built from the platform data that the stack `depends_on` (a test instance's groups from `standard_groups`) is a cycle. |
+| The instance-wide resources (template and grants, settings, secured settings, new code period, GitHub integrations) are `modules/platform`'s (`resources.tf`); the stack keeps gates, profiles, projects, views. | Asked for: platform configuration and content apart. Root `moved` blocks (`environments/main/moved_layout.tf`) chain with the stack's older ones. |
+| The projects wait through inputs: `module "project"` `depends_on = [var.permission_template, var.alm_keys]`, outputs with `depends_on` on the template grants and integrations. The template grants wait for `var.after` (groups an environment creates). | No module-level `depends_on`, so an environment's groups can use `module.platform.conventions` and still come before the grants (tested: no cycle). |
 | The bootstrap rewrites only `default`, with the committed file as the template (`bootstrap/lib/hcl.py` `dump_default`); `tools/lib/platform.py` reads `default`. | `type` and `validation` stay hand-written, in one place. |
 | The checks of the merged values (settings keys, MQR mode, `.secured` keys, GitHub integrations) are validations of `var.overlay`, referring to `var.instance` and `var.alm`; `binding.alm` is a validation of the stack's `var.projects` against `var.alm`. | Validations run before anything uses the value (OpenTofu ≥ 1.9 allows the references; a validation can't use locals). |
 | The standard groups and tags are merged in `modules/stack/projects.tf`; `modules/data` reads `config/` and `projects/` only. | Same result: the lowest layer under the file precedence. |

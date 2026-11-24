@@ -19,8 +19,3 @@ output "quality_profile_names" {
   description = "\"<language>/<slug>\" => profile name."
   value       = local.profile_names
 }
-
-output "alm_keys" {
-  description = "Keys bindings may name: the managed GitHub integrations, then the unmanaged ones."
-  value       = concat(keys(sonarqube_alm_github.this), sort([for k, v in var.alm : k if !v.managed]))
-}

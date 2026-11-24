@@ -17,8 +17,9 @@ locals {
 module "project" {
   source   = "../project"
   for_each = local.projects
-  # New projects get the template's grants at creation: create them after the template is complete.
-  depends_on = [sonarqube_permissions.template, sonarqube_permission_template_default.projects]
+  # New projects get the template's grants at creation, and bindings need their integration: both
+  # inputs come from modules/platform outputs that wait for those resources.
+  depends_on = [var.permission_template, var.alm_keys]
 
   # Attributes the module's types do not have (standard_tags, team, file, ...) are dropped by the conversion.
   conventions = var.conventions

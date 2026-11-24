@@ -1,7 +1,7 @@
 # environments/main
 
 The root module for the instance the data describes. It sets up the provider, the backend and the secrets,
-and calls `modules/platform` (the platform data), `modules/data` with the data folders at the repository
+and calls `modules/platform` (the platform data and the instance-wide resources), `modules/data` with the data folders at the repository
 root (`config/`, `projects/`), and `modules/stack` with their outputs. To add another instance, see
 [Add another environment](../../README.md#add-another-environment).
 
@@ -21,8 +21,9 @@ Before the first apply, set a real backend in `versions.tf`.
 
 | File | Contents |
 |---|---|
-| `main.tf` | `module "platform"` (the platform data, the overlay), `module "data"` (reads and resolves the data files) and `module "stack"` (the resources). |
-| `*.tf` (your own) | Resources only this environment has; they may use `module.stack` outputs. |
+| `main.tf` | `module "platform"` (the platform data, the overlay, the instance-wide resources), `module "data"` (reads and resolves the data files) and `module "stack"` (gates, profiles, projects, views). |
+| `*.tf` (your own) | Resources only this environment has; they may use `module.platform` and `module.stack` outputs. |
+| `moved_layout.tf` | Moves the instance-wide resources from `module.stack` to `module.platform`. Delete it once applied. |
 | `moved.tf` | Not committed: the blocks `mise run moved:generate` writes between its markers. Delete them once applied. |
 | `moved_imports.tf` | Written by `mise run moved:generate` where a move would still replace: `import` plus `removed { destroy = false }`. Delete it once applied. |
 | `imports.tf` | Written by `bootstrap/generate/imports.py`. Apply it once, then delete it. |

@@ -43,6 +43,7 @@ CONFIG: Json = {
     "tfvars": "terraform.auto.tfvars.json",  # in out_dir: permission_template_name
 }
 STACK = "module.stack."  # environments/main calls modules/stack
+PLATFORM = "module.platform."  # ... and modules/platform (the instance-wide resources)
 PROJECT = STACK + 'module.project[{}]'
 
 
@@ -121,20 +122,20 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     out = []
     add = lambda address, rtype, values: out.append((address, rtype, values))  # noqa: E731
 
-    # ---- instance.tf, quality.tf
-    P = STACK
+    # ---- modules/platform resources.tf, modules/stack quality.tf
+    P = PLATFORM
     template = tfvars.get("permission_template_name", "Default template")
     add(f"{P}sonarqube_permission_template.default", "sonarqube_permission_template", {"name": template})
     add(f"{P}sonarqube_permission_template_default.projects", "sonarqube_permission_template_default", {"qualifier": "TRK"})
     for g in conv.get("standard_groups") or {}:
         add(f"{P}sonarqube_permissions.template{idx(g)}", "sonarqube_permissions", {"template_name": template, "group_name": g})
     for slug, g in gates.items():
-        add(f"{P}sonarqube_qualitygate.this{idx(slug)}", "sonarqube_qualitygate", {"name": g["name"]})
+        add(f"{STACK}sonarqube_qualitygate.this{idx(slug)}", "sonarqube_qualitygate", {"name": g["name"]})
     for pk, p in profiles.items():
-        add(f"{P}sonarqube_qualityprofile.this{idx(pk)}", "sonarqube_qualityprofile", {"name": p["name"], "language": p["language"]})
+        add(f"{STACK}sonarqube_qualityprofile.this{idx(pk)}", "sonarqube_qualityprofile", {"name": p["name"], "language": p["language"]})
         for kind, attr in (("groups", "group_name"), ("users", "login_name")):
             for x in (p.get("editors") or {}).get(kind) or []:
-                add(f"{P}sonarqube_qualityprofile_usergroup_association.this{idx(f'{pk}|{kind[:-1]}:{x}')}",
+                add(f"{STACK}sonarqube_qualityprofile_usergroup_association.this{idx(f'{pk}|{kind[:-1]}:{x}')}",
                     "sonarqube_qualityprofile_usergroup_association", {"profile_name": p["name"], attr: x})
     for key in inst.get("settings") or {}:
         add(f"{P}sonarqube_setting.this{idx(key)}", "sonarqube_setting", {"key": key})

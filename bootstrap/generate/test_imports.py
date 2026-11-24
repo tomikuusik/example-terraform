@@ -61,12 +61,12 @@ def main() -> None:
     assert imported[f"{x}sonarqube_qualityprofile_project_association.this[\"java\"]"] == "P/A:x/java"
     assert imported[f"{x}sonarqube_project_links.this[\"Docs\"]"] == "L1/A:x"
     assert imported["module.stack.sonarqube_qualityprofile.this[\"java/p\"]"] == "PK"
-    assert imported["module.stack.sonarqube_permission_template.default"] == "T1"
-    assert 'module.stack.sonarqube_setting.this["sonar.a"]' in r["idempotent"], "setting imports fail on 26.11: created instead"
-    assert 'module.stack.sonarqube_setting.multi["sonar.m"]' in r["new"], "SQ-17: multi-value instance settings have their own address"
+    assert imported["module.platform.sonarqube_permission_template.default"] == "T1"
+    assert 'module.platform.sonarqube_setting.this["sonar.a"]' in r["idempotent"], "setting imports fail on 26.11: created instead"
+    assert 'module.platform.sonarqube_setting.multi["sonar.m"]' in r["new"], "SQ-17: multi-value instance settings have their own address"
     new = set(r["new"])
     assert PROJECT.format('"A:new"') + ".sonarqube_project.this" in new and f"{x}sonarqube_github_binding.this[0]" in new, r["new"]
-    assert r["conflict"] == ['module.stack.sonarqube_alm_github.this["gh"]'], r["conflict"]
+    assert r["conflict"] == ['module.platform.sonarqube_alm_github.this["gh"]'], r["conflict"]
     assert f"{x}sonarqube_permissions.groups[\"Devs\"]" in r["idempotent"], "A:x has ':' - its permission ID cannot be expressed"
     assert 'to = module.stack.sonarqube_qualityprofile.this["java/p"]\n  id = "PK"' in render(r["import"])
     assert render([("x", "Docs ${env}/%{y}")]).endswith('id = "Docs $${env}/%%{y}"\n}\n'), "SQ-38: literal, not an HCL template"

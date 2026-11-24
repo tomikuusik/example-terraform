@@ -1,6 +1,12 @@
 # tofu test (from modules/platform, mise run modules:test): the platform data (set here instead of the
-# defaults) after an environment's overlay; data the API would refuse fails the plan. No provider.
+# defaults) after an environment's overlay, and the instance-wide resources; data the API would refuse
+# fails the plan. Plan only, against a mock provider - no SonarQube.
+mock_provider "sonarqube" {}
+
 variables {
+  permission_template_name = "Default template"
+  secured_settings         = { "x.secured" = "v", "y.secured" = "v" }
+  alm_secrets              = { gh = { client_secret = "s", private_key = "k" }, gh2 = { client_secret = "s", private_key = "k" } }
   conventions = {
     permission_sets = { reader = ["codeviewer", "user"] }
     standard_groups = { sonar-users = "reader" }
@@ -112,4 +118,24 @@ run "alm_key_only_with_url" {
     overlay = { alm = { gh = { managed = false, url = "https://api.github.com" } } }
   }
   expect_failures = [var.overlay]
+}
+
+run "resources" {
+  command = plan
+  assert {
+    condition     = keys(sonarqube_permissions.template) == ["sonar-users"] && keys(sonarqube_setting.this) == ["sonar.a", "sonar.b"] && keys(sonarqube_secured_setting.this) == ["x.secured"]
+    error_message = "template grants per standard group, settings, secured settings"
+  }
+  assert {
+    condition     = keys(sonarqube_alm_github.this) == ["gh"] && output.alm_keys == ["gh", "legacy"]
+    error_message = "key-only: not created, bindings may name it: ${jsonencode(output.alm_keys)}"
+  }
+}
+
+run "missing_secret" {
+  command = plan
+  variables {
+    secured_settings = {}
+  }
+  expect_failures = [sonarqube_secured_setting.this]
 }

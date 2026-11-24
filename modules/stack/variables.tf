@@ -1,6 +1,6 @@
-# ① INPUTS: the platform data (modules/platform outputs) and the resolved data files (modules/data
-# outputs), one variable per domain, or any value of the same shape; and the secrets. Attributes not
-# listed here (e.g. a project's team) are dropped.
+# ① INPUTS: from modules/platform (conventions, and the template and integration keys the projects wait
+# for) and the resolved data files (modules/data outputs), one variable per domain, or any value of the
+# same shape. Attributes not listed here (e.g. a project's team) are dropped.
 variable "conventions" {
   description = "Permission sets, standard groups and tags, project key pattern."
   type = object({
@@ -11,20 +11,14 @@ variable "conventions" {
   })
 }
 
-variable "instance" {
-  description = "Global settings, secured setting keys (values: secured_settings), new-code period."
-  type = object({
-    settings         = map(string)
-    multi_settings   = map(list(string))
-    field_settings   = map(list(map(string)))
-    secured_settings = list(string)
-    new_code_period  = object({ type = string, value = optional(string) })
-  })
+variable "permission_template" {
+  description = "Name of the default permission template (modules/platform output): new projects wait for it and its grants."
+  type        = string
 }
 
-variable "alm" {
-  description = "GitHub integration key => { managed, url, app_id, client_id }; managed = false: key-only, not created."
-  type        = map(object({ managed = bool, url = string, app_id = string, client_id = string }))
+variable "alm_keys" {
+  description = "GitHub integration keys bindings may name (modules/platform output): bindings wait for the integrations."
+  type        = list(string)
 }
 
 variable "quality" {
@@ -72,8 +66,8 @@ variable "projects" {
   }))
 
   validation {
-    condition     = alltrue([for p in var.projects : p.binding == null || contains(keys(var.alm), try(p.binding.alm, "-"))])
-    error_message = "Unknown binding.alm (see modules/platform/alm.tf): ${join("; ", [for k, p in var.projects : "${k}: '${p.binding.alm}'" if p.binding != null && !contains(keys(var.alm), try(p.binding.alm, "-"))])}"
+    condition     = alltrue([for p in var.projects : p.binding == null || contains(var.alm_keys, try(p.binding.alm, "-"))])
+    error_message = "Unknown binding.alm (see modules/platform/alm.tf): ${join("; ", [for k, p in var.projects : "${k}: '${p.binding.alm}'" if p.binding != null && !contains(var.alm_keys, try(p.binding.alm, "-"))])}"
   }
 }
 
@@ -98,27 +92,4 @@ variable "views" {
       applications   = optional(list(string), [])
     }))
   })
-}
-
-variable "permission_template_name" {
-  description = "Name of the instance's default project permission template."
-  type        = string
-}
-
-variable "secured_settings" {
-  description = "Values for the secured settings listed in the instance data (TF_VAR_secured_settings)."
-  type        = map(string)
-  default     = {}
-  sensitive   = true
-}
-
-variable "alm_secrets" {
-  description = "GitHub integration key => secrets: client_secret, private_key, webhook_secret (TF_VAR_alm_secrets)."
-  type = map(object({
-    client_secret  = string
-    private_key    = string
-    webhook_secret = optional(string)
-  }))
-  default   = {}
-  sensitive = true
 }
