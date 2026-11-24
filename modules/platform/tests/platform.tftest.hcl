@@ -95,3 +95,12 @@ run "alm_key_only_with_url" {
   }
   expect_failures = [var.alm]
 }
+
+# A key from the shared defaults that the environment's overlay did not fill in.
+run "alm_key_without_details" {
+  command = plan
+  variables {
+    alm = { gh = { managed = true, url = null, app_id = null, client_id = null } }
+  }
+  expect_failures = [var.alm]
+}

@@ -1,9 +1,10 @@
-# ① modules/defaults: the platform data (the defaults in its variables.tf), after this environment's
-# changes. Another environment (environments/<env>) is a copy of this directory with its own backend, and
-# here what it changes - see README "Add another environment":
-#   overlay = { instance = { settings = { "sonar.core.serverBaseURL" = "https://sonar-test.example.com" } } }
+# ① modules/defaults: the platform data every instance shares (the defaults in its variables.tf), after
+# this instance's overlay: its URL, auth, secured setting keys and GitHub integration details, in
+# terraform.auto.tfvars.json (written by the bootstrap). Another environment (environments/<env>) is a
+# copy of this directory with its own backend and overlay - see README "Add another environment".
 module "defaults" {
-  source = "../../modules/defaults"
+  source  = "../../modules/defaults"
+  overlay = var.overlay
 }
 
 # ② modules/platform: checks the platform data and creates the instance-wide resources.

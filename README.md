@@ -127,18 +127,27 @@ The GitHub integration (SonarQube calls it a DevOps Platform integration; the AP
 GitHub App registration that bindings point to. See
 [GitHub integration and bindings](#github-integration-and-bindings).
 
-1. Add the integration to the `default` in `alm` in `modules/defaults/variables.tf`. The map key is the integration's
-   key in SonarQube, the *Configuration name* under **Administration > DevOps Platform Integrations > GitHub**.
-   It is case-sensitive:
+1. Add the integration's key to the `default` in `alm` in `modules/defaults/variables.tf`: shared by every
+   instance, since bindings name it. The key is the integration's key in SonarQube, the *Configuration name*
+   under **Administration > DevOps Platform Integrations > GitHub**. It is case-sensitive:
 
    ```hcl
    variable "alm" {
      # ... type as it is
      default = {
-       "my-github" = { url = "https://api.github.com/", app_id = "123456", client_id = "Iv1.abc" }
+       "my-github" = {}
      }
    }
    ```
+
+   Each instance has its own GitHub App, so its details go in each environment's `overlay`. For
+   `environments/main`, that's in `terraform.auto.tfvars.json`:
+
+   ```json
+   "overlay": {"alm": {"my-github": {"url": "https://api.github.com/", "app_id": "123456", "client_id": "Iv1.abc"}}}
+   ```
+
+   An environment that leaves them out fails the plan.
 
 2. Set its secrets in `.mise.local.toml`, under the same key:
 
@@ -167,8 +176,8 @@ SonarQube, add it by key only, with no secrets:
 ```
 
 OpenTofu then never creates, changes or deletes it, and bindings may name it; a binding's apply fails if
-the integration doesn't exist in SonarQube. To manage it later, replace the entry with `url`, `app_id` and
-`client_id` (the create fails while it exists, as above). The reverse, `managed = false` on a managed
+the integration doesn't exist in SonarQube. To manage it later, replace the entry with `{}` and give
+`url`, `app_id` and `client_id` in the overlay (the create fails while it exists, as above). The reverse, `managed = false` on a managed
 integration, deletes it in SonarQube unless you first run
 `tofu state rm 'module.platform.sonarqube_alm_github.this["my-github"]'`.
 
@@ -251,7 +260,9 @@ platform data (conventions included), extra projects, an override, and resources
 
 1. Copy `environments/example` (or `environments/main`) to `environments/<env>`.
 2. Give it its own backend in `versions.tf`, and its own secrets.
-3. In its `main.tf`, keep only what differs: `overlay` on `module "defaults"`, and `extra_projects_dirs`,
+3. In its `main.tf`, keep only what differs: `overlay` on `module "defaults"` (at least this instance's
+   own values: `sonar.core.serverBaseURL`, its `sonar.auth.*` settings and secured setting keys, its GitHub
+   integration details), and `extra_projects_dirs`,
    `exclude_projects`, `project_overrides` on `module "data"`. Put resources only it has in their own
    `.tf` files next to `main.tf`; they may use the modules' outputs.
 
@@ -299,7 +310,7 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 
 | Path | Contents |
 |---|---|
-| `modules/defaults/variables.tf` | The platform data: three typed variables, each with its value as the `default`. `conventions`: permission sets, standard groups (also the default permission template), standard tags, `project_key_pattern`. `instance`: global settings (`settings`, `multi_settings`, `field_settings`), secured setting keys, new code period. `alm`: GitHub integrations: key, `url`, `app_id`, `client_id`; or key only, `managed = false`. |
+| `modules/defaults/variables.tf` | The platform data every instance shares: three typed variables, each with its value as the `default`. `conventions`: permission sets, standard groups (also the default permission template), standard tags, `project_key_pattern`. `instance`: global settings (`settings`, `multi_settings`, `field_settings`), new code period. `alm`: GitHub integration keys (`{}`; `url`, `app_id`, `client_id` in each environment's overlay), or `managed = false`. An instance's URL, `sonar.auth.*` settings and secured setting keys are in its environment's overlay. |
 | `data/quality_gates/<slug>.yaml` | One gate per file (`-2`, `-3`, … when two names give the same slug). At most one has `is_default`; with none, the built-in default stays. |
 | `data/quality_profiles/<language>/<slug>.yaml` | One profile per file: name, parent, default, editors. Its rules are tuned in the UI. |
 | `data/applications/`, `data/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). Applied as they are; on a lower edition the apply fails. |
@@ -364,7 +375,7 @@ and mise loads it for every `mise run` and `mise exec`. The template is `.mise.l
 | `SONAR_TOKEN` | Yes | User token of an admin, not an analysis token: *Administer System*, plus *Browse* on every project, including new ones. The default template must grant *Browse* to a group of the token's user, and no other template's key pattern may match. |
 | `TF_VAR_sonar_host`, `TF_VAR_sonar_token` | Yes | Keep as in the example: `"{{ env.SONAR_HOST }}"`, `"{{ env.SONAR_TOKEN }}"`. |
 | `GH_TOKEN` | No | Read access to the orgs' custom properties, for the bootstrap fetch. Default: your `gh auth login`. For GitHub Enterprise Server, use `GH_ENTERPRISE_TOKEN`. |
-| `TF_VAR_secured_settings` | Once `instance` in `modules/defaults/variables.tf` lists `secured_settings` | JSON map `{"<key>.secured": "<value>"}`. The API never returns these values. |
+| `TF_VAR_secured_settings` | Once the environment's overlay lists `instance.secured_settings` | JSON map `{"<key>.secured": "<value>"}`. The API never returns these values. |
 | `TF_VAR_alm_secrets` | Once `alm` in `modules/defaults/variables.tf` has integrations | JSON `{"<alm key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
 
 After a bootstrap, `.bootstrap/reports/config.md` lists exactly which secret keys the generated data needs.
@@ -376,7 +387,7 @@ Options in `environments/<env>/main.tf`: `overlay` of `module "defaults"`, the o
 
 | Option | Effect |
 |---|---|
-| `overlay.conventions`, `overlay.instance`, `overlay.alm` | Merged over the platform data in `modules/defaults/variables.tf`. Maps merge per key, lists and scalars replace, `null` removes. |
+| `overlay.conventions`, `overlay.instance`, `overlay.alm` | Merged over the shared platform data in `modules/defaults/variables.tf`. Maps merge per key, lists and scalars replace, `null` removes. `environments/main` passes `var.overlay` (`terraform.auto.tfvars.json`). |
 | `extra_projects_dirs` | More project folders, same layout as `data/projects/`. A key in both `data/projects/` and an extra folder fails the plan. |
 | `exclude_projects` | Keys not managed in this environment. They also leave its applications and portfolios. Excluding a project the environment already manages needs the `state rm` from [Delete a project](#delete-a-project). |
 | `project_overrides` | Per key, fields that win over the project file. An unknown key, or a field a project file can't have, fails the plan. |

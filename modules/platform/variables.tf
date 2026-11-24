@@ -51,7 +51,7 @@ variable "alm" {
 
   validation {
     condition     = alltrue([for v in var.alm : v.managed ? v.url != null && v.app_id != null && v.client_id != null : v.url == null && v.app_id == null && v.client_id == null])
-    error_message = "A GitHub integration has url, app_id and client_id, or only managed = false."
+    error_message = "A GitHub integration needs url, app_id and client_id (this instance's: set them in the environment's overlay), or managed = false."
   }
 }
 

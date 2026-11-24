@@ -12,11 +12,12 @@ module "defaults" {
       standard_groups = { example-auditors = "auditor" }     # one more group on every project and in the template
       standard_tags   = ["example"]                          # replaces the standard tags
     }
+    # This instance's own values; the shared defaults have none of them.
     instance = {
-      settings         = { "sonar.core.serverBaseURL" = "https://sonar-example.acme.example" }
-      secured_settings = [] # no OAuth app here: drops the secured settings of the platform data
+      settings = { "sonar.core.serverBaseURL" = "https://sonar-example.acme.example" }
+      # secured_settings = ["sonar.auth.github.clientSecret.secured"] # values: TF_VAR_secured_settings
     }
-    # alm = { github = null } # drops a GitHub integration; a new key adds one
+    # alm = { github = { url = "https://api.github.com/", app_id = "123", client_id = "Iv1.abc" } } # a shared key's details
   }
 }
 

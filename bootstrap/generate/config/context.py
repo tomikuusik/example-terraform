@@ -46,6 +46,9 @@ IMPLICIT_PUBLIC = {"user", "codeviewer"}  # implicit for everyone on public proj
 # and global settings only API v2 sets - as modules/stack checks (platform.tf).
 PROJECT_PERMISSIONS = ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
 V2_ONLY_SETTINGS = ["sonar.multi-quality-mode.enabled"]
+# Settings that belong to one instance (its URL, its OAuth app): written to the environment's overlay,
+# not to the shared defaults - as are the secured settings and the GitHub integrations' details.
+INSTANCE_SPECIFIC = re.compile(r"^sonar\.(core\.serverBaseURL|auth\..+)$")
 PROJECT_UNLISTED = {"architectureadmin"}  # never listed on a project by permissions/groups (SonarQube 26.11)
 DATA_DIRS = [f"data/{d}" for d in ("projects", "quality_gates", "quality_profiles", "applications", "portfolios")]
 
@@ -84,6 +87,8 @@ class Converter:
         # The provider splits association IDs on "/": a gate / profile whose name contains one
         # cannot be associated (read fails: "Project '...' not found"). (kind, name, language) -> keys
         self.needs_rename: dict[tuple[str, str, str], list[str]] = {}
+        # This instance's values (environments/main terraform.auto.tfvars.json overlay): see INSTANCE_SPECIFIC.
+        self.overlay: dict[str, Json] = {}
 
     def note(self, section: str, line: str) -> None:
         self.report.setdefault(section, []).append(line)

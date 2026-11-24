@@ -47,4 +47,4 @@ def convert(c: Converter) -> Json:
         "standard_tags": c.cfg["standard_tags"],
         "project_key_pattern": c.cfg["project_key_pattern"],
     }, "conventions")
-    return {"permission_template_name": template}
+    return {"permission_template_name": template} | ({"overlay": c.overlay} if c.overlay else {})

@@ -1,7 +1,7 @@
-# The platform data, edited by the platform owners: each variable's `default` is the data. The bootstrap
-# rewrites the defaults: keep `default` the variable's last attribute, with literal values only (tools/
-# read it). An environment changes it with `overlay` (or passes other values); modules/platform checks
-# the result.
+# The platform data every instance shares, edited by the platform owners: each variable's `default` is
+# the data. What belongs to one instance (its URL, auth, secured settings, GitHub integration details) is
+# in its environment's `overlay`. The bootstrap rewrites the defaults: keep `default` the variable's last
+# attribute, with literal values only (tools/ read it). modules/platform checks the result.
 
 # Permission sets, standard groups and tags, project key pattern.
 variable "conventions" {
@@ -19,7 +19,8 @@ variable "conventions" {
   }
 }
 
-# Global settings and new-code period. Secret values: TF_VAR_secured_settings (modules/platform).
+# Global settings and new-code period. sonar.core.serverBaseURL, sonar.auth.* and the secured setting keys
+# are an instance's own: set them in its overlay. Secret values: TF_VAR_secured_settings (modules/platform).
 variable "instance" {
   description = "Global settings, secured setting keys, new-code period."
   type = object({
@@ -33,8 +34,9 @@ variable "instance" {
   default = {}
 }
 
-# GitHub integrations: key => { url, app_id, client_id }; key => { managed = false }: an integration
-# OpenTofu leaves alone, bindings may still name it. Secrets: TF_VAR_alm_secrets (modules/platform).
+# GitHub integrations: key => {} (shared: bindings name the key), its url, app_id, client_id in each
+# environment's overlay; key => { managed = false }: an integration OpenTofu leaves alone, bindings may
+# still name it. Secrets: TF_VAR_alm_secrets (modules/platform).
 variable "alm" {
   description = "GitHub integration key => { managed, url, app_id, client_id }."
   type        = map(object({ managed = optional(bool, true), url = optional(string), app_id = optional(string), client_id = optional(string) }))

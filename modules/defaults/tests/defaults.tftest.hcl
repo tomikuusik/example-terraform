@@ -54,3 +54,16 @@ run "overlay" {
     error_message = "alm: null removes, a new key adds, a key-only one is kept: ${jsonencode(output.alm)}"
   }
 }
+
+# Shared defaults name the integration; each environment's overlay gives its details.
+run "alm_details_from_overlay" {
+  command = plan
+  variables {
+    alm     = { gh = {} }
+    overlay = { alm = { gh = { url = "https://api.github.com", app_id = "1", client_id = "c" } } }
+  }
+  assert {
+    condition     = output.alm.gh.managed && output.alm.gh.app_id == "1"
+    error_message = "the overlay fills in a key-only default: ${jsonencode(output.alm)}"
+  }
+}

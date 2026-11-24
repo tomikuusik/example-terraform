@@ -14,6 +14,12 @@ variable "permission_template_name" {
   type        = string
 }
 
+variable "overlay" {
+  description = "This instance's changes to the shared platform data (modules/defaults overlay): written to terraform.auto.tfvars.json by bootstrap/generate/config/."
+  type        = any
+  default     = {}
+}
+
 variable "secured_settings" {
   description = "Values for the secured settings listed in modules/defaults/variables.tf (instance). Set via TF_VAR_secured_settings (JSON)."
   type        = map(string)

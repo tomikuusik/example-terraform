@@ -40,7 +40,7 @@ CONFIG: Json = {
     "snapshot": ".bootstrap/raw/sonarqube",
     "out_dir": "environments/main",
     "file_name": "imports.tf",
-    "tfvars": "terraform.auto.tfvars.json",  # in out_dir: permission_template_name
+    "tfvars": "terraform.auto.tfvars.json",  # in out_dir: permission_template_name, overlay
 }
 STACK = "module.stack."  # environments/main calls modules/stack
 PLATFORM = "module.platform."  # ... and modules/platform (the instance-wide resources)
@@ -112,11 +112,30 @@ class Snapshot:
         return False, None
 
 
+# modules/defaults locals.tf: these merge key by key (a null value removes the key); everything else replaces.
+OVERLAY_MAPS = {"permission_sets", "standard_groups", "settings", "multi_settings", "field_settings"}
+
+
+def overlaid(value: Json, over: Json, whole_map: bool = False) -> Json:
+    """A platform data value after the environment's overlay, as modules/defaults merges it."""
+    if whole_map:  # alm: a map itself
+        return {k: v for k, v in (value | over).items() if v is not None}
+    out = dict(value)
+    for k, v in over.items():
+        if k in OVERLAY_MAPS:
+            out[k] = overlaid(out.get(k) or {}, v or {}, whole_map=True)
+        elif v is not None:
+            out[k] = v
+    return out
+
+
 def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     """(address, resource type, attribute values) of every resource the data files produce -
     what a plan against an empty state would create. Mirrors the modules' for_each keys."""
     cfg = data / "data"
-    conv, inst, alm = (load_default(data / PLATFORM_FILE, n) for n in ("conventions", "instance", "alm"))
+    ov = tfvars.get("overlay") or {}
+    conv, inst, alm = (overlaid(load_default(data / PLATFORM_FILE, n) or {}, ov.get(n) or {}, whole_map=n == "alm")
+                       for n in ("conventions", "instance", "alm"))
     gates = yaml_files(cfg / "quality_gates")
     profiles = {f"{d.name}/{slug}": p for d in sorted((cfg / "quality_profiles").glob("*/")) for slug, p in yaml_files(d).items()}
     out = []

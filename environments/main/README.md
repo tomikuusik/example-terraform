@@ -30,7 +30,7 @@ Before the first apply, set a real backend in `versions.tf`.
 | `variables.tf` | Connection, permission template name, secrets. |
 | `outputs.tf` | `projects_resolved`: the final merged configuration per project. |
 | `providers.tf`, `versions.tf` | Provider and backend. |
-| `terraform.auto.tfvars.json` | Permission template name, written by `bootstrap/generate/config/`. No secrets; committed. |
+| `terraform.auto.tfvars.json` | This instance's values: the permission template name and the `overlay` (its URL, `sonar.auth.*` settings, secured setting keys, GitHub integration details), written by `bootstrap/generate/config/`. No secrets; committed. |
 
 ## Variables
 
@@ -38,7 +38,8 @@ Before the first apply, set a real backend in `versions.tf`.
 |---|---|---|
 | `sonar_host`, `sonar_token` | `TF_VAR_sonar_host`, `TF_VAR_sonar_token` | Connection. |
 | `permission_template_name` | `terraform.auto.tfvars.json` | Name of the instance's default project permission template. |
-| `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `instance` in `modules/defaults/variables.tf`. |
+| `overlay` | `terraform.auto.tfvars.json` | This instance's changes to the shared platform data (`modules/defaults`). |
+| `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `overlay.instance.secured_settings`. |
 | `alm_secrets` | `TF_VAR_alm_secrets` | JSON, one entry per `alm` in `modules/defaults/variables.tf` key. |
 
 All `TF_VAR_*` values come from `.mise.local.toml`. For a variable set in both a `TF_VAR_*` environment

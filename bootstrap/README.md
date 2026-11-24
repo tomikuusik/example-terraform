@@ -233,7 +233,8 @@ managed". The bindings are managed anyway: every project bound to GitHub gets a 
    FORCE=1 mise run bootstrap -- generate
    ```
 
-   `alm` in `modules/defaults/variables.tf` now holds each GitHub integration with its `url`, `app_id` and `client_id`.
+   `alm` in `modules/defaults/variables.tf` now holds each GitHub integration's key, and the `overlay` in
+   `environments/main/terraform.auto.tfvars.json` its `url`, `app_id` and `client_id`.
 
 3. Expect `generate` to exit with `CONFLICT - exist in SonarQube but cannot be imported`, naming
    `sonarqube_alm_github`. The integration exists and the provider can't import it. The data files,
@@ -426,7 +427,7 @@ it. Scripts talk to each other only through files.
 | `fetch/github.py` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`. A repository list the token can't read only warns. | `.bootstrap/raw/github/<org>.json`, `.bootstrap/raw/github_repos/<org>.json` |
 | `transform/github_properties.py` | `.bootstrap/raw/github/` | `.bootstrap/derived/github_properties.json` (`<org>:<repo>` to `sof_code`, `service_id`) |
 | `transform/match_projects.py` | Raw SonarQube projects, GitHub properties | `.bootstrap/derived/project_properties.json`, `.bootstrap/reports/match.md` |
-| `generate/config/` | Raw SonarQube data, project properties, settings | `modules/defaults/` (defaults), `data/`, `environments/main/terraform.auto.tfvars.json`, `.bootstrap/reports/config.md` |
+| `generate/config/` | Raw SonarQube data, project properties, settings | `modules/defaults/` (the defaults every instance shares), `data/`, `environments/main/terraform.auto.tfvars.json` (this instance's: template name, `overlay` with `sonar.core.serverBaseURL`, `sonar.auth.*`, secured setting keys, GitHub integration details), `.bootstrap/reports/config.md` |
 | `generate/imports.py` | The data files and raw SonarQube data. No plan. | `environments/main/imports.tf`, `.bootstrap/reports/imports.csv` |
 | `generate/cleanup.py` | Raw SonarQube data (including `measures.json`), project properties, GitHub repository lists, settings | `.bootstrap/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` |
 | `generate/moved.py` | Your `environments/main/plan.json`, `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf`, plus `moved_imports.tf` |
@@ -456,7 +457,7 @@ it. Scripts talk to each other only through files.
 | `standard_tags` | `[]` | Tags every project must carry. |
 | `factor_team_defaults` | `true` | Values shared by every project of an `s<service_id>` folder go to its `_team.yml`. |
 | `min_projects_for_team_defaults` | `2` | Fewest projects a folder needs for a `_team.yml`. |
-| `manage_alm` | `false` | `false` writes the GitHub integrations key-only to `alm` in `modules/defaults/variables.tf`; `true` with `url`, `app_id`, `client_id`, to be managed. GitHub bindings are written to project files either way. |
+| `manage_alm` | `false` | `false` writes the GitHub integrations key-only (`managed = false`) to `alm` in `modules/defaults/variables.tf`; `true` writes the key there and its `url`, `app_id`, `client_id` to the overlay in `environments/main/terraform.auto.tfvars.json`, to be managed. GitHub bindings are written to project files either way. |
 | `add_matched_bindings` | `false` | `true` writes each `suggested_binding` as a real binding. |
 | `matched_binding_alm` | empty | Integration key for those bindings. Empty: the only GitHub integration in SonarQube. |
 | `follow_standard_permissions` | `false` | `true` gives projects whose standard groups differ the standard permissions on the next apply. See [Project permissions and the standard](#project-permissions-and-the-standard). |
