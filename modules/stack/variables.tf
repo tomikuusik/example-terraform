@@ -1,5 +1,6 @@
-# ① INPUTS: the resolved data, one variable per domain (modules/data outputs, or any value of the same
-# shape), and the secrets. Attributes not listed here (e.g. a project's team) are dropped.
+# ① INPUTS: the platform data (modules/platform outputs) and the resolved data files (modules/data
+# outputs), one variable per domain, or any value of the same shape; and the secrets. Attributes not
+# listed here (e.g. a project's team) are dropped.
 variable "conventions" {
   description = "Permission sets, standard groups and tags, project key pattern."
   type = object({
@@ -45,7 +46,7 @@ variable "quality" {
 }
 
 variable "projects" {
-  description = "Project key => resolved project; gate and profile values are slugs (projects.tf maps them to names)."
+  description = "Project key => project after the file precedence; projects.tf adds the standard groups and tags and maps gate and profile slugs to names."
   type = map(object({
     key                     = string
     name                    = string
@@ -69,6 +70,11 @@ variable "projects" {
       summary_comment_enabled = optional(bool)
     })
   }))
+
+  validation {
+    condition     = alltrue([for p in var.projects : p.binding == null || contains(keys(var.alm), try(p.binding.alm, "-"))])
+    error_message = "Unknown binding.alm (see modules/platform/alm.tf): ${join("; ", [for k, p in var.projects : "${k}: '${p.binding.alm}'" if p.binding != null && !contains(keys(var.alm), try(p.binding.alm, "-"))])}"
+  }
 }
 
 variable "views" {

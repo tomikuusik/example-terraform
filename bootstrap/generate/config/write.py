@@ -6,12 +6,14 @@ import sys
 from pathlib import Path
 
 from bootstrap.generate.config.context import DATA_DIRS, HEADER, Converter
-from bootstrap.lib.hcl import dump_locals
+from bootstrap.lib.hcl import dump_default
 from tools.lib.common import Json, dump_yaml, keep_history
+
+REPO = Path(__file__).resolve().parents[3]  # the committed modules/platform files are the templates
 
 
 def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path, force: bool) -> None:
-    # The skeleton (platform/*.tf) may be overwritten; real data only with --force.
+    # The platform data (modules/platform/) is always written; real data files only with --force.
     existing = [*(out / "projects").rglob("*.y*ml"), *(out / "config").glob("*/**/*.yaml")]
     if existing and not force:
         sys.exit(f"{out} already has data files ({existing[0]}, ...) - use --force to overwrite file by file")
@@ -26,7 +28,7 @@ def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path,
     for rel, (data, schema) in conv.files.items():
         path = out / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(dump_locals(Path(rel).stem, data, HEADER) if rel.endswith(".tf") else dump_yaml(data, schema, HEADER))
+        path.write_text(dump_default((REPO / rel).read_text(), data) if rel.endswith(".tf") else dump_yaml(data, schema, HEADER))
     (out / env_dir).mkdir(parents=True, exist_ok=True)
     (out / env_dir / "terraform.auto.tfvars.json").write_text(json.dumps(tfvars, indent=2) + "\n")
     lines = ["# Generation report", "", "From bootstrap/generate/config/. Nothing listed here is changed by OpenTofu.", ""]

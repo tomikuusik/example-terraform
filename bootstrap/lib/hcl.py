@@ -1,4 +1,4 @@
-"""Write decoded data as an HCL `locals` block (platform/*.tf), formatted as `tofu fmt` does."""
+"""Write decoded data as the `default` of a platform variable (modules/platform/), formatted as `tofu fmt` does."""
 
 import json
 import re
@@ -70,5 +70,7 @@ def block(v: Any, depth: int) -> str:
     return "{\n" + "\n".join(out) + f"\n{pad}}}"
 
 
-def dump_locals(name: str, value: Any, header: str = "") -> str:
-    return f"{header}locals {{\n  {name} = {block(value, 1)}\n}}\n"
+def dump_default(template: str, value: Any) -> str:
+    """template (a modules/platform variable file, `default` its last attribute) with value as the default."""
+    i = template.rindex("\n  default = ")
+    return f"{template[: i + 1]}  default = {block(value, 1)}\n}}\n"

@@ -1,8 +1,8 @@
 # environments/main
 
 The root module for the instance the data describes. It sets up the provider, the backend and the secrets,
-and calls `modules/stack` with the platform data (`platform/`) and the data folders at the repository root
-(`config/`, `projects/`). To add another instance, see
+and calls `modules/platform` (the platform data), `modules/data` with the data folders at the repository
+root (`config/`, `projects/`), and `modules/stack` with their outputs. To add another instance, see
 [Add another environment](../../README.md#add-another-environment).
 
 ## Run OpenTofu
@@ -21,7 +21,7 @@ Before the first apply, set a real backend in `versions.tf`.
 
 | File | Contents |
 |---|---|
-| `main.tf` | `module "data"` (reads and resolves the data files and `platform/`) and `module "stack"` (the resources). |
+| `main.tf` | `module "platform"` (the platform data, the overlay), `module "data"` (reads and resolves the data files) and `module "stack"` (the resources). |
 | `*.tf` (your own) | Resources only this environment has; they may use `module.stack` outputs. |
 | `moved.tf` | Not committed: the blocks `mise run moved:generate` writes between its markers. Delete them once applied. |
 | `moved_imports.tf` | Written by `mise run moved:generate` where a move would still replace: `import` plus `removed { destroy = false }`. Delete it once applied. |
@@ -37,8 +37,8 @@ Before the first apply, set a real backend in `versions.tf`.
 |---|---|---|
 | `sonar_host`, `sonar_token` | `TF_VAR_sonar_host`, `TF_VAR_sonar_token` | Connection. |
 | `permission_template_name` | `terraform.auto.tfvars.json` | Name of the instance's default project permission template. |
-| `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `platform/instance.tf`. |
-| `alm_secrets` | `TF_VAR_alm_secrets` | JSON, one entry per `platform/alm.tf` key. |
+| `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `modules/platform/instance.tf`. |
+| `alm_secrets` | `TF_VAR_alm_secrets` | JSON, one entry per `modules/platform/alm.tf` key. |
 
 All `TF_VAR_*` values come from `.mise.local.toml`. For a variable set in both a `TF_VAR_*` environment
 variable and a `*.tfvars` file, the file wins.

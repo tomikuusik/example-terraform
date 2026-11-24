@@ -7,6 +7,7 @@ from pathlib import Path
 from bootstrap.generate.config.context import PROJECT_PERMISSIONS, V2_ONLY_SETTINGS, Converter, slug, webhook
 from bootstrap.lib.snapshot import split_settings
 from tools.lib.common import Json
+from tools.lib.platform import platform_path
 
 
 def gates(c: Converter) -> dict[str, str]:
@@ -77,7 +78,7 @@ def alm(c: Converter) -> None:
             else:
                 alms[a["key"]] = {"url": a.get("url", ""), "app_id": a.get("appId"), "client_id": a.get("clientId")}
                 c.note("Secrets to provide", f"TF_VAR_alm_secrets[\"{a['key']}\"] (client_secret, private_key, webhook_secret)")
-    c.emit("platform/alm.tf", alms, "alm")
+    c.emit(platform_path("alm"), alms, "alm")
 
 
 def instance(c: Converter) -> None:
@@ -104,7 +105,7 @@ def instance(c: Converter) -> None:
         c.note("Not managed", f"plugin {p['key']} - part of the server deployment")
     for w in inst.get("webhooks", []):
         c.note("Not managed", f"global {webhook(w)}")
-    c.emit("platform/instance.tf", data, "instance")
+    c.emit(platform_path("instance"), data, "instance")
 
 
 def conventions(c: Converter) -> tuple[str, dict[str, str]]:

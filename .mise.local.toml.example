@@ -21,7 +21,7 @@ TF_VAR_sonar_token = "{{ env.SONAR_TOKEN }}"
 
 # --- secrets OpenTofu writes to SonarQube (required once config/ lists them) ----------
 # The SonarQube API never returns secret values: take them from your vault.
-# One entry per key in platform/instance.tf `secured_settings` (.bootstrap/reports/config.md lists them).
+# One entry per key in modules/platform/instance.tf `secured_settings` (.bootstrap/reports/config.md lists them).
 TF_VAR_secured_settings = '{"sonar.auth.github.clientSecret.secured": "replace-me"}'
-# Only with manage_alm: true - one entry per platform/alm.tf key.
+# Only with manage_alm: true - one entry per modules/platform/alm.tf key.
 # TF_VAR_alm_secrets = '{"my-github": {"client_secret": "replace-me", "private_key": "replace-me", "webhook_secret": "replace-me"}}'

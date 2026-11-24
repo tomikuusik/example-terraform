@@ -1,8 +1,8 @@
 import tempfile
 from pathlib import Path
 
-from bootstrap.lib.hcl import dump_locals
-from tools.lib.platform import load_local
+from bootstrap.lib.hcl import dump_default
+from tools.lib.platform import load_default
 
 DATA = {
     "settings": {"sonar.a": "1", "sonar.dbcleaner.daysBeforeDeletingClosedIssues": "30"},
@@ -14,9 +14,12 @@ DATA = {
     "b": True,
     "groups": {"sonar-users": "reader", "Team A/B": 'say "hi" \\S'},
 }
+TEMPLATE = 'variable "instance" {\n  type = any\n\n  default = {}\n}\n'
 # What `tofu fmt` leaves unchanged (checked once by hand: tofu fmt of this text is a no-op).
-EXPECTED = r'''locals {
-  instance = {
+EXPECTED = r'''variable "instance" {
+  type = any
+
+  default = {
     settings = {
       "sonar.a"                                        = "1"
       "sonar.dbcleaner.daysBeforeDeletingClosedIssues" = "30"
@@ -46,11 +49,12 @@ EXPECTED = r'''locals {
 
 
 def main() -> None:
-    text = dump_locals("instance", DATA)
+    text = dump_default(TEMPLATE, DATA)
     assert text == EXPECTED, text
+    assert dump_default(text, DATA) == EXPECTED, "rewriting a written file replaces its default"
     with tempfile.TemporaryDirectory() as tmp:
         Path(tmp, "i.tf").write_text(text)
-        assert load_local(Path(tmp, "i.tf"), "instance") == DATA, "round trip through tools/lib/platform.py"
+        assert load_default(Path(tmp, "i.tf"), "instance") == DATA, "round trip through tools/lib/platform.py"
 
 
 if __name__ == "__main__":

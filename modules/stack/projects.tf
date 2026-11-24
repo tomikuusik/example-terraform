@@ -3,11 +3,20 @@
 locals {
   gate_names    = { for slug, g in sonarqube_qualitygate.this : slug => g.name }
   profile_names = { for pk, p in sonarqube_qualityprofile.this : pk => p.name }
+
+  # The conventions are the lowest layer: a project's group_roles win over the standard groups (or drop
+  # them via exclude_standard_groups), its tags add to the standard tags (normalized as modules/data does).
+  projects = {
+    for key, p in var.projects : key => merge(p, {
+      group_roles = merge(var.conventions.standard_groups, p.group_roles)
+      tags        = sort(distinct(concat([for t in var.conventions.standard_tags : replace(lower(t), "/[^a-z0-9._+#-]/", "-")], p.tags)))
+    })
+  }
 }
 
 module "project" {
   source   = "../project"
-  for_each = var.projects
+  for_each = local.projects
   # New projects get the template's grants at creation: create them after the template is complete.
   depends_on = [sonarqube_permissions.template, sonarqube_permission_template_default.projects]
 

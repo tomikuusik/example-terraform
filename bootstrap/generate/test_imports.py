@@ -1,6 +1,7 @@
 import tempfile
 from pathlib import Path
 
+from bootstrap.generate.config.write import REPO
 from bootstrap.generate.imports import (
     PROJECT,
     Snapshot,
@@ -9,8 +10,9 @@ from bootstrap.generate.imports import (
     planned,
     render,
 )
-from bootstrap.lib.hcl import dump_locals
+from bootstrap.lib.hcl import dump_default
 from tools.lib.common import dump_yaml
+from tools.lib.platform import platform_path
 
 
 def main() -> None:
@@ -22,12 +24,12 @@ def main() -> None:
         "instance.json": {"settings": [{"key": "sonar.a"}], "secured_set": []}, "alm.json": {"github": [{"key": "gh"}]},
     })
     files = {
-        "platform/conventions.tf": {"permission_sets": {"dev": ["user", "scan"], "view": ["codeviewer", "user"]}, "standard_groups": {"Devs": "dev", "Ops": "dev"}, "standard_tags": []},
+        platform_path("conventions"): {"permission_sets": {"dev": ["user", "scan"], "view": ["codeviewer", "user"]}, "standard_groups": {"Devs": "dev", "Ops": "dev"}, "standard_tags": []},
         # plugins, gate editors, profile rules: stale fields (SQ-21), must produce nothing
-        "platform/instance.tf": {"settings": {"sonar.a": "1"}, "multi_settings": {"sonar.m": ["a"]}, "plugins": ["x"]},
+        platform_path("instance"): {"settings": {"sonar.a": "1"}, "multi_settings": {"sonar.m": ["a"]}, "plugins": ["x"]},
         "config/quality_gates/g.yaml": {"name": "Gate G", "editors": {"groups": ["Leads"]}},
         "config/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}}},
-        "platform/alm.tf": {"gh": {"url": "u", "app_id": "1", "client_id": "c"}, "gk": {"managed": False}},
+        platform_path("alm"): {"gh": {"url": "u", "app_id": "1", "client_id": "c"}, "gk": {"managed": False}},
         "projects/s1/_team.yml": {"quality_gate": "g", "user_roles": {"ci": "dev"}},
         "projects/s1/A_x.yaml": {"key": "A:x", "name": "X", "quality_profiles": {"java": "p"}, "links": {"Docs": "https://x.acme.example"},
                                  "main_branch": "main", "exclude_standard_groups": ["Ops"],
@@ -39,7 +41,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         for rel, data in files.items():
             Path(tmp, rel).parent.mkdir(parents=True, exist_ok=True)
-            Path(tmp, rel).write_text(dump_locals(Path(rel).stem, data) if rel.endswith(".tf") else dump_yaml(data))
+            Path(tmp, rel).write_text(dump_default((REPO / rel).read_text(), data) if rel.endswith(".tf") else dump_yaml(data))
         creates = planned(Path(tmp), {"permission_template_name": "T"})
     addrs = {a for a, _, _ in creates}
     x = PROJECT.format('"A:x"') + "."

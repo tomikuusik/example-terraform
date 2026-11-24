@@ -5,10 +5,10 @@
 
 # ---------------------------------------------------------------- permission template
 # Default template = permissions every NEW project gets at creation. The same standard groups
-# are also applied to every managed project (modules/data projects.tf group_roles).
+# are also applied to every managed project (projects.tf group_roles).
 resource "sonarqube_permission_template" "default" {
   name        = var.permission_template_name
-  description = "Managed by OpenTofu from platform/conventions.tf"
+  description = "Managed by OpenTofu from modules/platform/conventions.tf"
 
   lifecycle {
     prevent_destroy = true

@@ -1,5 +1,5 @@
 # Projects: projects/<team>/_team.yml and <KEY>.yaml (+ extra_projects_dirs), with the precedence
-# _team.yml -> project file -> project_overrides, plus the standard groups and tags.
+# _team.yml -> project file -> project_overrides. The stack adds the standard groups and tags.
 locals {
   project_dirs = concat(["${var.data_dir}/projects"], var.extra_projects_dirs)
   # "<projects dir>/<team>" => _team.yml
@@ -47,12 +47,10 @@ locals {
       main_branch      = lookup(merge(l...), "main_branch", null)
       new_code_period  = lookup(merge(l...), "new_code_period", null)
       binding          = lookup(merge(l...), "binding", null)
-      # Standard groups are a base the project may adjust (or drop via exclude_standard_groups).
-      group_roles = merge(local.conventions.standard_groups, [for x in l : lookup(x, "group_roles", {})]...)
-      # Tags: standard + every layer + property tags, lower-cased, de-duplicated, sorted.
+      group_roles      = merge([for x in l : lookup(x, "group_roles", {})]...)
+      # Tags: every layer + property tags, lower-cased, de-duplicated, sorted.
       tags = sort(distinct([
         for t in flatten(concat(
-          local.conventions.standard_tags,
           [for x in l : lookup(x, "tags", [])],
           [for prop, prefix in local.property_tag_prefixes : "${prefix}${lookup(merge(l...), prop, "")}" if lookup(merge(l...), prop, null) != null],
         )) : replace(lower(t), "/[^a-z0-9._+#-]/", "-")
@@ -61,12 +59,11 @@ locals {
     }
   }
 
-  # References to the other domains (quality.tf, platform.tf).
+  # References to the other domains (quality.tf). binding.alm is checked in modules/stack platform.tf.
   unknown_refs = flatten([
     for key, p in local.projects : concat(
       p.quality_gate == null || contains(keys(local.gates), coalesce(p.quality_gate, "-")) ? [] : ["${key}: unknown quality_gate '${p.quality_gate}'"],
       [for lang, slug in p.quality_profiles : "${key}: unknown quality profile '${lang}: ${slug}'" if !contains(keys(lookup(local.quality_profiles, lang, {})), slug)],
-      p.binding == null || contains(keys(local.alm), try(p.binding.alm, "-")) ? [] : ["${key}: unknown binding.alm '${try(p.binding.alm, "")}' (see platform/alm.tf)"],
     )
   ])
 

@@ -2,6 +2,21 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-11-24: the platform data as typed variables of modules/platform (branch `linear`)
+
+Scope: asked for (the platform data typed, environments pass what they change), then `modules/platform`
+chosen over keeping it in `modules/stack`. Supersedes below: `platform/*.tf` read as an input by
+`modules/data`, and every data check on a `modules/data` output.
+
+| Decision | Why |
+|---|---|
+| `platform/` is gone: `var.conventions`, `var.instance` and `var.alm` in `modules/platform/{conventions,instance,alm}.tf`, typed, the data as their `default` (the last attribute). | `optional()` fills the defaults and a wrong shape fails at the variable; tests set the variables (no `override_module`). |
+| `modules/platform` is its own module, called by the environment, not part of `modules/stack`. | Inside the stack, an environment resource built from the platform data that the stack `depends_on` (a test instance's groups from `standard_groups`) is a cycle. |
+| The bootstrap rewrites only `default`, with the committed file as the template (`bootstrap/lib/hcl.py` `dump_default`); `tools/lib/platform.py` reads `default`. | `type` and `validation` stay hand-written, in one place. |
+| The checks of the merged values (settings keys, MQR mode, `.secured` keys, GitHub integrations) are validations of `var.overlay`, referring to `var.instance` and `var.alm`; `binding.alm` is a validation of the stack's `var.projects` against `var.alm`. | Validations run before anything uses the value (OpenTofu ≥ 1.9 allows the references; a validation can't use locals). |
+| The standard groups and tags are merged in `modules/stack/projects.tf`; `modules/data` reads `config/` and `projects/` only. | Same result: the lowest layer under the file precedence. |
+| `projects_resolved` = the stack's `projects_resolved` over `module.data.projects`. | Standard groups and tags included, `team` and `file` (dropped by the stack's types) kept. |
+
 ## 2026-11-24: linear modules/stack (branch `linear`)
 
 Scope: "do the changes" after the layout proposal; the open choices were not answered.

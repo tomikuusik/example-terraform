@@ -31,13 +31,13 @@ github:
 #   projects/s<service_id>/  everything else, one folder per service
 cleanup_after_days: 180
 
-# Written to platform/conventions.tf. Existing keys cannot be changed by importing, so the
+# Written to modules/platform/conventions.tf. Existing keys cannot be changed by importing, so the
 # default accepts any key; tighten it later for NEW projects if you want a convention.
 project_key_pattern: '^\S+$'
 
 # --- permissions ---------------------------------------------------------------------
 # A group/user with exactly these permissions gets this set name. Other combinations get
-# a generated name (set-<permissions>) in platform/conventions.tf - rename them there freely.
+# a generated name (set-<permissions>) in modules/platform/conventions.tf - rename them there freely.
 permission_set_names:
   admin: [admin, codeviewer, issueadmin, scan, securityhotspotadmin, user]
   developer: [codeviewer, issueadmin, scan, securityhotspotadmin, user]
@@ -48,7 +48,7 @@ permission_set_names:
 ignore_groups: [Anyone]
 
 # --- data layout ---------------------------------------------------------------------
-standard_tags: []              # tags every project must carry (platform/conventions.tf standard_tags)
+standard_tags: []              # tags every project must carry (modules/platform/conventions.tf standard_tags)
 factor_team_defaults: true     # values shared by every project of a s<service_id> folder go to its _team.yml
 min_projects_for_team_defaults: 2
 
@@ -65,7 +65,7 @@ add_matched_bindings: false
 # GitHub integration for those bindings; empty = the only GitHub integration in SonarQube.
 matched_binding_alm:
 # Project permissions. The standard groups come from the default permission template
-# (platform/conventions.tf standard_groups) and apply to every project that does not differ,
+# (modules/platform/conventions.tf standard_groups) and apply to every project that does not differ,
 # so changing them there changes every such project. Projects whose standard groups DIFFER
 # (an older template, manual changes) are listed in .bootstrap/reports/config.md:
 #   false = keep their current permissions (written per project, not following the standard)
@@ -73,7 +73,7 @@ matched_binding_alm:
 # The template's project-creator grant (the user who created a project) is never pinned per
 # project and stays as it is in SonarQube.
 follow_standard_permissions: false
-# Global settings never written to platform/instance.tf (server-generated).
+# Global settings never written to modules/platform/instance.tf (server-generated).
 skip_settings:
   - sonar.core.id
   - sonar.core.startTime

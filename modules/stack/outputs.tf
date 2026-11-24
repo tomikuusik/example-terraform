@@ -1,5 +1,10 @@
-# ⑦ OUTPUTS: for resources only one environment has (environments/<env>/*.tf). The resolved data
-# itself is modules/data's.
+# ⑦ OUTPUTS: for resources only one environment has (environments/<env>/*.tf). The platform data
+# itself is modules/platform's.
+output "projects_resolved" {
+  description = "Project key => final config, standard groups and tags included (slugs, before name lookup)."
+  value       = local.projects
+}
+
 output "projects" {
   description = "Project key => key of the created project (carries the dependency)."
   value       = { for k, m in module.project : k => m.key }

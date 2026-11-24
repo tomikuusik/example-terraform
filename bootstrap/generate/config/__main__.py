@@ -1,4 +1,4 @@
-"""Generate the data files (platform/, config/, projects/) from the raw SonarQube data, plus the
+"""Generate the data files (modules/platform/, config/, projects/) from the raw SonarQube data, plus the
 variables of the root module. Offline - no SonarQube access.
 
   uv run python -m bootstrap.generate.config

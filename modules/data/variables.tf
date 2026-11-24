@@ -3,21 +3,6 @@ variable "data_dir" {
   type        = string
 }
 
-variable "overlay" {
-  description = "This environment's changes to the platform data: maps merge key by key (null removes the key), lists and scalars replace."
-  type = object({
-    instance = optional(object({
-      settings         = optional(map(string), {})
-      multi_settings   = optional(map(list(string)), {})
-      field_settings   = optional(map(list(map(string))), {})
-      secured_settings = optional(list(string))
-      new_code_period  = optional(object({ type = string, value = optional(string) }))
-    }), {})
-    alm = optional(map(object({ managed = optional(bool, true), url = optional(string), app_id = optional(string), client_id = optional(string) })), {})
-  })
-  default = {}
-}
-
 variable "extra_projects_dirs" {
   description = "More project folders (same layout as projects/), e.g. environments/<env>/projects for projects only this environment has."
   type        = list(string)

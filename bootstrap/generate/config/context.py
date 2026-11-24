@@ -29,7 +29,7 @@ DEFAULTS = {
     "matched_binding_alm": None,  # GitHub integration key; None = the only GitHub integration
     # Projects whose standard-group permissions differ from the default template (older
     # template, manual changes): false = keep their current permissions (written per project),
-    # true = give them the standard ones, so a change in platform/conventions.tf reaches every project.
+    # true = give them the standard ones, so a change in the conventions (modules/platform/conventions.tf) reaches every project.
     "follow_standard_permissions": False,
     "skip_settings": ["sonar.core.id", "sonar.core.startTime"],
 }
@@ -42,7 +42,7 @@ HEADER = "# Generated from SonarQube at the bootstrap - this file is the source 
 PROPERTY_TAG_PREFIXES = {"sof_code": "sof-", "service_id": "service-"}
 IMPLICIT_PUBLIC = {"user", "codeviewer"}  # implicit for everyone on public projects
 # What the permissions API grants (SonarQube 26.11; it also lists architectureadmin, never granted)
-# and global settings only API v2 sets - as modules/data checks (outputs.tf).
+# and global settings only API v2 sets - as modules/stack checks (platform.tf).
 PROJECT_PERMISSIONS = ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
 V2_ONLY_SETTINGS = ["sonar.multi-quality-mode.enabled"]
 PROJECT_UNLISTED = {"architectureadmin"}  # never listed on a project by permissions/groups (SonarQube 26.11)
@@ -83,7 +83,7 @@ class Converter:
         self.report.setdefault(section, []).append(line)
 
     def emit(self, path: str, data: Any, schema: str) -> None:
-        """A data file: YAML with its schema; platform/*.tf become the local named after the file."""
+        """A data file: YAML with its schema; a modules/platform .tf file gets data as its variable's default."""
         depth = "../" * path.count("/")
         self.files[path] = (data, f"{depth}schemas/{schema}.schema.json")
 
