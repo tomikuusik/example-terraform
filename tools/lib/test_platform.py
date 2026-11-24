@@ -1,7 +1,7 @@
 import tempfile
 from pathlib import Path
 
-from tools.lib.platform import FILES, PLATFORM_DIR, load_default
+from tools.lib.platform import DATA, PLATFORM_FILE, load_default
 
 TF = r'''
 # comment
@@ -42,8 +42,8 @@ def main() -> None:
             raise AssertionError("a variable without default must be refused")
         except ValueError:
             pass
-    for name, f in FILES.items():  # the committed files: a default for each
-        load_default(Path(__file__).resolve().parents[2] / PLATFORM_DIR / f, name)
+    for name in DATA:  # the committed file: a default for each
+        load_default(Path(__file__).resolve().parents[2] / PLATFORM_FILE, name)
 
 
 if __name__ == "__main__":

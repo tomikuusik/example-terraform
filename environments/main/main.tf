@@ -1,4 +1,4 @@
-# ① modules/platform: the platform data (its defaults: conventions.tf, instance.tf, alm.tf), after this
+# ① modules/platform: the platform data (the defaults in its variables.tf), after this
 # environment's changes, and the instance-wide resources. Another environment (environments/<env>) is a
 # copy of this directory with its own backend, and here what it changes - see README "Add another environment":
 #   overlay = { instance = { settings = { "sonar.core.serverBaseURL" = "https://sonar-test.example.com" } } }

@@ -216,7 +216,7 @@ project of the snapshot doesn't get exactly one file. After a refactor, compare 
 
 ### Manage the GitHub integration and bindings
 
-With `manage_alm: false` (the default), `modules/platform/alm.tf` holds each GitHub integration key-only
+With `manage_alm: false` (the default), `alm` in `modules/platform/variables.tf` holds each GitHub integration key-only
 (`managed = false`): OpenTofu never creates, changes or deletes it, and `config.md` lists it under "Not
 managed". The bindings are managed anyway: every project bound to GitHub gets a `binding` in its own file
 (never in `_team.yml`), imported by `imports.tf`. To manage the integration too:
@@ -233,14 +233,14 @@ managed". The bindings are managed anyway: every project bound to GitHub gets a 
    FORCE=1 mise run bootstrap -- generate
    ```
 
-   `modules/platform/alm.tf` now holds each GitHub integration with its `url`, `app_id` and `client_id`.
+   `alm` in `modules/platform/variables.tf` now holds each GitHub integration with its `url`, `app_id` and `client_id`.
 
 3. Expect `generate` to exit with `CONFLICT - exist in SonarQube but cannot be imported`, naming
    `sonarqube_alm_github`. The integration exists and the provider can't import it. The data files,
    schemas and `imports.tf` are already written; only the cleanup CSVs of `generate.cleanup` are skipped.
    Any other address in that list is a real problem.
 
-4. Set the secrets, one entry per key in `modules/platform/alm.tf`. The key is case-sensitive. To list the keys, run
+4. Set the secrets, one entry per key in `alm` in `modules/platform/variables.tf`. The key is case-sensitive. To list the keys, run
    `jq -r '.github[].key' .bootstrap/raw/sonarqube/alm.json`.
 
    ```toml
@@ -295,8 +295,8 @@ creates.
 3. In `config.md`, check "Bindings added from the match". Projects with a conflict never get one, and an
    existing binding is never replaced.
 
-If SonarQube has no GitHub integration, `modules/platform/alm.tf` stays empty and no binding is added. Add the
-integration to `modules/platform/alm.tf` by hand (see the
+If SonarQube has no GitHub integration, `alm` in `modules/platform/variables.tf` stays empty and no binding is added. Add the
+integration to `alm` in `modules/platform/variables.tf` by hand (see the
 [root README](../README.md#add-the-github-integration)), set `matched_binding_alm` to its key, and generate
 again.
 
@@ -450,17 +450,17 @@ it. Scripts talk to each other only through files.
 | `github.match.ignore_case` | `true` | Case-insensitive repository name match. |
 | `github.match.key_patterns` | `<org>:<repo>`, `FOO:<repo>` / `FOO_<repo>`, `<repo>` | Regexes on the project key, tried in order. Group `repo` is the repository name; optional group `org` must equal the org. |
 | `cleanup_after_days` | `180` | Projects without an analysis for this long before the fetch, or never analyzed, go to `projects/_cleanup/`. |
-| `project_key_pattern` | `^\S+$` | Written to `modules/platform/conventions.tf`. Existing keys can't change by importing, so the default accepts any key. |
+| `project_key_pattern` | `^\S+$` | Written to `conventions` in `modules/platform/variables.tf`. Existing keys can't change by importing, so the default accepts any key. |
 | `permission_set_names` | `admin`, `developer`, `reader`, `scanner` | Name for a set of permissions. Other combinations get `set-<permissions>`. |
 | `ignore_groups` | `[Anyone]` | Groups never managed. |
 | `standard_tags` | `[]` | Tags every project must carry. |
 | `factor_team_defaults` | `true` | Values shared by every project of an `s<service_id>` folder go to its `_team.yml`. |
 | `min_projects_for_team_defaults` | `2` | Fewest projects a folder needs for a `_team.yml`. |
-| `manage_alm` | `false` | `false` writes the GitHub integrations key-only to `modules/platform/alm.tf`; `true` with `url`, `app_id`, `client_id`, to be managed. GitHub bindings are written to project files either way. |
+| `manage_alm` | `false` | `false` writes the GitHub integrations key-only to `alm` in `modules/platform/variables.tf`; `true` with `url`, `app_id`, `client_id`, to be managed. GitHub bindings are written to project files either way. |
 | `add_matched_bindings` | `false` | `true` writes each `suggested_binding` as a real binding. |
 | `matched_binding_alm` | empty | Integration key for those bindings. Empty: the only GitHub integration in SonarQube. |
 | `follow_standard_permissions` | `false` | `true` gives projects whose standard groups differ the standard permissions on the next apply. See [Project permissions and the standard](#project-permissions-and-the-standard). |
-| `skip_settings` | `sonar.core.id`, `sonar.core.startTime` | Global settings never written to `modules/platform/instance.tf`. |
+| `skip_settings` | `sonar.core.id`, `sonar.core.startTime` | Global settings never written to `instance` in `modules/platform/variables.tf`. |
 
 Environment variables of `bootstrap.sh`:
 
@@ -517,7 +517,7 @@ Updates are expected only where the importer doesn't read a value back. They hap
 |---|---|
 | `sonarqube_project` `tags` | Tags derived from `sof_code` and `service_id` are added. The stack also sorts tags, so a project whose tags SonarQube returns in another order is rewritten once. |
 | `sonarqube_project` `setting` | The importer doesn't read project settings back. |
-| `sonarqube_permission_template` `description` | The module sets "Managed by OpenTofu from modules/platform/conventions.tf". An intended change. |
+| `sonarqube_permission_template` `description` | The module sets "Managed by OpenTofu (modules/platform)". An intended change. |
 | `sonarqube_secured_setting` | Written from `TF_VAR_secured_settings`. The API never returns the value. |
 | `sonarqube_alm_github` | With `manage_alm: true`, after a move, when `webhook_secret` in `TF_VAR_alm_secrets` differs from the old state: written to SonarQube. Other secrets are force-new: a difference is unmatched. |
 
@@ -676,7 +676,7 @@ sections in `match.md`, and the `projects/_conflict/` folder.
 ### Project permissions and the standard
 
 `generate` takes the standard groups from the default permission template (`standard_groups` in
-`modules/platform/conventions.tf`). A project whose standard groups have exactly those permissions gets nothing written
+`conventions` in `modules/platform/variables.tf`). A project whose standard groups have exactly those permissions gets nothing written
 for them: the stack adds them to every project, so changing `standard_groups` changes all those projects at
 once.
 

@@ -67,7 +67,7 @@ variable "projects" {
 
   validation {
     condition     = alltrue([for p in var.projects : p.binding == null || contains(var.alm_keys, try(p.binding.alm, "-"))])
-    error_message = "Unknown binding.alm (see modules/platform/alm.tf): ${join("; ", [for k, p in var.projects : "${k}: '${p.binding.alm}'" if p.binding != null && !contains(var.alm_keys, try(p.binding.alm, "-"))])}"
+    error_message = "Unknown binding.alm (see modules/platform/variables.tf (alm)): ${join("; ", [for k, p in var.projects : "${k}: '${p.binding.alm}'" if p.binding != null && !contains(var.alm_keys, try(p.binding.alm, "-"))])}"
   }
 }
 

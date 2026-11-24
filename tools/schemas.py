@@ -17,11 +17,11 @@ import yaml
 from tools.candidates import EXEMPT
 from tools.issue_to_project import KEEP
 from tools.lib.common import Json
-from tools.lib.platform import FILES, PLATFORM_DIR, load_default
+from tools.lib.platform import PLATFORM_FILE, load_default
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
-    "platform_dir": PLATFORM_DIR,
+    "platform_file": PLATFORM_FILE,
     "config_dir": "config",
     "projects_dir": "projects",
     "schemas_dir": "schemas",
@@ -36,8 +36,8 @@ KEY_PATTERN = "^\\S+$"
 SCHEMA_BASE = "http://json-schema.org/draft-07/schema#"
 
 
-def collect(platform_dir: Path, config_dir: Path, projects_dir: Path) -> Json:
-    conv = load_default(platform_dir / FILES["conventions"], "conventions")
+def collect(platform_file: Path, config_dir: Path, projects_dir: Path) -> Json:
+    conv = load_default(platform_file, "conventions")
     profiles = {
         d.name: sorted(p.stem for p in d.glob("*.yaml"))
         for d in sorted((config_dir / "quality_profiles").iterdir())
@@ -51,7 +51,7 @@ def collect(platform_dir: Path, config_dir: Path, projects_dir: Path) -> Json:
         "profiles": profiles,
         # _cleanup / _conflict / _unowned are triage folders, not teams a request may pick
         "teams": sorted(d.name for d in projects_dir.iterdir() if d.is_dir() and not d.name.startswith("_")),
-        "alm": sorted(load_default(platform_dir / FILES["alm"], "alm")),
+        "alm": sorted(load_default(platform_file, "alm")),
         "applications": sorted(p.stem for p in (config_dir / "applications").glob("*.yaml")),
     }
 
@@ -110,7 +110,7 @@ BUILT_IN_LINKS = "^(?:" + "|".join("".join(f"[{c.upper()}{c}]" if c.isalpha() el
 
 
 def project_properties(d: Json) -> Json:
-    perm_set = {"enum": d["permission_sets"], "description": "Permission set from modules/platform/conventions.tf"}
+    perm_set = {"enum": d["permission_sets"], "description": "Permission set from modules/platform/variables.tf (conventions)"}
     return {
         "visibility": {"enum": ["public", "private"]},
         "quality_gate": {"enum": d["gates"], "description": "Slug = file name in config/quality_gates/"},
@@ -142,7 +142,7 @@ def project_properties(d: Json) -> Json:
         "new_code_period": NEW_CODE_PERIOD,
         "binding": obj(
             {
-                "alm": {"enum": d["alm"], "description": "GitHub integration = key in modules/platform/alm.tf"},
+                "alm": {"enum": d["alm"], "description": "GitHub integration = key in modules/platform/variables.tf (alm)"},
                 "repository": {"type": "string", "pattern": "^[^/]+/[^/]+$", "description": "org/repo"},
                 "monorepo": {"type": "boolean"},
                 "summary_comment_enabled": {"type": "boolean"},
@@ -284,7 +284,7 @@ def build_issue_form(d: Json) -> str:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--check", action="store_true", help="do not write; exit 1 if anything is out of date")
-    p.add_argument("--platform-dir", default=CONFIG["platform_dir"])
+    p.add_argument("--platform-file", default=CONFIG["platform_file"])
     p.add_argument("--config-dir", default=CONFIG["config_dir"])
     p.add_argument("--projects-dir", default=CONFIG["projects_dir"])
     p.add_argument("--schemas-dir", default=CONFIG["schemas_dir"])
@@ -294,7 +294,7 @@ def main() -> None:
         for f in ignored:
             print(f"ignored by OpenTofu: {f} - projects/<team>/<KEY>.yaml, _team.yml, config/<kind>/<slug>.yaml", file=sys.stderr)
         sys.exit(1)
-    d = collect(Path(args.platform_dir), Path(args.config_dir), Path(args.projects_dir))
+    d = collect(Path(args.platform_file), Path(args.config_dir), Path(args.projects_dir))
     outputs = {Path(args.schemas_dir) / n: json.dumps(s, indent=2) + "\n" for n, s in build_schemas(d).items()}
     outputs[Path(args.issue_form)] = build_issue_form(d)
 

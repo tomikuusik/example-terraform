@@ -1,7 +1,8 @@
 import tempfile
 from pathlib import Path
 
-from bootstrap.generate.config.write import REPO
+from bootstrap.generate.config.context import platform_key
+from bootstrap.generate.config.write import write_platform
 from bootstrap.generate.imports import (
     PROJECT,
     Snapshot,
@@ -10,9 +11,7 @@ from bootstrap.generate.imports import (
     planned,
     render,
 )
-from bootstrap.lib.hcl import dump_default
 from tools.lib.common import dump_yaml
-from tools.lib.platform import platform_path
 
 
 def main() -> None:
@@ -24,12 +23,12 @@ def main() -> None:
         "instance.json": {"settings": [{"key": "sonar.a"}], "secured_set": []}, "alm.json": {"github": [{"key": "gh"}]},
     })
     files = {
-        platform_path("conventions"): {"permission_sets": {"dev": ["user", "scan"], "view": ["codeviewer", "user"]}, "standard_groups": {"Devs": "dev", "Ops": "dev"}, "standard_tags": []},
+        platform_key("conventions"): {"permission_sets": {"dev": ["user", "scan"], "view": ["codeviewer", "user"]}, "standard_groups": {"Devs": "dev", "Ops": "dev"}, "standard_tags": []},
         # plugins, gate editors, profile rules: stale fields (SQ-21), must produce nothing
-        platform_path("instance"): {"settings": {"sonar.a": "1"}, "multi_settings": {"sonar.m": ["a"]}, "plugins": ["x"]},
+        platform_key("instance"): {"settings": {"sonar.a": "1"}, "multi_settings": {"sonar.m": ["a"]}, "plugins": ["x"]},
         "config/quality_gates/g.yaml": {"name": "Gate G", "editors": {"groups": ["Leads"]}},
         "config/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}}},
-        platform_path("alm"): {"gh": {"url": "u", "app_id": "1", "client_id": "c"}, "gk": {"managed": False}},
+        platform_key("alm"): {"gh": {"url": "u", "app_id": "1", "client_id": "c"}, "gk": {"managed": False}},
         "projects/s1/_team.yml": {"quality_gate": "g", "user_roles": {"ci": "dev"}},
         "projects/s1/A_x.yaml": {"key": "A:x", "name": "X", "quality_profiles": {"java": "p"}, "links": {"Docs": "https://x.acme.example"},
                                  "main_branch": "main", "exclude_standard_groups": ["Ops"],
@@ -39,9 +38,12 @@ def main() -> None:
         "projects/s1/A_pub.yaml": {"key": "A:pub", "name": "Pub", "visibility": "public", "user_roles": {"bob": "view"}},
     }
     with tempfile.TemporaryDirectory() as tmp:
+        write_platform(Path(tmp), {k.split("#")[1]: v for k, v in files.items() if "#" in k})
         for rel, data in files.items():
+            if "#" in rel:
+                continue
             Path(tmp, rel).parent.mkdir(parents=True, exist_ok=True)
-            Path(tmp, rel).write_text(dump_default((REPO / rel).read_text(), data) if rel.endswith(".tf") else dump_yaml(data))
+            Path(tmp, rel).write_text(dump_yaml(data))
         creates = planned(Path(tmp), {"permission_template_name": "T"})
     addrs = {a for a, _, _ in creates}
     x = PROJECT.format('"A:x"') + "."

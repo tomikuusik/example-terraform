@@ -14,9 +14,11 @@ DATA = {
     "b": True,
     "groups": {"sonar-users": "reader", "Team A/B": 'say "hi" \\S'},
 }
-TEMPLATE = 'variable "instance" {\n  type = any\n\n  default = {}\n}\n'
+OTHER = 'variable "other" {\n  default = { x = 1 }\n}\n'
+TEMPLATE = '# header\nvariable "instance" {\n  type = any\n\n  default = {}\n}\n\n' + OTHER
 # What `tofu fmt` leaves unchanged (checked once by hand: tofu fmt of this text is a no-op).
-EXPECTED = r'''variable "instance" {
+EXPECTED = r'''# header
+variable "instance" {
   type = any
 
   default = {
@@ -45,13 +47,21 @@ EXPECTED = r'''variable "instance" {
     }
   }
 }
-'''
+
+''' + OTHER
 
 
 def main() -> None:
-    text = dump_default(TEMPLATE, DATA)
+    text = dump_default(TEMPLATE, "instance", DATA)
     assert text == EXPECTED, text
-    assert dump_default(text, DATA) == EXPECTED, "rewriting a written file replaces its default"
+    assert dump_default(text, "instance", DATA) == EXPECTED, "rewriting a written file replaces its default"
+    other = EXPECTED.replace(OTHER, 'variable "other" {\n  default = {\n    x = 2\n  }\n}\n')
+    assert dump_default(text, "other", {"x": 2}) == other, "only the named variable's default"
+    try:
+        dump_default(text, "missing", {})
+        raise AssertionError("an unknown variable must be refused")
+    except ValueError:
+        pass
     with tempfile.TemporaryDirectory() as tmp:
         Path(tmp, "i.tf").write_text(text)
         assert load_default(Path(tmp, "i.tf"), "instance") == DATA, "round trip through tools/lib/platform.py"

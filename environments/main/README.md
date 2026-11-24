@@ -38,8 +38,8 @@ Before the first apply, set a real backend in `versions.tf`.
 |---|---|---|
 | `sonar_host`, `sonar_token` | `TF_VAR_sonar_host`, `TF_VAR_sonar_token` | Connection. |
 | `permission_template_name` | `terraform.auto.tfvars.json` | Name of the instance's default project permission template. |
-| `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `modules/platform/instance.tf`. |
-| `alm_secrets` | `TF_VAR_alm_secrets` | JSON, one entry per `modules/platform/alm.tf` key. |
+| `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `instance` in `modules/platform/variables.tf`. |
+| `alm_secrets` | `TF_VAR_alm_secrets` | JSON, one entry per `alm` in `modules/platform/variables.tf` key. |
 
 All `TF_VAR_*` values come from `.mise.local.toml`. For a variable set in both a `TF_VAR_*` environment
 variable and a `*.tfvars` file, the file wins.

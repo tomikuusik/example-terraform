@@ -7,6 +7,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from tools.lib.common import Json, load_yaml
+from tools.lib.platform import PLATFORM_FILE
 
 # Used for every key bootstrap.yaml does not set (see the comments there).
 DEFAULTS = {
@@ -29,7 +30,7 @@ DEFAULTS = {
     "matched_binding_alm": None,  # GitHub integration key; None = the only GitHub integration
     # Projects whose standard-group permissions differ from the default template (older
     # template, manual changes): false = keep their current permissions (written per project),
-    # true = give them the standard ones, so a change in the conventions (modules/platform/conventions.tf) reaches every project.
+    # true = give them the standard ones, so a change in the conventions (modules/platform/variables.tf (conventions)) reaches every project.
     "follow_standard_permissions": False,
     "skip_settings": ["sonar.core.id", "sonar.core.startTime"],
 }
@@ -47,6 +48,11 @@ PROJECT_PERMISSIONS = ["admin", "codeviewer", "issueadmin", "scan", "securityhot
 V2_ONLY_SETTINGS = ["sonar.multi-quality-mode.enabled"]
 PROJECT_UNLISTED = {"architectureadmin"}  # never listed on a project by permissions/groups (SonarQube 26.11)
 DATA_DIRS = ["projects", *(f"config/{d}" for d in ("quality_gates", "quality_profiles", "applications", "portfolios"))]
+
+
+def platform_key(name: str) -> str:
+    """The key a platform data variable is emitted under: the file, then which variable's default."""
+    return f"{PLATFORM_FILE}#{name}"
 
 
 def slug(name: str) -> str:
@@ -83,7 +89,7 @@ class Converter:
         self.report.setdefault(section, []).append(line)
 
     def emit(self, path: str, data: Any, schema: str) -> None:
-        """A data file: YAML with its schema; a modules/platform .tf file gets data as its variable's default."""
+        """A data file: YAML with its schema; a platform_key gets data as that variable's default."""
         depth = "../" * path.count("/")
         self.files[path] = (data, f"{depth}schemas/{schema}.schema.json")
 

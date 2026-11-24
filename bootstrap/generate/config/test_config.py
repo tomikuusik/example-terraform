@@ -2,11 +2,11 @@ import copy
 import tempfile
 from pathlib import Path
 
-from bootstrap.generate.config.context import HEADER, Converter, load_settings
+from bootstrap.generate.config.context import HEADER, Converter, load_settings, platform_key
 from bootstrap.generate.config.run import convert
 from bootstrap.generate.config.write import write, write_needs_rename
 from tools.lib.common import Json
-from tools.lib.platform import load_default, platform_path
+from tools.lib.platform import PLATFORM_FILE, load_default
 
 
 def main() -> None:
@@ -60,13 +60,13 @@ def main() -> None:
     tfvars = convert(conv)
     f = {k: v[0] for k, v in conv.files.items()}
     assert tfvars == {"permission_template_name": "Default template"}, tfvars
-    assert f[platform_path("instance")]["settings"] == {"sonar.a": "1"}, "SQ-12: MQR mode is API v2 only, reported"
+    assert f[platform_key("instance")]["settings"] == {"sonar.a": "1"}, "SQ-12: MQR mode is API v2 only, reported"
     assert any("sonar.multi-quality-mode.enabled" in x for x in conv.report["Not managed"])
-    assert f[platform_path("instance")]["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"
+    assert f[platform_key("instance")]["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"
     # SQ-21: profile rules, custom rules, gate editors and plugins are not managed - only reported
     assert f["config/quality_profiles/java/my-java.yaml"] == {"name": "My Java", "language": "java", "parent": "Sonar way", "is_default": False,
                                                               "editors": {"groups": ["Java Leads"]}}, f["config/quality_profiles/java/my-java.yaml"]
-    assert "editors" not in f["config/quality_gates/strict-gate.yaml"] and "plugins" not in f[platform_path("instance")]
+    assert "editors" not in f["config/quality_gates/strict-gate.yaml"] and "plugins" not in f[platform_key("instance")]
     assert not any(k.startswith("config/rules/") for k in f)
     assert {"gate 'Strict Gate' editor group Leads - gates are code; remove it in the UI", "plugin acme - part of the server deployment",
             "rules in quality profiles and custom rules - tuned in the UI"} <= set(conv.report["Not managed"]), conv.report["Not managed"]
@@ -88,7 +88,7 @@ def main() -> None:
     # public: implicit user/codeviewer on both sides, so the standard "Admins" grant is not repeated
     assert f["projects/_unowned/lonely.yaml"] == {"key": "lonely", "name": "lonely", "visibility": "public", "tags": ["x"],
                                                    "main_branch": "master", "binding": {"alm": "gh", "repository": "o/r", "monorepo": False}}, f["projects/_unowned/lonely.yaml"]
-    assert f[platform_path("conventions")]["standard_groups"] == {"Admins": "set-admin-user"}
+    assert f[platform_key("conventions")]["standard_groups"] == {"Admins": "set-admin-user"}
     nm = conv.report["Not managed"]
     assert f["projects/_unowned/org_nosvc.yaml"]["links"] == {"Runbook": "https://r"}, "SQ-47: built-in link types are not managed"
     assert {"org:nosvc: link Homepage (built-in type, set by the scanner: sonar.links.*)",
@@ -112,7 +112,7 @@ def main() -> None:
     convert(arch)
     assert "group_roles" not in arch.files["projects/_unowned/std_p.yaml"][0] and "Permissions differ from the standard (kept)" not in arch.report
     # SQ-19: nor is it in the permission set (the template API refuses it), only reported
-    assert arch.files[platform_path("conventions")][0]["permission_sets"]["set-admin-user"] == ["admin", "user"]
+    assert arch.files[platform_key("conventions")][0]["permission_sets"]["set-admin-user"] == ["admin", "user"]
     assert any("Admins architectureadmin" in x for x in arch.report["Not managed"]), arch.report["Not managed"]
     # a non-default template with a key pattern overrides the default for new projects: flagged
     snap4["permissions.json"]["templates"].append({"id": "t2", "name": "Old", "projectKeyPattern": ".*", "groups": [], "users": []})
@@ -120,12 +120,12 @@ def main() -> None:
     convert(old)
     assert any("'Old' has projectKeyPattern .*" in x for x in old.report["Check before the apply"]), old.report
     # SQ-52: manage_alm false writes the integration key-only and keeps its bindings
-    assert f[platform_path("alm")] == {"gh": {"managed": False}}
+    assert f[platform_key("alm")] == {"gh": {"managed": False}}
     assert sum("integration gh" in x or "integration gl" in x for x in conv.report["Not managed"]) == 2
     managed = Converter(snap, load_settings(None) | {"manage_alm": True})
     convert(managed)
     g = {k: v[0] for k, v in managed.files.items()}
-    assert g[platform_path("alm")] == {"gh": {"url": "u", "app_id": "1", "client_id": "c"}}, g[platform_path("alm")]
+    assert g[platform_key("alm")] == {"gh": {"url": "u", "app_id": "1", "client_id": "c"}}, g[platform_key("alm")]
     assert g["projects/_unowned/lonely.yaml"]["binding"] == {"alm": "gh", "repository": "o/r", "monorepo": False}
     bound = Converter(snap, load_settings(None) | {"manage_alm": True, "add_matched_bindings": True}, props)
     convert(bound)
@@ -149,7 +149,7 @@ def main() -> None:
         write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
         assert (Path(tmp) / "projects/s42/org_one.yaml").read_text().startswith(HEADER)
         assert "../../schemas/project.schema.json" in (Path(tmp) / "projects/s42/org_one.yaml").read_text()
-        assert load_default(Path(tmp, platform_path("instance")), "instance") == conv.files[platform_path("instance")][0], "the default of the committed file"
+        assert all(load_default(Path(tmp, PLATFORM_FILE), n) == conv.files[platform_key(n)][0] for n in ("conventions", "instance", "alm")), "each default, one file"
         try:
             write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
             raise AssertionError("second write without --force must refuse")

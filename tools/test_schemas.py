@@ -4,7 +4,6 @@ from pathlib import Path
 import jsonschema
 
 from tools.lib.common import Json
-from tools.lib.platform import FILES
 from tools.schemas import build_issue_form, build_schemas, collect, unread
 
 
@@ -17,10 +16,10 @@ def main() -> None:
         platform, config, projects = Path(tmp, "platform"), Path(tmp, "config"), Path(tmp, "projects")
         for folder in (platform, config / "quality_profiles", config / "quality_gates", config / "applications", projects / "s1", projects / "_cleanup"):
             folder.mkdir(parents=True)
-        (platform / FILES["conventions"]).write_text('variable "conventions" {\n  default = {\n    permission_sets = { dev = ["user"] }\n'
-                                                     '    standard_groups = { "sonar-users" = "dev" }\n    project_key_pattern = "^[a-z]+:\\\\S+$"\n  }\n}\n')
-        (platform / FILES["alm"]).write_text('variable "alm" {\n  default = { gh = { url = "u", app_id = "1", client_id = "c" } }\n}\n')
-        d = collect(platform, config, projects)
+        (platform / "variables.tf").write_text('variable "conventions" {\n  default = {\n    permission_sets = { dev = ["user"] }\n'
+                                               '    standard_groups = { "sonar-users" = "dev" }\n    project_key_pattern = "^[a-z]+:\\\\S+$"\n  }\n}\n\n'
+                                               'variable "alm" {\n  default = { gh = { url = "u", app_id = "1", client_id = "c" } }\n}\n')
+        d = collect(platform / "variables.tf", config, projects)
         assert d["teams"] == ["s1"], d["teams"]
         assert (d["permission_sets"], d["standard_groups"], d["alm"], d["key_pattern"]) == (["dev"], ["sonar-users"], ["gh"], r"^[a-z]+:\S+$"), d
         assert "_cleanup" not in build_issue_form(d)

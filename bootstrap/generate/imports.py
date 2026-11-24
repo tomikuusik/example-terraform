@@ -1,6 +1,6 @@
 """Write `import` blocks for every object the data files describe that already exists in
 SonarQube, so the first apply adopts instead of duplicating. Offline, and WITHOUT a plan:
-the addresses are computed from the data files (modules/platform/, config/, projects/) the same way the modules
+the addresses are computed from the data files (modules/platform/variables.tf, config/, projects/) the same way the modules
 build their for_each keys, and existence + server IDs come from the raw SonarQube data.
 
   uv run python -m bootstrap.generate.imports
@@ -32,7 +32,7 @@ from bootstrap.lib.snapshot import project_period
 from bootstrap.lib.sonar import REPORTS
 from bootstrap.lib.sonar_ids import IDEMPOTENT_CREATE, NO_IMPORTER, import_id
 from tools.lib.common import Json, keep_history, load_yaml
-from tools.lib.platform import load_default, platform_path
+from tools.lib.platform import PLATFORM_FILE, load_default
 
 # ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
@@ -116,13 +116,13 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     """(address, resource type, attribute values) of every resource the data files produce -
     what a plan against an empty state would create. Mirrors the modules' for_each keys."""
     cfg = data / "config"
-    conv, inst, alm = (load_default(data / platform_path(n), n) for n in ("conventions", "instance", "alm"))
+    conv, inst, alm = (load_default(data / PLATFORM_FILE, n) for n in ("conventions", "instance", "alm"))
     gates = yaml_files(cfg / "quality_gates")
     profiles = {f"{d.name}/{slug}": p for d in sorted((cfg / "quality_profiles").glob("*/")) for slug, p in yaml_files(d).items()}
     out = []
     add = lambda address, rtype, values: out.append((address, rtype, values))  # noqa: E731
 
-    # ---- modules/platform resources.tf, modules/stack quality.tf
+    # ---- modules/platform main.tf, modules/stack quality.tf
     P = PLATFORM
     template = tfvars.get("permission_template_name", "Default template")
     add(f"{P}sonarqube_permission_template.default", "sonarqube_permission_template", {"name": template})

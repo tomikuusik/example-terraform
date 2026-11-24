@@ -1,4 +1,4 @@
-"""Write decoded data as the `default` of a platform variable (modules/platform/), formatted as `tofu fmt` does."""
+"""Write decoded data as the `default` of a platform variable (modules/platform/variables.tf), formatted as `tofu fmt` does."""
 
 import json
 import re
@@ -70,7 +70,12 @@ def block(v: Any, depth: int) -> str:
     return "{\n" + "\n".join(out) + f"\n{pad}}}"
 
 
-def dump_default(template: str, value: Any) -> str:
-    """template (a modules/platform variable file, `default` its last attribute) with value as the default."""
-    i = template.rindex("\n  default = ")
-    return f"{template[: i + 1]}  default = {block(value, 1)}\n}}\n"
+def dump_default(text: str, name: str, value: Any) -> str:
+    """text with value as the default of `variable "<name>"`, whose last attribute `default` must be."""
+    found = re.search(rf'^variable "{name}" {{\n', text, re.M)
+    if found is None:
+        raise ValueError(f"no variable {name!r}")
+    start = found.start()
+    end = text.index("\n}\n", start)  # the block's closing brace: the only `}` at column 0
+    i = text.rindex("\n  default = ", start, end)
+    return f"{text[: i + 1]}  default = {block(value, 1)}{text[end:]}"

@@ -70,7 +70,7 @@ Open `.reports/plan.csv` and filter the `change` column. For the columns, see [`
 
 | Tool | Task | Reads | Writes |
 |---|---|---|---|
-| `schemas.py` | `mise run schemas` | `modules/platform/conventions.tf`, `modules/platform/alm.tf`, `config/`, `projects/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
+| `schemas.py` | `mise run schemas` | `conventions` in `modules/platform/variables.tf`, `alm` in `modules/platform/variables.tf`, `config/`, `projects/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
 | `issue_to_project.py` | GitHub Actions (issue to PR) | The parsed issue form (`$ISSUE_JSON`) | See [`issue_to_project`](#issue_to_project). |
 | `rename_project.py` | `mise run project:rename -- OLD NEW` | The project file, `config/applications/`, `config/portfolios/` | The renamed file, the views listing the key, a `moved` block in `modules/stack/moved.tf` |
 | `cleanup.py` | `mise run project:cleanup -- FILE` | A decisions CSV, `projects/`, views | Moved or deleted project files, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` |
@@ -114,7 +114,7 @@ Moving a project between teams is a manual pull request.
   and chains blocks with the same target: A → B, B → C, C → B leaves A → C, C → B.
 
 It refuses an unknown old key, an existing new key or file name, and a key outside `project_key_pattern` in
-`modules/platform/conventions.tf`.
+`conventions` in `modules/platform/variables.tf`.
 
 ### `project:cleanup`
 

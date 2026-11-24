@@ -3,9 +3,8 @@
 import sys
 
 from bootstrap.generate.config import platform, projects
-from bootstrap.generate.config.context import CLEANUP, CONFLICT, UNOWNED, Converter
+from bootstrap.generate.config.context import CLEANUP, CONFLICT, UNOWNED, Converter, platform_key
 from tools.lib.common import Json
-from tools.lib.platform import platform_path
 
 
 def convert(c: Converter) -> Json:
@@ -42,7 +41,7 @@ def convert(c: Converter) -> Json:
               f"{sum(len(v) for k, v in folders.items() if not k.startswith('_'))} in {sum(1 for k in folders if not k.startswith('_'))} service folders")
 
     platform.views(c)
-    c.emit(platform_path("conventions"), {
+    c.emit(platform_key("conventions"), {
         "permission_sets": dict(sorted(c.perm_sets.items())),
         "standard_groups": standard,
         "standard_tags": c.cfg["standard_tags"],
