@@ -1,6 +1,5 @@
 import json
 import subprocess
-import tempfile
 from pathlib import Path
 
 BIN = Path(__file__).parent
@@ -48,13 +47,6 @@ def main() -> None:
     ), run("summary", stdin=json.dumps(plan)).stdout
     assert run("summary", stdin=json.dumps({"resource_changes": [change("gate.h", ["no-op"])]})).stdout == "No changes.\n"
     assert run("summary", stdin="{}").stdout == "No changes.\n"
-
-    assert run("check-tool-versions").returncode == 0, run("check-tool-versions").stderr
-    with tempfile.TemporaryDirectory() as tmp:
-        mise, dockerfile = Path(tmp, "mise.toml"), Path(tmp, "Dockerfile")
-        mise.write_text('opentofu = "1.2.3"\n')
-        dockerfile.write_text("ARG TOFU_VERSION=1.2.4\n")
-        assert run("check-tool-versions", str(mise), str(dockerfile)).returncode == 1
 
 
 if __name__ == "__main__":

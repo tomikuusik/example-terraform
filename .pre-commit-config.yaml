@@ -63,12 +63,6 @@ repos:
         language: system
         entry: hadolint
         files: ^Dockerfile$
-      - id: tool-versions
-        name: OpenTofu version in the Dockerfile matches mise.toml
-        language: system
-        entry: bin/check-tool-versions
-        pass_filenames: false
-        files: ^(Dockerfile|mise\.toml)$
       - id: tofu-fmt
         name: tofu fmt -check -recursive
         language: system

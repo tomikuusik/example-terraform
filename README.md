@@ -317,8 +317,9 @@ After the first apply after a bootstrap, delete `environments/main/imports.tf` i
 
 ### Run OpenTofu in Docker
 
-The `Dockerfile` holds OpenTofu (the version in `mise.toml`), `bash` and `jq`; the repository is mounted, so
-it also works on Windows with Docker Desktop. Copy `.env.example` to `.env` (git-ignored) and fill it in.
+The `Dockerfile` holds OpenTofu, `bash` and `jq`. It and CI are the source of truth for their versions;
+`mise.toml` pins the same tools for local use and is kept in step by hand. The repository is mounted, so
+the image also works on Windows with Docker Desktop. Copy `.env.example` to `.env` (git-ignored) and fill it in.
 
 ```bash
 docker build -t sonarqube-iac .
@@ -364,7 +365,7 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `modules/project` | One project from its resolved config: tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
-| `bin/` | `plan`, `apply` (OpenTofu per environment, used by CI and Docker), `summary` (plan JSON to Markdown), `check-tool-versions`. |
+| `bin/` | `plan`, `apply` (OpenTofu per environment, used by CI and Docker), `summary` (plan JSON to Markdown). |
 | `Dockerfile` | The image CI and Docker users run `bin/` in: OpenTofu, `bash`, `jq`. |
 | `.github/` | Issue form, issue-to-PR workflow, CI: checks, plan and apply per environment. |
 
@@ -435,7 +436,7 @@ CI validates every tracked `environments/*/`, and the project schemas also check
 
 | Command | What it runs |
 |---|---|
-| `mise run check` | pre-commit: schemas, generated files up to date, ruff, mypy, shellcheck (`bin/`), actionlint, hadolint, the Dockerfile's OpenTofu version against `mise.toml`, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
+| `mise run check` | pre-commit: schemas, generated files up to date, ruff, mypy, shellcheck (`bin/`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
 | `mise run tools:test` | Every `test_*.py`. |
 
 CI runs both.
