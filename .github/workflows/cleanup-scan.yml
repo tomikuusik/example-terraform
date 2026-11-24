@@ -1,12 +1,8 @@
-# Weekly: one open `cleanup-candidate` issue per cleanup candidate (tools/candidates.py), kept in sync.
-# Reads SonarQube with GET requests only; writes issues only. The `approved-cleanup` label on an issue
-# then opens a pull request (cleanup-to-pr.yml).
-# Needs: repository variable SONAR_HOST, secret SONAR_READ_TOKEN (Administer System, see sonar-usage.sh).
 name: cleanup-scan
 
 on:
   schedule:
-    - cron: "17 5 * * 1" # Mondays 05:17 UTC
+    - cron: "17 5 * * 1"
   workflow_dispatch:
     inputs:
       dry_run:

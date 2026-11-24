@@ -29,7 +29,6 @@ from tools.cleanup_issues import MARKER
 from tools.lib.common import Json, load_yaml
 from tools.lib.projects import delete, find_project, scalar
 
-# ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "env_var": "ISSUE_BODY",
     "root": ".",
@@ -136,7 +135,7 @@ def main() -> None:
         sys.exit(str(e))
     print(f"{title}\n\n{body}")
     if args.github_output:
-        eof = f"EOF_{uuid.uuid4().hex}"  # a delimiter the text can't contain
+        eof = f"EOF_{uuid.uuid4().hex}"
         with open(args.github_output, "a") as f:
             f.write(f"title={' '.join(title.split())}\nbody<<{eof}\n{body}\n{eof}\n")
 

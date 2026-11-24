@@ -1,4 +1,3 @@
-# Delete once every environment applied it; environments/main/moved_layout.tf continues the chain.
 moved {
   from = module.project_factory.module.project
   to   = module.project

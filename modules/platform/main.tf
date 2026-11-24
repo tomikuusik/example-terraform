@@ -13,8 +13,7 @@ resource "sonarqube_permission_template_default" "projects" {
 }
 
 resource "sonarqube_permissions" "template" {
-  for_each = var.conventions.standard_groups
-  # by name: known at plan time and survives re-creating the template
+  for_each      = var.conventions.standard_groups
   template_name = sonarqube_permission_template.default.name
   group_name    = each.key
   permissions   = var.conventions.permission_sets[each.value]
@@ -22,10 +21,9 @@ resource "sonarqube_permissions" "template" {
 }
 
 resource "sonarqube_setting" "this" {
-  for_each = var.instance.settings
-  key      = each.key
-  value    = each.value
-  # e.g. sonar.auth.github.enabled needs its secured settings first
+  for_each   = var.instance.settings
+  key        = each.key
+  value      = each.value
   depends_on = [sonarqube_secured_setting.this]
 }
 

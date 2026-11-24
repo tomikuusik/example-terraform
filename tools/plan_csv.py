@@ -20,7 +20,6 @@ from pathlib import Path
 
 from tools.lib.common import Json, keep_history
 
-# ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "plan": "environments/main/plan.json",
     "out": ".reports/plan.csv",
@@ -37,7 +36,7 @@ def action(actions: list[str]) -> str:
 
 def changed_attributes(change: Json) -> list[str]:
     before, after, unknown = change.get("before") or {}, change.get("after") or {}, change.get("after_unknown") or {}
-    if not before or not after:  # create / delete: everything changes, nothing to compare
+    if not before or not after:
         return []
     return sorted(k for k in set(before) | set(after) | set(unknown) if before.get(k) != after.get(k) or unknown.get(k) is True)
 

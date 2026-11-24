@@ -19,11 +19,10 @@ import yaml
 from tools.lib.common import Json
 from tools.lib.projects import append, find_project, moved_block, scalar, view_edits
 
-# ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
-    "data": "data",  # projects/, applications/, portfolios/
+    "data": "data",
     "moved": "modules/stack/moved.tf",
-    "schema": "schemas/project.schema.json",  # its key pattern (from modules/defaults/variables.tf (conventions))
+    "schema": "schemas/project.schema.json",
 }
 
 
@@ -76,7 +75,7 @@ def main() -> None:
     except RenameError as e:
         sys.exit(f"not renamed: {e}")
     moved = Path(args.moved)
-    append(moved, f"renamed by tools/rename_project.py: {args.old} -> {args.new}", block)
+    append(moved, block)
     print(f"{args.old} -> {args.new}: {path}" + "".join(f", {v}" for v in views) + f", moved block in {moved}")
     print("Next: mise run schemas, then plan - expect an in-place update of the project, no destroy.")
 

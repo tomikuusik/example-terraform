@@ -14,7 +14,7 @@ def main() -> None:
     assert "merge it into `strict`" in body(dup) and "can't act on it" in body(gone)
     assert title(gone) == "Cleanup: project A:z (unmanaged)", "no name: the key"
     existing = [
-        {"number": 1, "title": title(strict), "body": body(strict).replace("\n", "\r\n")},  # GitHub stores CRLF: unchanged
+        {"number": 1, "title": title(strict), "body": body(strict).replace("\n", "\r\n")},
         {"number": 2, "title": "old", "body": marker("gate:copy") + "\nold evidence"},
         {"number": 3, "title": "x", "body": marker("profile:java/lone")},
         {"number": 4, "title": "x", "body": marker("gate:strict")},

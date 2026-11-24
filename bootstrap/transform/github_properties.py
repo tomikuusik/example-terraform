@@ -15,12 +15,11 @@ from pathlib import Path
 
 from tools.lib.common import Json, load_yaml
 
-# ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "settings": "bootstrap/bootstrap.yaml",
     "raw": ".bootstrap/raw/github",
     "out": ".bootstrap/derived/github_properties.json",
-    "properties": {"sof_code": "sof_code", "service_id": "service_id"},  # field => GitHub property name
+    "properties": {"sof_code": "sof_code", "service_id": "service_id"},
 }
 
 

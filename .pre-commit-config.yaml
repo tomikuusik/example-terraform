@@ -1,4 +1,3 @@
-# Run all: `mise run check`. Hooks with language: system use the tools pinned in mise.toml.
 repos:
   - repo: https://github.com/python-jsonschema/check-jsonschema
     rev: 0.39.0

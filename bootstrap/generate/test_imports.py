@@ -24,17 +24,16 @@ def main() -> None:
     })
     files = {
         platform_key("conventions"): {"permission_sets": {"dev": ["user", "scan"], "view": ["codeviewer", "user"]}, "standard_groups": {"Devs": "dev", "Ops": "dev"}, "standard_tags": []},
-        # plugins, gate editors, profile rules: stale fields (SQ-21), must produce nothing
         platform_key("instance"): {"settings": {"sonar.a": "1"}, "multi_settings": {"sonar.m": ["a"]}, "plugins": ["x"]},
         "data/quality_gates/g.yaml": {"name": "Gate G", "editors": {"groups": ["Leads"]}},
         "data/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}}},
-        platform_key("alm"): {"gh": {}, "gk": {"managed": False}},  # gh's details: the overlay
+        platform_key("alm"): {"gh": {}, "gk": {"managed": False}},
         "data/projects/s1/_team.yml": {"quality_gate": "g", "user_roles": {"ci": "dev"}},
         "data/projects/s1/A_x.yaml": {"key": "A:x", "name": "X", "quality_profiles": {"java": "p"}, "links": {"Docs": "https://x.acme.example"},
                                  "main_branch": "main", "exclude_standard_groups": ["Ops"],
                                  "binding": {"alm": "gh", "repository": "acme/x"}},
         "data/projects/s1/A_new.yaml": {"key": "A:new", "name": "New"},
-        "data/projects/s1/A_null.yaml": {"key": "A:null", "name": "Null", "quality_gate": None},  # SQ-8: unsets the team gate
+        "data/projects/s1/A_null.yaml": {"key": "A:null", "name": "Null", "quality_gate": None},
         "data/projects/s1/A_pub.yaml": {"key": "A:pub", "name": "Pub", "visibility": "public", "user_roles": {"bob": "view"}},
     }
     with tempfile.TemporaryDirectory() as tmp:
@@ -77,7 +76,6 @@ def main() -> None:
     assert f"{x}sonarqube_permissions.groups[\"Devs\"]" in r["idempotent"], "A:x has ':' - its permission ID cannot be expressed"
     assert 'to = module.stack.sonarqube_qualityprofile.this["java/p"]\n  id = "PK"' in render(r["import"])
     assert render([("x", "Docs ${env}/%{y}")]).endswith('id = "Docs $${env}/%%{y}"\n}\n'), "SQ-38: literal, not an HCL template"
-    # --only-creates: an existing state manages most already; import only what the plan creates
     plan = {"resource_changes": [{"mode": "managed", "address": f"{x}sonarqube_project.this", "change": {"actions": ["create"]}},
                                  {"mode": "managed", "address": "module.stack.sonarqube_qualityprofile.this[\"java/p\"]", "change": {"actions": ["no-op"]}},
                                  {"mode": "managed", "address": "acme_thing.x", "change": {"actions": ["create"]}}]}

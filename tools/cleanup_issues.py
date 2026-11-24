@@ -18,7 +18,6 @@ from pathlib import Path
 
 from tools.lib.common import Json
 
-# ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "candidates": ".reports/candidates.json",
     "out": ".reports/cleanup_issues.json",

@@ -26,7 +26,7 @@ def main() -> None:
         root = Path(tmp)
         q, pr = root / "data/quality_gates", root / "data/projects"
         write(q / "default.yaml", f"name: Default\nis_default: true\n{COND}")
-        write(q / "strict.yaml", f"name: Strict\nis_default: false\n{COND}")  # same as the default: merged into it
+        write(q / "strict.yaml", f"name: Strict\nis_default: false\n{COND}")
         write(q / "used.yaml", "name: Used\nis_default: false\n")
         write(q / "unused.yaml", "name: Unused\nis_default: false\n")
         write(q / "kept.yaml", "name: Kept\nis_default: false\ncleanup_exempt: audit until 2999-01-01\n")
@@ -41,8 +41,8 @@ def main() -> None:
         write(root / "environments/test/main.tf", 'module "data" {\n  project_overrides = { "A:z" = { quality_gate = "strict" } }\n}\n')
 
         refused(root, "gate:used", "no longer a cleanup candidate")
-        refused(root, "gate:kept", "no longer a cleanup candidate")  # exempt
-        refused(root, "gate:default", "no longer a cleanup candidate")  # the default is never merged away
+        refused(root, "gate:kept", "no longer a cleanup candidate")
+        refused(root, "gate:default", "no longer a cleanup candidate")
         refused(root, "project:A:nofile", "unmanaged")
         refused(root, "user:x", "unknown candidate")
 

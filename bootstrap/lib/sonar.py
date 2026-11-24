@@ -13,7 +13,7 @@ from urllib3.util.retry import Retry
 from tools.lib.common import Json
 
 T = TypeVar("T")
-REPORTS = Path(".bootstrap/reports")  # every bootstrap report lands here (git-ignored)
+REPORTS = Path(".bootstrap/reports")
 
 
 def log(msg: str) -> None:
@@ -52,7 +52,6 @@ class Sonar:
     def __init__(self, host: str, token: str, timeout: int = 60):
         self.host = host.rstrip("/")
         self.session = ReadOnlySession()
-        # ~27,000 GETs on a large instance, written only at the end: one 502 / 429 / timeout must not lose the run.
         retry = Retry(total=5, backoff_factor=1, status_forcelist=[429, 502, 503, 504])
         self.session.mount("http://", HTTPAdapter(max_retries=retry))
         self.session.mount("https://", HTTPAdapter(max_retries=retry))

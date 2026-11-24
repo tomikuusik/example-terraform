@@ -76,7 +76,6 @@ locals {
     )
   ])
 
-  # schemas/project.schema.json without key and cleanup_exempt
   override_fields = [
     "name", "sof_code", "service_id", "visibility", "quality_gate", "quality_profiles", "tags", "group_roles", "user_roles",
     "exclude_standard_groups", "settings", "multi_settings", "field_settings", "links", "main_branch", "new_code_period", "binding",

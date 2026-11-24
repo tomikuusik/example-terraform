@@ -27,7 +27,6 @@ from tools.lib.common import Json
 from tools.lib.projects import append, delete, find_project
 from tools.rename_project import RenameError, rename
 
-# ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "env_var": "ISSUE_JSON",
     "projects_dir": "data/projects",
@@ -35,7 +34,7 @@ CONFIG: Json = {
     "moved": "modules/stack/moved.tf",
 }
 ACTIONS = ("create", "update", "rename", "delete")
-KEEP = "(keep / team default)"  # dropdown value meaning "don't set"
+KEEP = "(keep / team default)"
 
 
 class RequestError(Exception):
@@ -104,7 +103,7 @@ def apply_request(issue: Json, projects_dir: Path, schema: Json) -> tuple[str, s
         raise RequestError("; ".join(f"{'/'.join(map(str, e.path)) or '(root)'}: {e.message}" for e in errors))
 
     target.parent.mkdir(parents=True, exist_ok=True)
-    depth = "../" * (len(target.relative_to(projects_dir).parts) + 1)  # data/projects/<team>/ -> ../../../
+    depth = "../" * (len(target.relative_to(projects_dir).parts) + 1)
     header = f"# yaml-language-server: $schema={depth}schemas/project.schema.json\n"
     target.write_text(header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
     return action, key, target, ""
@@ -115,7 +114,7 @@ def rename_or_delete(action: str, team: str, key: str, new_key: str, projects_di
     if existing is None:
         raise RequestError(f"{key} does not exist")
     if existing.parent.resolve() != (projects_dir / team).resolve():
-        raise RequestError(f"{key} lives in {existing}, not in team {team!r}")  # the team is the requester's confirmation
+        raise RequestError(f"{key} lives in {existing}, not in team {team!r}")
     if action == "rename":
         if not new_key:
             raise RequestError("rename needs a new project key")
@@ -149,7 +148,7 @@ def main() -> None:
         sys.exit(f"invalid request: {e}")
     note = ""
     if action == "rename":
-        append(Path(args.moved), f"renamed by an issue request: {key} -> {answer(issue, 'new_key')}", extra)
+        append(Path(args.moved), extra)
         note = f"Renamed in place: moved block in {args.moved}; the plan must show an update, no destroy."
     elif action == "delete":
         note = f"Before the apply, forget the project (it stays in SonarQube; delete it there if wanted): {extra}"

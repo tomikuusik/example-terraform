@@ -60,16 +60,15 @@ def main() -> None:
     assert rows["org:lost"]["reason"] == "no matching GitHub repository (reports/match.md)"
     assert (rows["FOO:dup"]["folder"], rows["FOO:dup"]["conflict"]) == ("_conflict", "matches 2 repositories: a:dup, b:dup")
     assert rows["FOO:dup"]["quality_gate"] == "Sonar way (default)" and rows["FOO:dup"]["quality_profiles"] == "", "defaults are not listed"
-    # SQ-24: lines of code, repository activity, suggestions
     assert (rows["org:lost"]["ncloc"], rows["org:lost"]["issues"], rows["org:never"]["ncloc"]) == ("10", "3", "")
     assert (rows["org:nosvc"]["repo_archived"], rows["org:nosvc"]["repo_pushed_at"], rows["org:lost"]["repo_archived"]) == (True, "2024-01-01T00:00:00Z", "")
     suggested = {k: (r["action"], r["team"]) for k, r in rows.items()}
-    assert suggested == {"org:one": ("keep", ""),  # service folder
-                         "org:old": ("delete", ""), "org:never": ("delete", ""),  # 0 LOC / never analyzed
-                         "org:nosvc": ("delete", ""),  # repository archived
-                         "org:move": ("move", "s7"),  # one repository with a service_id
+    assert suggested == {"org:one": ("keep", ""),
+                         "org:old": ("delete", ""), "org:never": ("delete", ""),
+                         "org:nosvc": ("delete", ""),
+                         "org:move": ("move", "s7"),
                          "org:lost": ("decide", ""), "FOO:dup": ("decide", "")}, suggested
-    no_list = {r["key"]: r for r in project_rows(c)}  # custom properties only: no repository list
+    no_list = {r["key"]: r for r in project_rows(c)}
     assert (no_list["org:nosvc"]["repo_archived"], no_list["org:nosvc"]["action"], no_list["org:move"]["action"]) == ("", "decide", "move")
 
     gates = {r["name"]: r for r in gate_rows(snap)}

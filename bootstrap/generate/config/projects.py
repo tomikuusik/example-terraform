@@ -52,7 +52,6 @@ def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[s
     public = p.get("visibility") == "public"
     if public:
         d["visibility"] = "public"
-    # Tags the stack derives from sof_code / service_id are not repeated in `tags`.
     derived = {re.sub(r"[^a-z0-9._+#-]", "-", f"{prefix}{d[f]}".lower()) for f, prefix in PROPERTY_TAG_PREFIXES.items() if f in d}
     if tags := sorted(set(p.get("tags", [])) - set(c.cfg["standard_tags"]) - derived):
         d["tags"] = tags
@@ -78,9 +77,7 @@ def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[s
 
     implicit = IMPLICIT_PUBLIC if public else set()
     groups = {g["name"]: set(g["permissions"]) | implicit for g in p["groups"] if g["name"] not in c.cfg["ignore_groups"]}
-    # A standard group with its standard permissions comes from data_merges - not written.
     follow = c.cfg["follow_standard_permissions"]
-    # architectureadmin is never listed on a project (the module does not grant it there either)
     differs = {g: perms for g, perms in groups.items()
                if g in standard and perms != (set(c.perm_sets[standard[g]]) - PROJECT_UNLISTED) | implicit}
     missing = sorted(g for g in standard if g not in groups)
@@ -168,7 +165,7 @@ def team_defaults(c: Converter, projects: list[Json]) -> Json:
         if vals[0] is not None and all(v == vals[0] for v in vals):
             team[k] = vals[0]
     for k in ("quality_profiles", "group_roles", "user_roles", "settings", "multi_settings", "field_settings"):
-        common = list(projects[0].get(k, {}).items())  # (key, value) pairs, order kept
+        common = list(projects[0].get(k, {}).items())
         for p in projects[1:]:
             common = [i for i in common if i in p.get(k, {}).items()]
         if common:

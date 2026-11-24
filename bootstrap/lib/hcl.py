@@ -76,6 +76,6 @@ def dump_default(text: str, name: str, value: Any) -> str:
     if found is None:
         raise ValueError(f"no variable {name!r}")
     start = found.start()
-    end = text.index("\n}\n", start)  # the block's closing brace: the only `}` at column 0
+    end = text.index("\n}\n", start)
     i = text.rindex("\n  default = ", start, end)
     return f"{text[: i + 1]}  default = {block(value, 1)}{text[end:]}"

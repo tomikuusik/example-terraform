@@ -38,7 +38,7 @@ def main() -> None:
             "unused": "name: Unused\nis_default: false\ncleanup_exempt: audit until 2026-03-01\n",
         }.items():
             write(config / f"quality_gates/{g}.yaml", text)
-        write(config / "quality_gates/slash.yaml", "name: Gate 1/A\nis_default: false\n")  # its use is unknown
+        write(config / "quality_gates/slash.yaml", "name: Gate 1/A\nis_default: false\n")
         write(config / "quality_profiles/java/slash.yaml", "language: java\nname: Java/Strict\nis_default: false\n")
         for p, text in {
             "base": "name: Base\nis_default: false\n",
@@ -63,7 +63,6 @@ def main() -> None:
         assert got["gate:strict"]["rule"] == "duplicate" and got["gate:strict"]["merge_into"] == "strict-copy", "most used wins"
         assert got["gate:unused"]["cleanup_exempt"] == "audit until 2026-03-01", "carried for split_exempt"
         assert got["gate:unused"]["rule"] == "unused" and got["gate:unused"]["file"] == str(config / "quality_gates/unused.yaml")
-        # default, team (_team.yml), env (override), extra (extra projects dir), base (a parent), dflt, teamp: kept
 
         write(envs / "bad/main.tf", 'module "data" {\n  project_overrides = { "a" = { quality_gate = "${var.x}" } }\n}\n')
         try:

@@ -25,10 +25,9 @@ from tools.lib.common import Json
 
 truststore.inject_into_ssl()  # use the OS certificate store (company CA / TLS-inspecting proxy)
 
-# ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "out": ".bootstrap/raw/sonarqube",
-    "workers": 8,  # parallel requests for the per-project calls
+    "workers": 8,
 }
 
 
@@ -41,17 +40,13 @@ def export_instance(api: Sonar) -> Json:
     nav = api.get("navigation/global")
     return {
         "version": nav.get("version"),
-        # Reference time for "recent analysis" (bootstrap/generate/config/), so a re-run of
-        # generate on the same data gives the same result.
         "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "edition": nav.get("edition") or "community",
-        # Global settings; "inherited": true means "still the default value".
         "settings": api.get("settings/values")["settings"],
-        # Secured values are write-only; only "which ones are set" can be read.
         "secured_set": secured_keys_set(api),
         "new_code_period": api.get_or_none("new_code_periods/show"),
         "plugins": [p for p in api.get("plugins/installed")["plugins"] if p.get("type") != "BUNDLED"],
-        "webhooks": (api.get_or_none("webhooks/list") or {}).get("webhooks", []),  # global ones; secrets are never returned
+        "webhooks": (api.get_or_none("webhooks/list") or {}).get("webhooks", []),
     }
 
 
@@ -59,11 +54,9 @@ def export_permissions(api: Sonar) -> Json:
     d = api.get("permissions/search_templates")
     templates = []
     for t in d["permissionTemplates"]:
-        # These endpoints list every group/user; keep the ones with permissions.
         t["groups"] = [g for g in api.pages("permissions/template_groups", "groups", ps=100, templateId=t["id"]) if g.get("permissions")]
         t["users"] = [u for u in api.pages("permissions/template_users", "users", ps=100, templateId=t["id"]) if u.get("permissions")]
         templates.append(t)
-    # Global permissions (no projectKey): reported, not managed.
     glob = {"groups": [g for g in api.pages("permissions/groups", "groups", ps=100) if g.get("permissions")],
             "users": [u for u in api.pages("permissions/users", "users", ps=100) if u.get("permissions")]}
     return {"templates": templates, "defaults": d.get("defaultTemplates", []), "global": glob}
@@ -123,7 +116,6 @@ def export_project(api: Sonar, key: str) -> Json:
         "branches": [{"name": b["name"], "isMain": b.get("isMain", False)}
                      for b in (api.get_or_none("project_branches/list", project=key) or {}).get("branches", [])],
         "new_code_period": api.get_or_none("new_code_periods/show", project=key),
-        # Per-branch periods; only the project-level one is modelled, the rest is reported.
         "branch_new_code_periods": [x for x in (api.get_or_none("new_code_periods/list", project=key) or {}).get("newCodePeriods", [])
                                     if not x.get("inherited")],
         "webhooks": (api.get_or_none("webhooks/list", project=key) or {}).get("webhooks", []),
@@ -156,7 +148,6 @@ def export_all(api: Sonar, workers: int) -> dict[str, object]:
         "quality_profiles.json": lambda: export_profiles(api),
         "alm.json": lambda: api.get_or_none("alm_settings/list_definitions") or {},
         "measures.json": lambda: export_measures(api, keys),
-        # Developer / Enterprise edition only - empty on Community Build.
         "applications.json": lambda: [api.get("applications/show", application=k)["application"] for k in view_keys(api, "APP")],
         "portfolios.json": lambda: [api.get("views/show", key=k) for k in view_keys(api, "VW")],
     }

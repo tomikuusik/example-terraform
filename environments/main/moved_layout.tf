@@ -1,5 +1,3 @@
-# The instance-wide resources moved from modules/stack to modules/platform. Chains with
-# modules/stack/moved_layout.tf for a state from before that layout. Delete once every environment applied it.
 moved {
   from = module.stack.sonarqube_permission_template.default
   to   = module.platform.sonarqube_permission_template.default

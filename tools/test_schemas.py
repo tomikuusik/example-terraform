@@ -25,7 +25,6 @@ def main() -> None:
         assert (d["permission_sets"], d["standard_groups"], d["alm"], d["key_pattern"]) == (["dev"], ["sonar-users"], ["gh"], r"^[a-z]+:\S+$"), d
         assert "_cleanup" not in build_issue_form(d)
 
-        # SQ-30: files OpenTofu would silently skip
         for f in ("s1/a_b.yaml", "s1/_team.yml", ".gitkeep"):
             Path(projects, f).write_text("")
         (config / "quality_gates/g.yaml").write_text("")
@@ -45,7 +44,6 @@ def main() -> None:
     assert not valid(project, multi | {"field_settings": {"other.key": [{"a": "b"}]}}), "sonar.* keys only"
     assert valid(schemas["team.schema.json"], {"multi_settings": {"sonar.exclusions": ["x"]}}), "team defaults too"
 
-    # Managed in the UI / by the deployment, not in data files.
     profile, gate = schemas["quality_profile.schema.json"], schemas["quality_gate.schema.json"]
     base = {"name": "P", "language": "java", "is_default": False}
     assert valid(profile, base | {"parent": "Sonar way", "editors": {"groups": ["g"]}})
@@ -54,7 +52,6 @@ def main() -> None:
     assert not valid(gate, {"name": "G", "is_default": False, "editors": {"groups": ["g"]}}), "no gate editors"
     assert "rule.schema.json" not in schemas, "custom rules are made in the UI"
 
-    # The provider cannot handle these: they would fail the apply (platform data: modules/stack validations).
     login = project["properties"]["user_roles"]["propertyNames"]
     assert jsonschema.Draft7Validator(login).is_valid("ci-bot") and not jsonschema.Draft7Validator(login).is_valid("User.Mixed"), "provider bug"
     links = jsonschema.Draft7Validator(project["properties"]["links"])

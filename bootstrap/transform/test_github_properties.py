@@ -9,7 +9,6 @@ def main() -> None:
         {"repository_full_name": "acme/none", "properties": [{"property_name": "other", "value": "x"}]},
         {"repository_full_name": "acme/multi", "properties": [{"property_name": "sof", "value": ["a", "b"]},
                                                               {"property_name": "svc", "value": None}]},
-        # the API body as-is: repository_id and repository_name too, "" for an empty value, unset properties omitted
         {"repository_id": 7, "repository_name": "empty", "repository_full_name": "acme/empty", "properties": [{"property_name": "svc", "value": ""}]},
     ]
     got, problems = parse(repos, {"sof_code": "sof", "service_id": "svc"})

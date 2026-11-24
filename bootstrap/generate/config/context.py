@@ -9,7 +9,6 @@ from urllib.parse import urlsplit
 from tools.lib.common import Json, load_yaml
 from tools.lib.platform import PLATFORM_FILE
 
-# Used for every key bootstrap.yaml does not set (see the comments there).
 DEFAULTS = {
     "cleanup_after_days": 180,
     "project_key_pattern": r"^\S+$",
@@ -24,31 +23,21 @@ DEFAULTS = {
     "factor_team_defaults": True,
     "min_projects_for_team_defaults": 2,
     "manage_alm": False,
-    # Write a GitHub binding into projects that have none but were matched to a repository by
-    # key pattern (suggested_binding, bootstrap/transform/match_projects.py).
     "add_matched_bindings": False,
-    "matched_binding_alm": None,  # GitHub integration key; None = the only GitHub integration
-    # Projects whose standard-group permissions differ from the default template (older
-    # template, manual changes): false = keep their current permissions (written per project),
-    # true = give them the standard ones, so a change in the conventions (modules/defaults/variables.tf (conventions)) reaches every project.
+    "matched_binding_alm": None,
     "follow_standard_permissions": False,
     "skip_settings": ["sonar.core.id", "sonar.core.startTime"],
 }
-# Folders: s<service_id> per service; the two below collect projects that need a decision.
-CLEANUP = "_cleanup"  # no analysis within cleanup_after_days (or never analyzed)
-CONFLICT = "_conflict"  # ambiguous GitHub match (bootstrap/transform/match_projects.py): fix it by hand
-UNOWNED = "_unowned"  # no matching GitHub repository, or one without service_id
-# Same as modules/data projects.tf property_tag_prefixes: these tags come from the fields.
+CLEANUP = "_cleanup"
+CONFLICT = "_conflict"
+UNOWNED = "_unowned"
 PROPERTY_TAG_PREFIXES = {"sof_code": "sof-", "service_id": "service-"}
-IMPLICIT_PUBLIC = {"user", "codeviewer"}  # implicit for everyone on public projects
-# What the permissions API grants (SonarQube 26.11; it also lists architectureadmin, never granted)
-# and global settings only API v2 sets - as modules/stack checks (platform.tf).
+IMPLICIT_PUBLIC = {"user", "codeviewer"}
+# SonarQube 26.11 also lists architectureadmin, but its permissions API never grants it
 PROJECT_PERMISSIONS = ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
 V2_ONLY_SETTINGS = ["sonar.multi-quality-mode.enabled"]
-# Settings that belong to one instance (its URL, its OAuth app): written to the environment's overlay,
-# not to the shared defaults - as are the secured settings and the GitHub integrations' details.
 INSTANCE_SPECIFIC = re.compile(r"^sonar\.(core\.serverBaseURL|auth\..+)$")
-PROJECT_UNLISTED = {"architectureadmin"}  # never listed on a project by permissions/groups (SonarQube 26.11)
+PROJECT_UNLISTED = {"architectureadmin"}
 DATA_DIRS = [f"data/{d}" for d in ("projects", "quality_gates", "quality_profiles", "applications", "portfolios")]
 
 
@@ -76,17 +65,15 @@ def clean_folder(name: str) -> str:
 class Converter:
     def __init__(self, snap: Json, cfg: Json, properties: Json | None = None):
         self.snap, self.cfg = snap, cfg
-        self.properties = properties or {}  # matched project key => {sof_code?, service_id?}
-        fetched = snap["instance.json"].get("fetched_at")  # "recent" is relative to the fetch
+        self.properties = properties or {}
+        fetched = snap["instance.json"].get("fetched_at")
         self.now = datetime.fromisoformat(fetched) if fetched else datetime.now(timezone.utc)
-        self.files: dict[str, tuple[Any, str]] = {}  # relative path -> (data, schema path)
+        self.files: dict[str, tuple[Any, str]] = {}
         self.report: dict[str, list[str]] = {}
         self.perm_sets = {name: sorted(p) for name, p in cfg["permission_set_names"].items()}
-        self.creator_perms: set[str] = set()  # what the default template grants the project creator
-        # The provider splits association IDs on "/": a gate / profile whose name contains one
-        # cannot be associated (read fails: "Project '...' not found"). (kind, name, language) -> keys
+        self.creator_perms: set[str] = set()
+        # the provider splits association IDs on "/": a gate / profile named with one cannot be associated
         self.needs_rename: dict[tuple[str, str, str], list[str]] = {}
-        # This instance's values (environments/main terraform.auto.tfvars.json overlay): see INSTANCE_SPECIFIC.
         self.overlay: dict[str, Json] = {}
 
     def note(self, section: str, line: str) -> None:

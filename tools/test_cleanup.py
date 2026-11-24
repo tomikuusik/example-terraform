@@ -18,7 +18,6 @@ def main() -> None:
         app = data / "applications/app.yaml"
         app.write_text("name: App\nprojects:\n  - acme:b\n  - acme:b-api\n")
         decisions = data / "d.csv"
-        # Excel: BOM, ';', extra columns
         decisions.write_text("﻿key;action;team;sof_code;reason\nacme:a;move;s7;SOF-9;x\nacme:b;delete;;;\nacme:c;;;;\n", encoding="utf-8")
         rows = read_rows(decisions)
 

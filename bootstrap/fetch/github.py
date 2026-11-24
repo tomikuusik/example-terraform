@@ -23,12 +23,11 @@ from pathlib import Path
 from bootstrap.lib.sonar import log
 from tools.lib.common import Json, load_yaml
 
-# ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "settings": "bootstrap/bootstrap.yaml",
     "out": ".bootstrap/raw/github",
     "repos_out": ".bootstrap/raw/github_repos",
-    "host": "github.com",  # bootstrap.yaml github.host wins (GitHub Enterprise: your host name)
+    "host": "github.com",
 }
 
 
@@ -45,7 +44,7 @@ def fetch_org(org: str, host: str, path: str = "properties/values") -> list[Json
         raise SystemExit("`gh` not found - install the GitHub CLI (https://cli.github.com)") from None
     except subprocess.CalledProcessError as e:
         raise SystemExit(f"gh api failed for org {org}: {e.stderr.strip()}") from None
-    return [json.loads(line) for line in r.stdout.splitlines() if line]  # --jq '.[]': one repo per line
+    return [json.loads(line) for line in r.stdout.splitlines() if line]
 
 
 def main() -> None:

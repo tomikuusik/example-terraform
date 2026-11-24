@@ -42,7 +42,7 @@ def main() -> None:
             raise AssertionError("a variable without default must be refused")
         except ValueError:
             pass
-    for name in DATA:  # the committed file: a default for each
+    for name in DATA:
         load_default(Path(__file__).resolve().parents[2] / PLATFORM_FILE, name)
 
 

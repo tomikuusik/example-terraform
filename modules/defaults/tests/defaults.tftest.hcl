@@ -53,7 +53,6 @@ run "overlay" {
   }
 }
 
-# Shared defaults name the integration; each environment's overlay gives its details.
 run "alm_details_from_overlay" {
   command = plan
   variables {

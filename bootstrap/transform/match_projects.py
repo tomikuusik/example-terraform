@@ -27,20 +27,18 @@ from pathlib import Path
 
 from tools.lib.common import Json, keep_history, load_yaml
 
-# ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "settings": "bootstrap/bootstrap.yaml",
     "sonarqube": ".bootstrap/raw/sonarqube/projects.json",
     "github": ".bootstrap/derived/github_properties.json",
     "out": ".bootstrap/derived/project_properties.json",
     "report": ".bootstrap/reports/match.md",
-    # Defaults; bootstrap.yaml github.match overrides them.
     "match": {
         "ignore_case": True,
         "key_patterns": [
-            r"^(?P<org>[^:]+):(?P<repo>[^:]+)$",  # <org>:<repo>
-            r"^[A-Za-z0-9]+[:_](?P<repo>.+)$",    # FOO:<repo> / FOO_<repo>
-            r"^(?P<repo>.+)$",                    # <repo>
+            r"^(?P<org>[^:]+):(?P<repo>[^:]+)$",
+            r"^[A-Za-z0-9]+[:_](?P<repo>.+)$",
+            r"^(?P<repo>.+)$",
         ],
     },
 }
@@ -84,7 +82,7 @@ def match(projects: list[Json], repos: dict[str, Json], cfg: Json) -> tuple[dict
         repos_by_name.setdefault(norm(r.split(":", 1)[-1]), []).append(r)
 
     report: dict[str, list[str]] = {MATCHED: [], SUGGESTED: [], BOUND_ELSEWHERE: [], CONFLICT_MANY_REPOS: [], CONFLICT_MANY_PROJECTS: []}
-    found: dict[str, tuple[list[str], str | None]] = {}  # key => (repositories, via)
+    found: dict[str, tuple[list[str], str | None]] = {}
     bindings = {p["key"]: p.get("binding") for p in projects}
     for p in projects:
         if bound := bound_repo(p):
@@ -94,7 +92,7 @@ def match(projects: list[Json], repos: dict[str, Json], cfg: Json) -> tuple[dict
                 report[BOUND_ELSEWHERE].append(f"{p['key']} -> {bound.replace(':', '/', 1)}")
         else:
             found[p["key"]] = candidates(p["key"], repos_by_name, patterns, ignore_case)
-    users: dict[str, list[tuple[str, str | None]]] = {}  # repository => [(key, via)]
+    users: dict[str, list[tuple[str, str | None]]] = {}
     for k, (hits, via) in found.items():
         if len(hits) == 1:
             users.setdefault(hits[0], []).append((k, via))
@@ -110,12 +108,12 @@ def match(projects: list[Json], repos: dict[str, Json], cfg: Json) -> tuple[dict
         repo = hits[0]
         others = [x for x, _ in users[repo] if x != k]
         out[k] = {**repos[repo], "repo": repo, "via": via}
-        if others and not all(v == BINDING for _, v in users[repo]):  # all bound = monorepo, fine
+        if others and not all(v == BINDING for _, v in users[repo]):
             out[k]["conflict"] = f"repository {repo} also matched by {', '.join(others)}"
             report[CONFLICT_MANY_PROJECTS].append(f"{k} -> {repo} (also: {', '.join(others)})")
         elif via == BINDING:
             report[MATCHED].append(f"{k} -> {repo}")
-        elif bindings.get(k):  # e.g. a GitLab binding: never suggest replacing it
+        elif bindings.get(k):
             report[SUGGESTED].append(f"{k} -> {repo}  (pattern {via}; has a {(bindings[k] or {}).get('alm')} binding - no suggestion)")
         else:
             out[k]["suggested_binding"] = repo.replace(":", "/", 1)

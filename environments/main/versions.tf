@@ -7,8 +7,5 @@ terraform {
     }
   }
 
-  # Default: local state next to this file (git-ignored).
-  # Real setup: a remote backend with locking goes here, e.g.
-  #   backend "s3" { bucket = "acme-tofu-state" key = "sonarqube/prod.tfstate" ... }
   backend "local" {}
 }

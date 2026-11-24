@@ -14,11 +14,9 @@ def convert(c: Converter) -> Json:
     platform.instance(c)
     template, standard = platform.conventions(c)
 
-    # Every project is generated, so all of them can be imported - none may be missing.
     if unreadable := c.snap.get("unreadable.json", []):
         sys.exit(f"{len(unreadable)} project(s) the token cannot read ({', '.join(unreadable[:5])}, ...): "
                  "give it Browse on every project and fetch again")
-    # SQ-48: a binding that can't be read would be dropped from the data, and so deleted by the apply.
     if bad := c.snap.get("unreadable_bindings.json", {}):
         sys.exit(f"{len(bad)} project binding(s) the token cannot read ({', '.join(f'{k}: {v}' for k, v in list(bad.items())[:3])}, ...): "
                  "use an admin's user token and fetch again (bootstrap/README.md, Troubleshooting)")
@@ -26,14 +24,12 @@ def convert(c: Converter) -> Json:
     for p in sorted(c.snap["projects.json"], key=lambda x: x["key"]):
         folders.setdefault(projects.folder(c, p), []).append(projects.project(c, p, gates, profiles, standard))
     for name, members in sorted(folders.items()):
-        # Shared values go to _team.yml only for service folders: a project moved out of
-        # _cleanup / _unowned must not silently lose values it shared with its neighbours.
         factor = (c.cfg["factor_team_defaults"] and not name.startswith("_")
                   and len(members) >= c.cfg["min_projects_for_team_defaults"])
         c.emit(f"data/projects/{name}/_team.yml", projects.team_defaults(c, members) if factor else {}, "team")
         for p in members:
             base = f"data/projects/{name}/{p['key'].replace(':', '_')}"
-            path = c.free(base, "__")  # e.g. "FOO:pay" and "FOO_pay" - the key is in the file, the name is cosmetic
+            path = c.free(base, "__")
             if path != f"{base}.yaml":
                 c.note("File names", f"{p['key']}: {path} ({base}.yaml is taken by another key)")
             c.emit(path, p, "project")

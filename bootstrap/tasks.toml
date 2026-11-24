@@ -1,4 +1,3 @@
-# Bootstrap tasks, included by the root mise.toml ([task_config] includes). Deleted with bootstrap/.
 
 [bootstrap]
 description = "Read-only bootstrap from an existing SonarQube + GitHub: mise run bootstrap -- all|fetch|transform|generate (bootstrap/README.md)"

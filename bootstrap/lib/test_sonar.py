@@ -16,13 +16,13 @@ def main() -> None:
             pass
     sonar = Sonar("http://127.0.0.1:9", "t")
     assert isinstance(sonar.session, ReadOnlySession)
-    for scheme in ("http://", "https://"):  # SQ-37: transient errors are retried
+    for scheme in ("http://", "https://"):
         adapter = sonar.session.get_adapter(scheme + "x")
         assert isinstance(adapter, HTTPAdapter)
         retry = adapter.max_retries
         assert retry.total == 5 and set(retry.status_forcelist or []) == {429, 502, 503, 504}, retry
     err = io.StringIO()
-    with contextlib.redirect_stderr(err):  # not a terminal: one line per 10%
+    with contextlib.redirect_stderr(err):
         assert list(progress([1, 2, 3], "x")) == [1, 2, 3] and list(progress(iter([]), "x", 0)) == []
     assert err.getvalue() == "  x 1/3\n  x 2/3\n  x 3/3\n", err.getvalue()
 

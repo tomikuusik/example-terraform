@@ -38,7 +38,6 @@ def main() -> None:
     assert [m["component"] for m in export_measures(Measures("http://127.0.0.1:9", "t"), keys)] == keys
     assert [len(c["projectKeys"].split(",")) for c in calls] == [100, 100, 50] and calls[0]["metricKeys"] == "ncloc,violations", calls
 
-    # SQ-48: only the "not bound" 404 means no binding; every other failure is recorded
     class Binding(Sonar):
         def __init__(self, status: int, text: str):
             super().__init__("http://127.0.0.1:9", "t")

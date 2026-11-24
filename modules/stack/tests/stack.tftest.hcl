@@ -9,7 +9,7 @@ variables {
   }
   alm = { gh = { managed = true } }
   quality = {
-    gates           = { strict = { name = "Strict", is_default = true, editors = { groups = ["ignored"] } } } # extra attributes are dropped
+    gates           = { strict = { name = "Strict", is_default = true, editors = { groups = ["ignored"] } } }
     profiles        = { "java/my-java" = { name = "My Java", language = "java" } }
     profile_editors = {}
   }

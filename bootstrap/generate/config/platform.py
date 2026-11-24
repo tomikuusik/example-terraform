@@ -12,7 +12,7 @@ from tools.lib.common import Json
 def gates(c: Converter) -> dict[str, str]:
     """Managed gate name -> slug."""
     names = {}
-    for g in sorted(c.snap["quality_gates.json"], key=lambda g: g["name"]):  # stable winner on a slug clash
+    for g in sorted(c.snap["quality_gates.json"], key=lambda g: g["name"]):
         if g.get("isBuiltIn"):
             continue
         path = c.free(f"data/quality_gates/{slug(g['name'])}", "-")
@@ -75,7 +75,7 @@ def alm(c: Converter) -> None:
                 alms[a["key"]] = {"managed": False}
                 c.note("Not managed", f"GitHub integration {a['key']} - key-only (manage_alm is false); its bindings are managed")
             else:
-                alms[a["key"]] = {}  # the key is shared (bindings name it); its details are this instance's
+                alms[a["key"]] = {}
                 c.overlay.setdefault("alm", {})[a["key"]] = {"url": a.get("url", ""), "app_id": a.get("appId"), "client_id": a.get("clientId")}
                 c.note("Secrets to provide", f"TF_VAR_alm_secrets[\"{a['key']}\"] (client_secret, private_key, webhook_secret)")
     c.emit(platform_key("alm"), alms, "alm")
@@ -97,7 +97,7 @@ def instance(c: Converter) -> None:
     for k in unknown:
         c.note("Not managed", f"global setting {k}: no value, values or fieldValues")
     data = {"settings": kinds.pop("settings", {}), **kinds}
-    own: Json = {}  # this instance's: INSTANCE_SPECIFIC keys and every secured setting
+    own: Json = {}
     for kind in list(data):
         if mine := {k: v for k, v in data[kind].items() if INSTANCE_SPECIFIC.match(k)}:
             own[kind] = mine

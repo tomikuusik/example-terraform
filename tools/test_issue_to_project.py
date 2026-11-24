@@ -18,7 +18,6 @@ def refused(req: Json, projects: Path, schema: Json) -> None:
 
 def main() -> None:
     schema = json.loads(Path("schemas/project.schema.json").read_text())
-    # Independent of the current data: one team and one permission set of our own.
     schema["definitions"]["team"]["enum"] = ["team_x", "team_y"]
     schema["properties"]["group_roles"]["additionalProperties"]["enum"] = ["reader"]
     with tempfile.TemporaryDirectory() as tmp:
@@ -34,7 +33,6 @@ def main() -> None:
                            "group_roles": {"Team Search": "reader"}}, written
         assert extra == ""
 
-        # SQ-32: update keeps other fields, merges group_roles, replaces tags; comments are dropped
         path.write_text(path.read_text() + "# keep me?\nsettings:\n  sonar.x: '1'\n")
         schema["properties"]["group_roles"]["additionalProperties"]["enum"] = ["reader", "dev"]
         upd = {"action": "update", "team": "team_x", "key": "my-org:demo", "tags": "c", "group_roles": "Team Dev: dev", "quality_gate": KEEP}
@@ -45,15 +43,14 @@ def main() -> None:
         schema["properties"]["group_roles"]["additionalProperties"]["enum"] = ["reader"]
         for bad in ({**req, "action": "create"}, {**req, "action": "update", "key": "my-org:nope"},
                     {**req, "action": "update", "group_roles": "x: superuser"},
-                    {**req, "action": "update", "name": "Other"},  # SQ-27: name is set at creation {**req, "key": "bad key"},
-                    {**req, "key": "../../config/x"}, {**req, "key": "my-org/x:y"},  # SQ-1: outside team folder
-                    {**req, "key": "my-org_demo"},  # SQ-1: same file as my-org:demo
+                    {**req, "action": "update", "name": "Other"},
+                    {**req, "key": "../../config/x"}, {**req, "key": "my-org/x:y"},
+                    {**req, "key": "my-org_demo"},
                     {**req, "action": "drop"}):
             refused(bad, projects, schema)
 
-        # SQ-14: rename and delete; the team must be where the project is
         app = Path(tmp) / "applications/app.yaml"
-        app.write_text("name: App\nprojects:\n  - my-org:demo\n  - my-org:demo-api\n  - other:x\n")  # SQ-29: a longer sibling stays
+        app.write_text("name: App\nprojects:\n  - my-org:demo\n  - my-org:demo-api\n  - other:x\n")
         ren = {"action": "rename", "team": "team_x", "key": "my-org:demo", "new_key": "my-org:demo2"}
         for bad in ({**ren, "team": "team_y"}, {**ren, "new_key": ""}, {**ren, "key": "my-org:nope"}, {**ren, "new_key": "bad key"}):
             refused(bad, projects, schema)

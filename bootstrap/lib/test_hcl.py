@@ -16,7 +16,6 @@ DATA = {
 }
 OTHER = 'variable "other" {\n  default = { x = 1 }\n}\n'
 TEMPLATE = '# header\nvariable "instance" {\n  type = any\n\n  default = {}\n}\n\n' + OTHER
-# What `tofu fmt` leaves unchanged (checked once by hand: tofu fmt of this text is a no-op).
 EXPECTED = r'''# header
 variable "instance" {
   type = any

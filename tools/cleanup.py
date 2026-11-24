@@ -20,7 +20,6 @@ from pathlib import Path
 from tools.lib.common import Json, dump_yaml, keep_history, load_yaml
 from tools.lib.projects import delete
 
-# ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "projects_dir": "data/projects",
     "out": ".reports/delete_in_sonarqube.csv",
@@ -40,7 +39,7 @@ def read_rows(path: Path) -> list[Json]:
 
 def check(rows: list[Json], files: dict[str, Path], projects_dir: Path) -> list[str]:
     errors, seen = [], set()
-    for n, r in enumerate(rows, start=2):  # line 1 is the header
+    for n, r in enumerate(rows, start=2):
         key, action, team = r.get("key", ""), r.get("action", "") or "keep", r.get("team", "")
         if action not in ACTIONS:
             errors.append(f"line {n}: {key}: action must be {', '.join(ACTIONS)} or empty, got {action!r}")

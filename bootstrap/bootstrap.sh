@@ -22,8 +22,8 @@ cd "$(dirname "$0")/.."
 SETTINGS="${SETTINGS:-bootstrap/bootstrap.yaml}"
 ROOT=environments/main
 
-py() { echo "==> bootstrap.$1" >&2; uv run python -m "bootstrap.$1" "${@:2}"; }  # progress: one header per tool
-manual_plan() {  # what to run yourself - printed, never executed
+py() { echo "==> bootstrap.$1" >&2; uv run python -m "bootstrap.$1" "${@:2}"; }
+manual_plan() {
   cat <<EOF
 
 Next, by hand (the tools never run OpenTofu):
@@ -31,26 +31,26 @@ Next, by hand (the tools never run OpenTofu):
   mise exec -- tofu init
   mise exec -- tofu plan -out=plan.tfplan
   mise exec -- tofu show -json plan.tfplan > plan.json
-  cd ../.. && mise run plan:csv  # -> .reports/plan.csv: expect the counts generate printed
+  cd ../.. && mise run plan:csv
 EOF
 }
 
-fetch() {  # raw data only (GET requests)
+fetch() {
   py fetch.sonarqube
   [[ -n "${NO_GITHUB:-}" ]] || py fetch.github --settings "$SETTINGS"
 }
 
-transform() {  # raw -> derived
+transform() {
   [[ -n "${NO_GITHUB:-}" ]] && { echo "NO_GITHUB set - skipping the GitHub match"; return; }
   py transform.github_properties --settings "$SETTINGS"
   py transform.match_projects --settings "$SETTINGS"
 }
 
-generate() {  # raw + derived -> modules/defaults/, data/, schemas/, imports.tf, cleanup CSVs
+generate() {
   py generate.config --settings "$SETTINGS" ${FORCE:+--force}
   echo "==> tools.schemas" >&2; uv run python -m tools.schemas >/dev/null
-  py generate.imports  # from the data files just written + raw data (no plan)
-  py generate.cleanup --settings "$SETTINGS"  # .bootstrap/reports/{projects,quality_gates,quality_profiles}.csv
+  py generate.imports
+  py generate.cleanup --settings "$SETTINGS"
 }
 
 case "${1:-}" in

@@ -1,9 +1,8 @@
 resource "sonarqube_project" "this" {
-  project    = var.config.key
-  name       = var.config.name
-  visibility = var.config.visibility
-  tags       = var.config.tags
-  # keeps the badge token (a credential) out of state
+  project              = var.config.key
+  name                 = var.config.name
+  visibility           = var.config.visibility
+  tags                 = var.config.tags
   retrieve_badge_token = false
 
   # sonarqube_setting is global only: project settings are inline blocks
@@ -93,11 +92,10 @@ resource "sonarqube_project_main_branch" "this" {
 }
 
 resource "sonarqube_new_code_periods" "this" {
-  count   = var.config.new_code_period == null ? 0 : 1
-  project = sonarqube_project.this.project
-  type    = var.config.new_code_period.type
-  value   = var.config.new_code_period.value
-  # REFERENCE_BRANCH may name the renamed main branch
+  count      = var.config.new_code_period == null ? 0 : 1
+  project    = sonarqube_project.this.project
+  type       = var.config.new_code_period.type
+  value      = var.config.new_code_period.value
   depends_on = [sonarqube_project_main_branch.this]
 }
 

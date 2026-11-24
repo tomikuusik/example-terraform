@@ -7,7 +7,7 @@ from typing import Any
 
 import yaml
 
-Json = dict[str, Any]  # a decoded JSON / YAML object
+Json = dict[str, Any]
 RUN_STAMP = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%M%SZ")
 
 

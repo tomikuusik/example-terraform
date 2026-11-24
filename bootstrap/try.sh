@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Offline dry run of the whole bootstrap on a raw snapshot folder, in a temp dir (never in this repo):
-# transform (if github/ is there) -> generate -> schemas -> imports. Checks that every project of the
-# snapshot gets exactly one file. No SonarQube, no GitHub, no OpenTofu.
-#
-#   mise run bootstrap:try -- <snapshot dir: sonarqube/ [+ github/]> [settings.yaml]
-#
-# Settings default to bootstrap/bootstrap.yaml. OUT=<dir> keeps the result there (default: a new temp dir).
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 snap=$(cd "${1:?usage: bootstrap/try.sh <snapshot dir> [settings.yaml]}" && pwd)

@@ -19,7 +19,6 @@ run "custom_link" {
   }
 }
 
-# SQ-47: every case variant of a built-in type
 run "built_in_link" {
   command = plan
   variables {
@@ -28,7 +27,6 @@ run "built_in_link" {
   expect_failures = [sonarqube_project_links.this]
 }
 
-# No edition gating: a binding in the config is planned.
 run "binding" {
   command = plan
   variables {

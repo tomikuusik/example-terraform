@@ -21,7 +21,6 @@ resource "sonarqube_qualityprofile" "this" {
   is_default = each.value.is_default
 
   lifecycle {
-    # a replace deletes the profile, its UI-tuned rules and every child profile
     prevent_destroy = true
     # parent: not read back by the importer; is_default: moved in the UI
     ignore_changes = [parent, is_default]

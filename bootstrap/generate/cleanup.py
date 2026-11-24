@@ -25,12 +25,11 @@ from bootstrap.generate.config.projects import placement
 from tools.candidates import gate_actions, profile_deletable
 from tools.lib.common import Json, keep_history
 
-# ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "snapshot": ".bootstrap/raw/sonarqube",
-    "properties": ".bootstrap/derived/project_properties.json",  # optional
+    "properties": ".bootstrap/derived/project_properties.json",
     "settings": "bootstrap/bootstrap.yaml",
-    "repos": ".bootstrap/raw/github_repos",  # optional
+    "repos": ".bootstrap/raw/github_repos",
     "reports": ".bootstrap/reports",
 }
 PROJECT_COLUMNS = ["key", "name", "folder", "reason", "last_analysis", "days_since", "branches", "quality_gate",
@@ -123,7 +122,7 @@ def profile_rows(snap: Json) -> list[Json]:
     for p in snap["projects.json"]:
         for x in p["quality_profiles"]:
             counts[x["key"]] = counts.get(x["key"], 0) + 1
-    parents = {q.get("parentKey") for q in snap["quality_profiles.json"]}  # deleting a parent deletes its children
+    parents = {q.get("parentKey") for q in snap["quality_profiles.json"]}
     return [{
         "language": q["language"], "name": q["name"], "parent": q.get("parentName", ""),
         "default": bool(q.get("isDefault")), "builtin": bool(q.get("isBuiltIn")), "projects": counts.get(q["key"], 0),

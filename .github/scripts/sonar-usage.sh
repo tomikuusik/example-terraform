@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# SonarQube's project list with lines of code, for `cleanup:candidates --usage` (JSON on stdout):
-# [{key, name, lastAnalysisDate?, ncloc?}]. GET requests only. Needs SONAR_HOST and SONAR_TOKEN; the token
-# needs Administer System, else api/projects/search lists only the projects it can browse.
 set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

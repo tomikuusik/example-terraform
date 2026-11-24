@@ -1,5 +1,3 @@
-# The bootstrap rewrites each `default` and tools/ read it: keep it the variable's last attribute, literal values only.
-
 variable "conventions" {
   description = "Permission sets (name => project permissions), standard groups (group => permission set, on every project and the default permission template), standard tags, project key pattern."
   type = object({

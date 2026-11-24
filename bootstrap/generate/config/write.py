@@ -11,20 +11,17 @@ from bootstrap.lib.hcl import dump_default
 from tools.lib.common import Json, dump_yaml, keep_history
 from tools.lib.platform import PLATFORM_FILE
 
-REPO = Path(__file__).resolve().parents[3]  # the committed modules/defaults/variables.tf is the template
+REPO = Path(__file__).resolve().parents[3]
 
 
 def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path, force: bool) -> None:
-    # The platform data (modules/defaults/variables.tf) is always overwritten; real data files only with --force.
     existing = [p for p in (out / "data").rglob("*.y*ml")]
     if existing and not force:
         sys.exit(f"{out} already has data files ({existing[0]}, ...) - use --force to overwrite file by file")
-    # The full layout, so people (and generate/schemas.py) can add files to empty folders too.
     for d in DATA_DIRS:
         (out / d).mkdir(parents=True, exist_ok=True)
         if not any((out / d).iterdir()):
             (out / d / ".gitkeep").touch()
-    # Never deleted (a hand-made file looks the same): reported, so a removed gate is not recreated by the next apply.
     for f in sorted({p.relative_to(out).as_posix() for p in existing} - set(conv.files)):
         conv.note("Stale files (not written by this run - delete or keep by hand)", f)
     write_platform(out, {k.split("#")[1]: d for k, (d, _) in conv.files.items() if "#" in k})

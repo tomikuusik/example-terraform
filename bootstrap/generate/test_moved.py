@@ -35,23 +35,19 @@ def main() -> None:
     ]}
     r = plan_moves(plan, rules)
     assert r.moved == [('module.old.sonarqube_project.this["A:x"]', 'module.new["a"].sonarqube_project.this[0]')], r
-    # template_id resolved to the name, then template_id differs (force-new) -> import by name
     assert r.imports == [('module.p.sonarqube_permissions.t["G"]', "G:tn_Tpl", 'sonarqube_permissions.g["G"]', ["template_id"])], r
     assert r.removed == {"sonarqube_permissions.g"}, r
-    # project_key=Tpl must not match template_name=Tpl; A:gone has no partner; unknown type
     assert sorted(u.split()[0] for u in r.unmatched) == ['sonarqube_permissions.h["G"]', 'sonarqube_project.p["A:gone"]', "sonarqube_unknown.u"], r
     assert import_id(rules["sonarqube_permissions"], {"group_name": "G", "project_key": "PAY:x"}, {}) is None, "':' in key must be rejected"
     assert import_id(rules["sonarqube_webhook"], {}, {"id": "W1"}) == "W1"
-    # SQ-5: both encodings of the jdamata import IDs agree (moved_rules.toml has no sonarqube_rule table: rules never move)
     for rtype, v in [("sonarqube_permissions", {"group_name": "G", "project_key": "pay"}), ("sonarqube_permissions", {"group_name": "G", "project_key": "PAY:x"}),
                      ("sonarqube_permissions", {"login_name": "u", "template_name": "Tpl"}), ("sonarqube_permissions", {"group_name": "G"}),
                      ("sonarqube_project", {"project": "A:x"}), ("sonarqube_qualitygate", {"name": "Q"}),
                      ("sonarqube_qualitygate_project_association", {"gatename": "Q", "projectkey": "A:x"}),
                      ("sonarqube_qualityprofile_project_association", {"quality_profile": "P", "project": "A:x", "language": "java"}),
                      ("sonarqube_setting", {"key": "sonar.a"}), ("sonarqube_application", {"key": "app"}),
-                     ("sonarqube_portfolio", {"key": "pf"}), ("sonarqube_permission_template_default", {"qualifier": "TRK"})]:  # mixed-case logins: sonar_ids only (moves of user grants are rare)
+                     ("sonarqube_portfolio", {"key": "pf"}), ("sonarqube_permission_template_default", {"qualifier": "TRK"})]:
         assert import_id(rules[rtype], v, {}) == sonar_ids.import_id(rtype, v), (rtype, v)
-    # SQ-49: one rule per managed type; same identity -> moved, a force-new difference -> import or unmatched
     for rtype, v, changed in [
         ("sonarqube_alm_github", {"key": "gh", "url": "u", "app_id": "1", "client_id": "c", "client_secret": "s", "private_key": "k"}, {"client_secret": "s2"}),
         ("sonarqube_application", {"key": "app", "name": "App"}, None),
@@ -86,7 +82,6 @@ def main() -> None:
             raise AssertionError("a typo in the config must fail")
         except SystemExit:
             pass
-    # [[forget]]: built-in "Sonar way" assignments the new code does not manage -> removed, not destroyed
     gate = lambda a, acts, gatename: rc(a, "sonarqube_qualitygate_project_association", acts, {"projectkey": "A:x", "gatename": gatename})  # noqa: E731
     plan3 = {"resource_changes": [
         gate('module.old["A:x"].sonarqube_qualitygate_project_association.this', ["delete"], "Sonar way"),
@@ -96,7 +91,6 @@ def main() -> None:
     ]}
     r3 = plan_moves(plan3, rules, forget)
     assert set(r3.forgotten) == {'module.old["A:x"].sonarqube_qualitygate_project_association.this'}, r3
-    # a whole provider (e.g. an in-house one the new code does not use): forgotten whatever the type
     custom = {"mode": "managed", "address": "acme_sonar_report.weekly", "type": "acme_sonar_report", "provider_name": "artifactory.acme.example/acme/sonar",
               "change": {"actions": ["delete"], "before": {"id": "1"}}}
     r5 = plan_moves(plan3, rules, forget, forget_unmatched=True)
@@ -107,7 +101,6 @@ def main() -> None:
     r4 = plan_moves({"resource_changes": [custom]}, rules, [{"provider": r"artifactory\.acme\.example/.*"}])
     assert list(r4.forgotten) == ["acme_sonar_report.weekly"] and not r4.unmatched, r4
     assert plan_moves({"resource_changes": [custom]}, rules, forget).unmatched, "without a provider rule: unmatched"
-    # same type name in another provider: never a move (OpenTofu refuses cross-provider moves) - forgotten, then imported
     old_p = rc('module.old.sonarqube_project.this["A:x"]', "sonarqube_project", ["delete"], {"project": "A:x", "name": "X"}) | {"provider_name": "registry.example.com/acme/sonarqube"}
     new_p = rc('module.new["a"].sonarqube_project.this[0]', "sonarqube_project", ["create"], after={"project": "A:x", "name": "X"}) | {"provider_name": "registry.opentofu.org/jdamata/sonarqube"}
     r6 = plan_moves({"resource_changes": [old_p, new_p]}, rules)
@@ -117,7 +110,6 @@ def main() -> None:
     assert sorted(u.split()[0] for u in r3.unmatched) == ['module.keep.sonarqube_qualitygate_project_association.this["A:z"]',
                                                              'module.old["A:y"].sonarqube_qualitygate_project_association.this'], r3
     assert "still in the configuration" in next(u for u in r3.unmatched if "A:z" in u), "removed {} cannot target a resource still in config"
-    # SQ-50: a resource declared with zero instances (alm = {}) has no change, but removed {} still can't target it
     alm = rc('module.stack.sonarqube_alm_github.this["gh"]', "sonarqube_alm_github", ["delete"], {"key": "gh"})
     conf = {"root_module": {"module_calls": {"stack": {"module": {"resources": [
         {"address": "sonarqube_alm_github.this", "mode": "managed", "type": "sonarqube_alm_github"}]}}}}}

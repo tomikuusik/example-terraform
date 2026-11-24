@@ -66,29 +66,24 @@ def main() -> None:
     assert f[platform_key("instance")]["settings"] == {"sonar.a": "1"}, "SQ-12: MQR mode is API v2 only, reported"
     assert any("sonar.multi-quality-mode.enabled" in x for x in conv.report["Not managed"])
     assert f[platform_key("instance")]["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"
-    # SQ-21: profile rules, custom rules, gate editors and plugins are not managed - only reported
     assert f["data/quality_profiles/java/my-java.yaml"] == {"name": "My Java", "language": "java", "parent": "Sonar way", "is_default": False,
                                                               "editors": {"groups": ["Java Leads"]}}, f["data/quality_profiles/java/my-java.yaml"]
     assert "editors" not in f["data/quality_gates/strict-gate.yaml"] and "plugins" not in f[platform_key("instance")]
     assert not any(k.startswith("config/rules/") for k in f)
     assert {"gate 'Strict Gate' editor group Leads - gates are code; remove it in the UI", "plugin acme - part of the server deployment",
             "rules in quality profiles and custom rules - tuned in the UI"} <= set(conv.report["Not managed"]), conv.report["Not managed"]
-    # folders: s<service_id>; stale or never analyzed -> _cleanup (even with a service_id); ambiguous match -> _conflict
-    # (still generated, values kept where known); no repo / no service_id -> _unowned
     projects = sorted(k for k in f if k.startswith("data/projects/") and not k.endswith("_team.yml"))
     assert projects == ["data/projects/_cleanup/org_never.yaml", "data/projects/_cleanup/org_old.yaml", "data/projects/_conflict/FOO_dup.yaml", "data/projects/_conflict/FOO_dup__2.yaml",
                         "data/projects/_unowned/lonely.yaml",
                         "data/projects/_unowned/org_nosvc.yaml", "data/projects/s42/org_one.yaml", "data/projects/s42/org_two.yaml"], projects
     assert f["data/projects/s42/_team.yml"] == {"tags": ["x"], "group_roles": {"Devs": "reader"}, "exclude_standard_groups": ["Admins"]}, f["data/projects/s42/_team.yml"]
     assert f["data/projects/_unowned/_team.yml"] == {} and f["data/projects/_cleanup/_team.yml"] == {}, "no team defaults in _ folders"
-    # sof_code / service_id from the match (its suggested_binding is opt-in: no binding here); the existing sof-s1 tag is not repeated in tags
     assert f["data/projects/s42/org_one.yaml"] == {"key": "org:one", "name": "org:one", "sof_code": "S1", "service_id": "42", "tags": ["y"],
                                               "quality_gate": "strict-gate", "quality_profiles": {"java": "my-java"}}, f["data/projects/s42/org_one.yaml"]
     assert f["data/projects/s42/org_two.yaml"]["user_roles"] == {"ci": "scanner"}, "SQ-12: an upper-case login is reported, not managed"
     assert any("user Bob.X" in x for x in conv.report["Not managed"])
     assert f["data/projects/_conflict/FOO_dup.yaml"]["service_id"] == "42", "a conflict keeps the values it has"
     assert {f["data/projects/_conflict/FOO_dup.yaml"]["key"], f["data/projects/_conflict/FOO_dup__2.yaml"]["key"]} == {"FOO:dup", "FOO_dup"}, "same file name: both kept"
-    # public: implicit user/codeviewer on both sides, so the standard "Admins" grant is not repeated
     assert f["data/projects/_unowned/lonely.yaml"] == {"key": "lonely", "name": "lonely", "visibility": "public", "tags": ["x"],
                                                    "main_branch": "master", "binding": {"alm": "gh", "repository": "o/r", "monorepo": False}}, f["data/projects/_unowned/lonely.yaml"]
     assert f[platform_key("conventions")]["standard_groups"] == {"Admins": "set-admin-user"}
@@ -96,33 +91,28 @@ def main() -> None:
     assert f["data/projects/_unowned/org_nosvc.yaml"]["links"] == {"Runbook": "https://r"}, "SQ-47: built-in link types are not managed"
     assert {"org:nosvc: link Homepage (built-in type, set by the scanner: sonar.links.*)",
             "org:nosvc: link SCM_dev (built-in type, set by the scanner: sonar.links.*)"} <= set(nm), nm
-    for line in ("global permission: group sonar-admins (admin, gateadmin)", "global permission: user bob (provisioning)",  # SQ-9
-                 "global webhook 'ci' -> ci.acme.example (has a secret)", "org:two: webhook 'jira' -> jira.acme.example",  # SQ-10
-                 "org:two: branch release new code period NUMBER_OF_DAYS 30", "application app: branch rc"):  # SQ-11
+    for line in ("global permission: group sonar-admins (admin, gateadmin)", "global permission: user bob (provisioning)",
+                 "global webhook 'ci' -> ci.acme.example (has a secret)", "org:two: webhook 'jira' -> jira.acme.example",
+                 "org:two: branch release new code period NUMBER_OF_DAYS 30", "application app: branch rc"):
         assert line in nm, (line, nm)
     assert not any("pw" in x for x in nm), "webhook credentials never reach the report"
-    # 26.11 keeps a project-level period on the main branch: it is the project's, not a branch's
     assert f["data/projects/s42/org_two.yaml"]["new_code_period"] == {"type": "NUMBER_OF_DAYS", "value": "14"}, f["data/projects/s42/org_two.yaml"]
     assert not any("branch main" in x for x in nm), nm
-    two = f["data/projects/s42/org_two.yaml"]  # SQ-17: multi-value and field-set settings are managed
+    two = f["data/projects/s42/org_two.yaml"]
     assert two["multi_settings"] == {"sonar.exclusions": ["**/gen/**", "**/*.min.js"]}, two
     assert two["field_settings"] == {"sonar.issue.ignore.multicriteria": [{"ruleKey": "java:S1", "resourceKey": "**/old/**"}]}, two
-    # SQ-16: the template grants architectureadmin, a project never lists it: still the standard
     snap4 = copy.deepcopy(snap)
     snap4["permissions.json"]["templates"][0]["groups"] = [{"name": "Admins", "permissions": ["admin", "architectureadmin", "user"]}]
     snap4["projects.json"] = [proj("std:p", groups=[{"name": "Admins", "permissions": ["admin", "user"]}])]
     arch = Converter(snap4, load_settings(None))
     convert(arch)
     assert "group_roles" not in arch.files["data/projects/_unowned/std_p.yaml"][0] and "Permissions differ from the standard (kept)" not in arch.report
-    # SQ-19: nor is it in the permission set (the template API refuses it), only reported
     assert arch.files[platform_key("conventions")][0]["permission_sets"]["set-admin-user"] == ["admin", "user"]
     assert any("Admins architectureadmin" in x for x in arch.report["Not managed"]), arch.report["Not managed"]
-    # a non-default template with a key pattern overrides the default for new projects: flagged
     snap4["permissions.json"]["templates"].append({"id": "t2", "name": "Old", "projectKeyPattern": ".*", "groups": [], "users": []})
     old = Converter(snap4, load_settings(None))
     convert(old)
     assert any("'Old' has projectKeyPattern .*" in x for x in old.report["Check before the apply"]), old.report
-    # SQ-52: manage_alm false writes the integration key-only and keeps its bindings
     assert f[platform_key("alm")] == {"gh": {"managed": False}}
     assert sum("integration gh" in x or "integration gl" in x for x in conv.report["Not managed"]) == 2
     managed = Converter(snap, load_settings(None) | {"manage_alm": True})
@@ -139,12 +129,12 @@ def main() -> None:
     key_only = Converter(snap, load_settings(None) | {"add_matched_bindings": True}, props)
     convert(key_only)
     assert key_only.files["data/projects/s42/org_one.yaml"][0]["binding"] == {"alm": "gh", "repository": "org/one"}, "key-only is enough"
-    try:  # an unreadable project would be missing from the data -> refuse
+    try:
         convert(Converter(snap | {"unreadable.json": ["org:hidden"]}, load_settings(None)))
         raise AssertionError("unreadable projects must stop the generation")
     except SystemExit:
         pass
-    try:  # SQ-48: a binding that could not be read would be dropped -> refuse
+    try:
         convert(Converter(snap | {"unreadable_bindings.json": {"org:one": "HTTP 403"}}, load_settings(None)))
         raise AssertionError("unreadable bindings must stop the generation")
     except SystemExit as e:
@@ -159,12 +149,10 @@ def main() -> None:
             raise AssertionError("second write without --force must refuse")
         except SystemExit:
             pass
-        # SQ-4: a file this run did not write is reported, not deleted
         (Path(tmp) / "data/projects/s42/gone.yaml").write_text("key: gone\n")
         write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=True)
         assert conv.report["Stale files (not written by this run - delete or keep by hand)"] == ["data/projects/s42/gone.yaml"]
         assert (Path(tmp) / "data/projects/s42/gone.yaml").exists() and "data/projects/s42/gone.yaml" in Path(tmp, "r.md").read_text()
-    # names with '/' (provider splits association IDs on '/'), the template's creator grant, drifted permissions
     snap2 = copy.deepcopy(snap)
     snap2["permissions.json"]["templates"][0]["permissions"] = [{"key": "admin", "withProjectCreator": True}]
     snap2["projects.json"] = [
@@ -185,7 +173,6 @@ def main() -> None:
     convert(follow)
     assert "group_roles" not in follow.files["data/projects/_unowned/drift_p.yaml"][0], "follow: the standard applies"
     assert follow.report["Permissions set to the standard"] == ["drift:p: Admins: user -> set-admin-user"], follow.report["Permissions set to the standard"]
-    # SQ-2: clashing slugs get distinct files
     snap3 = copy.deepcopy(snap)
     snap3["quality_gates.json"] += [{"name": n, "conditions": [], "groups": [], "users": []} for n in ("team-a", "Team A")]
     snap3["quality_profiles.json"] += [{"key": k, "name": n, "language": "java", "isBuiltIn": False, "isDefault": False}

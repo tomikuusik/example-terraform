@@ -6,9 +6,9 @@ as [environments/main](../main/README.md), plus what this instance changes. Copy
 
 | Where | What it shows |
 |---|---|
-| `main.tf`, `module "defaults"` `overlay` | Changes to the shared platform data: an extra permission set and standard group (`conventions`), standard tags replaced; this instance's own URL, with its secured settings and GitHub integration details commented (`instance`, `alm`). Maps merge per key, `null` removes a key, lists and scalars replace. |
+| `main.tf`, `module "defaults"` `overlay` | Changes to the shared platform data: an extra permission set and standard group (`conventions`), standard tags replaced; this instance's own URL (`instance`); its secured setting keys (`instance.secured_settings`) and GitHub integration details (`alm`) go here too. Maps merge per key, `null` removes a key, lists and scalars replace. |
 | `main.tf`, `module "platform"` `after` | The template grants wait for a group this environment creates. |
-| `main.tf`, `module "data"` | `extra_projects_dirs`: projects only this environment has (`projects/`). `project_overrides`: fields that win over a project file. `exclude_projects` (commented): keys of `data/projects` not managed here. |
+| `main.tf`, `module "data"` | `extra_projects_dirs`: projects only this environment has (`projects/`). `project_overrides`: fields that win over a project file. `exclude_projects` (not used here): keys of `data/projects` not managed here. |
 | `main.tf`, `module "stack"` | `conventions` after the overlay, applied to every project (the extra group and tag). `depends_on`: the content after the instance-wide resources and this environment's own group. |
 | `custom.tf` | Resources only this environment has: the extra standard group, and a webhook on the extra project from `module.stack.projects`. |
 | `projects/demo/example_demo.yaml` | The extra project, in the usual project file format. |

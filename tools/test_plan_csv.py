@@ -15,7 +15,7 @@ def main() -> None:
         rc("sonarqube_qualitygate.this[\"g\"]", ["delete", "create"], replace_paths=[["name"]], action_reason="replace_because_cannot_update",
            change={"before": {"name": "a", "secret": "s"}, "after": {"name": "b", "secret": "s"}}),
         rc("sonarqube_setting.this[\"k\"]", ["delete"], change={"before": {"key": "k"}}),
-        rc("sonarqube_project.this[\"f\"]", ["forget"], provider_name="registry.example.com/acme/sonarqube", change={"before": {"project": "f"}}),  # removed { destroy = false }
+        rc("sonarqube_project.this[\"f\"]", ["forget"], provider_name="registry.example.com/acme/sonarqube", change={"before": {"project": "f"}}),
         rc("sonarqube_rule.this[\"r\"]", ["create"], change={"after": {"custom_key": "r"}}),
         rc("sonarqube_rule.this[\"m\"]", ["no-op"], previous_address="sonarqube_rule.old[\"m\"]"),
         {"mode": "data", "address": "data.x.y", "type": "x", "change": {"actions": ["read"]}},

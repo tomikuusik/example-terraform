@@ -21,10 +21,9 @@ from bootstrap.generate.config.run import convert
 from bootstrap.generate.config.write import write
 from tools.lib.common import Json
 
-# ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
     "snapshot": ".bootstrap/raw/sonarqube",
-    "properties": ".bootstrap/derived/project_properties.json",  # optional
+    "properties": ".bootstrap/derived/project_properties.json",
     "out": ".",
     "env_dir": "environments/main",
     "settings": "bootstrap/bootstrap.yaml",

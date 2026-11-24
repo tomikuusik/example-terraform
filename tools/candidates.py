@@ -31,12 +31,11 @@ import hcl2
 from tools.lib.common import Json, keep_history, load_yaml
 from tools.lib.platform import OPTIONS, literal
 
-# ---------------------------------------------------------------- config (CLI flags override)
 CONFIG: Json = {
-    "data_dir": "data",  # quality_gates/, quality_profiles/, projects/
+    "data_dir": "data",
     "environments_dir": "environments",
     "out": ".reports/candidates.json",
-    "usage": None,  # optional, see the docstring
+    "usage": None,
     "stale_after_days": 180,
 }
 
@@ -45,9 +44,7 @@ class CandidatesError(Exception):
     pass
 
 
-# SLASH: the provider splits association IDs on '/', so a gate / profile named with one has no project
-# association in the files: its use is unknown and it is never a candidate (rename it in SonarQube first).
-EXEMPT = re.compile(r"(\S.*) until (\d{4}-\d{2}-\d{2})")  # same as the schemas' pattern
+EXEMPT = re.compile(r"(\S.*) until (\d{4}-\d{2}-\d{2})")
 
 
 def split_exempt(candidates: list[Json], today: date) -> tuple[list[Json], list[Json]]:
@@ -76,7 +73,6 @@ def gate_actions(
 ) -> dict[str, tuple[str, str]]:
     """gate => (keep | delete | merge, merge_into). Shared with the bootstrap's cleanup report."""
 
-    # The one a group of identical gates merges into: built-in, default, most used, first by name.
     def rank(n: str) -> tuple[bool, bool, int, str]:
         return not builtin.get(n), not default.get(n), -users.get(n, 0), n
 
@@ -142,7 +138,7 @@ def load_projects(projects_dirs: list[Path]) -> dict[str, Json]:
                 "folder": f.parent.name,
                 "quality_gate": p.get("quality_gate", team.get("quality_gate")),
                 "quality_profiles": team.get("quality_profiles", {}) | p.get("quality_profiles", {}),
-                "cleanup_exempt": p.get("cleanup_exempt"),  # the project file's own, never _team.yml's
+                "cleanup_exempt": p.get("cleanup_exempt"),
             }
     return out
 
@@ -169,7 +165,7 @@ def find(data_dir: Path, projects: dict[str, Json], overrides: list[Json]) -> li
     gate_users: dict[str, int] = {}
     profile_users: dict[str, int] = {}
     for p in [*projects.values(), *overrides]:
-        if gate := p.get("quality_gate") or (default_gate if "file" in p else None):  # an override without a gate adds none
+        if gate := p.get("quality_gate") or (default_gate if "file" in p else None):
             gate_users[gate] = gate_users.get(gate, 0) + 1
         for lang, slug in p.get("quality_profiles", {}).items():
             profile_users[f"{lang}/{slug}"] = profile_users.get(f"{lang}/{slug}", 0) + 1
@@ -182,7 +178,7 @@ def find(data_dir: Path, projects: dict[str, Json], overrides: list[Json]) -> li
         gate_users,
     )
     for g, (action, target) in actions.items():
-        if action == "keep" or "/" in gates[g]["name"]:  # see SLASH
+        if action == "keep" or "/" in gates[g]["name"]:  # the provider splits association IDs on "/": its use is unknown
             continue
         rule = "unused" if action == "delete" else "duplicate"
         evidence = "no project uses it" if rule == "unused" else f"same conditions as {target} ({gate_users[g]} projects)"
