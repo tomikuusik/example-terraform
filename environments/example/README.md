@@ -1,0 +1,22 @@
+# environments/example
+
+An example of a second environment: the same platform data (`modules/defaults`) and data files (`data/`)
+as [environments/main](../main/README.md), plus what this instance changes. Copy it to
+`environments/<env>` and keep only what you need (see [Add another environment](../../README.md#add-another-environment)).
+
+| Where | What it shows |
+|---|---|
+| `main.tf`, `module "defaults"` `overlay` | Changes to the platform data: an extra permission set and standard group (`conventions`), standard tags replaced, a global setting added, the secured settings dropped (`instance`). Maps merge per key, `null` removes a key, lists and scalars replace. |
+| `main.tf`, `module "platform"` `after` | The template grants wait for a group this environment creates. |
+| `main.tf`, `module "data"` | `extra_projects_dirs`: projects only this environment has (`projects/`). `project_overrides`: fields that win over a project file. `exclude_projects` (commented): keys of `data/projects` not managed here. |
+| `main.tf`, `module "stack"` `depends_on` | The content after the instance-wide resources and this environment's own group. |
+| `custom.tf` | Resources only this environment has: the extra standard group, and a webhook on the extra project from `module.stack.projects`. |
+| `projects/demo/example_demo.yaml` | The extra project, in the usual project file format. |
+| `outputs.tf` | The resolved projects and the standard groups after the overlay. |
+
+Run it like `environments/main`, with its own backend in `versions.tf` and its own `TF_VAR_*` values:
+
+```bash
+mise exec -- tofu -chdir=environments/example init
+mise exec -- tofu -chdir=environments/example plan
+```

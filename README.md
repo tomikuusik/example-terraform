@@ -246,30 +246,14 @@ not found`.
 ### Add another environment
 
 An environment is one root module per SonarQube instance, for example a test instance.
+[environments/example](environments/example/README.md) shows every option once: an overlay of the
+platform data (conventions included), extra projects, an override, and resources only that environment has.
 
-1. Copy `environments/main` to `environments/<env>`.
+1. Copy `environments/example` (or `environments/main`) to `environments/<env>`.
 2. Give it its own backend in `versions.tf`, and its own secrets.
-3. In its `main.tf`, give `module "defaults"` and `module "data"` only what differs:
-
-   ```hcl
-   module "data" {
-     # ... as in environments/main
-     extra_projects_dirs = ["${path.root}/projects"]     # projects only this environment has
-     exclude_projects    = ["acme:legacy"]                # not managed here
-     project_overrides   = { "acme:billing" = { quality_gate = "relaxed" } }   # wins over the project file
-   }
-
-   ```
-
-   ```hcl
-   module "defaults" {
-     # ... as in environments/main
-     overlay = {
-       instance = { settings = { "sonar.core.serverBaseURL" = "https://sonar-test.example.com", "sonar.x" = null } }
-       alm      = { github = null }      # null removes; maps merge per key, lists replace
-     }
-   }
-   ```
+3. In its `main.tf`, keep only what differs: `overlay` on `module "defaults"`, and `extra_projects_dirs`,
+   `exclude_projects`, `project_overrides` on `module "data"`. Put resources only it has in their own
+   `.tf` files next to `main.tf`; they may use the modules' outputs.
 
 For what each option accepts, see [Environment options](#environment-options).
 
@@ -326,7 +310,7 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `data/projects/_<name>/` | Folders starting with `_` are not offered as teams in the issue form. |
 | `data/projects/<folder>/<KEY>.yaml` | One project. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name. The key inside the file is what counts. |
 | `schemas/` | Generated JSON Schemas and issue form dropdowns (`mise run schemas`). |
-| `environments/<env>/` | One root module per SonarQube instance: backend, secrets, overlay ([environments/main](environments/main/README.md)). |
+| `environments/<env>/` | One root module per SonarQube instance: backend, secrets, overlay ([environments/main](environments/main/README.md); [environments/example](environments/example/README.md) shows every option). |
 | `modules/defaults` | No provider, no resources. The platform data (`conventions`, `instance`, `alm`: typed variables whose `default` is the data) and the environment's `overlay` (`variables.tf`), the merge (`locals.tf`), one output per value. |
 | `modules/platform` | The checks of the platform data, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys`. |
 | `modules/data` | No provider, no resources. Reads the data files (`data/`), one file per domain that resolves and checks its data and outputs it: `quality.tf` (gates, profiles), `projects.tf` (precedence with the conventions as the lowest layer, extra folders, excludes, overrides; resolved to permissions and gate and profile names, and checked), `views.tf` (applications, portfolios). Takes `conventions` and `alm` from `modules/defaults`. |
