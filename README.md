@@ -321,8 +321,8 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `projects/<folder>/<KEY>.yaml` | One project. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name. The key inside the file is what counts. |
 | `schemas/` | Generated JSON Schemas and issue form dropdowns (`mise run schemas`). |
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, overlay ([environments/main](environments/main/README.md)). |
-| `modules/data` | No provider, no resources: reads `platform/` (`main.tf`), `config/` and `projects/` (`data.tf`), resolves the environment's options and precedence (`resolve.tf`), and checks it all (`outputs.tf`). |
-| `modules/stack` | The resources, from the resolved data (`var.data`), one file per stage: `instance.tf` and `quality.tf` (template, settings, GitHub integration, gates, profiles), `projects.tf` (one `module.project` per key), `views.tf` (applications, portfolios), `outputs.tf`. `moved.tf` holds key renames. |
+| `modules/data` | No provider, no resources. One file per domain reads, resolves and checks its data and outputs it: `platform.tf` (`platform/` plus the overlay), `quality.tf` (gates, profiles), `projects.tf` (precedence, extra folders, excludes, overrides), `views.tf` (applications, portfolios). |
+| `modules/stack` | The resources, from the resolved data (one typed variable per domain: `conventions`, `instance`, `alm`, `quality`, `projects`, `views`), one file per stage: `instance.tf` and `quality.tf` (template, settings, GitHub integration, gates, profiles), `projects.tf` (one `module.project` per key), `views.tf` (applications, portfolios), `outputs.tf`. `moved.tf` holds key renames. |
 | `modules/project` | One project: tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
@@ -434,10 +434,10 @@ two modules, top to bottom:
 
 1. `modules/data` reads `platform/` and the data files, applies the environment's options (overlay, extra
    folders, excludes, overrides) and precedence, and checks the result. It has no provider and no resources.
-2. `modules/stack` gets that resolved data as `data` and creates the resources, one file per stage: the
+2. `modules/stack` gets that resolved data, one typed variable per domain, and creates the resources, one file per stage: the
    instance-wide objects (`instance.tf`, `quality.tf`), then the projects (`projects.tf`, one
    `modules/project` each), then the applications and portfolios (`views.tf`). It reads no files, so any
-   value of the same shape can replace `module.data`.
+   value of the same shape can replace a `module.data` output, one domain at a time.
 
 Nothing checks the SonarQube edition: what the data files contain is applied. Applications and bindings
 need Developer edition or higher, portfolios Enterprise or higher; on a lower edition, their apply fails.

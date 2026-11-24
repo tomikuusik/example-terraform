@@ -38,7 +38,7 @@ CLEANUP = "_cleanup"  # no analysis within cleanup_after_days (or never analyzed
 CONFLICT = "_conflict"  # ambiguous GitHub match (bootstrap/transform/match_projects.py): fix it by hand
 UNOWNED = "_unowned"  # no matching GitHub repository, or one without service_id
 HEADER = "# Generated from SonarQube at the bootstrap - this file is the source of truth now: edit freely.\n"
-# Same as modules/data resolve.tf property_tag_prefixes: these tags come from the fields.
+# Same as modules/data projects.tf property_tag_prefixes: these tags come from the fields.
 PROPERTY_TAG_PREFIXES = {"sof_code": "sof-", "service_id": "service-"}
 IMPLICIT_PUBLIC = {"user", "codeviewer"}  # implicit for everyone on public projects
 # What the permissions API grants (SonarQube 26.11; it also lists architectureadmin, never granted)

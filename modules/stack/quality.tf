@@ -1,11 +1,11 @@
 # ④ INSTANCE: quality gates and profiles, from config/quality_gates and config/quality_profiles.
 resource "sonarqube_qualitygate" "this" {
-  for_each   = var.data.quality_gates
+  for_each   = var.quality.gates
   name       = each.value.name
-  is_default = try(each.value.is_default, false)
+  is_default = each.value.is_default
 
   dynamic "condition" {
-    for_each = try(each.value.conditions, [])
+    for_each = each.value.conditions
     content {
       metric    = condition.value.metric
       op        = condition.value.op
@@ -16,11 +16,11 @@ resource "sonarqube_qualitygate" "this" {
 
 # Created here; its rules are tuned in the UI (inherited from parent, changed by its editors).
 resource "sonarqube_qualityprofile" "this" {
-  for_each   = var.data.profiles
+  for_each   = var.quality.profiles
   name       = each.value.name
   language   = each.value.language
-  parent     = try(each.value.parent, null)
-  is_default = try(each.value.is_default, false)
+  parent     = each.value.parent
+  is_default = each.value.is_default
 
   lifecycle {
     # A replace deletes the profile, its UI-tuned rules and every profile inheriting from it.
@@ -32,7 +32,7 @@ resource "sonarqube_qualityprofile" "this" {
 }
 
 resource "sonarqube_qualityprofile_usergroup_association" "this" {
-  for_each     = var.data.profile_editors
+  for_each     = var.quality.profile_editors
   profile_name = sonarqube_qualityprofile.this[each.value.profile].name
   language     = sonarqube_qualityprofile.this[each.value.profile].language
   group_name   = each.value.group

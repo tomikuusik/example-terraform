@@ -1,5 +1,28 @@
-# What modules/stack creates. Every check on the data files and options is here, so a bad value
-# stops the plan before any resource is evaluated.
+# Platform: conventions, instance settings and GitHub integrations (platform/*.tf), after this
+# environment's overlay: maps merge key by key (a null value removes the key), lists and scalars
+# replace. Conventions are never overlaid.
+module "platform" {
+  source = "../../platform"
+}
+
+locals {
+  # platform/*.tf is untyped HCL: the defaults of its optional fields are applied here.
+  conventions = merge({ project_key_pattern = "^\\S+$" }, module.platform.conventions)
+  base        = merge({ settings = {}, multi_settings = {}, field_settings = {}, secured_settings = [], new_code_period = null }, module.platform.instance)
+  ov          = var.overlay.instance
+  instance = {
+    settings         = { for k, v in merge(local.base.settings, local.ov.settings) : k => v if v != null }
+    multi_settings   = { for k, v in merge(local.base.multi_settings, local.ov.multi_settings) : k => v if v != null }
+    field_settings   = { for k, v in merge(local.base.field_settings, local.ov.field_settings) : k => v if v != null }
+    secured_settings = local.ov.secured_settings != null ? local.ov.secured_settings : local.base.secured_settings
+    new_code_period  = local.ov.new_code_period != null ? local.ov.new_code_period : local.base.new_code_period
+  }
+  alm = {
+    for k, v in merge(module.platform.alm, var.overlay.alm) :
+    k => merge({ managed = true, url = null, app_id = null, client_id = null }, v) if v != null
+  }
+}
+
 output "conventions" {
   description = "Permission sets, standard groups and tags, project key pattern."
   value       = local.conventions
@@ -16,7 +39,7 @@ output "conventions" {
 }
 
 output "instance" {
-  description = "Global settings, secured setting keys and new-code period, after this environment's overlay."
+  description = "Global settings, secured setting keys and new-code period, after the overlay."
   value       = local.instance
 
   precondition {
@@ -42,48 +65,4 @@ output "alm" {
     condition     = alltrue([for v in local.alm : v.managed ? v.url != null && v.app_id != null && v.client_id != null : v.url == null && v.app_id == null && v.client_id == null])
     error_message = "A GitHub integration has url, app_id and client_id, or only managed = false."
   }
-}
-
-output "quality_gates" {
-  description = "Gate slug => decoded config/quality_gates/<slug>.yaml."
-  value       = local.by_file.quality_gates
-
-  precondition {
-    # 0 = a built-in gate ("Sonar way") stays the default.
-    condition     = length([for g in local.by_file.quality_gates : g if try(g.is_default, false)]) <= 1
-    error_message = "At most one quality gate may have is_default: true."
-  }
-}
-
-output "profiles" {
-  description = "\"<language>/<slug>\" => decoded config/quality_profiles/<language>/<slug>.yaml."
-  value       = local.profiles
-}
-
-output "profile_editors" {
-  description = "\"<profile>|<group:|user:><name>\" => { profile, group, user }: who may edit a profile's rules."
-  value       = local.profile_editors
-}
-
-output "projects" {
-  description = "Final merged config per project (slugs, before name lookup)."
-  value       = local.projects
-
-  precondition {
-    condition     = length(local.duplicate_keys) == 0
-    error_message = "Duplicate project keys: ${jsonencode(local.duplicate_keys)}"
-  }
-  precondition {
-    condition     = length(local.unknown_refs) == 0
-    error_message = "Unknown references: ${join("; ", local.unknown_refs)}"
-  }
-  precondition {
-    condition     = length(local.unknown_selectors) == 0
-    error_message = "exclude_projects / project_overrides name keys no project file has: ${join(", ", local.unknown_selectors)}."
-  }
-}
-
-output "views" {
-  description = "applications / portfolios => key => decoded file, without excluded projects."
-  value       = local.views
 }

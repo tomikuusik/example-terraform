@@ -56,7 +56,7 @@ def collect(platform_dir: Path, config_dir: Path, projects_dir: Path) -> Json:
     }
 
 
-# What modules/data reads (data.tf); any other file there is silently ignored by OpenTofu.
+# What modules/data reads (quality.tf, projects.tf, views.tf); any other file there is silently ignored by OpenTofu.
 READ = re.compile(r"projects/[^/]+/([^/]+\.yaml|_team\.yml)|config/(applications|portfolios|quality_gates)/[^/]+\.yaml"
                   r"|config/quality_profiles/[^/]+/[^/]+\.yaml")
 

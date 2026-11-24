@@ -1,42 +1,21 @@
-# ③ RESOLVE: the environment's overlay, project precedence, standard groups and tags. Pure data:
-# references to resources (gate and profile names) are made in modules/stack projects.tf.
+# Projects: projects/<team>/_team.yml and <KEY>.yaml (+ extra_projects_dirs), with the precedence
+# _team.yml -> project file -> project_overrides, plus the standard groups and tags.
 locals {
-  # The platform data (platform/*.tf), with the defaults of its optional fields.
-  conventions = merge({ project_key_pattern = "^\\S+$" }, module.platform.conventions)
-  base        = merge({ settings = {}, multi_settings = {}, field_settings = {}, secured_settings = [], new_code_period = null }, module.platform.instance)
-  ov          = var.overlay.instance
-  # The overlay: maps merge key by key (a null value removes the key), lists and scalars replace.
-  # Conventions are never overlaid.
-  instance = {
-    settings         = { for k, v in merge(local.base.settings, local.ov.settings) : k => v if v != null }
-    multi_settings   = { for k, v in merge(local.base.multi_settings, local.ov.multi_settings) : k => v if v != null }
-    field_settings   = { for k, v in merge(local.base.field_settings, local.ov.field_settings) : k => v if v != null }
-    secured_settings = local.ov.secured_settings != null ? local.ov.secured_settings : local.base.secured_settings
-    new_code_period  = local.ov.new_code_period != null ? local.ov.new_code_period : local.base.new_code_period
-  }
-  alm = {
-    for k, v in merge(module.platform.alm, var.overlay.alm) :
-    k => merge({ managed = true, url = null, app_id = null, client_id = null }, v) if v != null
-  }
-
-  # "<lang>/<slug>" => profile, and "<profile>|<group:|user:><name>" => who may edit its rules.
-  profiles = merge([
-    for lang, by_slug in local.quality_profiles : { for slug, p in by_slug : "${lang}/${slug}" => p }
+  project_dirs = concat(["${var.data_dir}/projects"], var.extra_projects_dirs)
+  # "<projects dir>/<team>" => _team.yml
+  teams = merge([
+    for d in local.project_dirs : { for f in fileset(d, "*/_team.yml") : "${d}/${dirname(f)}" => yamldecode(file("${d}/${f}")) }
   ]...)
-  profile_editors = merge([
-    for pk, p in local.profiles : merge(
-      { for x in try(p.editors.groups, []) : "${pk}|group:${x}" => { profile = pk, group = x, user = null } },
-      { for x in try(p.editors.users, []) : "${pk}|user:${x}" => { profile = pk, group = null, user = x } },
-    )
-  ]...)
-
-  # ---------------------------------------------------------------- projects
+  # Grouped with "..." so duplicate keys don't crash here; they are reported by the output precondition.
+  files_by_key = {
+    for pf in flatten([for d in local.project_dirs : [for f in fileset(d, "*/*.yaml") : { d = d, f = f }]]) :
+    yamldecode(file("${pf.d}/${pf.f}")).key => merge(yamldecode(file("${pf.d}/${pf.f}")), { _file = pf.f, _dir = pf.d })...
+  }
   duplicate_keys = { for k, v in local.files_by_key : k => [for p in v : "${p._dir}/${p._file}"] if length(v) > 1 }
   unknown_selectors = [
     for k in concat(var.exclude_projects, keys(var.project_overrides)) : k if !contains(keys(local.files_by_key), k)
   ]
 
-  # Precedence: _team.yml -> project file -> project_overrides (+ standard groups and tags).
   layers = {
     for key, files in local.files_by_key :
     key => [lookup(local.teams, "${files[0]._dir}/${dirname(files[0]._file)}", {}), files[0], lookup(var.project_overrides, key, {})]
@@ -82,22 +61,34 @@ locals {
     }
   }
 
+  # References to the other domains (quality.tf, platform.tf).
   unknown_refs = flatten([
     for key, p in local.projects : concat(
-      p.quality_gate == null || contains(keys(local.by_file.quality_gates), coalesce(p.quality_gate, "-")) ? [] : ["${key}: unknown quality_gate '${p.quality_gate}'"],
+      p.quality_gate == null || contains(keys(local.gates), coalesce(p.quality_gate, "-")) ? [] : ["${key}: unknown quality_gate '${p.quality_gate}'"],
       [for lang, slug in p.quality_profiles : "${key}: unknown quality profile '${lang}: ${slug}'" if !contains(keys(lookup(local.quality_profiles, lang, {})), slug)],
       p.binding == null || contains(keys(local.alm), try(p.binding.alm, "-")) ? [] : ["${key}: unknown binding.alm '${try(p.binding.alm, "")}' (see platform/alm.tf)"],
     )
   ])
 
-  # Views without the projects this environment excludes; any other unknown key still fails in modules/stack views.tf.
-  views = {
-    for d in ["applications", "portfolios"] : d => {
-      for k, v in local.by_file[d] : k => merge(v, { projects = [for p in try(v.projects, []) : p if !contains(var.exclude_projects, p)] })
-    }
-  }
-
   # Fields a project file can have (schemas/project.schema.json, minus key and cleanup_exempt).
   override_fields = ["name", "sof_code", "service_id", "visibility", "quality_gate", "quality_profiles", "tags", "group_roles", "user_roles",
   "exclude_standard_groups", "settings", "multi_settings", "field_settings", "links", "main_branch", "new_code_period", "binding"]
+}
+
+output "projects" {
+  description = "Final merged config per project (slugs, before name lookup)."
+  value       = local.projects
+
+  precondition {
+    condition     = length(local.duplicate_keys) == 0
+    error_message = "Duplicate project keys: ${jsonencode(local.duplicate_keys)}"
+  }
+  precondition {
+    condition     = length(local.unknown_refs) == 0
+    error_message = "Unknown references: ${join("; ", local.unknown_refs)}"
+  }
+  precondition {
+    condition     = length(local.unknown_selectors) == 0
+    error_message = "exclude_projects / project_overrides name keys no project file has: ${join(", ", local.unknown_selectors)}."
+  }
 }
