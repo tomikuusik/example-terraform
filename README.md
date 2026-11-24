@@ -300,7 +300,7 @@ Do this once, if an environment's state already manages links of a built-in type
 `.github/workflows/tofu.yml` runs the checks (`validate.yml`), then one job per `environments/<env>`
 (`example` excluded) in the Docker image. On a pull request or another branch it runs `bin/plan <env>`; on
 a push to `main` it runs `bin/apply <env>`, which applies the plan it just made, without approval. The
-job summary shows the counts per change and every delete, replace and forget; the job log has the full
+job summary shows a table of changes per resource type and every delete, replace and forget; the job log has the full
 plan. One run per environment at a time.
 
 Set up once per environment:

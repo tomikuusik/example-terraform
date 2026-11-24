@@ -11,7 +11,12 @@ def run(*args: str, stdin: str = "") -> subprocess.CompletedProcess[str]:
 
 
 def change(address: str, actions: list[str], importing: bool = False, previous: str | None = None) -> dict[str, object]:
-    return {"address": address, "previous_address": previous, "change": {"actions": actions, "importing": {"id": address} if importing else None}}
+    return {
+        "address": address,
+        "type": address.split(".")[0],
+        "previous_address": previous,
+        "change": {"actions": actions, "importing": {"id": address} if importing else None},
+    }
 
 
 def main() -> None:
@@ -22,20 +27,26 @@ def main() -> None:
             assert r.returncode == 2 and "not an environment" in r.stderr, (script, env, r.stderr)
 
     plan = {"resource_changes": [
-        change("a", ["create"]),
-        change("b", ["create"]),
-        change("c", ["update"], previous="old.c"),
-        change("d", ["delete", "create"]),
-        change("e", ["delete"]),
-        change("f", ["forget"]),
-        change("g", ["no-op"], importing=True),
-        change("h", ["no-op"]),
+        change("project.a", ["create"]),
+        change("project.b", ["create"]),
+        change("project.c", ["update"], previous="old.c"),
+        change("project.d", ["delete", "create"]),
+        change("link.e", ["delete"]),
+        change("link.f", ["forget"]),
+        change("gate.g", ["no-op"], importing=True),
+        change("gate.h", ["no-op"]),
+        change("setting.i", ["no-op"]),
     ]}
     assert run("summary", stdin=json.dumps(plan)).stdout == (
-        "| change | count |\n|---|---|\n| create | 2 |\n| update | 1 |\n| replace | 1 |\n| delete | 1 |\n| forget | 1 |\n"
-        "| import | 1 |\n| move | 1 |\n\n- replace `d`\n- delete `e`\n- forget `f`\n"
+        "| resource type | create | update | replace | delete | forget | import | move |\n"
+        "|---|---:|---:|---:|---:|---:|---:|---:|\n"
+        "| gate | 0 | 0 | 0 | 0 | 0 | 1 | 0 |\n"
+        "| link | 0 | 0 | 0 | 1 | 1 | 0 | 0 |\n"
+        "| project | 2 | 1 | 1 | 0 | 0 | 0 | 1 |\n"
+        "| **total** | 2 | 1 | 1 | 1 | 1 | 1 | 1 |\n"
+        "\n- replace `project.d`\n- delete `link.e`\n- forget `link.f`\n"
     ), run("summary", stdin=json.dumps(plan)).stdout
-    assert run("summary", stdin=json.dumps({"resource_changes": [change("h", ["no-op"])]})).stdout == "No changes.\n"
+    assert run("summary", stdin=json.dumps({"resource_changes": [change("gate.h", ["no-op"])]})).stdout == "No changes.\n"
     assert run("summary", stdin="{}").stdout == "No changes.\n"
 
     assert run("check-tool-versions").returncode == 0, run("check-tool-versions").stderr
