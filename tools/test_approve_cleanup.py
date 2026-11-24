@@ -57,13 +57,13 @@ def main() -> None:
 
         title, notes = approve(root, "profile:java/lone")
         assert title == "Cleanup: delete quality profile Lone (java)" and not (root / "config/quality_profiles/java/lone.yaml").exists()
-        assert "tofu -chdir=environments/main state rm 'module.stack.module.platform.sonarqube_qualityprofile.this[\"java/lone\"]'" in notes, notes
+        assert "tofu -chdir=environments/main state rm 'module.stack.sonarqube_qualityprofile.this[\"java/lone\"]'" in notes, notes
         assert "environments/test state rm" in notes
 
         title, notes = approve(root, "project:A:x")
         assert title == "Cleanup: delete project A:x" and not (pr / "s1/a.yaml").exists()
         assert load_yaml(root / "config/applications/app.yaml")["projects"] == ["A:y"]
-        assert "tofu -chdir=environments/test state rm 'module.stack.module.project_factory.module.project[\"A:x\"]'" in notes, notes
+        assert "tofu -chdir=environments/test state rm 'module.stack.module.project[\"A:x\"]'" in notes, notes
 
 
 if __name__ == "__main__":

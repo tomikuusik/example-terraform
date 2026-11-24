@@ -10,7 +10,7 @@ Every resource the data produces is sorted into one of:
   idempotent  exists, cannot be imported, but creating it only re-applies the same state
   new         not in the raw data: a genuinely new object (e.g. a matched binding)
   conflict    exists, cannot be imported, and a create would fail -> exit code 1
-The address logic mirrors modules/platform, project-factory, project and views - it is meant
+The address logic mirrors modules/stack and modules/project - it is meant
 for the one-time bootstrap. The tool prints what the first plan must show (N to import,
 idempotent + new to add, 0 to destroy); more adds mean an address did not match
 (mise run plan:csv lists them). Checked on 1000 projects: the plan's creates were exactly
@@ -40,10 +40,10 @@ CONFIG: Json = {
     "snapshot": ".bootstrap/raw/sonarqube",
     "out_dir": "environments/main",
     "file_name": "imports.tf",
-    "tfvars": "terraform.auto.tfvars.json",  # in out_dir: edition, permission_template_name
+    "tfvars": "terraform.auto.tfvars.json",  # in out_dir: permission_template_name
 }
 STACK = "module.stack."  # environments/main calls modules/stack
-PROJECT = STACK + 'module.project_factory.module.project[{}]'
+PROJECT = STACK + 'module.project[{}]'
 
 
 def idx(key: str) -> str:
@@ -115,7 +115,6 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     """(address, resource type, attribute values) of every resource the data files produce -
     what a plan against an empty state would create. Mirrors the modules' for_each keys."""
     cfg = data / "config"
-    edition = tfvars.get("edition", "community")
     conv = load_local(data / "platform/conventions.tf", "conventions")
     inst = load_local(data / "platform/instance.tf", "instance")
     alm = load_local(data / "platform/alm.tf", "alm")
@@ -124,8 +123,8 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     out = []
     add = lambda address, rtype, values: out.append((address, rtype, values))  # noqa: E731
 
-    # ---- modules/platform
-    P = STACK + "module.platform."
+    # ---- instance.tf, quality.tf
+    P = STACK
     template = tfvars.get("permission_template_name", "Default template")
     add(f"{P}sonarqube_permission_template.default", "sonarqube_permission_template", {"name": template})
     add(f"{P}sonarqube_permission_template_default.projects", "sonarqube_permission_template_default", {"qualifier": "TRK"})
@@ -151,7 +150,7 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     for key in (k for k, v in alm.items() if v.get("managed", True)):
         add(f"{P}sonarqube_alm_github.this{idx(key)}", "sonarqube_alm_github", {"key": key})
 
-    # ---- modules/project-factory + modules/project (precedence: _team.yml -> project file)
+    # ---- resolve.tf + modules/project (precedence: _team.yml -> project file)
     standard = conv.get("standard_groups") or {}
     gate_names = {slug: g["name"] for slug, g in gates.items()}
     profile_names = {(pk.split("/")[0], pk.split("/", 1)[1]): p["name"] for pk, p in profiles.items()}
@@ -192,16 +191,14 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
             add(f"{pre}sonarqube_project_main_branch.this[0]", "sonarqube_project_main_branch", {"project": key, "name": branch})
         if ncp := last("new_code_period"):
             add(f"{pre}sonarqube_new_code_periods.this[0]", "sonarqube_new_code_periods", {"project": key, **ncp})
-        if (b := last("binding")) and edition != "community":
+        if b := last("binding"):
             add(f"{pre}sonarqube_github_binding.this[0]", "sonarqube_github_binding", {"project": key, "repository": b["repository"]})
 
-    # ---- modules/views (edition-gated like modules/stack locals.features)
-    if edition != "community":
-        for k in yaml_files(cfg / "applications"):
-            add(f"{STACK}module.views.sonarqube_application.this{idx(k)}", "sonarqube_application", {"key": k})
-    if edition in ("enterprise", "datacenter"):
-        for k in yaml_files(cfg / "portfolios"):
-            add(f"{STACK}module.views.sonarqube_portfolio.this{idx(k)}", "sonarqube_portfolio", {"key": k})
+    # ---- views: only an edition that has them gives fetch data for them
+    for k in yaml_files(cfg / "applications"):
+        add(f"{STACK}sonarqube_application.this{idx(k)}", "sonarqube_application", {"key": k})
+    for k in yaml_files(cfg / "portfolios"):
+        add(f"{STACK}sonarqube_portfolio.this{idx(k)}", "sonarqube_portfolio", {"key": k})
     return out
 
 

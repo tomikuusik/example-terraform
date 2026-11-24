@@ -271,8 +271,7 @@ A change of `client_secret` or `private_key` replaces the integration (force-new
 change of `webhook_secret` alone updates it. If SonarQube deletes the bindings with the integration, the next
 plan creates them again.
 
-Bindings are applied only on Developer edition or higher (`edition` in
-`environments/main/terraform.auto.tfvars.json`). On Community Build, a `check` warns and they are skipped.
+Bindings need Developer edition or higher. `fetch` finds none on Community Build, so `generate` writes none.
 
 ### Add bindings from the repository match
 
@@ -516,7 +515,7 @@ Updates are expected only where the importer doesn't read a value back. They hap
 
 | Update | Why |
 |---|---|
-| `sonarqube_project` `tags` | Tags derived from `sof_code` and `service_id` are added. The factory also sorts tags, so a project whose tags SonarQube returns in another order is rewritten once. |
+| `sonarqube_project` `tags` | Tags derived from `sof_code` and `service_id` are added. The stack also sorts tags, so a project whose tags SonarQube returns in another order is rewritten once. |
 | `sonarqube_project` `setting` | The importer doesn't read project settings back. |
 | `sonarqube_permission_template` `description` | The module sets "Managed by OpenTofu from platform/conventions.tf". An intended change. |
 | `sonarqube_secured_setting` | Written from `TF_VAR_secured_settings`. The API never returns the value. |
@@ -678,7 +677,7 @@ sections in `match.md`, and the `projects/_conflict/` folder.
 
 `generate` takes the standard groups from the default permission template (`standard_groups` in
 `platform/conventions.tf`). A project whose standard groups have exactly those permissions gets nothing written
-for them: the factory adds them to every project, so changing `standard_groups` changes all those projects at
+for them: the stack adds them to every project, so changing `standard_groups` changes all those projects at
 once.
 
 - **The project creator.** If the template grants the project creator permissions (the "Project Creators"

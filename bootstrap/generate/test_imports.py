@@ -40,7 +40,7 @@ def main() -> None:
         for rel, data in files.items():
             Path(tmp, rel).parent.mkdir(parents=True, exist_ok=True)
             Path(tmp, rel).write_text(dump_locals(Path(rel).stem, data) if rel.endswith(".tf") else dump_yaml(data))
-        creates = planned(Path(tmp), {"edition": "developer", "permission_template_name": "T"})
+        creates = planned(Path(tmp), {"permission_template_name": "T"})
     addrs = {a for a, _, _ in creates}
     x = PROJECT.format('"A:x"') + "."
     assert f"{x}sonarqube_permissions.groups[\"Devs\"]" in addrs and f"{x}sonarqube_permissions.groups[\"Ops\"]" not in addrs, "standard groups minus excluded"
@@ -49,6 +49,7 @@ def main() -> None:
     pub = PROJECT.format('"A:pub"') + ".sonarqube_permissions."
     assert pub + 'users["bob"]' not in addrs and pub + 'users["ci"]' in addrs, "public: a grant of only implicit permissions is left out"
     assert PROJECT.format('"A:new"') + ".sonarqube_qualitygate_project_association.this[0]" in addrs
+    assert f"{x}sonarqube_github_binding.this[0]" in addrs, "no edition gating: a binding in the files is planned"
     assert not any(t in a for a in addrs for t in ("usergroup_association.this[\"g|", "activate_rule", "sonarqube_rule", "sonarqube_plugin")), "SQ-21: not managed"
     assert not any('alm_github.this["gk"]' in a for a in addrs), "SQ-52: a key-only integration is never created"
     r = classify(creates, snap)
@@ -57,19 +58,19 @@ def main() -> None:
     assert imported[f"{x}sonarqube_qualitygate_project_association.this[0]"] == "Gate G/A:x", "gate by name, from the team layer"
     assert imported[f"{x}sonarqube_qualityprofile_project_association.this[\"java\"]"] == "P/A:x/java"
     assert imported[f"{x}sonarqube_project_links.this[\"Docs\"]"] == "L1/A:x"
-    assert imported["module.stack.module.platform.sonarqube_qualityprofile.this[\"java/p\"]"] == "PK"
-    assert imported["module.stack.module.platform.sonarqube_permission_template.default"] == "T1"
-    assert 'module.stack.module.platform.sonarqube_setting.this["sonar.a"]' in r["idempotent"], "setting imports fail on 26.11: created instead"
-    assert 'module.stack.module.platform.sonarqube_setting.multi["sonar.m"]' in r["new"], "SQ-17: multi-value instance settings have their own address"
+    assert imported["module.stack.sonarqube_qualityprofile.this[\"java/p\"]"] == "PK"
+    assert imported["module.stack.sonarqube_permission_template.default"] == "T1"
+    assert 'module.stack.sonarqube_setting.this["sonar.a"]' in r["idempotent"], "setting imports fail on 26.11: created instead"
+    assert 'module.stack.sonarqube_setting.multi["sonar.m"]' in r["new"], "SQ-17: multi-value instance settings have their own address"
     new = set(r["new"])
     assert PROJECT.format('"A:new"') + ".sonarqube_project.this" in new and f"{x}sonarqube_github_binding.this[0]" in new, r["new"]
-    assert r["conflict"] == ['module.stack.module.platform.sonarqube_alm_github.this["gh"]'], r["conflict"]
+    assert r["conflict"] == ['module.stack.sonarqube_alm_github.this["gh"]'], r["conflict"]
     assert f"{x}sonarqube_permissions.groups[\"Devs\"]" in r["idempotent"], "A:x has ':' - its permission ID cannot be expressed"
-    assert 'to = module.stack.module.platform.sonarqube_qualityprofile.this["java/p"]\n  id = "PK"' in render(r["import"])
+    assert 'to = module.stack.sonarqube_qualityprofile.this["java/p"]\n  id = "PK"' in render(r["import"])
     assert render([("x", "Docs ${env}/%{y}")]).endswith('id = "Docs $${env}/%%{y}"\n}\n'), "SQ-38: literal, not an HCL template"
     # --only-creates: an existing state manages most already; import only what the plan creates
     plan = {"resource_changes": [{"mode": "managed", "address": f"{x}sonarqube_project.this", "change": {"actions": ["create"]}},
-                                 {"mode": "managed", "address": "module.stack.module.platform.sonarqube_qualityprofile.this[\"java/p\"]", "change": {"actions": ["no-op"]}},
+                                 {"mode": "managed", "address": "module.stack.sonarqube_qualityprofile.this[\"java/p\"]", "change": {"actions": ["no-op"]}},
                                  {"mode": "managed", "address": "acme_thing.x", "change": {"actions": ["create"]}}]}
     kept, uncovered = only_creates(r, plan)
     assert kept["import"] == [(f"{x}sonarqube_project.this", "A:x?retrieve_badge_token=false")] and not kept["idempotent"], kept

@@ -23,7 +23,7 @@ def main() -> None:
         assert path.read_text() == "# keep me\nkey: acme:payments\nname: Pay  # and me\n", path.read_text()
         assert views == [data / "config/applications/app.yaml"], views
         assert yaml.safe_load(views[0].read_text())["projects"] == ["acme:payments", "acme:shop"]
-        assert block == 'moved {\n  from = module.project_factory.module.project["acme:pay"]\n  to   = module.project_factory.module.project["acme:payments"]\n}\n'
+        assert block == 'moved {\n  from = module.project["acme:pay"]\n  to   = module.project["acme:payments"]\n}\n'
 
         rename(data, "acme:shop", "acme:shop-v2", r"^\S+$")  # quoted and unindented list items too
         assert yaml.safe_load((data / "config/applications/app.yaml").read_text())["projects"] == ["acme:payments", "acme:shop-v2"]

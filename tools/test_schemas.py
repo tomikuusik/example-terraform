@@ -53,7 +53,7 @@ def main() -> None:
     assert not valid(gate, {"name": "G", "is_default": False, "editors": {"groups": ["g"]}}), "no gate editors"
     assert "rule.schema.json" not in schemas, "custom rules are made in the UI"
 
-    # The provider cannot handle these: they would fail the apply (platform data: modules/platform validations).
+    # The provider cannot handle these: they would fail the apply (platform data: modules/stack validations).
     login = project["properties"]["user_roles"]["propertyNames"]
     assert jsonschema.Draft7Validator(login).is_valid("ci-bot") and not jsonschema.Draft7Validator(login).is_valid("User.Mixed"), "provider bug"
     links = jsonschema.Draft7Validator(project["properties"]["links"])

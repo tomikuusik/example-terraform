@@ -118,9 +118,9 @@ def main() -> None:
                                                              'module.old["A:y"].sonarqube_qualitygate_project_association.this'], r3
     assert "still in the configuration" in next(u for u in r3.unmatched if "A:z" in u), "removed {} cannot target a resource still in config"
     # SQ-50: a resource declared with zero instances (alm = {}) has no change, but removed {} still can't target it
-    alm = rc('module.stack.module.platform.sonarqube_alm_github.this["gh"]', "sonarqube_alm_github", ["delete"], {"key": "gh"})
-    conf = {"root_module": {"module_calls": {"stack": {"module": {"module_calls": {"platform": {"module": {"resources": [
-        {"address": "sonarqube_alm_github.this", "mode": "managed", "type": "sonarqube_alm_github"}]}}}}}}}}
+    alm = rc('module.stack.sonarqube_alm_github.this["gh"]', "sonarqube_alm_github", ["delete"], {"key": "gh"})
+    conf = {"root_module": {"module_calls": {"stack": {"module": {"resources": [
+        {"address": "sonarqube_alm_github.this", "mode": "managed", "type": "sonarqube_alm_github"}]}}}}}
     r8 = plan_moves({"resource_changes": [alm], "configuration": conf}, rules, [{"type": "sonarqube_alm_github"}])
     assert not r8.forgotten and "still in the configuration" in r8.unmatched[0], r8
     assert list(plan_moves({"resource_changes": [alm]}, rules, [{"type": "sonarqube_alm_github"}]).forgotten) == [resource_address(alm["address"])]

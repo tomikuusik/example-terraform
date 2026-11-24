@@ -1,4 +1,4 @@
-"""Project files and their folders (modules/project-factory, modules/project)."""
+"""Project files and their folders (modules/stack resolve.tf, modules/project)."""
 
 import re
 from datetime import datetime
@@ -52,7 +52,7 @@ def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[s
     public = p.get("visibility") == "public"
     if public:
         d["visibility"] = "public"
-    # Tags the factory derives from sof_code / service_id are not repeated in `tags`.
+    # Tags the stack derives from sof_code / service_id are not repeated in `tags`.
     derived = {re.sub(r"[^a-z0-9._+#-]", "-", f"{prefix}{d[f]}".lower()) for f, prefix in PROPERTY_TAG_PREFIXES.items() if f in d}
     if tags := sorted(set(p.get("tags", [])) - set(c.cfg["standard_tags"]) - derived):
         d["tags"] = tags

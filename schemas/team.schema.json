@@ -159,7 +159,7 @@
         "alm",
         "repository"
       ],
-      "description": "GitHub repository binding (Developer edition+; skipped with a warning on Community Build)"
+      "description": "GitHub repository binding (Developer edition+; the apply fails on Community Build)"
     }
   }
 }

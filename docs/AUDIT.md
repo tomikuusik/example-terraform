@@ -97,7 +97,7 @@ files cannot tell whether two are identical (that needs `api/qualityprofiles/com
 
 One at a time, in this order:
 
-1. `tofu -chdir=environments/<env> state rm 'module.stack.module.platform.sonarqube_qualityprofile.this["<lang>/<slug>"]'`
+1. `tofu -chdir=environments/<env> state rm 'module.stack.sonarqube_qualityprofile.this["<lang>/<slug>"]'`
    in every environment (`prevent_destroy`).
 2. Delete its file, `mise run schemas`.
 3. Apply: removes its editor grants.
@@ -105,7 +105,7 @@ One at a time, in this order:
 
 ## Permission templates
 
-Only the **default project template** is managed (`modules/platform/main.tf`): the template, its default flag
+Only the **default project template** is managed (`modules/stack/instance.tf`): the template, its default flag
 for projects, and one grant per standard group. Everything else on it (user grants, `ignore_groups`, the project
 creator grants, a `projectKeyPattern`) and every other template is left as is; the bootstrap lists each under
 "Not managed".

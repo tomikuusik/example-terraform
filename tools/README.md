@@ -108,7 +108,7 @@ Moving a project between teams is a manual pull request.
 - Changes the `key` line; comments and layout stay.
 - Renames the file (`:` becomes `_`).
 - Updates the `projects:` lists in applications and portfolios.
-- Appends `moved { from = module.project_factory.module.project["OLD"] to = …["NEW"] }` to
+- Appends `moved { from = module.project["OLD"] to = …["NEW"] }` to
   `modules/stack/moved.tf`. The module instance is keyed by the project key, so without the block the plan
   would destroy and recreate the project. The tool drops an earlier block that a rename back makes invalid,
   and chains blocks with the same target: A → B, B → C, C → B leaves A → C, C → B.

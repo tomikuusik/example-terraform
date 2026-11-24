@@ -9,12 +9,6 @@ variable "sonar_token" {
   sensitive   = true
 }
 
-variable "edition" {
-  description = "SonarQube edition: community, developer, enterprise or datacenter (checked in modules/stack)."
-  type        = string
-  default     = "community"
-}
-
 variable "permission_template_name" {
   description = "Name of the instance's default project permission template (written to terraform.auto.tfvars.json by bootstrap/generate/config/)."
   type        = string

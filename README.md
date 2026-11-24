@@ -102,7 +102,7 @@ Before your first `tofu apply`, configure a real backend in `environments/main/v
 ### Bind a project to a GitHub repository
 
 A binding links a project to a repository, so SonarQube decorates its pull requests. Bindings need
-Developer edition or higher. On Community Build, a `check` warns and the bindings are skipped.
+Developer edition or higher. Nothing checks the edition: on Community Build, a binding fails the apply.
 
 1. Make sure the GitHub integration is in `platform/alm.tf`, managed or key-only. See
    [Add the GitHub integration](#add-the-github-integration).
@@ -169,7 +169,7 @@ OpenTofu then never creates, changes or deletes it, and bindings may name it; a 
 the integration doesn't exist in SonarQube. To manage it later, replace the entry with `url`, `app_id` and
 `client_id` (the create fails while it exists, as above). The reverse, `managed = false` on a managed
 integration, deletes it in SonarQube unless you first run
-`tofu state rm 'module.stack.module.platform.sonarqube_alm_github.this["my-github"]'`.
+`tofu state rm 'module.stack.sonarqube_alm_github.this["my-github"]'`.
 
 ### Sort out `_cleanup`, `_conflict` and `_unowned`
 
@@ -209,7 +209,7 @@ remove the project from the state, and it stays in SonarQube.
 2. Before the apply, in each environment, remove the project from the state:
 
    ```bash
-   tofu -chdir=environments/<env> state rm 'module.stack.module.project_factory.module.project["KEY"]'
+   tofu -chdir=environments/<env> state rm 'module.stack.module.project["KEY"]'
    ```
 
 3. Plan and apply.
@@ -272,7 +272,7 @@ For some objects changed outside OpenTofu, the provider fails instead of plannin
 | Error | Cause | Fix |
 |---|---|---|
 | `No quality gate has been found for name X` | The gate was renamed in the UI. Gates are read by name. | Rename it back in the UI. |
-| `Project 'X' not found` (reading an association) | The project was deleted in the UI. | `tofu state rm 'module.stack.module.project_factory.module.project["X"]'`. The plan recreates the project, without its history. |
+| `Project 'X' not found` (reading an association) | The project was deleted in the UI. | `tofu state rm 'module.stack.module.project["X"]'`. The plan recreates the project, without its history. |
 | `User with login 'X' is not found` | The user was deactivated. | Remove their `user_roles` entries. |
 | `Insufficient privileges` reading a project just created | The token's user has no *Browse* on it. | Grant it, then `tofu untaint` the project. It exists, and a replace would hit `prevent_destroy`. |
 
@@ -312,7 +312,7 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `platform/alm.tf` | GitHub integrations: key, `url`, `app_id`, `client_id`; or key only, `managed = false`. |
 | `config/quality_gates/<slug>.yaml` | One gate per file (`-2`, `-3`, … when two names give the same slug). At most one has `is_default`; with none, the built-in default stays. |
 | `config/quality_profiles/<language>/<slug>.yaml` | One profile per file: name, parent, default, editors. Its rules are tuned in the UI. |
-| `config/applications/`, `config/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). |
+| `config/applications/`, `config/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). Applied as they are; on a lower edition the apply fails. |
 | `projects/s<service_id>/` | The projects of one service, from the GitHub match. `_team.yml` holds defaults for every project in the folder. |
 | `projects/_cleanup/` | No analysis within `cleanup_after_days`, or never analyzed: candidates for deletion. |
 | `projects/_conflict/` | Ambiguous GitHub match: one key, several repositories, or several keys (`FOO:pay`, `FOO_pay`) for one repository. Generated anyway; fix by hand (`.bootstrap/reports/match.md`). |
@@ -321,11 +321,8 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `projects/<folder>/<KEY>.yaml` | One project. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name. The key inside the file is what counts. |
 | `schemas/` | Generated JSON Schemas and issue form dropdowns (`mise run schemas`). |
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, overlay ([environments/main](environments/main/README.md)). |
-| `modules/stack` | One instance: reads `config/` and `projects/`, applies the overlay, calls the modules below. `moved.tf` holds key renames. |
-| `modules/platform` | Permission template, gates, profiles, settings, GitHub integration. |
-| `modules/project-factory` | Reads `projects/`, applies precedence, one `module.project` per key. |
+| `modules/stack` | One instance, one file per stage: `variables.tf` (inputs), `data.tf` (reads `config/`, `projects/`), `resolve.tf` (overlay, precedence), `instance.tf` and `quality.tf` (template, settings, GitHub integration, gates, profiles), `projects.tf` (one `module.project` per key), `views.tf` (applications, portfolios), `outputs.tf`. `moved.tf` holds key renames. |
 | `modules/project` | One project: tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
-| `modules/views` | Applications and portfolios. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
 | `.github/` | Issue form, issue-to-PR workflow, CI validation. |
@@ -432,9 +429,17 @@ CI runs both.
 ### How the pieces fit
 
 The data files describe what should exist. `environments/<env>` is the root module OpenTofu runs. It calls
-`modules/stack` with `platform/` and the data folders. The stack applies the environment's overlay and calls
-`modules/platform` for instance-wide objects, `modules/project-factory` for projects, and `modules/views` for
-applications and portfolios.
+`modules/stack` with `platform/` and the data folders. The stack runs top to bottom, one file per stage: read
+the data files (`data.tf`), resolve the overlay and precedence (`resolve.tf`), create the instance-wide objects
+(`instance.tf`, `quality.tf`), then the projects (`projects.tf`, one `modules/project` each), then the
+applications and portfolios (`views.tf`).
+
+Nothing checks the SonarQube edition: what the data files contain is applied. Applications and bindings
+need Developer edition or higher, portfolios Enterprise or higher; on a lower edition, their apply fails.
+
+Resources only one environment has go in plain `.tf` files in `environments/<env>/`, next to
+`module "stack"`. Its outputs `projects`, `quality_gate_names`, `quality_profile_names` and `alm_keys` give
+them the keys and names to refer to.
 
 Groups and users are never created. They exist in SonarQube (local, AD or SCIM), and the data refers to them
 by name.

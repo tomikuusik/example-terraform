@@ -8,7 +8,7 @@ import yaml
 
 from tools.lib.common import load_yaml
 
-ADDRESS = "module.project_factory.module.project[{}]"  # in modules/stack; the factory keys module instances by project key
+ADDRESS = "module.project[{}]"  # in modules/stack, keyed by project key
 VIEWS = ("config/applications", "config/portfolios")
 
 

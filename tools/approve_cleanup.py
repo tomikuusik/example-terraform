@@ -34,7 +34,7 @@ CONFIG: Json = {
     "env_var": "ISSUE_BODY",
     "root": ".",
 }
-PROFILE = 'module.stack.module.platform.sonarqube_qualityprofile.this["{}"]'
+PROFILE = 'module.stack.sonarqube_qualityprofile.this["{}"]'
 
 
 class ApproveError(Exception):

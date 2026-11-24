@@ -8,7 +8,6 @@ from tools.lib.common import Json
 
 
 def convert(c: Converter) -> Json:
-    inst = c.snap["instance.json"]
     gates = platform.gates(c)
     profiles = platform.profiles(c)
     platform.alm(c)
@@ -48,4 +47,4 @@ def convert(c: Converter) -> Json:
         "standard_tags": c.cfg["standard_tags"],
         "project_key_pattern": c.cfg["project_key_pattern"],
     }, "conventions")
-    return {"permission_template_name": template, "edition": inst["edition"]}
+    return {"permission_template_name": template}

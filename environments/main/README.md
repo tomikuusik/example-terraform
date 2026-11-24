@@ -22,20 +22,20 @@ Before the first apply, set a real backend in `versions.tf`.
 | File | Contents |
 |---|---|
 | `main.tf` | `module "platform_data"` (`platform/`) and `module "stack"`. |
-| `moved.tf` | The move of the former root wiring into `module.stack`, and the blocks `mise run moved:generate` writes between its markers. Delete them once applied. |
+| `*.tf` (your own) | Resources only this environment has; they may use `module.stack` outputs. |
+| `moved.tf` | Not committed: the blocks `mise run moved:generate` writes between its markers. Delete them once applied. |
 | `moved_imports.tf` | Written by `mise run moved:generate` where a move would still replace: `import` plus `removed { destroy = false }`. Delete it once applied. |
 | `imports.tf` | Written by `bootstrap/generate/imports.py`. Apply it once, then delete it. |
-| `variables.tf` | Connection, edition, permission template name, secrets. |
+| `variables.tf` | Connection, permission template name, secrets. |
 | `outputs.tf` | `projects_resolved`: the final merged configuration per project. |
 | `providers.tf`, `versions.tf` | Provider and backend. |
-| `terraform.auto.tfvars.json` | Permission template name and edition, written by `bootstrap/generate/config/`. No secrets; committed. |
+| `terraform.auto.tfvars.json` | Permission template name, written by `bootstrap/generate/config/`. No secrets; committed. |
 
 ## Variables
 
 | Variable | Set through | Value |
 |---|---|---|
 | `sonar_host`, `sonar_token` | `TF_VAR_sonar_host`, `TF_VAR_sonar_token` | Connection. |
-| `edition` | `terraform.auto.tfvars.json` | `community` (default), `developer`, `enterprise` or `datacenter`. Decides whether applications, portfolios and bindings are applied. |
 | `permission_template_name` | `terraform.auto.tfvars.json` | Name of the instance's default project permission template. |
 | `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `platform/instance.tf`. |
 | `alm_secrets` | `TF_VAR_alm_secrets` | JSON, one entry per `platform/alm.tf` key. |

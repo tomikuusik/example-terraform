@@ -56,7 +56,7 @@ def collect(platform_dir: Path, config_dir: Path, projects_dir: Path) -> Json:
     }
 
 
-# What modules/stack and modules/project-factory read; any other file there is silently ignored by OpenTofu.
+# What modules/stack reads (data.tf); any other file there is silently ignored by OpenTofu.
 READ = re.compile(r"projects/[^/]+/([^/]+\.yaml|_team\.yml)|config/(applications|portfolios|quality_gates)/[^/]+\.yaml"
                   r"|config/quality_profiles/[^/]+/[^/]+\.yaml")
 
@@ -148,7 +148,7 @@ def project_properties(d: Json) -> Json:
                 "summary_comment_enabled": {"type": "boolean"},
             },
             ["alm", "repository"],
-            description="GitHub repository binding (Developer edition+; skipped with a warning on Community Build)",
+            description="GitHub repository binding (Developer edition+; the apply fails on Community Build)",
         ),
     }
 

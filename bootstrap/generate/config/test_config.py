@@ -59,7 +59,7 @@ def main() -> None:
     conv = Converter(snap, load_settings(None), props)
     tfvars = convert(conv)
     f = {k: v[0] for k, v in conv.files.items()}
-    assert tfvars == {"permission_template_name": "Default template", "edition": "developer"}, tfvars
+    assert tfvars == {"permission_template_name": "Default template"}, tfvars
     assert f["platform/instance.tf"]["settings"] == {"sonar.a": "1"}, "SQ-12: MQR mode is API v2 only, reported"
     assert any("sonar.multi-quality-mode.enabled" in x for x in conv.report["Not managed"])
     assert f["platform/instance.tf"]["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"

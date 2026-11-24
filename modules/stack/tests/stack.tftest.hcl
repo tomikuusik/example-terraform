@@ -1,10 +1,10 @@
 # tofu test (from modules/stack, mise run modules:test): an environment with an overlay, an extra,
-# an excluded and an overridden project. Plan only, against a mock provider - no SonarQube.
+# an excluded and an overridden project; platform data the API would refuse fails the plan.
+# Plan only, against a mock provider - no SonarQube.
 mock_provider "sonarqube" {}
 
 variables {
   data_dir                 = "tests/data"
-  edition                  = "developer" # applications in tests/data are applied
   permission_template_name = "Default template"
   platform = {
     conventions = {
@@ -68,7 +68,7 @@ run "environment" {
     error_message = "the extra project keeps its own folder: ${jsonencode(output.projects_resolved["acme:extra"])}"
   }
   assert {
-    condition     = output.instance.settings == { "sonar.a" = "1", "sonar.c" = "3" } && output.instance.multi_settings == { "sonar.m" = ["x"] }
+    condition     = output.instance.settings == { "sonar.a" = "1", "sonar.c" = "3" } && jsonencode(output.instance.multi_settings) == jsonencode({ "sonar.m" = ["x"] })
     error_message = "maps merge per key, null removes: ${jsonencode(output.instance)}"
   }
   assert {
@@ -76,7 +76,7 @@ run "environment" {
     error_message = "lists replace"
   }
   assert {
-    condition     = jsonencode(module.platform.alm_keys) == jsonencode(["gh2", "gh3"])
+    condition     = jsonencode(output.alm_keys) == jsonencode(["gh2", "gh3"])
     error_message = "alm: null removes, a new key adds, a key-only one is kept"
   }
 }
@@ -106,4 +106,89 @@ run "exclude_listed_in_view" {
   variables {
     exclude_projects = ["acme:gone"]
   }
+}
+
+run "bindings_and_views_always_applied" {
+  command = plan
+
+  assert {
+    condition     = keys(sonarqube_application.this) == ["app"] && length(module.project["acme:a"].key) > 0
+    error_message = "no edition gating: configured views are planned"
+  }
+}
+
+run "architectureadmin" {
+  command = plan
+  variables {
+    platform = {
+      conventions = { permission_sets = { a = ["admin", "architectureadmin"] }, standard_groups = {}, standard_tags = [] }
+      instance    = {}
+      alm         = {}
+    }
+  }
+  expect_failures = [var.platform]
+}
+
+run "unknown_set" {
+  command = plan
+  variables {
+    platform = {
+      conventions = { permission_sets = {}, standard_groups = { g = "nope" }, standard_tags = [] }
+      instance    = {}
+      alm         = {}
+    }
+  }
+  expect_failures = [var.platform]
+}
+
+run "mqr_mode" {
+  command = plan
+  variables {
+    overlay = { instance = { settings = { "sonar.multi-quality-mode.enabled" = "true" } } }
+  }
+  expect_failures = [output.instance]
+}
+
+run "setting_key" {
+  command = plan
+  variables {
+    overlay = { instance = { multi_settings = { "other.key" = ["x"] } } }
+  }
+  expect_failures = [output.instance]
+}
+
+run "secured_key" {
+  command = plan
+  variables {
+    overlay          = { instance = { secured_settings = ["sonar.plain"] } }
+    secured_settings = { "sonar.plain" = "v" }
+  }
+  expect_failures = [output.instance]
+}
+
+run "alm_key_only" {
+  command = plan
+  variables {
+    overlay = { alm = { legacy = { managed = false } } }
+  }
+  assert {
+    condition     = keys(sonarqube_alm_github.this) == ["gh"] && output.alm_keys == ["gh", "legacy"]
+    error_message = "key-only: not created, bindings may name it: ${jsonencode(output.alm_keys)}"
+  }
+}
+
+run "alm_managed_without_url" {
+  command = plan
+  variables {
+    overlay = { alm = { gh = { app_id = "1", client_id = "c" } } }
+  }
+  expect_failures = [var.overlay]
+}
+
+run "alm_key_only_with_url" {
+  command = plan
+  variables {
+    overlay = { alm = { gh = { managed = false, url = "https://api.github.com" } } }
+  }
+  expect_failures = [var.overlay]
 }
