@@ -297,7 +297,7 @@ Do this once, if an environment's state already manages links of a built-in type
 
 ### Run OpenTofu in CI
 
-`.github/workflows/ci.yaml` runs the checks (`validate.yml`), then one job per `environments/<env>`
+`.github/workflows/ci.yaml` runs one job per `environments/<env>`
 (`example` excluded): it builds the image with buildah and runs `bin/plan <env>` in it with podman. Only on
 a push to `main`, a separate step then runs `bin/apply <env>`, which applies that saved plan, without approval. The
 job summary shows a table of changes per resource type and every delete, replace and forget; the job log has the full
@@ -367,11 +367,11 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
 | `bin/` | `plan`, `apply` (OpenTofu per environment, used by CI and Docker), `summary` (plan JSON to Markdown), `functions.sh` (shared by them). |
 | `Dockerfile` | The image CI and Docker users run `bin/` in: OpenTofu, `bash`, `jq`. |
-| `.github/` | Issue form, issue-to-PR workflow, CI: checks, plan and apply per environment. |
+| `.github/` | Issue form, issue-to-PR workflow, CI: plan and apply per environment. |
 
 The platform data is the `default` of a typed variable, HCL with literal values only: `tools/schemas.py`
 reads it, and an expression fails. Keep `default` the variable's last attribute: the bootstrap rewrites it
-there. Until the first `generate`, the defaults and `data/` hold an empty skeleton, so CI can validate. Gates, profiles, views and projects are YAML, for the issue form.
+there. Until the first `generate`, the defaults and `data/` hold an empty skeleton, so the checks pass. Gates, profiles, views and projects are YAML, for the issue form.
 
 ### Project file
 
@@ -430,7 +430,7 @@ Options in `environments/<env>/main.tf`: `overlay` of `module "defaults"`, the o
 | `exclude_projects` | Keys not managed in this environment. They also leave its applications and portfolios. Excluding a project the environment already manages needs the `state rm` from [Delete a project](#delete-a-project). |
 | `project_overrides` | Per key, fields that win over the project file. An unknown key, or a field a project file can't have, fails the plan. |
 
-CI validates every tracked `environments/*/`, and the project schemas also check `environments/<env>/projects/`.
+`mise run check` validates every `environments/*/`, and the project schemas also check `environments/<env>/projects/`.
 
 ### Checks
 
@@ -439,7 +439,7 @@ CI validates every tracked `environments/*/`, and the project schemas also check
 | `mise run check` | pre-commit: schemas, generated files up to date, ruff, mypy, shellcheck (`bin/`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
 | `mise run tools:test` | Every `test_*.py`. |
 
-CI runs both.
+CI does not run them: run them before you push. `pre-commit install` runs the same hooks on every commit.
 
 ### Limits
 

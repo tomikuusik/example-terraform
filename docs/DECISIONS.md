@@ -9,7 +9,7 @@ or Python, state in Artifactory (placeholders), automatic apply on `main`, no pl
 
 | Decision | Why |
 |---|---|
-| `validate.yml` is only a reusable workflow; `ci.yaml` calls it before the plans. | One run of the checks per push, and no plan of a change that fails them. Branch protection now names `ci / validate`. |
+| No checks job in CI: `validate.yml` is gone. | Asked for: workflows cannot use mise. The checks run locally (`mise run check`, `tools:test`). |
 | The matrix is every `environments/*/` but `example`. | `example` is a sample; a new environment fails its plan until its GitHub Environment has secrets, so nothing applies by accident. |
 | Plan and apply are separate steps; `bin/apply` only applies the plan `bin/plan` saved, and runs only on a push to `main`. | Asked for. The apply cannot do more than the plan in the same job showed. |
 | Only the Markdown summary goes to the job summary; nothing is uploaded. | `*.tfplan` and `plan.json` hold secret values; the text plan is already in the job log. |
