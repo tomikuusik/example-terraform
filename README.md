@@ -303,6 +303,14 @@ a push to `main`, a separate step then runs `bin/apply <env>`, which applies tha
 job summary shows a table of changes per resource type and every delete, replace and forget; the job log has the full
 plan. One run per environment at a time.
 
+`.github/workflows/ci-mise.yaml` does the same without an image, for runners that may use only `actions/checkout`:
+it downloads mise (pinned version and SHA-256) and installs only `opentofu`, `sops` and `jq` from `mise.toml`, all
+from Artifactory. `MISE_URL_REPLACEMENTS` sends every mise request for `github.com` and `api.github.com` (downloads,
+checksums, signatures, attestations) to the remote repositories `github` and `github-api` under `MIRROR`, with the
+login from `~/.netrc` (`vars.ARTIFACTORY_USER`, `secrets.ARTIFACTORY_TOKEN`). Replace the placeholders in its `env:`.
+Keep one of the two workflows. Both together are safe but wasteful: they share the concurrency group, so the
+second job plans after the first applied and finds nothing to apply.
+
 Set up once per environment:
 
 1. In `environments/<env>/versions.tf`, replace the placeholders of `backend "remote"`: `hostname` (your
