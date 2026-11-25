@@ -11,7 +11,12 @@ locals {
   }
 }
 
-output "views" {
-  description = "applications / portfolios => key => decoded file, without excluded projects."
-  value       = local.views
+output "applications" {
+  description = "Application key => decoded file, without excluded projects."
+  value       = local.views.applications
+}
+
+output "portfolios" {
+  description = "Portfolio key => decoded file, without excluded projects."
+  value       = local.views.portfolios
 }

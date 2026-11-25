@@ -1,5 +1,5 @@
 resource "sonarqube_application" "this" {
-  for_each    = var.views.applications
+  for_each    = var.applications
   key         = each.key
   name        = each.value.name
   description = each.value.description
@@ -9,7 +9,7 @@ resource "sonarqube_application" "this" {
 }
 
 resource "sonarqube_portfolio" "this" {
-  for_each       = var.views.portfolios
+  for_each       = var.portfolios
   key            = each.key
   name           = each.value.name
   description    = each.value.description

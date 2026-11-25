@@ -64,7 +64,7 @@ run "exclude_listed_in_view" {
     exclude_projects = ["acme:gone"]
   }
   assert {
-    condition     = !contains(output.views.applications.app.projects, "acme:gone")
+    condition     = !contains(output.applications.app.projects, "acme:gone")
     error_message = "excluded project still in the application"
   }
 }

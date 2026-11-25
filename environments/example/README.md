@@ -10,7 +10,7 @@ An example of a second environment: the same modules and data files (`data/`) as
 | `main.tf`, `module "platform"` | Each root variable passed to its own input. |
 | `main.tf`, `module "platform"` `after` | The template grants wait for a group this environment creates. |
 | `main.tf`, `module "data"` | `extra_projects_dirs`: projects only this environment has (`projects/`). `project_overrides`: fields that win over a project file. `exclude_projects` (not used here): keys of `data/projects` not managed here. |
-| `main.tf`, `module "stack"` | `conventions` built from the root variables, applied to every project (the extra group and tag). `depends_on`: the content after the instance-wide resources and this environment's own group. |
+| `main.tf`, `module "stack"` | The conventions (root variables) and the `modules/data` outputs, one input each; the conventions apply to every project (the extra group and tag). `depends_on`: the content after the instance-wide resources and this environment's own group. |
 | `custom.tf` | Resources only this environment has: the extra standard group, and a webhook on the extra project from `module.stack.projects`. |
 | `projects/demo/example_demo.yaml` | The extra project, in the usual project file format. |
 | `outputs.tf` | The resolved projects. |

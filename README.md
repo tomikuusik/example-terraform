@@ -396,9 +396,9 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `schemas/` | Generated JSON Schemas and issue form dropdowns (`mise run schemas`). |
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, platform data in `terraform.auto.tfvars.json` ([environments/main](environments/main/README.md); [environments/example](environments/example/README.md) shows every option). |
 | `modules/platform` | One input per platform value: the checks of each, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys`. |
-| `modules/data` | No provider, no resources. Reads the data files (`data/`), one file per domain that checks its data and outputs it: `quality.tf` (gates, profiles), `projects.tf` (only what the files set: precedence, extra folders, excludes, overrides; gate and profile slugs to names; checked), `views.tf` (applications, portfolios). |
-| `modules/stack` | The content, one file per stage: `quality.tf` (gates, profiles), `projects.tf` (the conventions applied: standard groups and tags, permission sets into permissions; then one `module.project` per key), `views.tf` (applications, portfolios), `outputs.tf`. Takes `conventions`, `alm` (built from the root variables, checked against the projects in `variables.tf`) and `quality`, `projects`, `views` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
-| `modules/project` | One project from its resolved config: tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
+| `modules/data` | No provider, no resources. Reads the data files (`data/`), one file per domain that checks its data and outputs it, one output per kind: `quality.tf` (`gates`, `profiles`, `profile_editors`), `projects.tf` (`projects`: only what the files set: precedence, extra folders, excludes, overrides; gate and profile slugs to names; checked), `views.tf` (`applications`, `portfolios`). |
+| `modules/stack` | The content, one file per stage: `quality.tf` (gates, profiles), `projects.tf` (the conventions applied: standard groups and tags, permission sets into permissions; then one `module.project` per key), `views.tf` (applications, portfolios), `outputs.tf`. Takes one input per value: `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `alm_keys` (from the root variables, checked against the projects in `variables.tf`) and `gates`, `profiles`, `profile_editors`, `projects`, `applications`, `portfolios` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
+| `modules/project` | One project, one input per field of its resolved config: key, name, visibility, tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
 | `bin/` | `plan` (decrypts `secrets.enc.json` first), `apply` (OpenTofu per environment, used by CI and Docker), `summary` (plan JSON to Markdown), `functions.sh` (shared by them). |
@@ -514,8 +514,8 @@ variables are the platform data, set in `terraform.auto.tfvars.json`; environmen
 2. `modules/data` reads the data files (`data/`) and applies the environment's project options
    (extra folders, excludes, overrides) and precedence: only what the files set, gate and profile slugs
    as names. It checks the files and has no provider and no resources.
-3. `modules/stack` gets the conventions (built from the root variables) and the data, one typed variable per
-   domain. It applies the conventions to each project (standard groups and tags, permission sets into
+3. `modules/stack` gets the conventions (the root variables) and the data, one typed variable per
+   value. It applies the conventions to each project (standard groups and tags, permission sets into
    permissions; checked in `variables.tf`) and creates the content, one file per stage: the gates and
    profiles (`quality.tf`), then the projects (`projects.tf`, one `modules/project` each), then the
    applications and portfolios (`views.tf`). The environment calls

@@ -1,18 +1,14 @@
 mock_provider "sonarqube" {}
 
 variables {
-  conventions = {
-    permission_sets     = { reader = ["codeviewer", "user"], admin = ["admin", "architectureadmin"] }
-    standard_groups     = { sonar-users = "reader", sonar-admins = "admin" }
-    standard_tags       = ["Managed"]
-    project_key_pattern = "^acme:\\S+$"
-  }
-  alm = { gh = { managed = true } }
-  quality = {
-    gates           = { strict = { name = "Strict", is_default = true, editors = { groups = ["ignored"] } } }
-    profiles        = { "java/my-java" = { name = "My Java", language = "java" } }
-    profile_editors = {}
-  }
+  permission_sets     = { reader = ["codeviewer", "user"], admin = ["admin", "architectureadmin"] }
+  standard_groups     = { sonar-users = "reader", sonar-admins = "admin" }
+  standard_tags       = ["Managed"]
+  project_key_pattern = "^acme:\\S+$"
+  alm_keys            = ["gh"]
+  gates               = { strict = { name = "Strict", is_default = true, editors = { groups = ["ignored"] } } }
+  profiles            = { "java/my-java" = { name = "My Java", language = "java" } }
+  profile_editors     = {}
   projects = {
     "acme:a" = {
       key         = "acme:a", name = "A", visibility = "private", quality_gate = "Strict", quality_profiles = { java = "My Java" }
@@ -21,7 +17,8 @@ variables {
       group_roles = {}, user_roles = {}, exclude_standard_groups = [], tags = ["team1", "Service 1"], team = "s1"
     }
   }
-  views = { applications = { app = { name = "App", projects = ["acme:a"] } }, portfolios = {} }
+  applications = { app = { name = "App", projects = ["acme:a"] } }
+  portfolios   = {}
 }
 
 run "resources" {
@@ -60,7 +57,7 @@ run "project_roles" {
         group_roles = { sonar-users = "admin", "Team X" = "reader" }, user_roles = { alice = "reader" }, exclude_standard_groups = ["sonar-admins"]
       }
     }
-    views = { applications = {}, portfolios = {} }
+    applications = {}
   }
   assert {
     condition     = jsonencode(output.projects_resolved["acme:b"].group_permissions) == jsonencode({ sonar-users = ["admin"] })
@@ -111,7 +108,7 @@ run "exclude_non_standard" {
 run "key_pattern" {
   command = plan
   variables {
-    conventions = { permission_sets = {}, standard_groups = {}, standard_tags = [], project_key_pattern = "^other:" }
+    project_key_pattern = "^other:"
   }
   expect_failures = [var.projects]
 }
@@ -119,7 +116,7 @@ run "key_pattern" {
 run "unknown_binding_alm" {
   command = plan
   variables {
-    alm = {}
+    alm_keys = []
   }
   expect_failures = [var.projects]
 }

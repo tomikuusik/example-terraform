@@ -24,15 +24,16 @@ module "stack" {
   source     = "../../modules/stack"
   depends_on = [module.platform]
 
-  conventions = {
-    permission_sets     = var.permission_sets
-    standard_groups     = var.standard_groups
-    standard_tags       = var.standard_tags
-    project_key_pattern = var.project_key_pattern
-  }
-  alm = var.alm
+  permission_sets     = var.permission_sets
+  standard_groups     = var.standard_groups
+  standard_tags       = var.standard_tags
+  project_key_pattern = var.project_key_pattern
+  alm_keys            = keys(var.alm)
 
-  quality  = module.data.quality
-  projects = module.data.projects
-  views    = module.data.views
+  gates           = module.data.gates
+  profiles        = module.data.profiles
+  profile_editors = module.data.profile_editors
+  projects        = module.data.projects
+  applications    = module.data.applications
+  portfolios      = module.data.portfolios
 }

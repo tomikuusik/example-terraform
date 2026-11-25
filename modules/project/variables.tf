@@ -1,25 +1,103 @@
-variable "config" {
-  description = "Resolved project config (modules/stack projects_resolved): gate and profile names, permissions per group and login."
+# Defaults use nullable = false: a null from the data files means the default, as optional() did.
+
+variable "key" {
+  description = "Project key."
+  type        = string
+}
+
+variable "name" {
+  description = "Project name, set at creation only."
+  type        = string
+}
+
+variable "visibility" {
+  description = "private or public."
+  type        = string
+  default     = "private"
+  nullable    = false
+}
+
+variable "quality_gate" {
+  description = "Gate name; null: the instance's default gate."
+  type        = string
+  default     = null
+}
+
+variable "quality_profiles" {
+  description = "Language => profile name."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+}
+
+variable "tags" {
+  description = "Project tags."
+  type        = list(string)
+  default     = []
+  nullable    = false
+}
+
+variable "group_permissions" {
+  description = "Group => permissions."
+  type        = map(list(string))
+  default     = {}
+  nullable    = false
+}
+
+variable "user_permissions" {
+  description = "Login => permissions."
+  type        = map(list(string))
+  default     = {}
+  nullable    = false
+}
+
+variable "settings" {
+  description = "Project settings, key => value."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+}
+
+variable "multi_settings" {
+  description = "Multi-value project settings, key => values."
+  type        = map(list(string))
+  default     = {}
+  nullable    = false
+}
+
+variable "field_settings" {
+  description = "Field-set project settings, key => list of { field = value }."
+  type        = map(list(map(string)))
+  default     = {}
+  nullable    = false
+}
+
+variable "links" {
+  description = "Link name => URL (no built-in link types)."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+}
+
+variable "main_branch" {
+  description = "Main branch name; null: not managed."
+  type        = string
+  default     = null
+}
+
+variable "new_code_period" {
+  description = "The project's new-code period; null: not managed."
+  type        = object({ type = string, value = optional(string) })
+  default     = null
+}
+
+variable "binding" {
+  description = "GitHub binding; null: none."
   type = object({
-    key               = string
-    name              = string
-    visibility        = optional(string, "private")
-    quality_gate      = optional(string)
-    quality_profiles  = optional(map(string), {})
-    tags              = optional(list(string), [])
-    group_permissions = optional(map(list(string)), {})
-    user_permissions  = optional(map(list(string)), {})
-    settings          = optional(map(string), {})
-    multi_settings    = optional(map(list(string)), {})
-    field_settings    = optional(map(list(map(string))), {})
-    links             = optional(map(string), {})
-    main_branch       = optional(string)
-    new_code_period   = optional(object({ type = string, value = optional(string) }))
-    binding = optional(object({
-      alm                     = string
-      repository              = string
-      monorepo                = optional(bool, false)
-      summary_comment_enabled = optional(bool)
-    }))
+    alm                     = string
+    repository              = string
+    monorepo                = optional(bool, false)
+    summary_comment_enabled = optional(bool)
   })
+  default = null
 }

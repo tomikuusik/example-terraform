@@ -21,12 +21,22 @@ locals {
   default_gates = [for g in local.gates : g if try(g.is_default, false)]
 }
 
-output "quality" {
-  description = "gates: slug => gate; profiles: \"<language>/<slug>\" => profile; profile_editors: \"<profile>|<group:|user:><name>\" => { profile, group, user }."
-  value       = { gates = local.gates, profiles = local.profiles, profile_editors = local.profile_editors }
+output "gates" {
+  description = "Gate slug => gate."
+  value       = local.gates
 
   precondition {
     condition     = length(local.default_gates) <= 1
     error_message = "At most one quality gate may have is_default: true."
   }
+}
+
+output "profiles" {
+  description = "\"<language>/<slug>\" => profile."
+  value       = local.profiles
+}
+
+output "profile_editors" {
+  description = "\"<profile>|<group:|user:><name>\" => { profile, group, user }."
+  value       = local.profile_editors
 }

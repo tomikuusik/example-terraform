@@ -1,5 +1,5 @@
 resource "sonarqube_qualitygate" "this" {
-  for_each   = var.quality.gates
+  for_each   = var.gates
   name       = each.value.name
   is_default = each.value.is_default
 
@@ -14,7 +14,7 @@ resource "sonarqube_qualitygate" "this" {
 }
 
 resource "sonarqube_qualityprofile" "this" {
-  for_each   = var.quality.profiles
+  for_each   = var.profiles
   name       = each.value.name
   language   = each.value.language
   parent     = each.value.parent
@@ -28,7 +28,7 @@ resource "sonarqube_qualityprofile" "this" {
 }
 
 resource "sonarqube_qualityprofile_usergroup_association" "this" {
-  for_each     = var.quality.profile_editors
+  for_each     = var.profile_editors
   profile_name = sonarqube_qualityprofile.this[each.value.profile].name
   language     = sonarqube_qualityprofile.this[each.value.profile].language
   group_name   = each.value.group

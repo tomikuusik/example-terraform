@@ -1,27 +1,27 @@
 resource "sonarqube_project" "this" {
-  project              = var.config.key
-  name                 = var.config.name
-  visibility           = var.config.visibility
-  tags                 = var.config.tags
+  project              = var.key
+  name                 = var.name
+  visibility           = var.visibility
+  tags                 = var.tags
   retrieve_badge_token = false
 
   # sonarqube_setting is global only: project settings are inline blocks
   dynamic "setting" {
-    for_each = var.config.settings
+    for_each = var.settings
     content {
       key   = setting.key
       value = setting.value
     }
   }
   dynamic "setting" {
-    for_each = var.config.multi_settings
+    for_each = var.multi_settings
     content {
       key    = setting.key
       values = setting.value
     }
   }
   dynamic "setting" {
-    for_each = var.config.field_settings
+    for_each = var.field_settings
     content {
       key          = setting.key
       field_values = setting.value
@@ -36,27 +36,27 @@ resource "sonarqube_project" "this" {
 }
 
 resource "sonarqube_qualitygate_project_association" "this" {
-  count      = var.config.quality_gate == null ? 0 : 1
-  gatename   = var.config.quality_gate
+  count      = var.quality_gate == null ? 0 : 1
+  gatename   = var.quality_gate
   projectkey = sonarqube_project.this.project
 }
 
 resource "sonarqube_qualityprofile_project_association" "this" {
-  for_each        = var.config.quality_profiles
+  for_each        = var.quality_profiles
   project         = sonarqube_project.this.project
   language        = each.key
   quality_profile = each.value
 }
 
 resource "sonarqube_permissions" "groups" {
-  for_each    = var.config.group_permissions
+  for_each    = var.group_permissions
   project_key = sonarqube_project.this.project
   group_name  = each.key
   permissions = each.value
 }
 
 resource "sonarqube_permissions" "users" {
-  for_each    = var.config.user_permissions
+  for_each    = var.user_permissions
   project_key = sonarqube_project.this.project
   login_name  = each.key
   permissions = each.value
@@ -65,13 +65,13 @@ resource "sonarqube_permissions" "users" {
     precondition {
       # provider 0.16.30 cannot read such a grant back
       condition     = lower(each.key) == each.key
-      error_message = "Project ${var.config.key}: user '${each.key}': logins with upper-case letters cannot be managed (provider bug); grant it through a group."
+      error_message = "Project ${var.key}: user '${each.key}': logins with upper-case letters cannot be managed (provider bug); grant it through a group."
     }
   }
 }
 
 resource "sonarqube_project_links" "this" {
-  for_each    = var.config.links
+  for_each    = var.links
   project_key = sonarqube_project.this.project
   name        = each.key
   url         = each.value
@@ -80,30 +80,30 @@ resource "sonarqube_project_links" "this" {
     precondition {
       # SonarQube types a link by its lower-cased name and refuses to delete built-in types
       condition     = !contains(["homepage", "ci", "issue", "scm", "scm_dev"], lower(each.key))
-      error_message = "Project ${var.config.key}: link '${each.key}' is a built-in link type, set by the scanner (sonar.links.*); remove it from the file (README \"Stop managing built-in project links\")."
+      error_message = "Project ${var.key}: link '${each.key}' is a built-in link type, set by the scanner (sonar.links.*); remove it from the file (README \"Stop managing built-in project links\")."
     }
   }
 }
 
 resource "sonarqube_project_main_branch" "this" {
-  count   = var.config.main_branch == null ? 0 : 1
+  count   = var.main_branch == null ? 0 : 1
   project = sonarqube_project.this.project
-  name    = var.config.main_branch
+  name    = var.main_branch
 }
 
 resource "sonarqube_new_code_periods" "this" {
-  count      = var.config.new_code_period == null ? 0 : 1
+  count      = var.new_code_period == null ? 0 : 1
   project    = sonarqube_project.this.project
-  type       = var.config.new_code_period.type
-  value      = var.config.new_code_period.value
+  type       = var.new_code_period.type
+  value      = var.new_code_period.value
   depends_on = [sonarqube_project_main_branch.this]
 }
 
 resource "sonarqube_github_binding" "this" {
-  count                   = var.config.binding == null ? 0 : 1
-  alm_setting             = var.config.binding.alm
+  count                   = var.binding == null ? 0 : 1
+  alm_setting             = var.binding.alm
   project                 = sonarqube_project.this.project
-  repository              = var.config.binding.repository
-  monorepo                = var.config.binding.monorepo ? "true" : "false"
-  summary_comment_enabled = var.config.binding.summary_comment_enabled == null ? null : tostring(var.config.binding.summary_comment_enabled)
+  repository              = var.binding.repository
+  monorepo                = var.binding.monorepo ? "true" : "false"
+  summary_comment_enabled = var.binding.summary_comment_enabled == null ? null : tostring(var.binding.summary_comment_enabled)
 }
