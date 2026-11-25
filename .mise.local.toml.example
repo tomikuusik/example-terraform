@@ -6,12 +6,8 @@
 # --- SonarQube (required) --------------------------------------------------------------
 # Instance to bootstrap and manage.
 SONAR_HOST = "https://sonarqube.example.com"
-# Admin token: 'Administer System' + Browse on every project (to read all of them).
+# Admin token: 'Administer System' + Browse on every project (to read all of them). OpenTofu's provider reads it too.
 SONAR_TOKEN = "replace-me"
-
-# --- OpenTofu provider (required; derived from the token above - leave as is) --------
-# The URL comes from sonar_host in environments/<env>/terraform.auto.tfvars.json.
-TF_VAR_sonar_token = "{{ env.SONAR_TOKEN }}"
 
 # --- GitHub (optional) -----------------------------------------------------------------
 # bootstrap/fetch/github.py calls `gh api`, which uses your `gh auth login` by default. Set a token

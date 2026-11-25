@@ -34,13 +34,12 @@ placeholders ([Run OpenTofu in CI](../../README.md#run-opentofu-in-ci)).
 | Variable | Set through | Value |
 |---|---|---|
 | `sonar_host` | `terraform.auto.tfvars.json` | URL OpenTofu connects to (the bootstrap's `SONAR_HOST`). |
-| `sonar_token` | `TF_VAR_sonar_token` | Admin token. |
 | `permission_template_name` | `terraform.auto.tfvars.json` | Name of the instance's default project permission template. |
 | `overlay` | `terraform.auto.tfvars.json` | This instance's changes to the shared platform data (`modules/defaults`). |
 | `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `overlay.instance.secured_settings`. |
 | `alm_secrets` | `TF_VAR_alm_secrets` | JSON, one entry per `alm` in `modules/defaults/variables.tf` key. |
 
-All `TF_VAR_*` values come from `.mise.local.toml`, `.env` (Docker) or the GitHub Environment `main` (CI).
+The provider reads its token from `SONAR_TOKEN`. It and the `TF_VAR_*` values come from `.mise.local.toml`, `.env` (Docker) or the GitHub Environment `main` (CI).
 `secured_settings` and `alm_secrets` can instead be committed encrypted in `secrets.enc.json`
 ([Keep secrets encrypted in the repository](../../README.md#keep-secrets-encrypted-in-the-repository)). For a variable set in both a `TF_VAR_*` environment
 variable and a `*.tfvars` file, the file wins.

@@ -49,7 +49,7 @@ this plan.
    mise trust
    ```
 
-2. In `.mise.local.toml`, set `SONAR_HOST` and `SONAR_TOKEN`. Leave `TF_VAR_sonar_token` as it is. For the other variables, see
+2. In `.mise.local.toml`, set `SONAR_HOST` and `SONAR_TOKEN`. For the other variables, see
    [Environment variables](#environment-variables).
 
 3. Initialize the root module and create a plan:
@@ -448,8 +448,7 @@ and mise loads it for every `mise run` and `mise exec`. The template is `.mise.l
 | Variable | Required | Value |
 |---|---|---|
 | `SONAR_HOST` | Yes | URL of the SonarQube instance, for the bootstrap fetch. The bootstrap writes it to `sonar_host` in `environments/main/terraform.auto.tfvars.json`, where OpenTofu reads it. |
-| `SONAR_TOKEN` | Yes | User token of an admin, not an analysis token: *Administer System*, plus *Browse* on every project, including new ones. The default template must grant *Browse* to a group of the token's user, and no other template's key pattern may match. |
-| `TF_VAR_sonar_token` | Yes | Keep as in the example: `"{{ env.SONAR_TOKEN }}"`. |
+| `SONAR_TOKEN` | Yes | For the bootstrap fetch and OpenTofu (the provider reads it from the environment). User token of an admin, not an analysis token: *Administer System*, plus *Browse* on every project, including new ones. The default template must grant *Browse* to a group of the token's user, and no other template's key pattern may match. |
 | `GH_TOKEN` | No | Read access to the orgs' custom properties, for the bootstrap fetch. Default: your `gh auth login`. For GitHub Enterprise Server, use `GH_ENTERPRISE_TOKEN`. |
 | `TF_VAR_secured_settings` | Once the environment's overlay lists `instance.secured_settings` | JSON map `{"<key>.secured": "<value>"}`. The API never returns these values. |
 | `TF_VAR_alm_secrets` | Once `alm` in `modules/defaults/variables.tf` has integrations | JSON `{"<alm key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |

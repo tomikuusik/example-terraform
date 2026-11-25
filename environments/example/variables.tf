@@ -3,12 +3,6 @@ variable "sonar_host" {
   type        = string
 }
 
-variable "sonar_token" {
-  description = "SonarQube admin token. Set via TF_VAR_sonar_token."
-  type        = string
-  sensitive   = true
-}
-
 variable "permission_template_name" {
   description = "Name of the instance's default project permission template."
   type        = string
