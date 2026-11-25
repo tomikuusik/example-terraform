@@ -15,9 +15,9 @@ SONAR_TOKEN = "replace-me"
 # GH_TOKEN = "replace-me"              # github.com
 # GH_ENTERPRISE_TOKEN = "replace-me"   # GitHub Enterprise Server (github.host in bootstrap.yaml)
 
-# --- secrets OpenTofu writes to SonarQube (required once modules/defaults lists them) ----------
+# --- secrets OpenTofu writes to SonarQube (required once the tfvars list them) ----------
 # The SonarQube API never returns secret values: take them from your vault.
-# One entry per key in modules/defaults/variables.tf (instance) `secured_settings` (.bootstrap/reports/config.md lists them).
+# One entry per key in `secured_setting_keys` in environments/main/terraform.auto.tfvars.json (.bootstrap/reports/config.md lists them).
 TF_VAR_secured_settings = '{"sonar.auth.github.clientSecret.secured": "replace-me"}'
-# Only with manage_alm: true - one entry per modules/defaults/variables.tf (alm) key.
+# Only with manage_alm: true - one entry per managed `alm` key in environments/main/terraform.auto.tfvars.json.
 # TF_VAR_alm_secrets = '{"my-github": {"client_secret": "replace-me", "private_key": "replace-me", "webhook_secret": "replace-me"}}'

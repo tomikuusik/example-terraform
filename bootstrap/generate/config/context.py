@@ -7,7 +7,6 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from tools.lib.common import Json, load_yaml
-from tools.lib.platform import PLATFORM_FILE
 
 DEFAULTS = {
     "cleanup_after_days": 180,
@@ -36,14 +35,8 @@ IMPLICIT_PUBLIC = {"user", "codeviewer"}
 # SonarQube 26.11 also lists architectureadmin, but its permissions API never grants it
 PROJECT_PERMISSIONS = ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
 V2_ONLY_SETTINGS = ["sonar.multi-quality-mode.enabled"]
-INSTANCE_SPECIFIC = re.compile(r"^sonar\.(core\.serverBaseURL|auth\..+)$")
 PROJECT_UNLISTED = {"architectureadmin"}
 DATA_DIRS = [f"data/{d}" for d in ("projects", "quality_gates", "quality_profiles", "applications", "portfolios")]
-
-
-def platform_key(name: str) -> str:
-    """The key a platform data variable is emitted under: the file, then which variable's default."""
-    return f"{PLATFORM_FILE}#{name}"
 
 
 def slug(name: str) -> str:
@@ -74,13 +67,13 @@ class Converter:
         self.creator_perms: set[str] = set()
         # the provider splits association IDs on "/": a gate / profile named with one cannot be associated
         self.needs_rename: dict[tuple[str, str, str], list[str]] = {}
-        self.overlay: dict[str, Json] = {}
+        self.tfvars: Json = {}  # the root module's variables (terraform.auto.tfvars.json)
 
     def note(self, section: str, line: str) -> None:
         self.report.setdefault(section, []).append(line)
 
     def emit(self, path: str, data: Any, schema: str) -> None:
-        """A data file: YAML with its schema; a platform_key gets data as that variable's default."""
+        """A data file: YAML with its schema."""
         depth = "../" * path.count("/")
         self.files[path] = (data, f"{depth}schemas/{schema}.schema.json")
 

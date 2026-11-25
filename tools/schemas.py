@@ -1,5 +1,5 @@
 """Generate JSON Schemas (schemas/*.schema.json) and the GitHub issue form dropdowns
-from the platform data (modules/defaults/) and data/, so editors autocomplete only values that really exist.
+from the platform data (environments/main/terraform.auto.tfvars.json) and data/, so editors autocomplete only values that really exist.
 
   uv run python -m tools.schemas           # (re)write the files
   uv run python -m tools.schemas --check   # exit 1 if any generated file is stale (CI / pre-commit)
@@ -17,7 +17,7 @@ import yaml
 from tools.candidates import EXEMPT
 from tools.issue_to_project import KEEP
 from tools.lib.common import Json
-from tools.lib.platform import PLATFORM_FILE, load_default
+from tools.lib.platform import PLATFORM_FILE, load_platform
 
 CONFIG: Json = {
     "platform_file": PLATFORM_FILE,
@@ -32,7 +32,7 @@ SCHEMA_BASE = "http://json-schema.org/draft-07/schema#"
 
 
 def collect(platform_file: Path, data_dir: Path) -> Json:
-    conv = load_default(platform_file, "conventions")
+    conv = load_platform(platform_file)
     profiles = {
         d.name: sorted(p.stem for p in d.glob("*.yaml"))
         for d in sorted((data_dir / "quality_profiles").iterdir())
@@ -45,7 +45,7 @@ def collect(platform_file: Path, data_dir: Path) -> Json:
         "gates": sorted(p.stem for p in (data_dir / "quality_gates").glob("*.yaml")),
         "profiles": profiles,
         "teams": sorted(d.name for d in (data_dir / "projects").iterdir() if d.is_dir() and not d.name.startswith("_")),
-        "alm": sorted(load_default(platform_file, "alm")),
+        "alm": sorted(conv.get("alm", {})),
         "applications": sorted(p.stem for p in (data_dir / "applications").glob("*.yaml")),
     }
 
@@ -103,7 +103,7 @@ BUILT_IN_LINKS = "^(?:" + "|".join("".join(f"[{c.upper()}{c}]" if c.isalpha() el
 
 
 def project_properties(d: Json) -> Json:
-    perm_set = {"enum": d["permission_sets"], "description": "Permission set from modules/defaults/variables.tf (conventions)"}
+    perm_set = {"enum": d["permission_sets"], "description": "Permission set from permission_sets (environments/main/terraform.auto.tfvars.json)"}
     return {
         "visibility": {"enum": ["public", "private"]},
         "quality_gate": {"enum": d["gates"], "description": "Slug = file name in data/quality_gates/"},
@@ -135,7 +135,7 @@ def project_properties(d: Json) -> Json:
         "new_code_period": NEW_CODE_PERIOD,
         "binding": obj(
             {
-                "alm": {"enum": d["alm"], "description": "GitHub integration = key in modules/defaults/variables.tf (alm)"},
+                "alm": {"enum": d["alm"], "description": "GitHub integration = key in alm (environments/main/terraform.auto.tfvars.json)"},
                 "repository": {"type": "string", "pattern": "^[^/]+/[^/]+$", "description": "org/repo"},
                 "monorepo": {"type": "boolean"},
                 "summary_comment_enabled": {"type": "boolean"},

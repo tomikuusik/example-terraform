@@ -1,8 +1,9 @@
 # environments/main
 
 The root module for the instance the data describes. It sets up the provider, the backend and the secrets,
-and calls `modules/defaults` (the platform data), `modules/platform` (its checks and the instance-wide resources), `modules/data` with the data folder
-(`data/`), and `modules/stack` with their outputs. To add another instance, see
+takes the platform data as its variables (`terraform.auto.tfvars.json`), and calls `modules/platform` with one input
+per value (their checks and the instance-wide resources), `modules/data` with the data folder (`data/`), and
+`modules/stack` with the conventions and the data. To add another instance, see
 [Add another environment](../../README.md#add-another-environment).
 
 ## Run OpenTofu
@@ -18,16 +19,16 @@ placeholders ([Run OpenTofu in CI](../../README.md#run-opentofu-in-ci)).
 
 | File | Contents |
 |---|---|
-| `main.tf` | `module "defaults"` (the platform data, the overlay), `module "platform"` (the instance-wide resources), `module "data"` (reads the data files) and `module "stack"` (applies the conventions; gates, profiles, projects, views). |
-| `*.tf` (your own) | Resources only this environment has; they may use `module.defaults`, `module.platform` and `module.stack` outputs. |
+| `main.tf` | `module "platform"` (the instance-wide resources), `module "data"` (reads the data files) and `module "stack"` (applies the conventions; gates, profiles, projects, views). |
+| `*.tf` (your own) | Resources only this environment has; they may use `var.*`, `module.platform` and `module.stack` outputs. |
 | `moved_layout.tf` | Moves the instance-wide resources from `module.stack` to `module.platform`. Delete it once applied. |
 | `moved.tf` | Not committed: the blocks `mise run moved:generate` writes between its markers. Delete them once applied. |
 | `moved_imports.tf` | Written by `mise run moved:generate` where a move would still replace: `import` plus `removed { destroy = false }`. Delete it once applied. |
 | `imports.tf` | Written by `bootstrap/generate/imports.py`. Apply it once, then delete it. |
-| `variables.tf` | Connection, permission template name, secrets. |
+| `variables.tf` | Connection, the platform data (one variable per value), secrets. |
 | `outputs.tf` | `projects_resolved`: the final merged configuration per project. |
 | `providers.tf`, `versions.tf` | Provider and backend. |
-| `terraform.auto.tfvars.json` | This instance's values: its URL, the permission template name and the `overlay` (its URL, `sonar.auth.*` settings, secured setting keys, GitHub integration details), written by `bootstrap/generate/config/`. No secrets; committed. |
+| `terraform.auto.tfvars.json` | The platform data: every variable but the secrets, written by `bootstrap/generate/config/`, then edited by hand. No secrets; committed. |
 
 ## Variables
 
@@ -35,9 +36,13 @@ placeholders ([Run OpenTofu in CI](../../README.md#run-opentofu-in-ci)).
 |---|---|---|
 | `sonar_host` | `terraform.auto.tfvars.json` | URL OpenTofu connects to (the bootstrap's `SONAR_HOST`). |
 | `permission_template_name` | `terraform.auto.tfvars.json` | Name of the instance's default project permission template. |
-| `overlay` | `terraform.auto.tfvars.json` | This instance's changes to the shared platform data (`modules/defaults`). |
-| `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `overlay.instance.secured_settings`. |
-| `alm_secrets` | `TF_VAR_alm_secrets` | JSON, one entry per `alm` in `modules/defaults/variables.tf` key. |
+| `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern` | `terraform.auto.tfvars.json` | The conventions: permission sets, the groups on every project (and the default template), the tags on every project, the key pattern. |
+| `settings`, `multi_settings`, `field_settings` | `terraform.auto.tfvars.json` | Global settings, the instance's URL and `sonar.auth.*` included. |
+| `secured_setting_keys` | `terraform.auto.tfvars.json` | Keys of the secured settings. |
+| `new_code_period` | `terraform.auto.tfvars.json` | The instance's new-code period; unset: not managed. |
+| `alm` | `terraform.auto.tfvars.json` | GitHub integrations: key => `url`, `app_id`, `client_id`, or `managed = false`. |
+| `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `secured_setting_keys`. |
+| `alm_secrets` | `TF_VAR_alm_secrets` | JSON, one entry per managed `alm` key. |
 
 The provider reads its token from `SONAR_TOKEN`. It and the `TF_VAR_*` values come from `.mise.local.toml`, `.env` (Docker) or the GitHub Environment `main` (CI).
 `secured_settings` and `alm_secrets` can instead be committed encrypted in `secrets.enc.json`

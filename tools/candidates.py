@@ -29,7 +29,7 @@ from pathlib import Path
 import hcl2
 
 from tools.lib.common import Json, keep_history, load_yaml
-from tools.lib.platform import OPTIONS, literal
+from tools.lib.hcl import OPTIONS, literal
 
 CONFIG: Json = {
     "data_dir": "data",

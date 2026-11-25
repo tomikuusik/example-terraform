@@ -1,17 +1,15 @@
 import tempfile
 from pathlib import Path
+from typing import Any
 
-from tools.lib.platform import DATA, PLATFORM_FILE, load_default
+import hcl2
+
+from tools.lib.hcl import OPTIONS, literal
 
 TF = r'''
 # comment
-variable "conventions" {
-  type = object({ permission_sets = map(list(string)) })
-  validation {
-    condition     = alltrue([for s in values(var.conventions.permission_sets) : length(s) > 0])
-    error_message = "x"
-  }
-  default = {
+module "m" {
+  value = {
     permission_sets = { reader = ["codeviewer", "user"] }
     standard_groups = { "sonar-users" = "reader" }
     project_key_pattern = "^[a-z]+:\\S+$"
@@ -22,28 +20,25 @@ variable "conventions" {
 '''
 
 
+def value(tf: Path) -> Any:
+    with tf.open() as f:
+        return literal(hcl2.load(f, serialization_options=OPTIONS)["module"][0]["m"]["value"], "m")
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         tf = Path(tmp, "c.tf")
         tf.write_text(TF)
-        c = load_default(tf, "conventions")
+        c = value(tf)
         assert c == {"permission_sets": {"reader": ["codeviewer", "user"]}, "standard_groups": {"sonar-users": "reader"},
                      "project_key_pattern": r"^[a-z]+:\S+$", "note": 'say "hi" ${not_a_template}', "n": 3}, c
         for bad in ('"${var.y}"', 'var.y', '{ a = "b-%{if true}c%{endif}" }'):
-            tf.write_text(f'variable "x" {{\n  default = {bad}\n}}\n')
+            tf.write_text(f'module "m" {{\n  value = {bad}\n}}\n')
             try:
-                load_default(tf, "x")
+                value(tf)
             except ValueError:
                 continue
             raise AssertionError(f"an expression must be refused: {bad!r}")
-        tf.write_text('variable "x" {\n  type = string\n}\n')
-        try:
-            load_default(tf, "x")
-            raise AssertionError("a variable without default must be refused")
-        except ValueError:
-            pass
-    for name in DATA:
-        load_default(Path(__file__).resolve().parents[2] / PLATFORM_FILE, name)
 
 
 if __name__ == "__main__":

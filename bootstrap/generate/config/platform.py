@@ -4,7 +4,7 @@ permission template, applications and portfolios (modules/stack)."""
 import re
 from pathlib import Path
 
-from bootstrap.generate.config.context import INSTANCE_SPECIFIC, PROJECT_PERMISSIONS, V2_ONLY_SETTINGS, Converter, platform_key, slug, webhook
+from bootstrap.generate.config.context import PROJECT_PERMISSIONS, V2_ONLY_SETTINGS, Converter, slug, webhook
 from bootstrap.lib.snapshot import split_settings
 from tools.lib.common import Json
 
@@ -75,10 +75,9 @@ def alm(c: Converter) -> None:
                 alms[a["key"]] = {"managed": False}
                 c.note("Not managed", f"GitHub integration {a['key']} - key-only (manage_alm is false); its bindings are managed")
             else:
-                alms[a["key"]] = {}
-                c.overlay.setdefault("alm", {})[a["key"]] = {"url": a.get("url", ""), "app_id": a.get("appId"), "client_id": a.get("clientId")}
+                alms[a["key"]] = {"url": a.get("url", ""), "app_id": a.get("appId"), "client_id": a.get("clientId")}
                 c.note("Secrets to provide", f"TF_VAR_alm_secrets[\"{a['key']}\"] (client_secret, private_key, webhook_secret)")
-    c.emit(platform_key("alm"), alms, "alm")
+    c.tfvars["alm"] = alms
 
 
 def instance(c: Converter) -> None:
@@ -96,27 +95,20 @@ def instance(c: Converter) -> None:
     kinds, unknown = split_settings(managed)
     for k in unknown:
         c.note("Not managed", f"global setting {k}: no value, values or fieldValues")
-    data = {"settings": kinds.pop("settings", {}), **kinds}
-    own: Json = {}
-    for kind in list(data):
-        if mine := {k: v for k, v in data[kind].items() if INSTANCE_SPECIFIC.match(k)}:
-            own[kind] = mine
-            data[kind] = {k: v for k, v in data[kind].items() if k not in mine}
+    data: Json = {"settings": kinds.pop("settings", {}), **kinds}
     for key in sorted(k for k in inst.get("secured_set", []) if k in c.cfg["skip_settings"]):
         c.note("Not managed", f"secured setting {key}: in skip_settings, stays as it is in SonarQube")
     if secured := sorted(k for k in inst.get("secured_set", []) if k not in c.cfg["skip_settings"]):
-        own["secured_settings"] = secured
+        data["secured_setting_keys"] = secured
     for key in secured:
         c.note("Secrets to provide", f"TF_VAR_secured_settings[\"{key}\"] - the API never returns the value")
-    if own:
-        c.overlay["instance"] = own
     if ncp := inst.get("new_code_period"):
         data["new_code_period"] = {k: ncp[k] for k in ("type", "value") if ncp.get(k)}
     for p in sorted(inst.get("plugins", []), key=lambda p: p["key"]):
         c.note("Not managed", f"plugin {p['key']} - part of the server deployment")
     for w in inst.get("webhooks", []):
         c.note("Not managed", f"global {webhook(w)}")
-    c.emit(platform_key("instance"), data, "instance")
+    c.tfvars.update(data)
 
 
 def conventions(c: Converter) -> tuple[str, dict[str, str]]:

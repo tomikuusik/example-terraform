@@ -70,7 +70,7 @@ Open `.reports/plan.csv` and filter the `change` column. For the columns, see [`
 
 | Tool | Task | Reads | Writes |
 |---|---|---|---|
-| `schemas.py` | `mise run schemas` | `conventions` in `modules/defaults/variables.tf`, `alm` in `modules/defaults/variables.tf`, `data/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
+| `schemas.py` | `mise run schemas` | `permission_sets`, `standard_groups`, `project_key_pattern`, `alm` in `environments/main/terraform.auto.tfvars.json`, `data/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
 | `issue_to_project.py` | GitHub Actions (issue to PR) | The parsed issue form (`$ISSUE_JSON`) | See [`issue_to_project`](#issue_to_project). |
 | `rename_project.py` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/` | The renamed file, the views listing the key, a `moved` block in `modules/stack/moved.tf` |
 | `cleanup.py` | `mise run project:cleanup -- FILE` | A decisions CSV, `data/projects/`, views | Moved or deleted project files, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` |
@@ -80,7 +80,8 @@ Open `.reports/plan.csv` and filter the `change` column. For the columns, see [`
 | `plan_csv.py` | `mise run plan:csv` | Your `environments/main/plan.json` | `.reports/plan.csv` |
 | `lib/common.py` | — | — | `Json`, YAML in and out, report history |
 | `lib/projects.py` | — | — | Find a project file by key, edit applications and portfolios, delete a project, `moved` and `state rm` text |
-| `lib/platform.py` | — | — | Read the `default` of a platform variable (`modules/defaults/`, python-hcl2). An expression is refused. |
+| `lib/platform.py` | — | — | Read the platform data: the variables `environments/main/terraform.auto.tfvars.json` sets (none before the bootstrap). |
+| `lib/hcl.py` | — | — | Read literal HCL values (python-hcl2): template escapes undone, an expression refused. |
 
 Every report in `.reports/` also gets a copy in `.reports/history/`.
 
@@ -114,7 +115,7 @@ Moving a project between teams is a manual pull request.
   and chains blocks with the same target: A → B, B → C, C → B leaves A → C, C → B.
 
 It refuses an unknown old key, an existing new key or file name, and a key outside `project_key_pattern` in
-`conventions` in `modules/defaults/variables.tf`.
+`environments/main/terraform.auto.tfvars.json`.
 
 ### `project:cleanup`
 

@@ -1,6 +1,6 @@
 """Write `import` blocks for every object the data files describe that already exists in
 SonarQube, so the first apply adopts instead of duplicating. Offline, and WITHOUT a plan:
-the addresses are computed from the data files (modules/defaults/variables.tf, data/) the same way the modules
+the addresses are computed from the data files (the root's terraform.auto.tfvars.json, data/) the same way the modules
 build their for_each keys, and existence + server IDs come from the raw SonarQube data.
 
   uv run python -m bootstrap.generate.imports
@@ -32,7 +32,6 @@ from bootstrap.lib.snapshot import project_period
 from bootstrap.lib.sonar import REPORTS
 from bootstrap.lib.sonar_ids import IDEMPOTENT_CREATE, NO_IMPORTER, import_id
 from tools.lib.common import Json, keep_history, load_yaml
-from tools.lib.platform import PLATFORM_FILE, load_default
 
 CONFIG: Json = {
     "data": ".",
@@ -111,29 +110,12 @@ class Snapshot:
         return False, None
 
 
-OVERLAY_MAPS = {"permission_sets", "standard_groups", "settings", "multi_settings", "field_settings"}
-
-
-def overlaid(value: Json, over: Json, whole_map: bool = False) -> Json:
-    """A platform data value after the environment's overlay, as modules/defaults merges it."""
-    if whole_map:
-        return {k: v for k, v in (value | over).items() if v is not None}
-    out = dict(value)
-    for k, v in over.items():
-        if k in OVERLAY_MAPS:
-            out[k] = overlaid(out.get(k) or {}, v or {}, whole_map=True)
-        elif v is not None:
-            out[k] = v
-    return out
-
-
 def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     """(address, resource type, attribute values) of every resource the data files produce -
     what a plan against an empty state would create. Mirrors the modules' for_each keys."""
     cfg = data / "data"
-    ov = tfvars.get("overlay") or {}
-    conv, inst, alm = (overlaid(load_default(data / PLATFORM_FILE, n) or {}, ov.get(n) or {}, whole_map=n == "alm")
-                       for n in ("conventions", "instance", "alm"))
+    conv = inst = tfvars  # the platform data: the root module's variables
+    alm = tfvars.get("alm") or {}
     gates = yaml_files(cfg / "quality_gates")
     profiles = {f"{d.name}/{slug}": p for d in sorted((cfg / "quality_profiles").glob("*/")) for slug, p in yaml_files(d).items()}
     out = []
@@ -158,7 +140,7 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     for kind, name in (("multi_settings", "multi"), ("field_settings", "fields")):
         for key in inst.get(kind) or {}:
             add(f"{P}sonarqube_setting.{name}{idx(key)}", "sonarqube_setting", {"key": key})
-    for key in inst.get("secured_settings") or []:
+    for key in inst.get("secured_setting_keys") or []:
         add(f"{P}sonarqube_secured_setting.this{idx(key)}", "sonarqube_secured_setting", {"key": key})
     if inst.get("new_code_period"):
         add(f"{P}sonarqube_new_code_periods.instance[0]", "sonarqube_new_code_periods", dict(inst["new_code_period"]))
@@ -247,7 +229,7 @@ def render(imports: list[tuple[str, str]]) -> str:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--data", default=CONFIG["data"], help="repository root with data/ and modules/defaults/ (default: %(default)s)")
+    p.add_argument("--data", default=CONFIG["data"], help="repository root with data/ (default: %(default)s)")
     p.add_argument("--snapshot", default=CONFIG["snapshot"], help="raw SonarQube data (default: %(default)s)")
     p.add_argument("--out-dir", default=CONFIG["out_dir"], help="root module directory (default: %(default)s)")
     p.add_argument("--only-creates", metavar="PLAN_JSON",

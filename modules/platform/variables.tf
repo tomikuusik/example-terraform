@@ -1,45 +1,71 @@
-variable "conventions" {
-  description = "Permission sets, standard groups (on every project, and the default permission template), standard tags, project key pattern."
-  type = object({
-    permission_sets     = map(list(string))
-    standard_groups     = map(string)
-    standard_tags       = list(string)
-    project_key_pattern = string
-  })
+variable "permission_sets" {
+  description = "Permission set name => project permissions."
+  type        = map(list(string))
 
   validation {
     # SonarQube 26.11 lists architectureadmin too, but its permissions API never grants it
-    condition     = alltrue([for p in flatten(values(var.conventions.permission_sets)) : contains(["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"], p)])
+    condition     = alltrue([for p in flatten(values(var.permission_sets)) : contains(["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"], p)])
     error_message = "permission_sets may only use admin, codeviewer, issueadmin, scan, securityhotspotadmin, user."
   }
+}
+
+variable "standard_groups" {
+  description = "Group => permission set: on every project, and the default permission template."
+  type        = map(string)
+
   validation {
-    condition     = alltrue([for set in values(var.conventions.standard_groups) : contains(keys(var.conventions.permission_sets), set)])
+    condition     = alltrue([for set in values(var.standard_groups) : contains(keys(var.permission_sets), set)])
     error_message = "standard_groups must name permission sets from permission_sets."
   }
 }
 
-variable "instance" {
-  description = "Global settings, secured setting keys (values: secured_settings), new-code period."
-  type = object({
-    settings         = map(string)
-    multi_settings   = map(list(string))
-    field_settings   = map(list(map(string)))
-    secured_settings = list(string)
-    new_code_period  = object({ type = string, value = optional(string) })
-  })
+variable "settings" {
+  description = "Global settings, key => value."
+  type        = map(string)
 
   validation {
-    condition     = alltrue([for k in concat(keys(var.instance.settings), keys(var.instance.multi_settings), keys(var.instance.field_settings)) : can(regex("^(sonar|provisioning)\\.", k))])
+    condition     = alltrue([for k in keys(var.settings) : can(regex("^(sonar|provisioning)\\.", k))])
     error_message = "Global setting keys must start with sonar. or provisioning."
   }
   validation {
-    condition     = !contains(keys(var.instance.settings), "sonar.multi-quality-mode.enabled")
+    condition     = !contains(keys(var.settings), "sonar.multi-quality-mode.enabled")
     error_message = "sonar.multi-quality-mode.enabled (MQR mode) can only be set through API v2: set it in the UI."
   }
+}
+
+variable "multi_settings" {
+  description = "Multi-value global settings, key => values."
+  type        = map(list(string))
+
   validation {
-    condition     = alltrue([for k in var.instance.secured_settings : endswith(k, ".secured")])
-    error_message = "secured_settings lists keys ending in .secured."
+    condition     = alltrue([for k in keys(var.multi_settings) : can(regex("^(sonar|provisioning)\\.", k))])
+    error_message = "Global setting keys must start with sonar. or provisioning."
   }
+}
+
+variable "field_settings" {
+  description = "Field-set global settings, key => list of { field = value }."
+  type        = map(list(map(string)))
+
+  validation {
+    condition     = alltrue([for k in keys(var.field_settings) : can(regex("^(sonar|provisioning)\\.", k))])
+    error_message = "Global setting keys must start with sonar. or provisioning."
+  }
+}
+
+variable "secured_setting_keys" {
+  description = "Keys of the secured global settings (values: secured_settings)."
+  type        = list(string)
+
+  validation {
+    condition     = alltrue([for k in var.secured_setting_keys : endswith(k, ".secured")])
+    error_message = "secured_setting_keys lists keys ending in .secured."
+  }
+}
+
+variable "new_code_period" {
+  description = "The instance's new-code period; null: not managed."
+  type        = object({ type = string, value = optional(string) })
 }
 
 variable "alm" {
@@ -48,7 +74,7 @@ variable "alm" {
 
   validation {
     condition     = alltrue([for v in var.alm : v.managed ? v.url != null && v.app_id != null && v.client_id != null : v.url == null && v.app_id == null && v.client_id == null])
-    error_message = "A GitHub integration needs url, app_id and client_id (this instance's: set them in the environment's overlay), or managed = false."
+    error_message = "A GitHub integration needs url, app_id and client_id, or managed = false."
   }
 }
 
@@ -58,7 +84,7 @@ variable "permission_template_name" {
 }
 
 variable "secured_settings" {
-  description = "Values for the secured settings listed in the instance data (TF_VAR_secured_settings)."
+  description = "Values for the keys in secured_setting_keys (TF_VAR_secured_settings)."
   type        = map(string)
   default     = {}
   sensitive   = true

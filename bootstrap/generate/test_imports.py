@@ -1,8 +1,6 @@
 import tempfile
 from pathlib import Path
 
-from bootstrap.generate.config.context import platform_key
-from bootstrap.generate.config.write import write_platform
 from bootstrap.generate.imports import (
     PROJECT,
     Snapshot,
@@ -23,11 +21,8 @@ def main() -> None:
         "instance.json": {"settings": [{"key": "sonar.a"}], "secured_set": []}, "alm.json": {"github": [{"key": "gh"}]},
     })
     files = {
-        platform_key("conventions"): {"permission_sets": {"dev": ["user", "scan"], "view": ["codeviewer", "user"]}, "standard_groups": {"Devs": "dev", "Ops": "dev"}, "standard_tags": []},
-        platform_key("instance"): {"settings": {"sonar.a": "1"}, "multi_settings": {"sonar.m": ["a"]}, "plugins": ["x"]},
         "data/quality_gates/g.yaml": {"name": "Gate G", "editors": {"groups": ["Leads"]}},
         "data/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}}},
-        platform_key("alm"): {"gh": {}, "gk": {"managed": False}},
         "data/projects/s1/_team.yml": {"quality_gate": "g", "user_roles": {"ci": "dev"}},
         "data/projects/s1/A_x.yaml": {"key": "A:x", "name": "X", "quality_profiles": {"java": "p"}, "links": {"Docs": "https://x.acme.example"},
                                  "main_branch": "main", "exclude_standard_groups": ["Ops"],
@@ -37,15 +32,15 @@ def main() -> None:
         "data/projects/s1/A_pub.yaml": {"key": "A:pub", "name": "Pub", "visibility": "public", "user_roles": {"bob": "view"}},
     }
     with tempfile.TemporaryDirectory() as tmp:
-        write_platform(Path(tmp), {k.split("#")[1]: v for k, v in files.items() if "#" in k})
         for rel, data in files.items():
-            if "#" in rel:
-                continue
             Path(tmp, rel).parent.mkdir(parents=True, exist_ok=True)
             Path(tmp, rel).write_text(dump_yaml(data))
-        overlay = {"alm": {"gh": {"url": "u", "app_id": "1", "client_id": "c"}},
-                   "instance": {"settings": {"sonar.core.serverBaseURL": "https://x"}, "secured_settings": ["sonar.s.secured"]}}
-        creates = planned(Path(tmp), {"permission_template_name": "T", "overlay": overlay})
+        tfvars = {"permission_template_name": "T",
+                  "permission_sets": {"dev": ["user", "scan"], "view": ["codeviewer", "user"]}, "standard_groups": {"Devs": "dev", "Ops": "dev"},
+                  "settings": {"sonar.a": "1", "sonar.core.serverBaseURL": "https://x"}, "multi_settings": {"sonar.m": ["a"]},
+                  "secured_setting_keys": ["sonar.s.secured"],
+                  "alm": {"gh": {"url": "u", "app_id": "1", "client_id": "c"}, "gk": {"managed": False}}}
+        creates = planned(Path(tmp), tfvars)
     addrs = {a for a, _, _ in creates}
     x = PROJECT.format('"A:x"') + "."
     assert f"{x}sonarqube_permissions.groups[\"Devs\"]" in addrs and f"{x}sonarqube_permissions.groups[\"Ops\"]" not in addrs, "standard groups minus excluded"
@@ -59,7 +54,7 @@ def main() -> None:
     assert not any('alm_github.this["gk"]' in a for a in addrs), "SQ-52: a key-only integration is never created"
     P = "module.platform."
     assert {P + 'sonarqube_setting.this["sonar.a"]', P + 'sonarqube_setting.this["sonar.core.serverBaseURL"]',
-            P + 'sonarqube_secured_setting.this["sonar.s.secured"]'} <= addrs, "the overlay's settings merge with the defaults'"
+            P + 'sonarqube_secured_setting.this["sonar.s.secured"]'} <= addrs, "settings and secured settings from the tfvars"
     r = classify(creates, snap)
     imported = dict(r["import"])
     assert imported[f"{x}sonarqube_project.this"] == "A:x?retrieve_badge_token=false"

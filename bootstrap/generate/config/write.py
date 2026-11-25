@@ -4,14 +4,9 @@ import csv
 import json
 import sys
 from pathlib import Path
-from typing import Any
 
 from bootstrap.generate.config.context import DATA_DIRS, Converter
-from bootstrap.lib.hcl import dump_default
 from tools.lib.common import Json, dump_yaml, keep_history
-from tools.lib.platform import PLATFORM_FILE
-
-REPO = Path(__file__).resolve().parents[3]
 
 
 def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path, force: bool) -> None:
@@ -24,10 +19,7 @@ def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path,
             (out / d / ".gitkeep").touch()
     for f in sorted({p.relative_to(out).as_posix() for p in existing} - set(conv.files)):
         conv.note("Stale files (not written by this run - delete or keep by hand)", f)
-    write_platform(out, {k.split("#")[1]: d for k, (d, _) in conv.files.items() if "#" in k})
     for rel, (data, schema) in conv.files.items():
-        if "#" in rel:
-            continue
         path = out / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(dump_yaml(data, schema))
@@ -41,16 +33,6 @@ def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path,
     write_needs_rename(conv, report.parent / "needs_rename.csv")
     keep_history(report)
     keep_history(report.parent / "needs_rename.csv")
-
-
-def write_platform(out: Path, data: dict[str, Any]) -> None:
-    """PLATFORM_FILE under out, overwritten: the committed file with each data variable's default set."""
-    text = (REPO / PLATFORM_FILE).read_text()
-    for name, value in data.items():
-        text = dump_default(text, name, value)
-    path = out / PLATFORM_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
 
 
 def write_needs_rename(conv: Converter, path: Path) -> None:

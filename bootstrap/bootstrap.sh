@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Bootstrap this repository from an existing SonarQube (+ GitHub custom properties).
 # STRICTLY READ-ONLY: SonarQube and GitHub are only read (GET), OpenTofu is never run.
-# The scripts write local files only (.bootstrap/, modules/defaults/, data/, schemas/,
+# The scripts write local files only (.bootstrap/, data/, schemas/,
 # environments/main/terraform.auto.tfvars.json + imports.tf). Plans and applies are yours.
 #
 #   bootstrap/bootstrap.sh all         # fetch + transform + generate, then prints the manual steps

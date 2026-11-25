@@ -1,12 +1,12 @@
 import copy
+import json
 import tempfile
 from pathlib import Path
 
-from bootstrap.generate.config.context import Converter, load_settings, platform_key
+from bootstrap.generate.config.context import Converter, load_settings
 from bootstrap.generate.config.run import convert
 from bootstrap.generate.config.write import write, write_needs_rename
 from tools.lib.common import Json
-from tools.lib.platform import PLATFORM_FILE, load_default
 
 
 def main() -> None:
@@ -60,18 +60,19 @@ def main() -> None:
     conv = Converter(snap, load_settings(None), props)
     tfvars = convert(conv)
     f = {k: v[0] for k, v in conv.files.items()}
-    assert tfvars == {"sonar_host": "https://sq.internal:9000", "permission_template_name": "Default template", "overlay": {"instance": {
-        "settings": {"sonar.core.serverBaseURL": "https://sq.acme.example", "sonar.auth.github.enabled": "true"},
-        "secured_settings": ["sonar.x.secured"]}}}, "this instance's URL, auth and secured settings: the overlay, not the defaults"
-    assert f[platform_key("instance")]["settings"] == {"sonar.a": "1"}, "SQ-12: MQR mode is API v2 only, reported"
+    assert (tfvars["sonar_host"], tfvars["permission_template_name"]) == ("https://sq.internal:9000", "Default template"), tfvars
+    assert tfvars["settings"] == {"sonar.a": "1", "sonar.core.serverBaseURL": "https://sq.acme.example", "sonar.auth.github.enabled": "true"}, \
+        "SQ-12: MQR mode is API v2 only, reported; the instance's URL and auth with the other settings"
+    assert tfvars["secured_setting_keys"] == ["sonar.x.secured"], tfvars
+    assert not {"overlay", "plugins", "secured_settings"} & set(tfvars), "one variable per value, no secret values"
     skipped = Converter(snap, load_settings(None) | {"skip_settings": ["sonar.x.secured"]}, props)
-    assert "secured_settings" not in convert(skipped)["overlay"]["instance"], "a skipped secured setting is not managed"
+    assert "secured_setting_keys" not in convert(skipped), "a skipped secured setting is not managed"
     assert "secured setting sonar.x.secured: in skip_settings, stays as it is in SonarQube" in skipped.report["Not managed"]
     assert any("sonar.multi-quality-mode.enabled" in x for x in conv.report["Not managed"])
-    assert f[platform_key("instance")]["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"
+    assert tfvars["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"
     assert f["data/quality_profiles/java/my-java.yaml"] == {"name": "My Java", "language": "java", "parent": "Sonar way", "is_default": False,
                                                               "editors": {"groups": ["Java Leads"]}}, f["data/quality_profiles/java/my-java.yaml"]
-    assert "editors" not in f["data/quality_gates/strict-gate.yaml"] and "plugins" not in f[platform_key("instance")]
+    assert "editors" not in f["data/quality_gates/strict-gate.yaml"]
     assert not any(k.startswith("config/rules/") for k in f)
     assert {"gate 'Strict Gate' editor group Leads - gates are code; remove it in the UI", "plugin acme - part of the server deployment",
             "rules in quality profiles and custom rules - tuned in the UI"} <= set(conv.report["Not managed"]), conv.report["Not managed"]
@@ -89,7 +90,7 @@ def main() -> None:
     assert {f["data/projects/_conflict/FOO_dup.yaml"]["key"], f["data/projects/_conflict/FOO_dup__2.yaml"]["key"]} == {"FOO:dup", "FOO_dup"}, "same file name: both kept"
     assert f["data/projects/_unowned/lonely.yaml"] == {"key": "lonely", "name": "lonely", "visibility": "public", "tags": ["x"],
                                                    "main_branch": "master", "binding": {"alm": "gh", "repository": "o/r", "monorepo": False}}, f["data/projects/_unowned/lonely.yaml"]
-    assert f[platform_key("conventions")]["standard_groups"] == {"Admins": "set-admin-user"}
+    assert tfvars["standard_groups"] == {"Admins": "set-admin-user"} and tfvars["project_key_pattern"] == r"^\S+$"
     nm = conv.report["Not managed"]
     assert f["data/projects/_unowned/org_nosvc.yaml"]["links"] == {"Runbook": "https://r"}, "SQ-47: built-in link types are not managed"
     assert {"org:nosvc: link Homepage (built-in type, set by the scanner: sonar.links.*)",
@@ -108,21 +109,19 @@ def main() -> None:
     snap4["permissions.json"]["templates"][0]["groups"] = [{"name": "Admins", "permissions": ["admin", "architectureadmin", "user"]}]
     snap4["projects.json"] = [proj("std:p", groups=[{"name": "Admins", "permissions": ["admin", "user"]}])]
     arch = Converter(snap4, load_settings(None))
-    convert(arch)
+    arch_tfvars = convert(arch)
     assert "group_roles" not in arch.files["data/projects/_unowned/std_p.yaml"][0] and "Permissions differ from the standard (kept)" not in arch.report
-    assert arch.files[platform_key("conventions")][0]["permission_sets"]["set-admin-user"] == ["admin", "user"]
+    assert arch_tfvars["permission_sets"]["set-admin-user"] == ["admin", "user"]
     assert any("Admins architectureadmin" in x for x in arch.report["Not managed"]), arch.report["Not managed"]
     snap4["permissions.json"]["templates"].append({"id": "t2", "name": "Old", "projectKeyPattern": ".*", "groups": [], "users": []})
     old = Converter(snap4, load_settings(None))
     convert(old)
     assert any("'Old' has projectKeyPattern .*" in x for x in old.report["Check before the apply"]), old.report
-    assert f[platform_key("alm")] == {"gh": {"managed": False}}
+    assert tfvars["alm"] == {"gh": {"managed": False}}
     assert sum("integration gh" in x or "integration gl" in x for x in conv.report["Not managed"]) == 2
     managed = Converter(snap, load_settings(None) | {"manage_alm": True})
-    convert(managed)
+    assert convert(managed)["alm"] == {"gh": {"url": "u", "app_id": "1", "client_id": "c"}}, "managed: with its details"
     g = {k: v[0] for k, v in managed.files.items()}
-    assert g[platform_key("alm")] == {"gh": {}}, "the key is shared"
-    assert managed.overlay["alm"] == {"gh": {"url": "u", "app_id": "1", "client_id": "c"}}, "its details are this instance's"
     assert g["data/projects/_unowned/lonely.yaml"]["binding"] == {"alm": "gh", "repository": "o/r", "monorepo": False}
     bound = Converter(snap, load_settings(None) | {"manage_alm": True, "add_matched_bindings": True}, props)
     convert(bound)
@@ -146,7 +145,8 @@ def main() -> None:
         write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
         assert (Path(tmp) / "data/projects/s42/org_one.yaml").read_text().startswith("# yaml-language-server: $schema=")
         assert "$schema=../../../schemas/project.schema.json" in (Path(tmp) / "data/projects/s42/org_one.yaml").read_text()
-        assert all(load_default(Path(tmp, PLATFORM_FILE), n) == conv.files[platform_key(n)][0] for n in ("conventions", "instance", "alm")), "each default, one file"
+        assert json.loads(Path(tmp, "environments/main/terraform.auto.tfvars.json").read_text()) == tfvars, "the platform data: the root's tfvars"
+        assert not any("#" in k for k in conv.files) and not Path(tmp, "modules").exists(), "no HCL written"
         try:
             write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
             raise AssertionError("second write without --force must refuse")

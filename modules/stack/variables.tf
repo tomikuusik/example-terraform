@@ -71,7 +71,7 @@ variable "projects" {
   }
   validation {
     condition     = alltrue([for p in var.projects : p.binding == null || contains(keys(var.alm), try(p.binding.alm, ""))])
-    error_message = "Unknown binding.alm (see modules/defaults/variables.tf, alm): ${join("; ", [for k, p in var.projects : "${k}: ${p.binding.alm}" if p.binding != null && !contains(keys(var.alm), try(p.binding.alm, ""))])}."
+    error_message = "Unknown binding.alm (see alm in terraform.auto.tfvars.json): ${join("; ", [for k, p in var.projects : "${k}: ${p.binding.alm}" if p.binding != null && !contains(keys(var.alm), try(p.binding.alm, ""))])}."
   }
 }
 

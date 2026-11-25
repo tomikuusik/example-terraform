@@ -31,13 +31,13 @@ github:
 #   data/projects/s<service_id>/  everything else, one folder per service
 cleanup_after_days: 180
 
-# Written to modules/defaults/variables.tf (conventions). Existing keys cannot be changed by importing, so the
+# Written to project_key_pattern in environments/main/terraform.auto.tfvars.json. Existing keys cannot be changed by importing, so the
 # default accepts any key; tighten it later for NEW projects if you want a convention.
 project_key_pattern: '^\S+$'
 
 # --- permissions ---------------------------------------------------------------------
 # A group/user with exactly these permissions gets this set name. Other combinations get
-# a generated name (set-<permissions>) in modules/defaults/variables.tf (conventions) - rename them there freely.
+# a generated name (set-<permissions>) in permission_sets in environments/main/terraform.auto.tfvars.json - rename them there freely.
 permission_set_names:
   admin: [admin, codeviewer, issueadmin, scan, securityhotspotadmin, user]
   developer: [codeviewer, issueadmin, scan, securityhotspotadmin, user]
@@ -48,7 +48,7 @@ permission_set_names:
 ignore_groups: [Anyone]
 
 # --- data layout ---------------------------------------------------------------------
-standard_tags: []              # tags every project must carry (modules/defaults/variables.tf (conventions) standard_tags)
+standard_tags: []              # tags every project must carry (standard_tags in environments/main/terraform.auto.tfvars.json)
 factor_team_defaults: true     # values shared by every project of a s<service_id> folder go to its _team.yml
 min_projects_for_team_defaults: 2
 
@@ -65,7 +65,7 @@ add_matched_bindings: false
 # GitHub integration for those bindings; empty = the only GitHub integration in SonarQube.
 matched_binding_alm:
 # Project permissions. The standard groups come from the default permission template
-# (modules/defaults/variables.tf (conventions) standard_groups) and apply to every project that does not differ,
+# (standard_groups in environments/main/terraform.auto.tfvars.json) and apply to every project that does not differ,
 # so changing them there changes every such project. Projects whose standard groups DIFFER
 # (an older template, manual changes) are listed in .bootstrap/reports/config.md:
 #   false = keep their current permissions (written per project, not following the standard)

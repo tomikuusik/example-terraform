@@ -34,7 +34,7 @@ repos:
         language: system
         entry: uv run python -m tools.schemas --check
         pass_filenames: false
-        files: ^(data/|modules/defaults/|schemas/|tools/schemas\.py|\.github/ISSUE_TEMPLATE/)
+        files: ^(data/|environments/main/terraform\.auto\.tfvars\.json|schemas/|tools/schemas\.py|\.github/ISSUE_TEMPLATE/)
       - id: ruff
         name: ruff (unused names, import order, tools/ never imports bootstrap/)
         language: system

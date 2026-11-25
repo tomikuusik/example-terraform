@@ -61,7 +61,7 @@
       },
       "additionalProperties": {
         "enum": [],
-        "description": "Permission set from modules/defaults/variables.tf (conventions)"
+        "description": "Permission set from permission_sets (environments/main/terraform.auto.tfvars.json)"
       }
     },
     "user_roles": {
@@ -72,7 +72,7 @@
       },
       "additionalProperties": {
         "enum": [],
-        "description": "Permission set from modules/defaults/variables.tf (conventions)"
+        "description": "Permission set from permission_sets (environments/main/terraform.auto.tfvars.json)"
       }
     },
     "exclude_standard_groups": {
@@ -166,7 +166,7 @@
       "properties": {
         "alm": {
           "enum": [],
-          "description": "GitHub integration = key in modules/defaults/variables.tf (alm)"
+          "description": "GitHub integration = key in alm (environments/main/terraform.auto.tfvars.json)"
         },
         "repository": {
           "type": "string",

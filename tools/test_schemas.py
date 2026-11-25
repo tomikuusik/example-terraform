@@ -1,3 +1,4 @@
+import json
 import tempfile
 from pathlib import Path
 
@@ -17,10 +18,12 @@ def main() -> None:
         projects = config / "projects"
         for folder in (platform, config / "quality_profiles", config / "quality_gates", config / "applications", projects / "s1", projects / "_cleanup"):
             folder.mkdir(parents=True)
-        (platform / "variables.tf").write_text('variable "conventions" {\n  default = {\n    permission_sets = { dev = ["user"] }\n'
-                                               '    standard_groups = { "sonar-users" = "dev" }\n    project_key_pattern = "^[a-z]+:\\\\S+$"\n  }\n}\n\n'
-                                               'variable "alm" {\n  default = { gh = { url = "u", app_id = "1", client_id = "c" } }\n}\n')
-        d = collect(platform / "variables.tf", config)
+        tfvars = platform / "terraform.auto.tfvars.json"
+        empty = collect(tfvars, config)
+        assert (empty["permission_sets"], empty["alm"], empty["key_pattern"]) == ([], [], r"^\S+$"), "no tfvars yet: nothing to offer"
+        tfvars.write_text(json.dumps({"permission_sets": {"dev": ["user"]}, "standard_groups": {"sonar-users": "dev"},
+                                      "project_key_pattern": r"^[a-z]+:\S+$", "alm": {"gh": {"url": "u", "app_id": "1", "client_id": "c"}}}))
+        d = collect(tfvars, config)
         assert d["teams"] == ["s1"], d["teams"]
         assert (d["permission_sets"], d["standard_groups"], d["alm"], d["key_pattern"]) == (["dev"], ["sonar-users"], ["gh"], r"^[a-z]+:\S+$"), d
         assert "_cleanup" not in build_issue_form(d)
@@ -58,7 +61,7 @@ def main() -> None:
     for name in ("homepage", "CI", "Issue", "scm", "SCM_Dev"):
         assert not links.is_valid({name: "https://x"}), f"SQ-47: built-in link type {name}"
     assert all(links.is_valid({n: "https://x"}) for n in ("Runbook", "homepage2", "my ci", "scm-dev")), "other names stay"
-    assert {"conventions.schema.json", "instance.schema.json", "alm.schema.json"}.isdisjoint(schemas), "platform data is HCL"
+    assert {"conventions.schema.json", "instance.schema.json", "alm.schema.json"}.isdisjoint(schemas), "platform data is the root's tfvars"
 
 
 if __name__ == "__main__":

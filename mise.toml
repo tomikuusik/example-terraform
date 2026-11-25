@@ -17,7 +17,7 @@ UV_PYTHON = "3.14"
 includes = ["bootstrap/tasks.toml"]
 
 [tasks.schemas]
-description = "Regenerate schemas/ and the issue form dropdowns from modules/defaults/ + data/"
+description = "Regenerate schemas/ and the issue form dropdowns from environments/main/terraform.auto.tfvars.json + data/"
 run = "uv run python -m tools.schemas"
 
 [tasks."project:rename"]
@@ -60,7 +60,7 @@ done
 """
 
 [tasks."modules:test"]
-description = "tofu test every module with tests/ (no SonarQube): overlay (modules/defaults), platform data checks and resources (modules/platform), data-file checks and project options (modules/data), resources (modules/stack, mock provider)"
+description = "tofu test every module with tests/ (no SonarQube): platform data checks and resources (modules/platform), data-file checks and project options (modules/data), resources (modules/stack, mock provider)"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail

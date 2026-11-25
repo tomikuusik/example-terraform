@@ -1,25 +1,15 @@
-module "defaults" {
-  source = "../../modules/defaults"
-
-  overlay = {
-    conventions = {
-      permission_sets = { auditor = ["codeviewer", "user"] }
-      standard_groups = { example-auditors = "auditor" }
-      standard_tags   = ["example"]
-    }
-    instance = {
-      settings = { "sonar.core.serverBaseURL" = "https://sonar-example.acme.example" }
-    }
-  }
-}
-
 module "platform" {
   source = "../../modules/platform"
 
-  conventions = module.defaults.conventions
-  instance    = module.defaults.instance
-  alm         = module.defaults.alm
-  after       = [sonarqube_group.example]
+  permission_sets      = var.permission_sets
+  standard_groups      = var.standard_groups
+  settings             = var.settings
+  multi_settings       = var.multi_settings
+  field_settings       = var.field_settings
+  secured_setting_keys = var.secured_setting_keys
+  new_code_period      = var.new_code_period
+  alm                  = var.alm
+  after                = [sonarqube_group.example]
 
   permission_template_name = var.permission_template_name
   secured_settings         = var.secured_settings
@@ -38,8 +28,13 @@ module "stack" {
   source     = "../../modules/stack"
   depends_on = [module.platform, sonarqube_group.example]
 
-  conventions = module.defaults.conventions
-  alm         = module.defaults.alm
+  conventions = {
+    permission_sets     = var.permission_sets
+    standard_groups     = var.standard_groups
+    standard_tags       = var.standard_tags
+    project_key_pattern = var.project_key_pattern
+  }
+  alm = var.alm
 
   quality  = module.data.quality
   projects = module.data.projects

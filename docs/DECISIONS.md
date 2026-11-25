@@ -2,6 +2,21 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-11-25: the platform data as root variables in tfvars (branch `platform-tfvars`)
+
+Scope: asked for: `modules/platform` takes distinct variables, not one big block; tfvars in the root module.
+Supersedes in 2026-11-24 (platform data): `modules/defaults`, the overlay and its merge, `INSTANCE_SPECIFIC`,
+`dump_default`, the platform checks on `var.conventions` / `var.instance`.
+
+| Decision | Why |
+|---|---|
+| `modules/defaults` and `var.overlay` are gone. Each root declares one variable per platform value (`permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `settings`, `multi_settings`, `field_settings`, `secured_setting_keys`, `new_code_period`, `alm`), set in its `terraform.auto.tfvars.json`. | "tfvars in the root module": the data lives where OpenTofu loads it. The cost: environments no longer share platform data; a new one starts from a copy of `main`'s file. The merge (maps per key, `null` removes) was the only reason for the module. |
+| `modules/platform` takes each value as its own input, with its own validations; `standard_tags` and `project_key_pattern` are not inputs (it does not use them). | Asked for. One error names the variable at fault. |
+| `secured_setting_keys` (the keys) is a new name; `secured_settings` stays the values map. | Both were `secured_settings`; the values keep their name so `TF_VAR_secured_settings`, CI and `secrets.enc.json` are unchanged. |
+| `modules/stack` keeps its `conventions` / `alm` objects; the root builds `conventions` from the four variables. | Not asked for; the stack's validations read across them. A follow-up if wanted. |
+| The bootstrap writes the whole platform data to `environments/main/terraform.auto.tfvars.json`, the instance's URL and `sonar.auth.*` in `settings` and the GitHub details in `alm` with the rest. `tools/lib/platform.py` reads that JSON (`{}` before a bootstrap); the HCL writer is gone, `tools/lib/hcl.py` keeps the literal reader `tools/candidates.py` uses. | JSON in, JSON out: no HCL generation or parsing for the data. |
+| `environments/example` commits its own `terraform.auto.tfvars.json` (in place of its HCL overlay); its `standard_groups` output is gone. | The example shows the one way platform data is set. The output only showed the merge. |
+
 ## 2026-11-24: OpenTofu in CI (branch `linear`)
 
 Scope: asked for: a plan / apply pipeline per environment, commands in `bin/`, a Dockerfile without mise

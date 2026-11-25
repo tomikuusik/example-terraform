@@ -3,7 +3,7 @@
 import sys
 
 from bootstrap.generate.config import platform, projects
-from bootstrap.generate.config.context import CLEANUP, CONFLICT, UNOWNED, Converter, platform_key
+from bootstrap.generate.config.context import CLEANUP, CONFLICT, UNOWNED, Converter
 from tools.lib.common import Json
 
 
@@ -37,11 +37,11 @@ def convert(c: Converter) -> Json:
               f"{sum(len(v) for k, v in folders.items() if not k.startswith('_'))} in {sum(1 for k in folders if not k.startswith('_'))} service folders")
 
     platform.views(c)
-    c.emit(platform_key("conventions"), {
+    host = c.snap["instance.json"].get("host")
+    return ({"sonar_host": host} if host else {}) | {
+        "permission_template_name": template,
         "permission_sets": dict(sorted(c.perm_sets.items())),
         "standard_groups": standard,
         "standard_tags": c.cfg["standard_tags"],
         "project_key_pattern": c.cfg["project_key_pattern"],
-    }, "conventions")
-    host = c.snap["instance.json"].get("host")
-    return ({"sonar_host": host} if host else {}) | {"permission_template_name": template} | ({"overlay": c.overlay} if c.overlay else {})
+    } | c.tfvars

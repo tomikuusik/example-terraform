@@ -1,13 +1,13 @@
 mock_provider "sonarqube" {}
 
 variables {
-  conventions = {
-    permission_sets     = { reader = ["codeviewer", "user"] }
-    standard_groups     = { sonar-users = "reader" }
-    standard_tags       = []
-    project_key_pattern = "^\\S+$"
-  }
-  instance = { settings = { "sonar.a" = "1", "sonar.b" = "2" }, multi_settings = {}, field_settings = {}, secured_settings = ["x.secured"], new_code_period = null }
+  permission_sets      = { reader = ["codeviewer", "user"] }
+  standard_groups      = { sonar-users = "reader" }
+  settings             = { "sonar.a" = "1", "sonar.b" = "2" }
+  multi_settings       = {}
+  field_settings       = {}
+  secured_setting_keys = ["x.secured"]
+  new_code_period      = null
   alm = {
     gh     = { managed = true, url = "https://api.github.com", app_id = "1", client_id = "c" }
     legacy = { managed = false, url = null, app_id = null, client_id = null }
@@ -27,6 +27,21 @@ run "resources" {
     condition     = keys(sonarqube_alm_github.this) == ["gh"] && output.alm_keys == ["gh", "legacy"]
     error_message = "key-only: not created, bindings may name it: ${jsonencode(output.alm_keys)}"
   }
+  assert {
+    condition     = length(sonarqube_new_code_periods.instance) == 0
+    error_message = "new_code_period null: not managed"
+  }
+}
+
+run "new_code_period" {
+  command = plan
+  variables {
+    new_code_period = { type = "NUMBER_OF_DAYS", value = "30" }
+  }
+  assert {
+    condition     = sonarqube_new_code_periods.instance[0].value == "30"
+    error_message = "new_code_period set: managed"
+  }
 }
 
 run "missing_secret" {
@@ -40,42 +55,50 @@ run "missing_secret" {
 run "architectureadmin" {
   command = plan
   variables {
-    conventions = { permission_sets = { a = ["admin", "architectureadmin"] }, standard_groups = {}, standard_tags = [], project_key_pattern = "^\\S+$" }
+    permission_sets = { reader = ["codeviewer", "user"], a = ["admin", "architectureadmin"] }
   }
-  expect_failures = [var.conventions]
+  expect_failures = [var.permission_sets]
 }
 
 run "unknown_set" {
   command = plan
   variables {
-    conventions = { permission_sets = {}, standard_groups = { g = "nope" }, standard_tags = [], project_key_pattern = "^\\S+$" }
+    standard_groups = { g = "nope" }
   }
-  expect_failures = [var.conventions]
+  expect_failures = [var.standard_groups]
 }
 
 run "mqr_mode" {
   command = plan
   variables {
-    instance = { settings = { "sonar.multi-quality-mode.enabled" = "true" }, multi_settings = {}, field_settings = {}, secured_settings = [], new_code_period = null }
+    settings = { "sonar.multi-quality-mode.enabled" = "true" }
   }
-  expect_failures = [var.instance]
+  expect_failures = [var.settings]
 }
 
 run "setting_key" {
   command = plan
   variables {
-    instance = { settings = {}, multi_settings = { "other.key" = ["x"] }, field_settings = {}, secured_settings = [], new_code_period = null }
+    multi_settings = { "other.key" = ["x"] }
   }
-  expect_failures = [var.instance]
+  expect_failures = [var.multi_settings]
+}
+
+run "field_setting_key" {
+  command = plan
+  variables {
+    field_settings = { "other.key" = [{ a = "b" }] }
+  }
+  expect_failures = [var.field_settings]
 }
 
 run "secured_key" {
   command = plan
   variables {
-    instance         = { settings = {}, multi_settings = {}, field_settings = {}, secured_settings = ["sonar.plain"], new_code_period = null }
-    secured_settings = { "sonar.plain" = "v" }
+    secured_setting_keys = ["sonar.plain"]
+    secured_settings     = { "sonar.plain" = "v" }
   }
-  expect_failures = [var.instance]
+  expect_failures = [var.secured_setting_keys]
 }
 
 run "alm_managed_without_url" {

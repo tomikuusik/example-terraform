@@ -1,5 +1,5 @@
 variable "sonar_host" {
-  description = "URL OpenTofu connects to: sonar_host in terraform.auto.tfvars.json (not secret)."
+  description = "URL OpenTofu connects to."
   type        = string
 }
 
@@ -9,15 +9,75 @@ variable "permission_template_name" {
   default     = "Default template"
 }
 
+variable "permission_sets" {
+  description = "Permission set name => project permissions."
+  type        = map(list(string))
+  default     = {}
+}
+
+variable "standard_groups" {
+  description = "Group => permission set: on every project, and the default permission template."
+  type        = map(string)
+  default     = {}
+}
+
+variable "standard_tags" {
+  description = "Tags every project carries."
+  type        = list(string)
+  default     = []
+}
+
+variable "project_key_pattern" {
+  description = "Regex every project key matches."
+  type        = string
+  default     = "^\\S+$"
+}
+
+variable "settings" {
+  description = "Global settings, key => value (the instance's URL and sonar.auth.* included)."
+  type        = map(string)
+  default     = {}
+}
+
+variable "multi_settings" {
+  description = "Multi-value global settings, key => values."
+  type        = map(list(string))
+  default     = {}
+}
+
+variable "field_settings" {
+  description = "Field-set global settings, key => list of { field = value }."
+  type        = map(list(map(string)))
+  default     = {}
+}
+
+variable "secured_setting_keys" {
+  description = "Keys of the secured global settings; their values: secured_settings."
+  type        = list(string)
+  default     = []
+}
+
+variable "new_code_period" {
+  description = "The instance's new-code period; null: not managed."
+  type        = object({ type = string, value = optional(string) })
+  default     = null
+}
+
+variable "alm" {
+  description = "GitHub integration key => { managed, url, app_id, client_id } (secrets: alm_secrets); managed = false: key-only, bindings may still name it."
+  type        = map(object({ managed = optional(bool, true), url = optional(string), app_id = optional(string), client_id = optional(string) }))
+  default     = {}
+}
+
 variable "secured_settings" {
-  description = "Values for the secured settings listed in modules/defaults/variables.tf (instance). Set via TF_VAR_secured_settings (JSON)."
+  description = "Values for the keys in secured_setting_keys. Set via TF_VAR_secured_settings (JSON) or secrets.enc.json."
   type        = map(string)
   default     = {}
   sensitive   = true
 }
 
 variable "alm_secrets" {
-  description = "GitHub integration secrets per modules/defaults/variables.tf (alm) key: client_secret, private_key, webhook_secret. Set via TF_VAR_alm_secrets (JSON)."
+  description = "GitHub integration secrets per alm key: client_secret, private_key, webhook_secret. Set via TF_VAR_alm_secrets (JSON) or secrets.enc.json."
   type        = any
   default     = {}
   sensitive   = true

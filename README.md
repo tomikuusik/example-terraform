@@ -99,13 +99,13 @@ Before your first `tofu apply`, replace the Artifactory placeholders of the back
 A binding links a project to a repository, so SonarQube decorates its pull requests. Bindings need
 Developer edition or higher. Nothing checks the edition: on Community Build, a binding fails the apply.
 
-1. Make sure the GitHub integration is in `alm` in `modules/defaults/variables.tf`, managed or key-only. See
+1. Make sure the GitHub integration is in `alm` in `environments/main/terraform.auto.tfvars.json`, managed or key-only. See
    [Add the GitHub integration](#add-the-github-integration).
 2. Add a `binding` to the project file, or to `_team.yml` for every project of the folder:
 
    ```yaml
    binding:
-     alm: my-github                  # key in modules/defaults/variables.tf (alm)
+     alm: my-github                  # key in alm (terraform.auto.tfvars.json)
      repository: my-org/billing      # <org>/<repo>
      monorepo: false                 # true: several projects share the repository
      summary_comment_enabled: true   # optional
@@ -122,27 +122,16 @@ The GitHub integration (SonarQube calls it a DevOps Platform integration; the AP
 GitHub App registration that bindings point to. See
 [GitHub integration and bindings](#github-integration-and-bindings).
 
-1. Add the integration's key to the `default` in `alm` in `modules/defaults/variables.tf`: shared by every
-   instance, since bindings name it. The key is the integration's key in SonarQube, the *Configuration name*
-   under **Administration > DevOps Platform Integrations > GitHub**. It is case-sensitive:
-
-   ```hcl
-   variable "alm" {
-     # ... type as it is
-     default = {
-       "my-github" = {}
-     }
-   }
-   ```
-
-   Each instance has its own GitHub App, so its details go in each environment's `overlay`. For
-   `environments/main`, that's in `terraform.auto.tfvars.json`:
+1. Add the integration to `alm` in the environment's `terraform.auto.tfvars.json`. The key is the
+   integration's key in SonarQube, the *Configuration name* under **Administration > DevOps Platform
+   Integrations > GitHub**. It is case-sensitive, and bindings name it, so every environment that has those
+   projects uses the same key, each with its own GitHub App details:
 
    ```json
-   "overlay": {"alm": {"my-github": {"url": "https://api.github.com/", "app_id": "123456", "client_id": "Iv1.abc"}}}
+   "alm": {"my-github": {"url": "https://api.github.com/", "app_id": "123456", "client_id": "Iv1.abc"}}
    ```
 
-   An environment that leaves them out fails the plan.
+   A managed integration without them fails the plan.
 
 2. Set its secrets in `.mise.local.toml`, under the same key:
 
@@ -166,13 +155,13 @@ You can set `alm_secrets` in `environments/main/terraform.tfvars` (or `*.local.t
 To bind projects to an integration whose secrets you don't have, or that you want to keep as it is in
 SonarQube, add it by key only, with no secrets:
 
-```hcl
-"my-github" = { managed = false }
+```json
+"alm": {"my-github": {"managed": false}}
 ```
 
 OpenTofu then never creates, changes or deletes it, and bindings may name it; a binding's apply fails if
-the integration doesn't exist in SonarQube. To manage it later, replace the entry with `{}` and give
-`url`, `app_id` and `client_id` in the overlay (the create fails while it exists, as above). The reverse, `managed = false` on a managed
+the integration doesn't exist in SonarQube. To manage it later, replace the entry with its
+`url`, `app_id` and `client_id` (the create fails while it exists, as above). The reverse, `managed = false` on a managed
 integration, deletes it in SonarQube unless you first run
 `tofu state rm 'module.platform.sonarqube_alm_github.this["my-github"]'`.
 
@@ -250,17 +239,18 @@ not found`.
 ### Add another environment
 
 An environment is one root module per SonarQube instance, for example a test instance.
-[environments/example](environments/example/README.md) shows every option once: an overlay of the
-platform data (conventions included), extra projects, an override, and resources only that environment has.
+[environments/example](environments/example/README.md) shows every option once: its own platform data
+in `terraform.auto.tfvars.json`, extra projects, an override, and resources only that environment has.
 
 1. Copy `environments/example` (or `environments/main`) to `environments/<env>`.
 2. Give it its own backend workspace in `versions.tf`, and a GitHub Environment named `<env>` with its
-   secrets ([Run OpenTofu in CI](#run-opentofu-in-ci)), and its URL as `sonar_host` in
-   `terraform.auto.tfvars.json`.
-3. In its `main.tf`, keep only what differs: `overlay` on `module "defaults"` (at least this instance's
-   own values: `sonar.core.serverBaseURL`, its `sonar.auth.*` settings and secured setting keys, its GitHub
-   integration details), and `extra_projects_dirs`,
-   `exclude_projects`, `project_overrides` on `module "data"`. Put resources only it has in their own
+   secrets ([Run OpenTofu in CI](#run-opentofu-in-ci)).
+3. Write its platform data to `terraform.auto.tfvars.json`: start from a copy of `environments/main`'s and
+   change this instance's own values (at least `sonar_host`, `sonar.core.serverBaseURL` and the
+   `sonar.auth.*` settings in `settings`, `secured_setting_keys`, the GitHub integration details in `alm`).
+   Each variable is set whole: nothing merges with another environment's file.
+4. In its `main.tf`, keep only what differs: `extra_projects_dirs`, `exclude_projects`, `project_overrides`
+   on `module "data"`. Put resources only it has in their own
    `.tf` files next to `main.tf`; they may use the modules' outputs.
 
 For what each option accepts, see [Environment options](#environment-options).
@@ -393,7 +383,7 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 
 | Path | Contents |
 |---|---|
-| `modules/defaults/variables.tf` | The platform data every instance shares: three typed variables, each with its value as the `default`. `conventions`: permission sets, standard groups (also the default permission template), standard tags, `project_key_pattern`. `instance`: global settings (`settings`, `multi_settings`, `field_settings`), new code period. `alm`: GitHub integration keys (`{}`; `url`, `app_id`, `client_id` in each environment's overlay), or `managed = false`. An instance's URL, `sonar.auth.*` settings and secured setting keys are in its environment's overlay. |
+| `environments/main/terraform.auto.tfvars.json` | The platform data, one root variable each (types in `variables.tf`): `permission_sets`, `standard_groups` (also the default permission template), `standard_tags`, `project_key_pattern`; global settings `settings` (the instance's URL and `sonar.auth.*` included), `multi_settings`, `field_settings`; `secured_setting_keys`; `new_code_period`; `alm` (GitHub integrations with `url`, `app_id`, `client_id`, or `managed = false`); `sonar_host`, `permission_template_name`. Written by the bootstrap, then edited by hand. No secrets. |
 | `data/quality_gates/<slug>.yaml` | One gate per file (`-2`, `-3`, … when two names give the same slug). At most one has `is_default`; with none, the built-in default stays. |
 | `data/quality_profiles/<language>/<slug>.yaml` | One profile per file: name, parent, default, editors. Its rules are tuned in the UI. |
 | `data/applications/`, `data/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). Applied as they are; on a lower edition the apply fails. |
@@ -404,11 +394,10 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `data/projects/_<name>/` | Folders starting with `_` are not offered as teams in the issue form. |
 | `data/projects/<folder>/<KEY>.yaml` | One project. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name. The key inside the file is what counts. |
 | `schemas/` | Generated JSON Schemas and issue form dropdowns (`mise run schemas`). |
-| `environments/<env>/` | One root module per SonarQube instance: backend, secrets, overlay ([environments/main](environments/main/README.md); [environments/example](environments/example/README.md) shows every option). |
-| `modules/defaults` | No provider, no resources. The platform data (`conventions`, `instance`, `alm`: typed variables whose `default` is the data) and the environment's `overlay` (`variables.tf`), the merge (`locals.tf`), one output per value. |
-| `modules/platform` | The checks of the platform data, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys`. |
+| `environments/<env>/` | One root module per SonarQube instance: backend, secrets, platform data in `terraform.auto.tfvars.json` ([environments/main](environments/main/README.md); [environments/example](environments/example/README.md) shows every option). |
+| `modules/platform` | One input per platform value: the checks of each, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys`. |
 | `modules/data` | No provider, no resources. Reads the data files (`data/`), one file per domain that checks its data and outputs it: `quality.tf` (gates, profiles), `projects.tf` (only what the files set: precedence, extra folders, excludes, overrides; gate and profile slugs to names; checked), `views.tf` (applications, portfolios). |
-| `modules/stack` | The content, one file per stage: `quality.tf` (gates, profiles), `projects.tf` (the conventions applied: standard groups and tags, permission sets into permissions; then one `module.project` per key), `views.tf` (applications, portfolios), `outputs.tf`. Takes `conventions`, `alm` (`modules/defaults` outputs, checked against the projects in `variables.tf`) and `quality`, `projects`, `views` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
+| `modules/stack` | The content, one file per stage: `quality.tf` (gates, profiles), `projects.tf` (the conventions applied: standard groups and tags, permission sets into permissions; then one `module.project` per key), `views.tf` (applications, portfolios), `outputs.tf`. Takes `conventions`, `alm` (built from the root variables, checked against the projects in `variables.tf`) and `quality`, `projects`, `views` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
 | `modules/project` | One project from its resolved config: tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
@@ -431,7 +420,7 @@ service_id: "4711"           # tag service-4711
 quality_gate: strict         # slug = file name in data/quality_gates/
 quality_profiles: { java: my-java }
 tags: [pci]
-group_roles: { Team Search: reader }   # group => permission set (modules/defaults/variables.tf (conventions))
+group_roles: { Team Search: reader }   # group => permission set (permission_sets, terraform.auto.tfvars.json)
 user_roles: { ci-billing: scanner }    # lower-case logins only
 exclude_standard_groups: []
 settings: { sonar.dbcleaner.daysBeforeDeletingClosedIssues: "90" }
@@ -441,7 +430,7 @@ field_settings:
 links: { Runbook: https://wiki.example.com/billing }   # no built-in types
 main_branch: master
 new_code_period: { type: NUMBER_OF_DAYS, value: "14" }
-binding: { alm: my-github, repository: my-org/billing }   # key in modules/defaults/variables.tf (alm)
+binding: { alm: my-github, repository: my-org/billing }   # key in alm (terraform.auto.tfvars.json)
 cleanup_exempt: "kept for the audit until 2027-06-30"     # ignored by OpenTofu
 ```
 
@@ -458,8 +447,8 @@ and mise loads it for every `mise run` and `mise exec`. The template is `.mise.l
 | `SONAR_HOST` | Yes | URL of the SonarQube instance, for the bootstrap fetch. The bootstrap writes it to `sonar_host` in `environments/main/terraform.auto.tfvars.json`, where OpenTofu reads it. |
 | `SONAR_TOKEN` | Yes | For the bootstrap fetch and OpenTofu (the provider reads it from the environment). User token of an admin, not an analysis token: *Administer System*, plus *Browse* on every project, including new ones. The default template must grant *Browse* to a group of the token's user, and no other template's key pattern may match. |
 | `GH_TOKEN` | No | Read access to the orgs' custom properties, for the bootstrap fetch. Default: your `gh auth login`. For GitHub Enterprise Server, use `GH_ENTERPRISE_TOKEN`. |
-| `TF_VAR_secured_settings` | Once the environment's overlay lists `instance.secured_settings` | JSON map `{"<key>.secured": "<value>"}`. The API never returns these values. |
-| `TF_VAR_alm_secrets` | Once `alm` in `modules/defaults/variables.tf` has integrations | JSON `{"<alm key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
+| `TF_VAR_secured_settings` | Once the environment's `secured_setting_keys` lists keys | JSON map `{"<key>.secured": "<value>"}`. The API never returns these values. |
+| `TF_VAR_alm_secrets` | Once the environment's `alm` has managed integrations | JSON `{"<alm key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
 
 After a bootstrap, `.bootstrap/reports/config.md` lists exactly which secret keys the generated data needs.
 The checks need none of them: `check`, `validate` and `tools:test` run without SonarQube. CI's plan and apply
@@ -467,11 +456,10 @@ take them from each environment's GitHub Environment ([Run OpenTofu in CI](#run-
 
 ### Environment options
 
-Options in `environments/<env>/main.tf`: `overlay` of `module "defaults"`, the others of `module "data"`.
+Options of `module "data"` in `environments/<env>/main.tf`. The platform data is the root's variables, in its `terraform.auto.tfvars.json`.
 
 | Option | Effect |
 |---|---|
-| `overlay.conventions`, `overlay.instance`, `overlay.alm` | Merged over the shared platform data in `modules/defaults/variables.tf`. Maps merge per key, lists and scalars replace, `null` removes. `environments/main` passes `var.overlay` (`terraform.auto.tfvars.json`). |
 | `extra_projects_dirs` | More project folders, same layout as `data/projects/`. A key in both `data/projects/` and an extra folder fails the plan. |
 | `exclude_projects` | Keys not managed in this environment. They also leave its applications and portfolios. Excluding a project the environment already manages needs the `state rm` from [Delete a project](#delete-a-project). |
 | `project_overrides` | Per key, fields that win over the project file. An unknown key, or a field a project file can't have, fails the plan. |
@@ -517,24 +505,22 @@ CI does not run them: run them before you push. `pre-commit install` runs the sa
 
 ### How the pieces fit
 
-The data files describe what should exist. `environments/<env>` is the root module OpenTofu runs. It calls
-four modules, top to bottom:
+The data files describe what should exist. `environments/<env>` is the root module OpenTofu runs. Its
+variables are the platform data, set in `terraform.auto.tfvars.json`; environment resources that need it use
+`var.*`. It calls three modules, top to bottom:
 
-1. `modules/defaults` holds the platform data (`conventions`, `instance`, `alm` in `variables.tf`: typed
-   variables whose defaults are the data) and applies the environment's `overlay` (`locals.tf`). It has no
-   provider and no resources. Environment resources that need the platform data use its outputs.
-2. `modules/platform` checks that data and creates the instance-wide resources (`main.tf`). Groups the
-   template grants must wait for go in its `after` input.
-3. `modules/data` reads the data files (`data/`) and applies the environment's project options
+1. `modules/platform` takes each platform value as its own input, checks it and creates the instance-wide
+   resources (`main.tf`). Groups the template grants must wait for go in its `after` input.
+2. `modules/data` reads the data files (`data/`) and applies the environment's project options
    (extra folders, excludes, overrides) and precedence: only what the files set, gate and profile slugs
    as names. It checks the files and has no provider and no resources.
-4. `modules/stack` gets the conventions from `modules/defaults` and the data, one typed variable per
+3. `modules/stack` gets the conventions (built from the root variables) and the data, one typed variable per
    domain. It applies the conventions to each project (standard groups and tags, permission sets into
    permissions; checked in `variables.tf`) and creates the content, one file per stage: the gates and
    profiles (`quality.tf`), then the projects (`projects.tf`, one `modules/project` each), then the
    applications and portfolios (`views.tf`). The environment calls
    it with `depends_on = [module.platform]`, so new projects get the template's grants and bindings find
-   their integration; the projects also wait for the gates and profiles. Any value of the same shape can replace a `module.defaults` or `module.data`
+   their integration; the projects also wait for the gates and profiles. Any value of the same shape can replace a root variable or `module.data`
    output, one domain at a time.
 
 Nothing checks the SonarQube edition: what the data files contain is applied. Applications and bindings
@@ -542,8 +528,7 @@ need Developer edition or higher, portfolios Enterprise or higher; on a lower ed
 
 Resources only one environment has go in plain `.tf` files in `environments/<env>/`, next to
 `module "stack"`. The outputs of `module "stack"` (`projects`, `projects_resolved`, `quality_gate_names`, `quality_profile_names`)
-`module "defaults"` (`conventions`, `instance`, `alm`) and `module "platform"` (`alm_keys`) give them the keys and
-names to refer to.
+and `module "platform"` (`alm_keys`), and the root variables, give them the keys and names to refer to.
 
 Groups and users are never created. They exist in SonarQube (local, AD or SCIM), and the data refers to them
 by name.
@@ -556,7 +541,7 @@ A project's final configuration is built in this order, later wins: the conventi
 - **Maps** (`group_roles`, `settings`, `multi_settings`, …) merge key by key.
 - **Tags** are the union of `standard_tags`, the team's, the project's, and the ones derived from
   `sof_code` and `service_id`. Derived tags are lower-cased, and characters SonarQube rejects become `-`.
-- **Standard groups** from `conventions` in `modules/defaults/variables.tf` are on every project, unless the project lists them in
+- **Standard groups** from `standard_groups` (`terraform.auto.tfvars.json`) are on every project, unless the project lists them in
   `exclude_standard_groups`.
 
 `environments/main` outputs `projects_resolved` (`module.stack`), the final configuration of each project.
@@ -565,12 +550,12 @@ A project's final configuration is built in this order, later wins: the conventi
 
 SonarQube calls the link to GitHub, GitLab, Azure DevOps or Bitbucket a *DevOps Platform integration*. Its
 API and the provider use the older name ALM (Application Lifecycle Management), as in `sonarqube_alm_github`
-and `alm` in `modules/defaults/variables.tf`. The integration enables pull request decoration, importing repositories as projects,
+and the `alm` variable. The integration enables pull request decoration, importing repositories as projects,
 and GitHub login.
 
 It has two parts:
 
-- **The integration**, in `alm` in `modules/defaults/variables.tf`: one GitHub App registration, with secrets from
+- **The integration**, in `alm` in the environment's `terraform.auto.tfvars.json`: one GitHub App registration, with secrets from
   `TF_VAR_alm_secrets`, or a key-only entry for one OpenTofu leaves alone. Its key is the name bindings
   refer to.
 - **Bindings**, in project files: each links one project to one repository through that key.
