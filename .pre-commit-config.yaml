@@ -76,7 +76,7 @@ repos:
         pass_filenames: false
         files: (\.tf|\.ya?ml)$
       - id: tofu-test
-        name: tofu test modules/*/tests (mock provider)
+        name: tofu test modules/*/tests, environments/*/tests (mock provider)
         language: system
         entry: mise run modules:test
         pass_filenames: false

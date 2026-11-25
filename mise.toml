@@ -60,11 +60,12 @@ done
 """
 
 [tasks."modules:test"]
-description = "tofu test every module with tests/ (no SonarQube): platform data checks and resources (modules/platform), data-file checks and project options (modules/data), resources (modules/stack, mock provider)"
+description = "tofu test every module and environment with tests/ (no SonarQube, mock provider): platform data checks and resources (modules/platform), data-file checks and project options (modules/data), resources (modules/stack, modules/project), the committed example data (environments/example)"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
-for d in modules/*/tests/; do
+shopt -s nullglob
+for d in modules/*/tests/ environments/*/tests/; do
   m=${d%/tests/}; echo "$m"
   tofu -chdir="$m" init -backend=false -input=false >/dev/null && tofu -chdir="$m" test -no-color | tail -1
 done
