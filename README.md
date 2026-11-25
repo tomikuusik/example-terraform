@@ -49,8 +49,7 @@ this plan.
    mise trust
    ```
 
-2. In `.mise.local.toml`, set `SONAR_HOST` and `SONAR_TOKEN`. Leave `TF_VAR_sonar_host` and
-   `TF_VAR_sonar_token` as they are. For the other variables, see
+2. In `.mise.local.toml`, set `SONAR_HOST` and `SONAR_TOKEN`. Leave `TF_VAR_sonar_token` as it is. For the other variables, see
    [Environment variables](#environment-variables).
 
 3. Initialize the root module and create a plan:
@@ -256,7 +255,8 @@ platform data (conventions included), extra projects, an override, and resources
 
 1. Copy `environments/example` (or `environments/main`) to `environments/<env>`.
 2. Give it its own backend workspace in `versions.tf`, and a GitHub Environment named `<env>` with its
-   secrets ([Run OpenTofu in CI](#run-opentofu-in-ci)).
+   secrets ([Run OpenTofu in CI](#run-opentofu-in-ci)), and its URL as `sonar_host` in
+   `terraform.auto.tfvars.json`.
 3. In its `main.tf`, keep only what differs: `overlay` on `module "defaults"` (at least this instance's
    own values: `sonar.core.serverBaseURL`, its `sonar.auth.*` settings and secured setting keys, its GitHub
    integration details), and `extra_projects_dirs`,
@@ -307,7 +307,7 @@ Set up once per environment:
 
 1. In `environments/<env>/versions.tf`, replace the placeholders of `backend "remote"`: `hostname` (your
    Artifactory host), `organization` (its Terraform backend repository), the workspace `name`.
-2. Create a GitHub Environment named `<env>` with the variable `SONAR_HOST` and the secrets
+2. Create a GitHub Environment named `<env>` with the secrets
    `SONAR_TOKEN`, `ARTIFACTORY_TOKEN` and, if the data needs them, `SECURED_SETTINGS` and `ALM_SECRETS`
    (the JSON of `TF_VAR_secured_settings`, `TF_VAR_alm_secrets`), or `SOPS_AGE_KEY` for a committed
    `secrets.enc.json` ([Keep secrets encrypted in the repository](#keep-secrets-encrypted-in-the-repository)).
@@ -447,9 +447,9 @@ and mise loads it for every `mise run` and `mise exec`. The template is `.mise.l
 
 | Variable | Required | Value |
 |---|---|---|
-| `SONAR_HOST` | Yes | URL of the SonarQube instance. Used by the bootstrap fetch and by OpenTofu. |
+| `SONAR_HOST` | Yes | URL of the SonarQube instance, for the bootstrap fetch. The bootstrap writes it to `sonar_host` in `environments/main/terraform.auto.tfvars.json`, where OpenTofu reads it. |
 | `SONAR_TOKEN` | Yes | User token of an admin, not an analysis token: *Administer System*, plus *Browse* on every project, including new ones. The default template must grant *Browse* to a group of the token's user, and no other template's key pattern may match. |
-| `TF_VAR_sonar_host`, `TF_VAR_sonar_token` | Yes | Keep as in the example: `"{{ env.SONAR_HOST }}"`, `"{{ env.SONAR_TOKEN }}"`. |
+| `TF_VAR_sonar_token` | Yes | Keep as in the example: `"{{ env.SONAR_TOKEN }}"`. |
 | `GH_TOKEN` | No | Read access to the orgs' custom properties, for the bootstrap fetch. Default: your `gh auth login`. For GitHub Enterprise Server, use `GH_ENTERPRISE_TOKEN`. |
 | `TF_VAR_secured_settings` | Once the environment's overlay lists `instance.secured_settings` | JSON map `{"<key>.secured": "<value>"}`. The API never returns these values. |
 | `TF_VAR_alm_secrets` | Once `alm` in `modules/defaults/variables.tf` has integrations | JSON `{"<alm key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |

@@ -34,7 +34,6 @@ jobs:
       cancel-in-progress: false
     env:
       ENV_NAME: ${{ matrix.env }}
-      TF_VAR_sonar_host: ${{ vars.SONAR_HOST }}
       TF_VAR_sonar_token: ${{ secrets.SONAR_TOKEN }}
       TF_VAR_secured_settings: ${{ secrets.SECURED_SETTINGS || '{}' }}
       TF_VAR_alm_secrets: ${{ secrets.ALM_SECRETS || '{}' }}
@@ -49,7 +48,7 @@ jobs:
       - name: tofu plan
         run: >-
           podman run --rm -v "$PWD:/repo"
-          -e CI -e TF_VAR_sonar_host -e TF_VAR_sonar_token -e TF_VAR_secured_settings -e TF_VAR_alm_secrets
+          -e CI -e TF_VAR_sonar_token -e TF_VAR_secured_settings -e TF_VAR_alm_secrets
           -e TF_TOKEN_artifactory_example_com -e SOPS_AGE_KEY
           localhost/sonarqube-iac bin/plan "$ENV_NAME"
       - name: summary
@@ -63,6 +62,6 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: >-
           podman run --rm -v "$PWD:/repo"
-          -e CI -e TF_VAR_sonar_host -e TF_VAR_sonar_token -e TF_VAR_secured_settings -e TF_VAR_alm_secrets
+          -e CI -e TF_VAR_sonar_token -e TF_VAR_secured_settings -e TF_VAR_alm_secrets
           -e TF_TOKEN_artifactory_example_com
           localhost/sonarqube-iac bin/apply "$ENV_NAME"

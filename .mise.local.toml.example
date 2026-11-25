@@ -9,8 +9,8 @@ SONAR_HOST = "https://sonarqube.example.com"
 # Admin token: 'Administer System' + Browse on every project (to read all of them).
 SONAR_TOKEN = "replace-me"
 
-# --- OpenTofu provider (required; derived from the two above - leave as is) ----------
-TF_VAR_sonar_host = "{{ env.SONAR_HOST }}"
+# --- OpenTofu provider (required; derived from the token above - leave as is) --------
+# The URL comes from sonar_host in environments/<env>/terraform.auto.tfvars.json.
 TF_VAR_sonar_token = "{{ env.SONAR_TOKEN }}"
 
 # --- GitHub (optional) -----------------------------------------------------------------

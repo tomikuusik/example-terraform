@@ -1,5 +1,5 @@
 variable "sonar_host" {
-  description = "SonarQube URL. Set via TF_VAR_sonar_host."
+  description = "URL OpenTofu connects to: sonar_host in terraform.auto.tfvars.json (not secret)."
   type        = string
 }
 

@@ -16,7 +16,7 @@ def main() -> None:
                               "settings": [], "links": [], "branches": [{"name": "main", "isMain": True}], "new_code_period": None,
                               "binding": None, "lastAnalysisDate": recent} | kw
     snap: Json = {
-        "instance.json": {"edition": "developer", "fetched_at": "2026-11-18T00:00:00+00:00",
+        "instance.json": {"host": "https://sq.internal:9000", "edition": "developer", "fetched_at": "2026-11-18T00:00:00+00:00",
                           "settings": [{"key": "sonar.core.id", "value": "x"}, {"key": "sonar.a", "value": "1"},
                                        {"key": "sonar.core.serverBaseURL", "value": "https://sq.acme.example"}, {"key": "sonar.auth.github.enabled", "value": "true"},
                                        {"key": "sonar.global.exclusions", "values": ["**/gen/**"]},
@@ -60,7 +60,7 @@ def main() -> None:
     conv = Converter(snap, load_settings(None), props)
     tfvars = convert(conv)
     f = {k: v[0] for k, v in conv.files.items()}
-    assert tfvars == {"permission_template_name": "Default template", "overlay": {"instance": {
+    assert tfvars == {"sonar_host": "https://sq.internal:9000", "permission_template_name": "Default template", "overlay": {"instance": {
         "settings": {"sonar.core.serverBaseURL": "https://sq.acme.example", "sonar.auth.github.enabled": "true"},
         "secured_settings": ["sonar.x.secured"]}}}, "this instance's URL, auth and secured settings: the overlay, not the defaults"
     assert f[platform_key("instance")]["settings"] == {"sonar.a": "1"}, "SQ-12: MQR mode is API v2 only, reported"

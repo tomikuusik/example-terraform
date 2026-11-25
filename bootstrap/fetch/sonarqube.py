@@ -39,6 +39,7 @@ def secured_keys_set(api: Sonar) -> list[str]:
 def export_instance(api: Sonar) -> Json:
     nav = api.get("navigation/global")
     return {
+        "host": api.host,
         "version": nav.get("version"),
         "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "edition": nav.get("edition") or "community",

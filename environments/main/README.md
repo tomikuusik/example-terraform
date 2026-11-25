@@ -27,13 +27,14 @@ placeholders ([Run OpenTofu in CI](../../README.md#run-opentofu-in-ci)).
 | `variables.tf` | Connection, permission template name, secrets. |
 | `outputs.tf` | `projects_resolved`: the final merged configuration per project. |
 | `providers.tf`, `versions.tf` | Provider and backend. |
-| `terraform.auto.tfvars.json` | This instance's values: the permission template name and the `overlay` (its URL, `sonar.auth.*` settings, secured setting keys, GitHub integration details), written by `bootstrap/generate/config/`. No secrets; committed. |
+| `terraform.auto.tfvars.json` | This instance's values: its URL, the permission template name and the `overlay` (its URL, `sonar.auth.*` settings, secured setting keys, GitHub integration details), written by `bootstrap/generate/config/`. No secrets; committed. |
 
 ## Variables
 
 | Variable | Set through | Value |
 |---|---|---|
-| `sonar_host`, `sonar_token` | `TF_VAR_sonar_host`, `TF_VAR_sonar_token` | Connection. |
+| `sonar_host` | `terraform.auto.tfvars.json` | URL OpenTofu connects to (the bootstrap's `SONAR_HOST`). |
+| `sonar_token` | `TF_VAR_sonar_token` | Admin token. |
 | `permission_template_name` | `terraform.auto.tfvars.json` | Name of the instance's default project permission template. |
 | `overlay` | `terraform.auto.tfvars.json` | This instance's changes to the shared platform data (`modules/defaults`). |
 | `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `overlay.instance.secured_settings`. |
