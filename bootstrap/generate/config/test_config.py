@@ -145,7 +145,7 @@ def main() -> None:
         write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
         assert (Path(tmp) / "data/projects/s42/org_one.yaml").read_text().startswith("# yaml-language-server: $schema=")
         assert "$schema=../../../schemas/project.schema.json" in (Path(tmp) / "data/projects/s42/org_one.yaml").read_text()
-        assert json.loads(Path(tmp, "environments/main/terraform.auto.tfvars.json").read_text()) == tfvars, "the platform data: the root's tfvars"
+        assert json.loads(Path(tmp, "environments/base.tfvars.json").read_text()) == tfvars, "the platform data: all of it in the base"
         assert not any("#" in k for k in conv.files) and not Path(tmp, "modules").exists(), "no HCL written"
         try:
             write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)

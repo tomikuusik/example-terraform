@@ -70,7 +70,7 @@ variable "new_code_period" {
 
 variable "alm" {
   description = "GitHub integration key => { managed, url, app_id, client_id }; managed = false: key-only, not created."
-  type        = map(object({ managed = bool, url = string, app_id = string, client_id = string }))
+  type        = map(object({ managed = optional(bool, true), url = optional(string), app_id = optional(string), client_id = optional(string) }))
 
   validation {
     condition     = alltrue([for v in var.alm : v.managed ? v.url != null && v.app_id != null && v.client_id != null : v.url == null && v.app_id == null && v.client_id == null])

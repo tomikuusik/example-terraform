@@ -79,7 +79,7 @@ body:
   id: group_roles
   attributes:
     label: Group permissions
-    description: 'One per line: <group>: <permission set>. Sets: '
+    description: 'One per line: <group>: <permission set>. Sets: admin, developer, reader, scanner'
   validations:
     required: false
 - type: textarea

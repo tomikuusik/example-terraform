@@ -1,12 +1,16 @@
+# The platform variables override environments/base.tfvars.json (merge in base.tf): maps by key, null removes a key;
+# others replace. Unset (null, {}): the base's value.
+
 variable "sonar_host" {
   description = "URL OpenTofu connects to."
   type        = string
+  default     = null
 }
 
 variable "permission_template_name" {
   description = "Name of the instance's default project permission template."
   type        = string
-  default     = "Default template"
+  default     = null
 }
 
 variable "permission_sets" {
@@ -24,13 +28,13 @@ variable "standard_groups" {
 variable "standard_tags" {
   description = "Tags every project carries."
   type        = list(string)
-  default     = []
+  default     = null
 }
 
 variable "project_key_pattern" {
   description = "Regex every project key matches."
   type        = string
-  default     = "^\\S+$"
+  default     = null
 }
 
 variable "settings" {
@@ -54,7 +58,7 @@ variable "field_settings" {
 variable "secured_setting_keys" {
   description = "Keys of the secured global settings; their values: secured_settings."
   type        = list(string)
-  default     = []
+  default     = null
 }
 
 variable "new_code_period" {

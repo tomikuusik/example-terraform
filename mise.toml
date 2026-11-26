@@ -17,7 +17,7 @@ UV_PYTHON = "3.14"
 includes = ["bootstrap/tasks.toml"]
 
 [tasks.schemas]
-description = "Regenerate schemas/ and the issue form dropdowns from environments/main/terraform.auto.tfvars.json + data/"
+description = "Regenerate schemas/ and the issue form dropdowns from the platform data (environments/base.tfvars.json + environments/main) and data/"
 run = "uv run python -m tools.schemas"
 
 [tasks."project:rename"]

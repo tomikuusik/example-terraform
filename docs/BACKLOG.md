@@ -54,7 +54,7 @@ Rules:
 | | |
 |---|---|
 | **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `schemas/project.schema.json` takes its permission sets, standard groups and `alm` keys from `environments/main/terraform.auto.tfvars.json`, and the schema hook applies it to `environments/<env>/projects/` too. |
+| **What** | `schemas/project.schema.json` takes its permission sets, standard groups and `alm` keys from `environments/main`'s platform data (the base with its own file over it), and the schema hook applies it to `environments/<env>/projects/` too. |
 | **Why** | An environment's project using its own set, group or integration fails the check though its plan is valid; `environments/example/projects/demo` leaves out roles and binding for that reason. |
 | **Notes** | The plan already checks these names per environment (`modules/stack` validations; `environments/example/tests`). Options: per-environment schemas, or no enums for `environments/<env>/projects/`. |
 | **Done when** | An environment project naming its environment's own set, group and integration passes `mise run check`; the demo uses them. |

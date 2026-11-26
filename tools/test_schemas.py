@@ -14,18 +14,20 @@ def valid(schema: Json, data: Json) -> bool:
 
 def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
-        platform, config = Path(tmp, "platform"), Path(tmp, "data")
+        env, config = Path(tmp, "environments/main"), Path(tmp, "data")
         projects = config / "projects"
-        for folder in (platform, config / "quality_profiles", config / "quality_gates", config / "applications", projects / "s1", projects / "_cleanup"):
+        for folder in (env, config / "quality_profiles", config / "quality_gates", config / "applications", projects / "s1", projects / "_cleanup"):
             folder.mkdir(parents=True)
-        tfvars = platform / "terraform.auto.tfvars.json"
-        empty = collect(tfvars, config)
+        empty = collect(env, config)
         assert (empty["permission_sets"], empty["alm"], empty["key_pattern"]) == ([], [], r"^\S+$"), "no tfvars yet: nothing to offer"
-        tfvars.write_text(json.dumps({"permission_sets": {"dev": ["user"]}, "standard_groups": {"sonar-users": "dev"},
-                                      "project_key_pattern": r"^[a-z]+:\S+$", "alm": {"gh": {"url": "u", "app_id": "1", "client_id": "c"}}}))
-        d = collect(tfvars, config)
+        (env.parent / "base.tfvars.json").write_text(json.dumps({
+            "permission_sets": {"dev": ["user"], "old": ["user"]}, "standard_groups": {"sonar-users": "dev"},
+            "project_key_pattern": r"^[a-z]+:\S+$", "alm": {"gh": {"url": "u", "app_id": "1", "client_id": "c"}}}))
+        (env / "terraform.auto.tfvars.json").write_text(json.dumps({"permission_sets": {"old": None}, "alm": {"gh2": {"managed": False}}}))
+        d = collect(env, config)
         assert d["teams"] == ["s1"], d["teams"]
-        assert (d["permission_sets"], d["standard_groups"], d["alm"], d["key_pattern"]) == (["dev"], ["sonar-users"], ["gh"], r"^[a-z]+:\S+$"), d
+        assert (d["permission_sets"], d["standard_groups"], d["alm"], d["key_pattern"]) == (["dev"], ["sonar-users"], ["gh", "gh2"], r"^[a-z]+:\S+$"), \
+            "the environment's file over the base: keys added and removed"
         assert "_cleanup" not in build_issue_form(d)
 
         for f in ("s1/a_b.yaml", "s1/_team.yml", ".gitkeep"):

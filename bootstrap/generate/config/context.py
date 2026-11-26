@@ -67,7 +67,7 @@ class Converter:
         self.creator_perms: set[str] = set()
         # the provider splits association IDs on "/": a gate / profile named with one cannot be associated
         self.needs_rename: dict[tuple[str, str, str], list[str]] = {}
-        self.tfvars: Json = {}  # the root module's variables (terraform.auto.tfvars.json)
+        self.tfvars: Json = {}  # the platform data (environments/base.tfvars.json)
 
     def note(self, section: str, line: str) -> None:
         self.report.setdefault(section, []).append(line)

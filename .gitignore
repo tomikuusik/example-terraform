@@ -33,7 +33,7 @@ override.tf.json
 *_override.tf.json
 # Modules are not roots: only environments/*/.terraform.lock.hcl is committed.
 modules/*/.terraform.lock.hcl
-# Committed on purpose: environments/main/terraform.auto.tfvars.json (no secrets) and,
+# Committed on purpose: environments/base.tfvars.json and environments/*/terraform.auto.tfvars.json (no secrets) and,
 # for the first apply only, environments/main/imports.tf.
 
 # --- Python --------------------------------------------------------------------------

@@ -1,17 +1,17 @@
 module "platform" {
   source = "../../modules/platform"
 
-  permission_sets      = var.permission_sets
-  standard_groups      = var.standard_groups
-  settings             = var.settings
-  multi_settings       = var.multi_settings
-  field_settings       = var.field_settings
-  secured_setting_keys = var.secured_setting_keys
-  new_code_period      = var.new_code_period
-  alm                  = var.alm
+  permission_sets      = local.permission_sets
+  standard_groups      = local.standard_groups
+  settings             = local.settings
+  multi_settings       = local.multi_settings
+  field_settings       = local.field_settings
+  secured_setting_keys = local.secured_setting_keys
+  new_code_period      = local.new_code_period
+  alm                  = local.alm
   after                = [sonarqube_group.example]
 
-  permission_template_name = var.permission_template_name
+  permission_template_name = local.permission_template_name
   secured_settings         = var.secured_settings
   alm_secrets              = var.alm_secrets
 }
@@ -28,11 +28,11 @@ module "stack" {
   source     = "../../modules/stack"
   depends_on = [module.platform, sonarqube_group.example]
 
-  permission_sets     = var.permission_sets
-  standard_groups     = var.standard_groups
-  standard_tags       = var.standard_tags
-  project_key_pattern = var.project_key_pattern
-  alm_keys            = keys(var.alm)
+  permission_sets     = local.permission_sets
+  standard_groups     = local.standard_groups
+  standard_tags       = local.standard_tags
+  project_key_pattern = local.project_key_pattern
+  alm_keys            = keys(local.alm)
 
   gates           = module.data.gates
   profiles        = module.data.profiles

@@ -2,6 +2,20 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-11-26: a shared base for the platform data (branch `stack-inputs`)
+
+Scope: asked for: a base tfvars.json and each environment's own additions merged over it; rule 2 (maps by key,
+lists replace); the bootstrap writes everything into the base; `environments/example` is the test overlay.
+Supersedes below: environments not sharing platform data, the bootstrap writing `environments/main`'s file.
+
+| Decision | Why |
+|---|---|
+| `environments/base.tfvars.json`, read by each root's `base.tf` (`jsondecode(file())`); the root variables default to `null` / `{}` and override it. Maps merge by key (`null` removes a key); any other variable, lists included, replaces when set. | OpenTofu loads tfvars only from the root and replaces a variable whole, so the merge is in HCL. Not a `-var-file`: it would win over the root's own file. |
+| `base.tf` is the same file in both roots, not a module. | 20 lines; a module would repeat every variable as input and output. `environments/example/tests` covers the merge. |
+| `tools/lib/platform.py` merges the same way (`overlay`, `MAPS`); `tools/schemas.py --env-dir` and `bootstrap/generate/imports.py` read the merged data. | The schemas and the import addresses must see what the plan sees. |
+| A starter base is committed (placeholder `acme` values) until the bootstrap overwrites it. | Every root reads the file; the example's overlay needs something to overlay. |
+| `modules/platform`'s `alm` attributes are `optional()`. | An entry from the base file has no `managed` until the type is applied. |
+
 ## 2026-11-25: one input per value in modules/stack, modules/project and the modules/data outputs (branch `stack-inputs`)
 
 Scope: asked for: the stack, and `modules/project`, take separate variables instead of big objects. No state

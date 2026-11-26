@@ -7,6 +7,7 @@ from pathlib import Path
 
 from bootstrap.generate.config.context import DATA_DIRS, Converter
 from tools.lib.common import Json, dump_yaml, keep_history
+from tools.lib.platform import BASE_FILE
 
 
 def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path, force: bool) -> None:
@@ -23,8 +24,9 @@ def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path,
         path = out / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(dump_yaml(data, schema))
-    (out / env_dir).mkdir(parents=True, exist_ok=True)
-    (out / env_dir / "terraform.auto.tfvars.json").write_text(json.dumps(tfvars, indent=2) + "\n")
+    # All of it into the base: every environment starts from this instance's data and overrides its own.
+    (out / env_dir.parent).mkdir(parents=True, exist_ok=True)
+    (out / env_dir.parent / BASE_FILE).write_text(json.dumps(tfvars, indent=2) + "\n")
     lines = ["# Generation report", "", "From bootstrap/generate/config/. Nothing listed here is changed by OpenTofu.", ""]
     for section, items in sorted(conv.report.items()):
         lines += [f"## {section} ({len(items)})", "", *[f"- {i}" for i in items], ""]

@@ -1,5 +1,5 @@
 """Generate JSON Schemas (schemas/*.schema.json) and the GitHub issue form dropdowns
-from the platform data (environments/main/terraform.auto.tfvars.json) and data/, so editors autocomplete only values that really exist.
+from the platform data (environments/base.tfvars.json + environments/main) and data/, so editors autocomplete only values that really exist.
 
   uv run python -m tools.schemas           # (re)write the files
   uv run python -m tools.schemas --check   # exit 1 if any generated file is stale (CI / pre-commit)
@@ -17,10 +17,10 @@ import yaml
 from tools.candidates import EXEMPT
 from tools.issue_to_project import KEEP
 from tools.lib.common import Json
-from tools.lib.platform import PLATFORM_FILE, load_platform
+from tools.lib.platform import ENV_DIR, load_platform
 
 CONFIG: Json = {
-    "platform_file": PLATFORM_FILE,
+    "env_dir": ENV_DIR,
     "data_dir": "data",
     "schemas_dir": "schemas",
     "issue_form": ".github/ISSUE_TEMPLATE/sonarqube-project.yml",
@@ -31,8 +31,8 @@ KEY_PATTERN = "^\\S+$"
 SCHEMA_BASE = "http://json-schema.org/draft-07/schema#"
 
 
-def collect(platform_file: Path, data_dir: Path) -> Json:
-    conv = load_platform(platform_file)
+def collect(env_dir: Path, data_dir: Path) -> Json:
+    conv = load_platform(env_dir)
     profiles = {
         d.name: sorted(p.stem for p in d.glob("*.yaml"))
         for d in sorted((data_dir / "quality_profiles").iterdir())
@@ -103,7 +103,7 @@ BUILT_IN_LINKS = "^(?:" + "|".join("".join(f"[{c.upper()}{c}]" if c.isalpha() el
 
 
 def project_properties(d: Json) -> Json:
-    perm_set = {"enum": d["permission_sets"], "description": "Permission set from permission_sets (environments/main/terraform.auto.tfvars.json)"}
+    perm_set = {"enum": d["permission_sets"], "description": "Permission set from permission_sets (environments/base.tfvars.json + environments/main)"}
     return {
         "visibility": {"enum": ["public", "private"]},
         "quality_gate": {"enum": d["gates"], "description": "Slug = file name in data/quality_gates/"},
@@ -135,7 +135,7 @@ def project_properties(d: Json) -> Json:
         "new_code_period": NEW_CODE_PERIOD,
         "binding": obj(
             {
-                "alm": {"enum": d["alm"], "description": "GitHub integration = key in alm (environments/main/terraform.auto.tfvars.json)"},
+                "alm": {"enum": d["alm"], "description": "GitHub integration = key in alm (environments/base.tfvars.json + environments/main)"},
                 "repository": {"type": "string", "pattern": "^[^/]+/[^/]+$", "description": "org/repo"},
                 "monorepo": {"type": "boolean"},
                 "summary_comment_enabled": {"type": "boolean"},
@@ -275,7 +275,7 @@ def build_issue_form(d: Json) -> str:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--check", action="store_true", help="do not write; exit 1 if anything is out of date")
-    p.add_argument("--platform-file", default=CONFIG["platform_file"])
+    p.add_argument("--env-dir", default=CONFIG["env_dir"], help="root whose platform data (base + its own) the schemas offer")
     p.add_argument("--data-dir", default=CONFIG["data_dir"])
     p.add_argument("--schemas-dir", default=CONFIG["schemas_dir"])
     p.add_argument("--issue-form", default=CONFIG["issue_form"])
@@ -284,7 +284,7 @@ def main() -> None:
         for f in ignored:
             print(f"ignored by OpenTofu: {f} - data/projects/<team>/<KEY>.yaml, _team.yml, data/<kind>/<slug>.yaml", file=sys.stderr)
         sys.exit(1)
-    d = collect(Path(args.platform_file), Path(args.data_dir))
+    d = collect(Path(args.env_dir), Path(args.data_dir))
     outputs = {Path(args.schemas_dir) / n: json.dumps(s, indent=2) + "\n" for n, s in build_schemas(d).items()}
     outputs[Path(args.issue_form)] = build_issue_form(d)
 

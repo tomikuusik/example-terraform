@@ -1,5 +1,5 @@
 """Generate the data files (data/) from the raw SonarQube data, plus the
-variables of the root module (the platform data). Offline - no SonarQube access.
+platform data (environments/base.tfvars.json, the roots' variables). Offline - no SonarQube access.
 
   uv run python -m bootstrap.generate.config
 
@@ -20,6 +20,7 @@ from bootstrap.generate.config.context import Converter, load_settings
 from bootstrap.generate.config.run import convert
 from bootstrap.generate.config.write import write
 from tools.lib.common import Json
+from tools.lib.platform import BASE_FILE
 
 CONFIG: Json = {
     "snapshot": ".bootstrap/raw/sonarqube",
@@ -36,7 +37,7 @@ def main() -> None:
     p.add_argument("--snapshot", default=CONFIG["snapshot"], help="raw SonarQube data (default: %(default)s)")
     p.add_argument("--properties", default=CONFIG["properties"], help="project key => sof_code/service_id; skipped if missing (default: %(default)s)")
     p.add_argument("--out", default=CONFIG["out"], help="repository root for data/ (default: %(default)s)")
-    p.add_argument("--env-dir", default=CONFIG["env_dir"], help="root module dir, relative to --out (default: %(default)s)")
+    p.add_argument("--env-dir", default=CONFIG["env_dir"], help="root module dir, relative to --out; the platform data goes to base.tfvars.json beside it (default: %(default)s)")
     p.add_argument("--settings", default=CONFIG["settings"], help="mapping settings (default: %(default)s)")
     p.add_argument("--report", default=CONFIG["report"], help="report file (default: %(default)s)")
     p.add_argument("--force", action="store_true", help="overwrite existing data files (never deletes any)")
@@ -54,7 +55,7 @@ def main() -> None:
     n_projects = sum(1 for k in conv.files if k.startswith("data/projects/") and not k.endswith("_team.yml"))
     n_props = sum(1 for x in snap["projects.json"] if x["key"] in properties)
     print(f"wrote {len(conv.files)} files ({n_projects} projects, {n_props} with GitHub properties) "
-          f"under {out}/ and {Path(args.env_dir) / 'terraform.auto.tfvars.json'}")
+          f"under {out}/ and {Path(args.env_dir).parent / BASE_FILE}")
     for section, items in sorted(conv.report.items()):
         print(f"  {section}: {len(items)}")
     print(f"Read {args.report} before planning.")

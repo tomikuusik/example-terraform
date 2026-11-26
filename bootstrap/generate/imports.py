@@ -1,6 +1,6 @@
 """Write `import` blocks for every object the data files describe that already exists in
 SonarQube, so the first apply adopts instead of duplicating. Offline, and WITHOUT a plan:
-the addresses are computed from the data files (the root's terraform.auto.tfvars.json, data/) the same way the modules
+the addresses are computed from the data files (the root's platform data, base + its own; data/) the same way the modules
 build their for_each keys, and existence + server IDs come from the raw SonarQube data.
 
   uv run python -m bootstrap.generate.imports
@@ -32,13 +32,13 @@ from bootstrap.lib.snapshot import project_period
 from bootstrap.lib.sonar import REPORTS
 from bootstrap.lib.sonar_ids import IDEMPOTENT_CREATE, NO_IMPORTER, import_id
 from tools.lib.common import Json, keep_history, load_yaml
+from tools.lib.platform import load_platform
 
 CONFIG: Json = {
     "data": ".",
     "snapshot": ".bootstrap/raw/sonarqube",
     "out_dir": "environments/main",
     "file_name": "imports.tf",
-    "tfvars": "terraform.auto.tfvars.json",
 }
 STACK = "module.stack."
 PLATFORM = "module.platform."
@@ -236,8 +236,7 @@ def main() -> None:
                    help="root with an existing state (e.g. after moved/forgotten blocks): import only what this plan wants to create")
     args = p.parse_args()
     out_dir = Path(args.out_dir)
-    tfvars_file = out_dir / CONFIG["tfvars"]
-    tfvars = json.loads(tfvars_file.read_text()) if tfvars_file.exists() else {}
+    tfvars = load_platform(out_dir)
     snap = Snapshot({f.name: json.loads(f.read_text()) for f in Path(args.snapshot).glob("*.json")})
     result = classify(planned(Path(args.data), tfvars), snap)
     uncovered: list[str] = []

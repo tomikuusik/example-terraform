@@ -32,11 +32,19 @@
       "type": "object",
       "description": "SonarQube group => permission set",
       "propertyNames": {
-        "examples": []
+        "examples": [
+          "sonar-administrators",
+          "sonar-users"
+        ]
       },
       "additionalProperties": {
-        "enum": [],
-        "description": "Permission set from permission_sets (environments/main/terraform.auto.tfvars.json)"
+        "enum": [
+          "admin",
+          "developer",
+          "reader",
+          "scanner"
+        ],
+        "description": "Permission set from permission_sets (environments/base.tfvars.json + environments/main)"
       }
     },
     "user_roles": {
@@ -46,14 +54,22 @@
         "pattern": "^[^A-Z]+$"
       },
       "additionalProperties": {
-        "enum": [],
-        "description": "Permission set from permission_sets (environments/main/terraform.auto.tfvars.json)"
+        "enum": [
+          "admin",
+          "developer",
+          "reader",
+          "scanner"
+        ],
+        "description": "Permission set from permission_sets (environments/base.tfvars.json + environments/main)"
       }
     },
     "exclude_standard_groups": {
       "type": "array",
       "items": {
-        "enum": []
+        "enum": [
+          "sonar-administrators",
+          "sonar-users"
+        ]
       },
       "uniqueItems": true
     },
@@ -141,7 +157,7 @@
       "properties": {
         "alm": {
           "enum": [],
-          "description": "GitHub integration = key in alm (environments/main/terraform.auto.tfvars.json)"
+          "description": "GitHub integration = key in alm (environments/base.tfvars.json + environments/main)"
         },
         "repository": {
           "type": "string",

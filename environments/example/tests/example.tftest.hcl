@@ -1,4 +1,4 @@
-# The committed terraform.auto.tfvars.json and projects/ as they are, against a mock provider.
+# The committed base.tfvars.json, this root's terraform.auto.tfvars.json over it, and projects/, against a mock provider.
 mock_provider "sonarqube" {}
 
 variables {
@@ -8,6 +8,27 @@ variables {
 
 run "plan" {
   command = plan
+
+  assert {
+    condition = local.settings == {
+      "sonar.core.serverBaseURL"                       = "https://sonar-example.acme.example"
+      "sonar.forceAuthentication"                      = "true"
+      "sonar.dbcleaner.daysBeforeDeletingClosedIssues" = "30"
+    }
+    error_message = "settings merge by key: the base's kept, this root's win, null removes: ${jsonencode(local.settings)}"
+  }
+  assert {
+    condition     = jsonencode([local.multi_settings["sonar.global.exclusions"], local.standard_tags]) == jsonencode([["**/generated/**", "**/*.min.js"], ["example"]])
+    error_message = "a list replaces the base's whole"
+  }
+  assert {
+    condition     = keys(local.permission_sets) == ["admin", "auditor", "developer", "reader", "scanner"] && local.permission_template_name == "Default template"
+    error_message = "the base's permission sets plus this root's; unset: the base's: ${jsonencode(keys(local.permission_sets))}"
+  }
+  assert {
+    condition     = local.new_code_period.type == "NUMBER_OF_DAYS" && local.sonar_host == "https://sonar-example.acme.example"
+    error_message = "single values: this root's"
+  }
 
   assert {
     condition     = module.platform.alm_keys == ["example-github", "legacy-github"]
