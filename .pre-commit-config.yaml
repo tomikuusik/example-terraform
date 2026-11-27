@@ -48,10 +48,10 @@ repos:
         pass_filenames: false
         files: ^((tools|bootstrap|bin)/.*\.py|pyproject\.toml)$
       - id: shellcheck
-        name: shellcheck bin/
+        name: shellcheck bin/, .github/scripts/
         language: system
         entry: shellcheck
-        files: ^bin/([^.]+|functions\.sh)$
+        files: ^(bin/([^.]+|functions\.sh)|\.github/scripts/[^/]+\.sh)$
       - id: actionlint
         name: actionlint (workflows)
         language: system

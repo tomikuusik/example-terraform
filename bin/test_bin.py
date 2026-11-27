@@ -5,6 +5,21 @@ import tempfile
 from pathlib import Path
 
 BIN = Path(__file__).parent
+USAGE = BIN.parent / ".github" / "scripts" / "sonar-usage.sh"
+# Stands in for curl: N projects (FAKE_TOTAL), each with 10 lines of code; projects/search page FAKE_FAIL fails.
+FAKE_CURL = """#!/usr/bin/env python3
+import json, os, sys
+args = sys.argv[1:]
+data = dict(a.split("=", 1) for a in args if "=" in a and not a.startswith("http"))
+keys = [f"k{i}" for i in range(int(os.environ["FAKE_TOTAL"]))]
+if any(a.endswith("/api/projects/search") for a in args):
+    if data["p"] == os.environ.get("FAKE_FAIL"):
+        sys.exit(22)
+    page = keys[(int(data["p"]) - 1) * 500:int(data["p"]) * 500]
+    print(json.dumps({"components": [{"key": k, "name": k.upper()} for k in page]}))
+else:
+    print(json.dumps({"measures": [{"component": k, "value": "10"} for k in data["projectKeys"].split(",")]}))
+"""
 
 
 def run(*args: str, stdin: str = "") -> subprocess.CompletedProcess[str]:
@@ -20,7 +35,24 @@ def change(address: str, actions: list[str], importing: bool = False, previous: 
     }
 
 
+def usage(total: int, fail: str = "") -> subprocess.CompletedProcess[str]:
+    with tempfile.TemporaryDirectory() as tmp:
+        curl = Path(tmp, "curl")
+        curl.write_text(FAKE_CURL)
+        curl.chmod(0o755)
+        env = os.environ | {"PATH": f"{tmp}:{os.environ['PATH']}", "SONAR_HOST": "https://sq/", "SONAR_TOKEN": "t",
+                            "FAKE_TOTAL": str(total), "FAKE_FAIL": fail}
+        return subprocess.run([str(USAGE)], capture_output=True, text=True, env=env)
+
+
 def main() -> None:
+    r = usage(1001)
+    assert r.returncode == 0, r.stderr
+    projects = json.loads(r.stdout)
+    assert len(projects) == 1001 and projects[1000] == {"key": "k1000", "name": "K1000", "ncloc": "10"}, projects[1000]
+    assert json.loads(usage(0).stdout) == []
+    assert usage(1001, fail="2").returncode != 0, "a failed page fails the script, never a partial list"
+
     for script in ("plan", "apply"):
         assert run(script).returncode == 2, script
         for env in ("nope", "../modules/stack", "main/../../modules"):

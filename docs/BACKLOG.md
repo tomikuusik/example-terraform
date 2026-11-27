@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | SQ-55 | Pull request plans get the admin token only after a reviewer approves | ![security](badges/security.svg) | ![P1](badges/p1.svg) | ![XS](badges/size-xs.svg) |
-| SQ-56 | `sonar-usage.sh`: a failed request fails the scan | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![XS](badges/size-xs.svg) |
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
@@ -67,16 +66,6 @@ Rules:
 | **Why** | A branch pull request runs its own `bin/plan` / `.tf` with those secrets before review: anyone with write access can read them. |
 | **Notes** | Plan: pull requests use `<env>-plan` (required reviewers), pushes `<env>` (deployment branch `main`). The GitHub settings are the user's. |
 | **Done when** | Pull requests run in `<env>-plan`; README says how to set both Environments up. |
-
-### SQ-56: `sonar-usage.sh`: a failed request fails the scan
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![XS](badges/size-xs.svg) |
-| **What** | The paging `get` sits in a `while` condition, where `set -e` does not act; `|| echo '{}'` hides `jq` errors; zero projects breaks the `keys.*` glob. |
-| **Why** | A transient error on page N gives a partial list, and `cleanup_issues` closes every project issue on the missing pages. |
-| **Notes** | — |
-| **Done when** | Any failed request exits non-zero; `curl` retries; zero projects gives `[]`; a test with a fake `curl` covers it. |
 
 ### SQ-54: Schema-check environment project files against their own environment's platform data
 
