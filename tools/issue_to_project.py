@@ -49,7 +49,7 @@ def answer(issue: Json, field: str) -> str:
 
 def apply_request(issue: Json, projects_dir: Path, schema: Json) -> tuple[str, str, Path, str]:
     """Returns (action, key, the file written or deleted, extra): the moved block of a rename,
-    the state command of a delete, else ""."""
+    the state command of a delete, the dropped-comments note of an update, else ""."""
     action, team, key = answer(issue, "action"), answer(issue, "team"), answer(issue, "key")
     if action not in ACTIONS:
         raise RequestError(f"action must be one of {', '.join(ACTIONS)}, got {action!r}")
@@ -105,8 +105,11 @@ def apply_request(issue: Json, projects_dir: Path, schema: Json) -> tuple[str, s
     target.parent.mkdir(parents=True, exist_ok=True)
     depth = "../" * (len(target.relative_to(projects_dir).parts) + 1)
     header = f"# yaml-language-server: $schema={depth}schemas/project.schema.json\n"
+    old_text = existing.read_text() if existing else ""
     target.write_text(header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
-    return action, key, target, ""
+    # a YAML comment starts at # after a space or a line start; inside a quoted value it is a false alarm
+    dropped = action == "update" and re.search(r"(^|\s)#(?! yaml-language-server)", old_text, re.M)
+    return action, key, target, f"The file's comments are not kept: restore any that matter in {target}." if dropped else ""
 
 
 def rename_or_delete(action: str, team: str, key: str, new_key: str, projects_dir: Path, schema: Json) -> tuple[str, str, Path, str]:
@@ -150,6 +153,8 @@ def main() -> None:
     if action == "rename":
         append(Path(args.moved), extra)
         note = f"Renamed in place: moved block in {args.moved}; the plan must show an update, no destroy."
+    elif action == "update":
+        note = extra
     elif action == "delete":
         note = f"Before the apply, forget the project (it stays in SonarQube; delete it there if wanted): {extra}"
     print(f"{action}d {path}" + (f"\n{note}" if note else ""))

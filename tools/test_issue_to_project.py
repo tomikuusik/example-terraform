@@ -37,7 +37,8 @@ def main() -> None:
         path.write_text(path.read_text() + "# keep me?\nsettings:\n  sonar.x: '1'\n")
         schema["properties"]["group_roles"]["additionalProperties"]["enum"] = ["reader", "dev"]
         upd = {"action": "update", "team": "team_x", "key": "my-org:demo", "tags": "c", "group_roles": "Team Dev: dev", "quality_gate": KEEP}
-        apply_request(upd, projects, schema)
+        assert "comments are not kept" in apply_request(upd, projects, schema)[3]
+        assert apply_request(upd, projects, schema)[3] == "", "no comments left: no note"
         assert yaml.safe_load(path.read_text()) == written | {"tags": ["c"], "group_roles": {"Team Search": "reader", "Team Dev": "dev"},
                                                              "settings": {"sonar.x": "1"}}, path.read_text()
         assert "# keep me?" not in path.read_text()

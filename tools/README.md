@@ -98,7 +98,7 @@ Runs in GitHub Actions when a maintainer adds the `approved-request` label to an
 | Action | Effect |
 |---|---|
 | create | Writes `data/projects/<team>/<KEY>.yaml`. |
-| update | Fields set in the form replace the file's; `group_roles` merge; the rest stays. Comments in the file are dropped. |
+| update | Fields set in the form replace the file's; `group_roles` merge; the rest stays. Comments in the file are dropped; the pull request says so. |
 | rename | As [`project:rename`](#projectrename). |
 | delete | Deletes the file and the key in applications and portfolios. |
 
