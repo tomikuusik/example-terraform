@@ -14,7 +14,7 @@ locals {
   sonar_host               = var.sonar_host != null ? var.sonar_host : try(local.base.sonar_host, null)
   permission_template_name = var.permission_template_name != null ? var.permission_template_name : try(local.base.permission_template_name, "Default template")
   standard_tags            = var.standard_tags != null ? var.standard_tags : try(local.base.standard_tags, [])
-  project_key_pattern      = var.project_key_pattern != null ? var.project_key_pattern : try(local.base.project_key_pattern, "^\\S+$")
+  project_key_pattern      = var.project_key_pattern != null ? var.project_key_pattern : try(local.base.project_key_pattern, "^[A-Za-z0-9_.:-]+$")
   secured_setting_keys     = var.secured_setting_keys != null ? var.secured_setting_keys : try(local.base.secured_setting_keys, [])
   # Rebuilt: the base's object may lack value, and a conditional needs one type.
   new_code_period = var.new_code_period != null ? var.new_code_period : try({ type = local.base.new_code_period.type, value = try(local.base.new_code_period.value, null) }, null)

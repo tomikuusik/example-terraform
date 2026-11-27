@@ -451,7 +451,7 @@ it. Scripts talk to each other only through files.
 | `github.match.ignore_case` | `true` | Case-insensitive repository name match. |
 | `github.match.key_patterns` | `<org>:<repo>`, `FOO:<repo>` / `FOO_<repo>`, `<repo>` | Regexes on the project key, tried in order. Group `repo` is the repository name; optional group `org` must equal the org. |
 | `cleanup_after_days` | `180` | Projects without an analysis for this long before the fetch, or never analyzed, go to `data/projects/_cleanup/`. |
-| `project_key_pattern` | `^\S+$` | Written to `project_key_pattern` in `environments/base.tfvars.json`. Existing keys can't change by importing, so the default accepts any key. |
+| `project_key_pattern` | `^[A-Za-z0-9_.:-]+$` | Written to `project_key_pattern` in `environments/base.tfvars.json`. Existing keys can't change by importing, so the default is SonarQube's own key rule, which every key it created matches (an old instance may have others: then `^\S+$`). |
 | `permission_set_names` | `admin`, `developer`, `reader`, `scanner` | Name for a set of permissions. Other combinations get `set-<permissions>`. |
 | `ignore_groups` | `[Anyone]` | Groups never managed. |
 | `standard_tags` | `[]` | Tags every project must carry. |

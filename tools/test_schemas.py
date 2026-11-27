@@ -19,7 +19,7 @@ def main() -> None:
         for folder in (env, config / "quality_profiles", config / "quality_gates", config / "applications", projects / "s1", projects / "_cleanup"):
             folder.mkdir(parents=True)
         empty = collect(env, config)
-        assert (empty["permission_sets"], empty["alm"], empty["key_pattern"]) == ([], [], r"^\S+$"), "no tfvars yet: nothing to offer"
+        assert (empty["permission_sets"], empty["alm"], empty["key_pattern"]) == ([], [], r"^[A-Za-z0-9_.:-]+$"), "no tfvars yet: nothing to offer"
         (env.parent / "base.tfvars.json").write_text(json.dumps({
             "permission_sets": {"dev": ["user"], "old": ["user"]}, "standard_groups": {"sonar-users": "dev"},
             "project_key_pattern": r"^[a-z]+:\S+$", "alm": {"gh": {"url": "u", "app_id": "1", "client_id": "c"}}}))

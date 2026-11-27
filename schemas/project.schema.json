@@ -6,7 +6,7 @@
   "properties": {
     "key": {
       "type": "string",
-      "pattern": "^\\S+$",
+      "pattern": "^[A-Za-z0-9_.:-]+$",
       "description": "e.g. my-org:my-repo; file name = key with ':' -> '_' (+ __2, __3 if two keys give the same name)"
     },
     "name": {

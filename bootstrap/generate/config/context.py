@@ -10,7 +10,7 @@ from tools.lib.common import Json, load_yaml
 
 DEFAULTS = {
     "cleanup_after_days": 180,
-    "project_key_pattern": r"^\S+$",
+    "project_key_pattern": r"^[A-Za-z0-9_.:-]+$",
     "permission_set_names": {
         "admin": ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"],
         "developer": ["codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"],

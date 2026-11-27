@@ -90,7 +90,7 @@ def main() -> None:
     assert {f["data/projects/_conflict/FOO_dup.yaml"]["key"], f["data/projects/_conflict/FOO_dup__2.yaml"]["key"]} == {"FOO:dup", "FOO_dup"}, "same file name: both kept"
     assert f["data/projects/_unowned/lonely.yaml"] == {"key": "lonely", "name": "lonely", "visibility": "public", "tags": ["x"],
                                                    "main_branch": "master", "binding": {"alm": "gh", "repository": "o/r", "monorepo": False}}, f["data/projects/_unowned/lonely.yaml"]
-    assert tfvars["standard_groups"] == {"Admins": "set-admin-user"} and tfvars["project_key_pattern"] == r"^\S+$"
+    assert tfvars["standard_groups"] == {"Admins": "set-admin-user"} and tfvars["project_key_pattern"] == r"^[A-Za-z0-9_.:-]+$"
     nm = conv.report["Not managed"]
     assert f["data/projects/_unowned/org_nosvc.yaml"]["links"] == {"Runbook": "https://r"}, "SQ-47: built-in link types are not managed"
     assert {"org:nosvc: link Homepage (built-in type, set by the scanner: sonar.links.*)",

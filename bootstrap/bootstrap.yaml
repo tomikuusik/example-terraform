@@ -32,8 +32,9 @@ github:
 cleanup_after_days: 180
 
 # Written to project_key_pattern in environments/base.tfvars.json. Existing keys cannot be changed by importing, so the
-# default accepts any key; tighten it later for NEW projects if you want a convention.
-project_key_pattern: '^\S+$'
+# default is SonarQube's own key rule, which every key it created matches (an old instance may have others: then
+# '^\S+$'); tighten it later for NEW projects if you want a convention.
+project_key_pattern: '^[A-Za-z0-9_.:-]+$'
 
 # --- permissions ---------------------------------------------------------------------
 # A group/user with exactly these permissions gets this set name. Other combinations get

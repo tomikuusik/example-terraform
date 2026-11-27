@@ -29,6 +29,7 @@ def main() -> None:
                "sof_code": "SOF-1", "service_id": "42", "group_roles": "Team Search: reader", "quality_gate": KEEP}
         _, _, path, extra = apply_request(req, projects, schema)
         written = yaml.safe_load(path.read_text())
+        refused(req | {"key": "my-org:demo@v2"}, projects, schema)  # SonarQube refuses the key: not at apply on main
         assert written == {"key": "my-org:demo", "name": "Demo", "sof_code": "SOF-1", "service_id": "42", "tags": ["a", "b"],
                            "group_roles": {"Team Search": "reader"}}, written
         assert extra == ""

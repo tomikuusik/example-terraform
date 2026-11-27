@@ -46,7 +46,6 @@ Rules:
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
-| SQ-58 | Default project key pattern matches SonarQube's key rule | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-59 | Check that every root's `base.tf` and `variables.tf` are the same file | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-60 | `project:cleanup` checks the view edits before writing anything | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-61 | One `project_dirs` for `candidates` and `approve_cleanup` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
@@ -94,16 +93,6 @@ Rules:
 | **Why** | Approval to PR in one step, through the normal review and plan. |
 | **Notes** | Waits on SQ-44's first real run (it creates the issues). The workflow never ran; the tool is tested offline. |
 | **Done when** | The label on one issue per kind opens the expected PR (user). |
-
-### SQ-58: Default project key pattern matches SonarQube's key rule
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | Without `project_key_pattern`, the schema, issue form and plan accept `^\S+$`. |
-| **Why** | SonarQube allows only letters, digits, `-`, `_`, `.`, `:`: a key like `acme:repo@v2` fails only at apply on `main`. |
-| **Notes** | Default becomes `^[A-Za-z0-9_.:-]+$` in `tools/schemas.py` and every `base.tf`. |
-| **Done when** | A request with such a key is refused; covered by a test. |
 
 ### SQ-59: Check that every root's `base.tf` and `variables.tf` are the same file
 

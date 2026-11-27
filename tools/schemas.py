@@ -26,7 +26,7 @@ CONFIG: Json = {
     "issue_form": ".github/ISSUE_TEMPLATE/sonarqube-project.yml",
 }
 LANGUAGES = ["cs", "css", "flex", "go", "java", "js", "jsp", "kotlin", "php", "py", "ruby", "scala", "ts", "vbnet", "web", "xml"]
-KEY_PATTERN = "^\\S+$"
+KEY_PATTERN = "^[A-Za-z0-9_.:-]+$"  # SonarQube's own key rule
 # draft-07: best supported by IntelliJ and the VS Code YAML extension.
 SCHEMA_BASE = "http://json-schema.org/draft-07/schema#"
 
