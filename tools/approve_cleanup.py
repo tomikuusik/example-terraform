@@ -24,7 +24,7 @@ from pathlib import Path
 
 import yaml
 
-from tools.candidates import CandidatesError, find, load_overrides, load_projects, split_exempt
+from tools.candidates import CandidatesError, find, load_overrides, load_projects, project_dirs, split_exempt
 from tools.cleanup_issues import MARKER
 from tools.lib.common import Json, load_yaml
 from tools.lib.projects import delete, find_project, scalar
@@ -44,15 +44,10 @@ def environments(root: Path) -> list[str]:
     return sorted(f.parent.name for f in (root / "environments").glob("*/main.tf"))
 
 
-def project_dirs(root: Path) -> list[Path]:
-    # shortcut: extra_projects_dirs assumed at environments/<env>/projects, as in tools/candidates.py
-    return [root / "data" / "projects", *sorted(d for d in (root / "environments").glob("*/projects") if d.is_dir())]
-
-
 def current(root: Path, cid: str) -> Json:
     """The candidate as it is now, from the data files; ApproveError if it no longer is one."""
     try:
-        found = find(root / "data", load_projects(project_dirs(root)), load_overrides(root / "environments"))
+        found = find(root / "data", load_projects(project_dirs(root / "data", root / "environments")), load_overrides(root / "environments"))
         keep, _ = split_exempt(found, date.today())
     except CandidatesError as e:
         raise ApproveError(str(e)) from None
@@ -65,7 +60,7 @@ def repoint(root: Path, old: str, new: str) -> list[Path]:
     """Point every project file / _team.yml whose quality_gate is `old` at `new`; nothing written on error."""
     line = re.compile(rf"^(quality_gate:[ \t]*)(['\"]?){re.escape(old)}\2([ \t]*(?:#.*)?)$", re.M)
     edits = {}
-    for d in project_dirs(root):
+    for d in project_dirs(root / "data", root / "environments"):
         for f in sorted([*d.glob("*/*.yaml"), *d.glob("*/_team.yml")]):
             if (load_yaml(f) or {}).get("quality_gate") != old:
                 continue
@@ -83,7 +78,7 @@ def approve(root: Path, cid: str) -> tuple[str, str]:
     kind, _, ref = cid.partition(":")
     envs = environments(root)
     if kind == "project":
-        path = next((p for d in project_dirs(root) if (p := find_project(d, ref))), None)
+        path = next((p for d in project_dirs(root / "data", root / "environments") if (p := find_project(d, ref))), None)
         if path is None:
             raise ApproveError(f"{ref} has no project file (unmanaged): delete it in SonarQube by hand")
         try:

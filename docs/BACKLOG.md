@@ -46,7 +46,6 @@ Rules:
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
-| SQ-61 | One `project_dirs` for `candidates` and `approve_cleanup` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-62 | Issue `update`: say that comments in the project file are dropped | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-63 | Cleanup pull requests skip the `example` environment | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 
@@ -91,16 +90,6 @@ Rules:
 | **Why** | Approval to PR in one step, through the normal review and plan. |
 | **Notes** | Waits on SQ-44's first real run (it creates the issues). The workflow never ran; the tool is tested offline. |
 | **Done when** | The label on one issue per kind opens the expected PR (user). |
-
-### SQ-61: One `project_dirs` for `candidates` and `approve_cleanup`
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | Both build `data/projects` + `environments/*/projects`, each with the same shortcut. |
-| **Why** | Two rules that must change together. |
-| **Notes** | — |
-| **Done when** | One function, used by both. |
 
 ### SQ-62: Issue `update`: say that comments in the project file are dropped
 

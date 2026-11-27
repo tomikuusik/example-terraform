@@ -127,6 +127,12 @@ def find_projects(projects: dict[str, Json], usage: list[Json], now: datetime, d
     return out
 
 
+def project_dirs(data_dir: Path, environments_dir: Path) -> list[Path]:
+    """data/projects and every environment's extra project folder."""
+    # shortcut: extra_projects_dirs assumed at environments/<env>/projects (the README's example), read the HCL if others appear
+    return [data_dir / "projects", *sorted(d for d in environments_dir.glob("*/projects") if d.is_dir())]
+
+
 def load_projects(projects_dirs: list[Path]) -> dict[str, Json]:
     """key => {file, folder, quality_gate, quality_profiles, cleanup_exempt}, _team.yml under the project file."""
     out = {}
@@ -225,10 +231,8 @@ def main() -> None:
     p.add_argument("--stale-after-days", type=int, default=CONFIG["stale_after_days"], help="(default: %(default)s)")
     args = p.parse_args()
     envs = Path(args.environments_dir)
-    # shortcut: extra_projects_dirs assumed at environments/<env>/projects (the README's example), read the HCL if others appear
-    dirs = [Path(args.data_dir) / "projects", *sorted(d for d in envs.glob("*/projects") if d.is_dir())]
     try:
-        projects = load_projects(dirs)
+        projects = load_projects(project_dirs(Path(args.data_dir), envs))
         found = find(Path(args.data_dir), projects, load_overrides(envs))
         if args.usage:
             found += find_projects(projects, json.loads(Path(args.usage).read_text()), datetime.now().astimezone(), args.stale_after_days)
