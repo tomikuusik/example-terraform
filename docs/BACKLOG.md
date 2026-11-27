@@ -47,7 +47,6 @@ Rules:
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-62 | Issue `update`: say that comments in the project file are dropped | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
-| SQ-63 | Cleanup pull requests skip the `example` environment | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
 
@@ -100,13 +99,3 @@ Rules:
 | **Why** | A reviewer may not notice a lost comment in the diff. |
 | **Notes** | Line-by-line editing only if project files carry comments in practice. |
 | **Done when** | The pull request note of an update on a file with comments says they are dropped; covered by a test. |
-
-### SQ-63: Cleanup pull requests skip the `example` environment
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![XS](badges/size-xs.svg) |
-| **What** | `approve_cleanup.environments()` lists `environments/example`, which CI leaves out. |
-| **Why** | Every cleanup pull request asks for a `state rm` in a test-only state. |
-| **Notes** | — |
-| **Done when** | `example` is not listed; covered by a test. |

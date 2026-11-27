@@ -41,7 +41,8 @@ class ApproveError(Exception):
 
 
 def environments(root: Path) -> list[str]:
-    return sorted(f.parent.name for f in (root / "environments").glob("*/main.tf"))
+    """The environments CI applies: every root but the sample `example` (its state is local, for tests)."""
+    return sorted(f.parent.name for f in (root / "environments").glob("*/main.tf") if f.parent.name != "example")
 
 
 def current(root: Path, cid: str) -> Json:

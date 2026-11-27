@@ -36,7 +36,7 @@ def main() -> None:
         write(pr / "s1/a.yaml", "key: A:x\nname: X\n")
         write(pr / "s2/b.yaml", "key: A:y\nname: Y\nquality_gate: 'strict'\n")
         write(pr / "s2/c.yaml", "key: A:z\nname: Z\nquality_gate: used\n")
-        for env in ("main", "test"):
+        for env in ("main", "test", "example"):
             write(root / f"environments/{env}/main.tf", 'module "data" {\n  project_overrides = {}\n}\n')
         write(root / "environments/test/main.tf", 'module "data" {\n  project_overrides = { "A:z" = { quality_gate = "strict" } }\n}\n')
 
@@ -59,6 +59,7 @@ def main() -> None:
         assert title == "Cleanup: delete quality profile Lone (java)" and not (root / "data/quality_profiles/java/lone.yaml").exists()
         assert "tofu -chdir=environments/main state rm 'module.stack.sonarqube_qualityprofile.this[\"java/lone\"]'" in notes, notes
         assert "environments/test state rm" in notes
+        assert "environments/example" not in notes, "CI never applies example: no state rm there"
 
         title, notes = approve(root, "project:A:x")
         assert title == "Cleanup: delete project A:x" and not (pr / "s1/a.yaml").exists()
