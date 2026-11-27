@@ -29,6 +29,16 @@ def main() -> None:
                 continue
             raise AssertionError(f"should have failed: {bad}")
         assert len(list(projects.glob("*/*.yaml"))) == 3, "a refused CSV changes nothing"
+        flow = data / "applications/flow.yaml"
+        flow.write_text("name: Flow\nprojects: [acme:c]\n")
+        try:
+            apply([rows[1], {"key": "acme:c", "action": "delete"}], projects)  # acme:b first, then acme:c in a flow list
+        except CleanupError as e:
+            assert "flow style" in str(e), e
+        else:
+            raise AssertionError("a view that cannot be edited refuses the CSV")
+        assert len(list(projects.glob("*/*.yaml"))) == 3 and "acme:b" in app.read_text(), "nothing written, not even the rows before"
+        flow.unlink()
 
         done, deleted = apply(rows, projects)
         moved = projects / "s7/acme_a.yaml"

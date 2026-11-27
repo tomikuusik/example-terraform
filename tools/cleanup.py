@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 from tools.lib.common import Json, dump_yaml, keep_history, load_yaml
-from tools.lib.projects import delete
+from tools.lib.projects import delete, view_edits
 
 CONFIG: Json = {
     "projects_dir": "data/projects",
@@ -53,6 +53,11 @@ def check(rows: list[Json], files: dict[str, Path], projects_dir: Path) -> list[
                 errors.append(f"line {n}: {key}: unknown team {team!r} (a folder in {projects_dir}/)")
             elif key in files and files[key].parent.name != team and (projects_dir / team / files[key].name).exists():
                 errors.append(f"line {n}: {key}: {projects_dir / team / files[key].name} already exists")
+        if action == "delete":
+            try:
+                view_edits(projects_dir.parent, key, None)
+            except ValueError as e:
+                errors.append(f"line {n}: {e}")
     return errors
 
 
@@ -77,10 +82,7 @@ def apply(rows: list[Json], projects_dir: Path) -> tuple[list[str], list[Json]]:
             done.append(f"moved {key}: {path} -> {target}")
         elif action == "delete":
             name = load_yaml(path).get("name", "")
-            try:
-                cmd = delete(projects_dir.parent, path, key)
-            except ValueError as e:
-                raise CleanupError(f"{e} (rows before it are applied)") from None
+            cmd = delete(projects_dir.parent, path, key)  # its view edits passed check()
             deleted.append({"key": key, "name": name, "state_rm": cmd})
             done.append(f"deleted {path}")
     return done, deleted

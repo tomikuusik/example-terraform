@@ -46,7 +46,6 @@ Rules:
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
-| SQ-60 | `project:cleanup` checks the view edits before writing anything | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-61 | One `project_dirs` for `candidates` and `approve_cleanup` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-62 | Issue `update`: say that comments in the project file are dropped | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-63 | Cleanup pull requests skip the `example` environment | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
@@ -92,16 +91,6 @@ Rules:
 | **Why** | Approval to PR in one step, through the normal review and plan. |
 | **Notes** | Waits on SQ-44's first real run (it creates the issues). The workflow never ran; the tool is tested offline. |
 | **Done when** | The label on one issue per kind opens the expected PR (user). |
-
-### SQ-60: `project:cleanup` checks the view edits before writing anything
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | `check()` does not try the applications / portfolios edits of `delete` rows. |
-| **Why** | A flow-style list on a later row leaves earlier rows applied and no `delete_in_sonarqube.csv` with their `state rm`. |
-| **Notes** | — |
-| **Done when** | Such a CSV changes nothing; covered by a test. |
 
 ### SQ-61: One `project_dirs` for `candidates` and `approve_cleanup`
 
