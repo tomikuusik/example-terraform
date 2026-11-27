@@ -1,4 +1,27 @@
 locals {
+  # Quality gates and profiles
+  gates = {
+    for f in fileset("${var.data_dir}/quality_gates", "*.yaml") :
+    trimsuffix(f, ".yaml") => yamldecode(file("${var.data_dir}/quality_gates/${f}"))
+  }
+  quality_profiles = {
+    for lang in distinct([for f in fileset("${var.data_dir}/quality_profiles", "*/*.yaml") : dirname(f)]) : lang => {
+      for f in fileset("${var.data_dir}/quality_profiles/${lang}", "*.yaml") :
+      trimsuffix(f, ".yaml") => yamldecode(file("${var.data_dir}/quality_profiles/${lang}/${f}"))
+    }
+  }
+  profiles = merge([
+    for lang, by_slug in local.quality_profiles : { for slug, p in by_slug : "${lang}/${slug}" => p }
+  ]...)
+  profile_editors = merge([
+    for profile, p in local.profiles : merge(
+      { for group in try(p.editors.groups, []) : "${profile}|group:${group}" => { profile = profile, group = group, user = null } },
+      { for user in try(p.editors.users, []) : "${profile}|user:${user}" => { profile = profile, group = null, user = user } },
+    )
+  ]...)
+  default_gates = [for g in local.gates : g if try(g.is_default, false)]
+
+  # Projects: the files merged by precedence, checked
   project_dirs = concat(["${var.data_dir}/projects"], var.extra_projects_dirs)
 
   team_files = merge([
@@ -80,26 +103,16 @@ locals {
     "name", "sof_code", "service_id", "visibility", "quality_gate", "quality_profiles", "tags", "group_roles", "user_roles",
     "exclude_standard_groups", "settings", "multi_settings", "field_settings", "links", "main_branch", "new_code_period", "binding",
   ]
-}
 
-output "projects" {
-  description = "Project key => what its files set, merged, with gate and profile names."
-  value       = local.resolved
-
-  precondition {
-    condition     = length(local.duplicate_keys) == 0
-    error_message = "Duplicate project keys: ${jsonencode(local.duplicate_keys)}"
+  # Applications and portfolios
+  view_files = {
+    for kind in ["applications", "portfolios"] : kind => {
+      for f in fileset("${var.data_dir}/${kind}", "*.yaml") : trimsuffix(f, ".yaml") => yamldecode(file("${var.data_dir}/${kind}/${f}"))
+    }
   }
-  precondition {
-    condition     = length(local.unknown_refs) == 0
-    error_message = "Unknown references: ${join("; ", local.unknown_refs)}"
-  }
-  precondition {
-    condition     = length(local.invalid) == 0
-    error_message = "Invalid project data: ${join("; ", local.invalid)}"
-  }
-  precondition {
-    condition     = length(local.unknown_selectors) == 0
-    error_message = "exclude_projects / project_overrides name keys no project file has: ${join(", ", local.unknown_selectors)}."
+  views = {
+    for kind, by_key in local.view_files : kind => {
+      for key, view in by_key : key => merge(view, { projects = [for p in try(view.projects, []) : p if !contains(var.exclude_projects, p)] })
+    }
   }
 }

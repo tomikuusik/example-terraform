@@ -13,7 +13,7 @@ CI plans this environment on a pull request and applies it on `main`. To run it 
 `mise run tofu:plan -- main` and `mise run tofu:apply -- main`, or the same `bin/` commands in Docker
 ([Run OpenTofu in Docker](../../README.md#run-opentofu-in-docker)).
 
-The state is in Artifactory (`backend "remote"` in `versions.tf`). Before the first apply, replace its
+The state is in Artifactory (`backend "remote"` in `terraform.tf`). Before the first apply, replace its
 placeholders ([Run OpenTofu in CI](../../README.md#run-opentofu-in-ci)).
 
 ## Files
@@ -29,7 +29,7 @@ placeholders ([Run OpenTofu in CI](../../README.md#run-opentofu-in-ci)).
 | `variables.tf` | Connection, the platform data (one variable per value, over the base), secrets. |
 | `base.tf` | Merges `../base.tfvars.json` and the variables: maps by key (this root wins, `null` removes a key), any other variable replaced when set. The same file in every root. |
 | `outputs.tf` | `projects_resolved`: the final merged configuration per project. |
-| `providers.tf`, `versions.tf` | Provider and backend. |
+| `terraform.tf` | OpenTofu and provider versions, backend, provider. |
 | `terraform.auto.tfvars.json` | Optional, not there yet: where production differs from the base. No secrets; committed. |
 | `../base.tfvars.json` | The platform data every environment starts from: written whole by `bootstrap/generate/config/` from this instance, then edited by hand (a starter until then). No secrets; committed. |
 

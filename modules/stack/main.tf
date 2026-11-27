@@ -1,3 +1,40 @@
+resource "sonarqube_qualitygate" "this" {
+  for_each   = var.gates
+  name       = each.value.name
+  is_default = each.value.is_default
+
+  dynamic "condition" {
+    for_each = each.value.conditions
+    content {
+      metric    = condition.value.metric
+      op        = condition.value.op
+      threshold = condition.value.threshold
+    }
+  }
+}
+
+resource "sonarqube_qualityprofile" "this" {
+  for_each   = var.profiles
+  name       = each.value.name
+  language   = each.value.language
+  parent     = each.value.parent
+  is_default = each.value.is_default
+
+  lifecycle {
+    prevent_destroy = true
+    # parent: not read back by the importer; is_default: moved in the UI
+    ignore_changes = [parent, is_default]
+  }
+}
+
+resource "sonarqube_qualityprofile_usergroup_association" "this" {
+  for_each     = var.profile_editors
+  profile_name = sonarqube_qualityprofile.this[each.value.profile].name
+  language     = sonarqube_qualityprofile.this[each.value.profile].language
+  group_name   = each.value.group
+  login_name   = each.value.user
+}
+
 locals {
   projects = {
     for key, p in var.projects : key => merge(p, {
@@ -45,4 +82,33 @@ module "project" {
   main_branch       = each.value.main_branch
   new_code_period   = each.value.new_code_period
   binding           = each.value.binding
+}
+
+resource "sonarqube_application" "this" {
+  for_each    = var.applications
+  key         = each.key
+  name        = each.value.name
+  description = each.value.description
+  visibility  = each.value.visibility
+  tags        = each.value.tags
+  projects    = [for p in each.value.projects : module.project[p].key]
+}
+
+resource "sonarqube_portfolio" "this" {
+  for_each       = var.portfolios
+  key            = each.key
+  name           = each.value.name
+  description    = each.value.description
+  visibility     = each.value.visibility
+  selection_mode = each.value.selection_mode
+  regexp         = each.value.regexp
+  tags           = each.value.tags
+  applications   = [for a in each.value.applications : sonarqube_application.this[a].key]
+
+  dynamic "selected_projects" {
+    for_each = each.value.projects
+    content {
+      project_key = module.project[selected_projects.value].key
+    }
+  }
 }

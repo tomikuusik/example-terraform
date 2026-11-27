@@ -74,7 +74,7 @@ this plan.
    first.
 
 Before your first `tofu apply`, replace the Artifactory placeholders of the backend in
-`environments/main/versions.tf` ([Run OpenTofu in CI](#run-opentofu-in-ci)).
+`environments/main/terraform.tf` ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 
 ## How-to guides
 
@@ -243,7 +243,7 @@ An environment is one root module per SonarQube instance, for example a test ins
 shared platform data in `terraform.auto.tfvars.json`, extra projects, an override, and resources only that environment has.
 
 1. Copy `environments/example` (or `environments/main`) to `environments/<env>`.
-2. Give it its own backend workspace in `versions.tf`, and the GitHub Environments `<env>` and
+2. Give it its own backend workspace in `terraform.tf`, and the GitHub Environments `<env>` and
    `<env>-plan` with its secrets ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 3. Write where it differs from `environments/base.tfvars.json` to its `terraform.auto.tfvars.json` (at least
    `sonar_host`, `sonar.core.serverBaseURL` and the `sonar.auth.*` settings in `settings`,
@@ -305,7 +305,7 @@ second job plans after the first applied and finds nothing to apply.
 
 Set up once per environment:
 
-1. In `environments/<env>/versions.tf`, replace the placeholders of `backend "remote"`: `hostname` (your
+1. In `environments/<env>/terraform.tf`, replace the placeholders of `backend "remote"`: `hostname` (your
    Artifactory host), `organization` (its Terraform backend repository), the workspace `name`.
 2. Create a GitHub Environment named `<env>` with the secrets
    `SONAR_TOKEN`, `ARTIFACTORY_TOKEN` and, if the data needs them, `SECURED_SETTINGS` and `ALM_SECRETS`
@@ -408,8 +408,8 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `schemas/` | Generated JSON Schemas and issue form dropdowns (`mise run schemas`). |
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, its differences from the platform data in `terraform.auto.tfvars.json` ([environments/main](environments/main/README.md); [environments/example](environments/example/README.md) shows every option). |
 | `modules/platform` | One input per platform value: the checks of each, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys`. |
-| `modules/data` | No provider, no resources. Reads the data files (`data/`), one file per domain that checks its data and outputs it, one output per kind: `quality.tf` (`gates`, `profiles`, `profile_editors`), `projects.tf` (`projects`: only what the files set: precedence, extra folders, excludes, overrides; gate and profile slugs to names; checked), `views.tf` (`applications`, `portfolios`). |
-| `modules/stack` | The content, one file per stage: `quality.tf` (gates, profiles), `projects.tf` (the conventions applied: standard groups and tags, permission sets into permissions; then one `module.project` per key), `views.tf` (applications, portfolios), `outputs.tf`. Takes one input per value: `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `alm_keys` (from the root variables, checked against the projects in `variables.tf`) and `gates`, `profiles`, `profile_editors`, `projects`, `applications`, `portfolios` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
+| `modules/data` | No provider, no resources. Reads the data files (`data/`) in `main.tf`, one section per domain, and checks them in the preconditions of `outputs.tf`, one output per kind: `gates`, `profiles`, `profile_editors`; `projects` (only what the files set: precedence, extra folders, excludes, overrides; gate and profile slugs to names); `applications`, `portfolios`. |
+| `modules/stack` | The content in `main.tf`, one section per stage: gates and profiles; the conventions applied (standard groups and tags, permission sets into permissions), then one `module.project` per key; applications and portfolios. Takes one input per value: `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `alm_keys` (from the root variables, checked against the projects in `variables.tf`) and `gates`, `profiles`, `profile_editors`, `projects`, `applications`, `portfolios` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
 | `modules/project` | One project, one input per field of its resolved config: key, name, visibility, tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
@@ -528,9 +528,9 @@ merged in `base.tf`; environment resources that need it use `local.*`. It calls 
    as names. It checks the files and has no provider and no resources.
 3. `modules/stack` gets the conventions (the root variables) and the data, one typed variable per
    value. It applies the conventions to each project (standard groups and tags, permission sets into
-   permissions; checked in `variables.tf`) and creates the content, one file per stage: the gates and
-   profiles (`quality.tf`), then the projects (`projects.tf`, one `modules/project` each), then the
-   applications and portfolios (`views.tf`). The environment calls
+   permissions; checked in `variables.tf`) and creates the content (`main.tf`): the gates and
+   profiles, then the projects (one `modules/project` each), then the applications and portfolios.
+   The environment calls
    it with `depends_on = [module.platform]`, so new projects get the template's grants and bindings find
    their integration; the projects also wait for the gates and profiles. Any value of the same shape can replace a root variable or `module.data`
    output, one domain at a time.

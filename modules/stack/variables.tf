@@ -48,7 +48,7 @@ variable "profile_editors" {
 }
 
 variable "projects" {
-  description = "Project key => what its files set (modules/data projects): the conventions are applied in projects.tf."
+  description = "Project key => what its files set (modules/data projects): the conventions are applied in main.tf."
   type = map(object({
     key                     = string
     name                    = string

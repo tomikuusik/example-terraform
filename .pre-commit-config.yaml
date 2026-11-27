@@ -69,6 +69,12 @@ repos:
         entry: bash -c 'for f in environments/*/base.tf environments/*/variables.tf; do cmp -s "$f" "environments/main/${f##*/}" || { echo "$f differs from environments/main/${f##*/} - change every copy"; exit 1; }; done'
         pass_filenames: false
         files: ^environments/[^/]+/(base|variables)\.tf$
+      - id: tf-file-layout
+        name: modules/*, environments/* have main.tf, variables.tf, outputs.tf, terraform.tf (no versions.tf, providers.tf)
+        language: system
+        entry: bash -c 'rc=0; for d in modules/*/ environments/*/; do for f in main variables outputs terraform; do [[ -f $d$f.tf ]] || { echo "${d}$f.tf missing"; rc=1; }; done; for f in versions providers; do [[ ! -f $d$f.tf ]] || { echo "${d}$f.tf - put it in terraform.tf"; rc=1; }; done; done; exit $rc'
+        pass_filenames: false
+        files: \.tf$
       - id: tofu-fmt
         name: tofu fmt -check -recursive
         language: system

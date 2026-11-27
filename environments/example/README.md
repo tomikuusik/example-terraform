@@ -16,7 +16,7 @@ An example of a second environment: the same modules and data files (`data/`) as
 | `outputs.tf` | The resolved projects. |
 | `tests/example.tftest.hcl` | Plans the committed data against a mock provider (`mise run modules:test`): the merge with the base, and every platform and project check. |
 
-Run it like `environments/main`, with its own backend in `versions.tf` and its own secrets: `TF_VAR_secured_settings` with
+Run it like `environments/main`, with its own backend in `terraform.tf` and its own secrets: `TF_VAR_secured_settings` with
 `sonar.auth.github.clientSecret.secured`, `TF_VAR_alm_secrets` with `example-github`:
 
 ```bash

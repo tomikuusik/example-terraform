@@ -102,7 +102,7 @@ Compare the plan with what `generate` printed. For `2262 import, 4006 idempotent
 
 ### 6. Apply
 
-1. Configure a real backend in `environments/main/versions.tf`.
+1. Configure a real backend in `environments/main/terraform.tf`.
 2. Apply the plan:
 
    ```bash
