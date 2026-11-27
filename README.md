@@ -250,6 +250,7 @@ shared platform data in `terraform.auto.tfvars.json`, extra projects, an overrid
    `secured_setting_keys`, the GitHub integration details in `alm`). `base.tf` merges the two: maps by key
    (the environment wins, `null` removes a base key), any other variable (lists included) replaced whole.
    A change to the base reaches every environment; try it in one environment's file first, then move it.
+   Keep `base.tf` and `variables.tf` as copied: every root has the same two files (`mise run check` compares them).
 4. In its `main.tf`, keep only what differs: `extra_projects_dirs`, `exclude_projects`, `project_overrides`
    on `module "data"`. Put resources only it has in their own
    `.tf` files next to `main.tf`; they may use the modules' outputs.

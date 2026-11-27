@@ -63,6 +63,12 @@ repos:
         language: system
         entry: hadolint
         files: ^Dockerfile$
+      - id: same-root-files
+        name: environments/*/base.tf, variables.tf the same as environments/main's
+        language: system
+        entry: bash -c 'for f in environments/*/base.tf environments/*/variables.tf; do cmp -s "$f" "environments/main/${f##*/}" || { echo "$f differs from environments/main/${f##*/} - change every copy"; exit 1; }; done'
+        pass_filenames: false
+        files: ^environments/[^/]+/(base|variables)\.tf$
       - id: tofu-fmt
         name: tofu fmt -check -recursive
         language: system
