@@ -37,6 +37,8 @@ jobs:
 
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
+          # a pull request opened with github.token starts no workflow, so CI would not plan it
+          token: ${{ secrets.PR_TOKEN || github.token }}
           branch: sonarqube-request/issue-${{ github.event.issue.number }}
           title: "SonarQube: ${{ steps.write.outputs.action }} ${{ steps.write.outputs.key }}"
           commit-message: "SonarQube: ${{ steps.write.outputs.action }} ${{ steps.write.outputs.key }} (closes #${{ github.event.issue.number }})"

@@ -318,6 +318,11 @@ Set up once per environment:
 3. In `.github/workflows/ci.yaml`, rename `TF_TOKEN_artifactory_example_com` to `TF_TOKEN_` plus your
    host with `.` and `-` replaced by `_`, here and in `.env.example`.
 
+Once per repository: a pull request opened with the workflow's own `GITHUB_TOKEN` starts no workflow, so CI
+would not plan the pull requests of `issue-to-pr` and `cleanup-to-pr`. Give them the repository secret
+`PR_TOKEN`: a GitHub App installation token or a fine-grained token with *Contents* and *Pull requests* write
+on this repository. Without it, close and reopen such a pull request to start its plan.
+
 After the first apply after a bootstrap, delete `environments/main/imports.tf` in a pull request.
 
 ### Keep secrets encrypted in the repository

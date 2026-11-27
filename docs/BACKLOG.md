@@ -46,7 +46,6 @@ Rules:
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
-| SQ-57 | Bot pull requests run CI | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-58 | Default project key pattern matches SonarQube's key rule | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-59 | Check that every root's `base.tf` and `variables.tf` are the same file | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-60 | `project:cleanup` checks the view edits before writing anything | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
@@ -95,16 +94,6 @@ Rules:
 | **Why** | Approval to PR in one step, through the normal review and plan. |
 | **Notes** | Waits on SQ-44's first real run (it creates the issues). The workflow never ran; the tool is tested offline. |
 | **Done when** | The label on one issue per kind opens the expected PR (user). |
-
-### SQ-57: Bot pull requests run CI
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | `issue-to-pr.yml` and `cleanup-to-pr.yml` open pull requests with `GITHUB_TOKEN`, which starts no workflow. |
-| **Why** | These pull requests are merged without a plan; the first plan is on `main`, applied at once. |
-| **Notes** | Fix: `token: ${{ secrets.PR_TOKEN || github.token }}` (a GitHub App or fine-grained token, set up by the user). |
-| **Done when** | Both workflows take `PR_TOKEN`; README documents it and the reopen workaround. |
 
 ### SQ-58: Default project key pattern matches SonarQube's key rule
 
