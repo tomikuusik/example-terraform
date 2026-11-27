@@ -51,7 +51,7 @@ or Python, state in Artifactory (placeholders), automatic apply on `main`, no pl
 |---|---|
 | `ci-mise.yaml`, next to `ci.yaml`: mise from a pinned, checksum-checked download, then `mise install opentofu sops jq`; `MISE_URL_REPLACEMENTS` for `github.com` and `api.github.com`, auto-install off. | Asked for: no actions but checkout, every mise download from a mirror. A real install contacted only those two hosts (signatures and attestations included); with auto-install on, `mise exec` installs every tool in `mise.toml`. |
 | No checks job in CI: `validate.yml` is gone. | Asked for: workflows cannot use mise. The checks run locally (`mise run check`, `tools:test`). |
-| The matrix is every `environments/*/` but `example`. | `example` is a sample; a new environment fails its plan until its GitHub Environment has secrets, so nothing applies by accident. |
+| The matrix is every `environments/*/` but `example`. | `example` is a sample; a new environment fails its plan until its GitHub Environments have secrets, so nothing applies by accident. |
 | Plan and apply are separate steps; `bin/apply` only applies the plan `bin/plan` saved, and runs only on a push to `main`. | Asked for. The apply cannot do more than the plan in the same job showed. |
 | Only the Markdown summary goes to the job summary; nothing is uploaded. | `*.tfplan` and `plan.json` hold secret values; the text plan is already in the job log. |
 | The image is built with buildah in every run and run with podman, no registry. | buildah asked for; podman uses buildah's image store and passes secrets by name (`-e NAME`), not on the command line. |

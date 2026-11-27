@@ -243,8 +243,8 @@ An environment is one root module per SonarQube instance, for example a test ins
 shared platform data in `terraform.auto.tfvars.json`, extra projects, an override, and resources only that environment has.
 
 1. Copy `environments/example` (or `environments/main`) to `environments/<env>`.
-2. Give it its own backend workspace in `versions.tf`, and a GitHub Environment named `<env>` with its
-   secrets ([Run OpenTofu in CI](#run-opentofu-in-ci)).
+2. Give it its own backend workspace in `versions.tf`, and the GitHub Environments `<env>` and
+   `<env>-plan` with its secrets ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 3. Write where it differs from `environments/base.tfvars.json` to its `terraform.auto.tfvars.json` (at least
    `sonar_host`, `sonar.core.serverBaseURL` and the `sonar.auth.*` settings in `settings`,
    `secured_setting_keys`, the GitHub integration details in `alm`). `base.tf` merges the two: maps by key
@@ -310,6 +310,11 @@ Set up once per environment:
    `SONAR_TOKEN`, `ARTIFACTORY_TOKEN` and, if the data needs them, `SECURED_SETTINGS` and `ALM_SECRETS`
    (the JSON of `TF_VAR_secured_settings`, `TF_VAR_alm_secrets`), or `SOPS_AGE_KEY` for a committed
    `secrets.enc.json` ([Keep secrets encrypted in the repository](#keep-secrets-encrypted-in-the-repository)).
+   Create a second one, `<env>-plan`, with the same secrets: pull requests and manual runs plan in it,
+   pushes to `main` in `<env>`. A pull request runs its own code (`bin/plan`, any `.tf`) with these secrets,
+   so give `<env>-plan` *Required reviewers*: a maintainer reads the diff, then approves the run. Limit
+   `<env>` to the branch `main` (*Deployment branches*). Without both, anyone who can push a branch can
+   read the admin token and every secret.
 3. In `.github/workflows/ci.yaml`, rename `TF_TOKEN_artifactory_example_com` to `TF_TOKEN_` plus your
    host with `.` and `-` replaced by `_`, here and in `.env.example`.
 
@@ -347,8 +352,8 @@ and the bootstrap rewrites that file.
    To change a value later: `SOPS_AGE_KEY_FILE=main.agekey sops edit environments/main/secrets.enc.json`.
 
 3. Give the key to whoever plans: `SOPS_AGE_KEY_FILE=<path>` in `.mise.local.toml`, `SOPS_AGE_KEY=<the
-   AGE-SECRET-KEY-… line>` in `.env` for Docker, and the secret `SOPS_AGE_KEY` of the GitHub Environment
-   for CI.
+   AGE-SECRET-KEY-… line>` in `.env` for Docker, and the secret `SOPS_AGE_KEY` of both GitHub
+   Environments for CI.
 
 The key decrypts every past version of the file: if it leaks, rotate the secrets themselves, not only the
 key. The state still holds the values in plain text, as with `TF_VAR_*`.
@@ -453,7 +458,7 @@ and mise loads it for every `mise run` and `mise exec`. The template is `.mise.l
 
 After a bootstrap, `.bootstrap/reports/config.md` lists exactly which secret keys the generated data needs.
 The checks need none of them: `check`, `validate` and `tools:test` run without SonarQube. CI's plan and apply
-take them from each environment's GitHub Environment ([Run OpenTofu in CI](#run-opentofu-in-ci)).
+take them from each environment's GitHub Environments ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 
 ### Environment options
 

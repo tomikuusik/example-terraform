@@ -28,7 +28,8 @@ jobs:
       fail-fast: false
       matrix:
         env: ${{ fromJSON(needs.environments.outputs.list) }}
-    environment: ${{ matrix.env }}
+    # a pull request runs its own code with these secrets: its environment <env>-plan needs a reviewer
+    environment: ${{ github.event_name == 'push' && matrix.env || format('{0}-plan', matrix.env) }}
     concurrency:
       group: tofu-${{ matrix.env }}
       cancel-in-progress: false
