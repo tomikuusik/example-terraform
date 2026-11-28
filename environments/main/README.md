@@ -29,7 +29,8 @@ placeholders ([Run OpenTofu in CI](../../README.md#run-opentofu-in-ci)).
 | `variables.tf` | Connection, the platform data (one variable per value, over the base), secrets. |
 | `base.tf` | Merges `../base.tfvars.json` and the variables: maps by key (this root wins, `null` removes a key), any other variable replaced when set. The same file in every root. |
 | `outputs.tf` | `projects_resolved`: the final merged configuration per project. |
-| `terraform.tf` | OpenTofu and provider versions, backend, provider. |
+| `terraform.tf` | OpenTofu and provider versions, backend. |
+| `providers.tf` | Provider configuration. |
 | `terraform.auto.tfvars.json` | Optional, not there yet: where production differs from the base. No secrets; committed. |
 | `../base.tfvars.json` | The platform data every environment starts from: written whole by `bootstrap/generate/config/` from this instance, then edited by hand (a starter until then). No secrets; committed. |
 

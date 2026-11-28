@@ -9,7 +9,3 @@ terraform {
 
   backend "local" {}
 }
-
-provider "sonarqube" {
-  host = local.sonar_host
-}
