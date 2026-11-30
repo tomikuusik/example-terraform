@@ -17,7 +17,7 @@ from pathlib import Path
 import yaml
 
 from tools.lib.common import Json
-from tools.lib.projects import append, find_project, moved_block, scalar, view_edits
+from tools.lib.projects import RENAME_PLAN, append, find_project, moved_block, scalar, view_edits
 
 CONFIG: Json = {
     "data": "data",
@@ -77,7 +77,7 @@ def main() -> None:
     moved = Path(args.moved)
     append(moved, block)
     print(f"{args.old} -> {args.new}: {path}" + "".join(f", {v}" for v in views) + f", moved block in {moved}")
-    print("Next: mise run schemas, then plan - expect an in-place update of the project, no destroy.")
+    print(f"Next: mise run schemas, then plan - expect {RENAME_PLAN}.")
 
 
 if __name__ == "__main__":

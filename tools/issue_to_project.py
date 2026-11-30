@@ -24,7 +24,7 @@ import jsonschema
 import yaml
 
 from tools.lib.common import Json
-from tools.lib.projects import append, delete, find_project
+from tools.lib.projects import RENAME_PLAN, append, delete, find_project
 from tools.rename_project import RenameError, rename
 
 CONFIG: Json = {
@@ -152,7 +152,7 @@ def main() -> None:
     note = ""
     if action == "rename":
         append(Path(args.moved), extra)
-        note = f"Renamed in place: moved block in {args.moved}; the plan must show an update, no destroy."
+        note = f"Renamed in place: moved block in {args.moved}; the plan must show {RENAME_PLAN}."
     elif action == "update":
         note = extra
     elif action == "delete":

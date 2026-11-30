@@ -9,6 +9,9 @@ import yaml
 from tools.lib.common import load_yaml
 
 ADDRESS = "module.project[{}]"
+# what the plan of a key rename must show (the provider replaces what is attached to the key)
+RENAME_PLAN = ("the project updated in place; its permissions, links and gate / profile associations replaced "
+               "(destroyed and created again); nothing else destroyed")
 VIEWS = ("applications", "portfolios")
 
 
