@@ -75,6 +75,13 @@ def main() -> None:
         assert once.startswith("# hand-written history") and once.count("moved {") == 2, once
         write_files(Moves(), root)
         assert BEGIN not in (root / "moved.tf").read_text(), "empty result must remove the region"
+        (root / "moved.tf").write_text(BEGIN + "moved {\n  from = a.b\n  to   = a.c\n}\n")
+        try:
+            write_files(r, root)
+            raise AssertionError("SQ-66: a BEGIN without END must stop")
+        except SystemExit as e:
+            assert "without" in str(e.code), e.code
+        (root / "moved.tf").write_text("")
         bad = root / "bad.toml"
         bad.write_text('[types.x]\nidentity = ["a"]\nidentiy = ["b"]\n')
         try:

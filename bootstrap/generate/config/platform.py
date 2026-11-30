@@ -2,6 +2,7 @@
 permission template, applications and portfolios (modules/stack)."""
 
 import re
+import sys
 from pathlib import Path
 
 from bootstrap.generate.config.context import PROJECT_PERMISSIONS, V2_ONLY_SETTINGS, Converter, slug, webhook
@@ -115,11 +116,15 @@ def conventions(c: Converter) -> tuple[str, dict[str, str]]:
     """Default project template name, standard groups (group -> set name)."""
     perms = c.snap["permissions.json"]
     tid = next((d["templateId"] for d in perms["defaults"] if d["qualifier"] == "TRK"), None)
-    tpl = next(t for t in perms["templates"] if t["id"] == tid)
+    tpl = next((t for t in perms["templates"] if t["id"] == tid), None)
+    if tpl is None:
+        sys.exit(f"no default permission template for projects (TRK) in permissions.json (default id: {tid}) - set one in SonarQube and fetch again")
     standard = {}
     for g in tpl["groups"]:
         if g["name"] in c.cfg["ignore_groups"]:
             c.note("Not managed", f"template '{tpl['name']}': group {g['name']} ({', '.join(g['permissions'])})")
+        elif not set(g["permissions"]) & set(PROJECT_PERMISSIONS):
+            c.note("Not managed", f"template '{tpl['name']}': group {g['name']} ({', '.join(g['permissions'])}) - the API never grants it")
         else:
             standard[g["name"]] = c.set_name(g["permissions"])
             if dropped := sorted(set(g["permissions"]) - set(PROJECT_PERMISSIONS)):
@@ -163,6 +168,10 @@ def views(c: Converter) -> None:
             data["tags"] = v["tags"]
         if v.get("selectedProjects"):
             data["projects"] = sorted(x.get("projectKey", x.get("key")) for x in v["selectedProjects"])
-        if v.get("subViews"):
-            c.note("Not managed", f"portfolio {v['key']}: sub-portfolios")
+        subs = v.get("subViews") or []
+        if apps := sorted(s.get("originalKey") or s["key"] for s in subs if s.get("qualifier") == "APP"):
+            data["applications"] = apps
+        for s in subs:
+            if s.get("qualifier") != "APP":
+                c.note("Not managed", f"portfolio {v['key']}: sub-portfolio {s.get('name') or s['key']}")
         c.emit(f"data/portfolios/{v['key']}.yaml", data, "portfolio")

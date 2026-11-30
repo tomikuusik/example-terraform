@@ -87,6 +87,8 @@ class Converter:
 
     def set_name(self, perms: Any) -> str:
         perms = sorted(set(perms) & set(PROJECT_PERMISSIONS))  # architectureadmin: listed, never granted
+        if not perms:
+            raise ValueError("a permission set needs a permission SonarQube grants")
         for name, p in self.perm_sets.items():
             if p == perms:
                 return name

@@ -195,6 +195,28 @@ def main() -> None:
         write_needs_rename(keep, Path(tmp, "n.csv"))
         rows = Path(tmp, "n.csv").read_text(encoding="utf-8-sig").splitlines()
         assert rows[1:] == ["quality_gate,Team A/B,,Team A-B,1,slash:g", "quality_profile,Java/Strict,java,Java-Strict,1,slash:g"], rows
+    snap5 = copy.deepcopy(snap)
+    snap5["applications.json"] = [{"key": "app", "name": "App", "projects": []}]
+    snap5["portfolios.json"] = [{"key": "pf", "name": "PF", "selectionMode": "NONE", "subViews": [
+        {"key": "pf:app", "originalKey": "app", "name": "App", "qualifier": "APP"}, {"key": "pf-sub", "name": "Sub", "qualifier": "SVW"}]}]
+    views = Converter(snap5, load_settings(None))
+    convert(views)
+    assert views.files["data/portfolios/pf.yaml"][0]["applications"] == ["app"], "SQ-64: an application in a portfolio is kept"
+    assert "portfolio pf: sub-portfolio Sub" in views.report["Not managed"] and not any("sub-portfolio App" in x for x in views.report["Not managed"])
+    snap6 = copy.deepcopy(snap)
+    snap6["permissions.json"]["templates"][0]["groups"].append({"name": "Archs", "permissions": ["architectureadmin"]})
+    snap6["projects.json"] = [proj("arch:p", groups=[{"name": "Admins", "permissions": ["admin", "user"]}, {"name": "Archs", "permissions": ["architectureadmin"]}],
+                                   users=[{"login": "al", "permissions": ["architectureadmin"]}])]
+    unlisted = Converter(snap6, load_settings(None))
+    t6 = convert(unlisted)
+    a6 = unlisted.files["data/projects/_unowned/arch_p.yaml"][0]
+    assert "Archs" not in t6["standard_groups"] and not any(k == "set-" for k in t6["permission_sets"]), "SQ-66: no empty permission set"
+    assert "group_roles" not in a6 and "user_roles" not in a6, ("SQ-66: a grant of only architectureadmin is no grant", a6)
+    try:
+        convert(Converter(snap | {"permissions.json": snap["permissions.json"] | {"defaults": []}}, load_settings(None)))
+        raise AssertionError("no default template must stop the generation")
+    except SystemExit as e:
+        assert "no default permission template" in str(e.code), e.code
 
 
 if __name__ == "__main__":

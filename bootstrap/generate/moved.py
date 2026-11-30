@@ -243,6 +243,8 @@ def write_files(result: Moves, root: Path) -> None:
         if not body and not path.exists():
             continue
         old = path.read_text() if path.exists() else ""
+        if BEGIN in old and END not in old.split(BEGIN, 1)[1]:
+            sys.exit(f"{path}: '{BEGIN.strip()}' without '{END.strip()}' after it - fix the markers by hand, then run again")
         new = replace_region(old, body)
         if new != old:
             path.write_text(new)

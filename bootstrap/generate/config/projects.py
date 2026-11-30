@@ -76,7 +76,9 @@ def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[s
             c.note("Left as is", f"{key}: built-in profile '{prof['name']}' ({prof['language']}) (assignment not managed)")
 
     implicit = IMPLICIT_PUBLIC if public else set()
-    groups = {g["name"]: set(g["permissions"]) | implicit for g in p["groups"] if g["name"] not in c.cfg["ignore_groups"]}
+    # architectureadmin is listed, never granted: a grant of only that is no grant
+    groups = {g["name"]: (set(g["permissions"]) - PROJECT_UNLISTED) | implicit for g in p["groups"]
+              if g["name"] not in c.cfg["ignore_groups"] and (set(g["permissions"]) - PROJECT_UNLISTED) | implicit}
     follow = c.cfg["follow_standard_permissions"]
     differs = {g: perms for g, perms in groups.items()
                if g in standard and perms != (set(c.perm_sets[standard[g]]) - PROJECT_UNLISTED) | implicit}
@@ -95,8 +97,10 @@ def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[s
         d["exclude_standard_groups"] = missing
     users = {}
     for u in p["users"]:
-        perms = set(u["permissions"]) | implicit
-        if c.creator_perms and perms == c.creator_perms | implicit:
+        perms = (set(u["permissions"]) - PROJECT_UNLISTED) | implicit
+        if not perms:
+            continue
+        if c.creator_perms and perms == (c.creator_perms - PROJECT_UNLISTED) | implicit:
             c.note("Left as is", f"{key}: user {u['login']} - the template's project-creator grant (not managed)")
         elif u["login"] != u["login"].lower():
             c.note("Not managed", f"{key}: user {u['login']} ({', '.join(sorted(perms))}) - upper-case login, the provider cannot read it back")
