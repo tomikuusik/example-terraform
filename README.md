@@ -242,7 +242,7 @@ An environment is one root module per SonarQube instance, for example a test ins
 [environments/example](environments/example/README.md) shows every option once: its differences from the
 shared platform data in `terraform.auto.tfvars.json`, extra projects, an override, and resources only that environment has.
 
-1. Copy `environments/example` (or `environments/main`) to `environments/<env>`.
+1. Copy `environments/example` (or `environments/main`; after a bootstrap, only `environments/main` is left) to `environments/<env>`.
 2. Give it its own backend workspace in `terraform.tf`, and the GitHub Environments `<env>` and
    `<env>-plan` with its secrets ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 3. Write where it differs from `environments/base.tfvars.json` to its `terraform.auto.tfvars.json` (at least

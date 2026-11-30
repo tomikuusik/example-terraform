@@ -84,6 +84,10 @@ check before the apply, and which secrets to provide. Put those secrets in `.mis
 To generate again after a change, add `FORCE=1`: without it, `generate` refuses to overwrite existing data
 files.
 
+Delete the example environment: `git rm -r environments/example`. It shows every environment option against
+the starter data, and its test in `mise run check` fails once `data/` and `environments/base.tfvars.json` hold
+your instance. To add an environment later, copy `environments/main`.
+
 ### 5. Plan
 
 ```bash
