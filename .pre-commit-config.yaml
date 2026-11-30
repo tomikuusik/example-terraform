@@ -72,7 +72,7 @@ repos:
       - id: tf-file-layout
         name: modules/*, environments/* have main.tf, variables.tf, outputs.tf, terraform.tf (no versions.tf); environments/* also providers.tf, modules/* none
         language: system
-        entry: bash -c 'rc=0; for d in modules/*/ environments/*/; do for f in main variables outputs terraform; do [[ -f $d$f.tf ]] || { echo "${d}$f.tf missing"; rc=1; }; done; [[ ! -f ${d}versions.tf ]] || { echo "${d}versions.tf - put it in terraform.tf"; rc=1; }; done; for d in environments/*/; do [[ -f ${d}providers.tf ]] || { echo "${d}providers.tf missing"; rc=1; }; done; for d in modules/*/; do [[ ! -f ${d}providers.tf ]] || { echo "${d}providers.tf - a module takes its provider from the root"; rc=1; }; done; exit $rc'
+        entry: bash -c 'rc=0; for d in modules/*/ environments/*/; do compgen -G "$d*.tf" >/dev/null || continue; for f in main variables outputs terraform; do [[ -f $d$f.tf ]] || { echo "${d}$f.tf missing"; rc=1; }; done; [[ ! -f ${d}versions.tf ]] || { echo "${d}versions.tf - put it in terraform.tf"; rc=1; }; done; for d in environments/*/; do compgen -G "$d*.tf" >/dev/null || continue; [[ -f ${d}providers.tf ]] || { echo "${d}providers.tf missing"; rc=1; }; done; for d in modules/*/; do [[ ! -f ${d}providers.tf ]] || { echo "${d}providers.tf - a module takes its provider from the root"; rc=1; }; done; exit $rc'
         pass_filenames: false
         files: \.tf$
       - id: tofu-fmt
