@@ -16,10 +16,11 @@ if [[ -d .bootstrap/raw/github ]]; then
 fi
 py bootstrap.generate.config --settings "$settings"
 py tools.schemas >/dev/null
-py bootstrap.generate.imports || echo "    (imports exit $?: conflicts listed above)"
+mkdir -p environments/main  # imports.tf goes here
+py bootstrap.generate.imports || echo "    (imports exit $?: see above)"
 
 want=$(python3 -c 'import json; print(len(json.load(open(".bootstrap/raw/sonarqube/projects.json"))))')
-got=$(find projects -name '*.yaml' | wc -l)
+got=$(find data/projects -name '*.yaml' | wc -l)
 echo "result: $out"
 [[ "$got" -eq "$want" ]] || { echo "COUNT MISMATCH: $want projects in the snapshot, $got project files" >&2; exit 1; }
 echo "counts ok: $want projects, $want files"

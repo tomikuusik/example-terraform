@@ -147,6 +147,9 @@ def main() -> None:
         assert "$schema=../../../schemas/project.schema.json" in (Path(tmp) / "data/projects/s42/org_one.yaml").read_text()
         assert json.loads(Path(tmp, "environments/base.tfvars.json").read_text()) == tfvars, "the platform data: all of it in the base"
         assert not any("#" in k for k in conv.files) and not Path(tmp, "modules").exists(), "no HCL written"
+        for rel in conv.files:
+            comments = [l for l in Path(tmp, rel).read_text().splitlines() if l.lstrip().startswith("#")]
+            assert comments == [comments[0]] and comments[0].startswith("# yaml-language-server: $schema="), (rel, comments)
         try:
             write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
             raise AssertionError("second write without --force must refuse")
