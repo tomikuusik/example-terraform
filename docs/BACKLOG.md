@@ -44,8 +44,11 @@ Rules:
 |---|---|---|---|---|
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-64 | `generate`: applications in a portfolio are dropped | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| SQ-65 | `generate.imports` ignores the root's `module "data"` options | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-66 | `generate` edge cases: no default template, empty permission set, a half region | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
 
@@ -69,6 +72,16 @@ Rules:
 | **Notes** | Found in bootstrapped data planned against an empty 26.11 instance (not applied): 25 of 66 profiles inherit from a managed one, chains 3 profiles deep. Until fixed, re-running `apply` creates one level per run. |
 | **Done when** | One apply on an empty instance creates every profile; covered by a `tofu test` case. |
 
+### SQ-64: `generate`: applications in a portfolio are dropped
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | `generate/config/platform.py` `views()` never writes a portfolio's `applications` (which `modules/stack` supports); any `subViews` entry is reported as "sub-portfolios", applications included. |
+| **Why** | A bootstrapped portfolio that holds applications plans without them, so the apply would take them out. |
+| **Notes** | Found by reading; not checked against data (the test snapshot has no portfolios, and they need Enterprise). Check what `views/show` returns for an application in a portfolio first. |
+| **Done when** | Applications in a portfolio's `views/show` land in its file's `applications`; only real sub-portfolios are reported; a `test_config` case. |
+
 ### SQ-44: Weekly cleanup scan workflow: one issue per candidate
 
 | | |
@@ -88,3 +101,23 @@ Rules:
 | **Why** | Approval to PR in one step, through the normal review and plan. |
 | **Notes** | Waits on SQ-44's first real run (it creates the issues). The workflow never ran; the tool is tested offline. |
 | **Done when** | The label on one issue per kind opens the expected PR (user). |
+
+### SQ-65: `generate.imports` ignores the root's `module "data"` options
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
+| **What** | `planned()` reads only `data/projects`, so `extra_projects_dirs`, `exclude_projects` and `project_overrides` in `environments/<env>/main.tf` are not applied, unlike in `modules/data`. |
+| **Why** | Set before the bootstrap, they give import blocks for excluded projects (the plan fails) and wrong IDs for overridden gates or profiles. |
+| **Notes** | `environments/main` sets none today. Options: read them like `tools/candidates.py` does, or refuse to run when any is set. |
+| **Done when** | `imports.py` either applies them or refuses with a clear message; a `test_imports` case. |
+
+### SQ-66: `generate` edge cases: no default template, empty permission set, a half region
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![XS](badges/size-xs.svg) |
+| **What** | `conventions()` raises a bare `StopIteration` when no template is the TRK default; `set_name()` names an empty set `set-` (a group whose only grant is `architectureadmin`), which becomes a grant with no permissions; `moved.replace_region` raises `IndexError` on a `BEGIN` marker without `END`. |
+| **Why** | Each fails with an unclear error, or plans a grant SonarQube refuses. |
+| **Notes** | Found by reading; none of them occurs in the test snapshot. |
+| **Done when** | Each exits with a message naming the cause (or the empty grant is left out); one test case each. |
