@@ -498,7 +498,8 @@ What `generate` writes for gates and profiles:
 ### Import classes
 
 `generate/imports.py` computes every resource address from the data files, the way the modules build their
-`for_each` keys, and looks each object up in the raw data:
+`for_each` keys, and looks each object up in the raw data. It reads the data files alone, so it stops if
+`environments/main/main.tf` sets `extra_projects_dirs`, `exclude_projects` or `project_overrides`:
 
 | Class | Meaning |
 |---|---|

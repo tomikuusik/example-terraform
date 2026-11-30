@@ -27,6 +27,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+import hcl2
+
 from bootstrap.lib.hcl import string
 from bootstrap.lib.snapshot import project_period
 from bootstrap.lib.sonar import REPORTS
@@ -43,6 +45,20 @@ CONFIG: Json = {
 STACK = "module.stack."
 PLATFORM = "module.platform."
 PROJECT = STACK + 'module.project[{}]'
+
+
+# modules/data options planned() does not mirror
+DATA_OPTIONS = ("extra_projects_dirs", "exclude_projects", "project_overrides")
+
+
+def data_options(root: Path) -> list[str]:
+    """The DATA_OPTIONS the root's module blocks set (main.tf)."""
+    main_tf = root / "main.tf"
+    if not main_tf.exists():
+        return []
+    with main_tf.open() as f:
+        modules = hcl2.load(f).get("module", [])
+    return sorted(f"module.{name.strip('"')}.{o}" for block in modules for name, body in block.items() for o in DATA_OPTIONS if o in body)
 
 
 def idx(key: str) -> str:
@@ -236,6 +252,9 @@ def main() -> None:
                    help="root with an existing state (e.g. after moved/forgotten blocks): import only what this plan wants to create")
     args = p.parse_args()
     out_dir = Path(args.out_dir)
+    if options := data_options(out_dir):
+        sys.exit(f"{out_dir / 'main.tf'} sets {', '.join(options)}: the import blocks are computed from the data files alone - "
+                 "remove them before the bootstrap")
     tfvars = load_platform(out_dir)
     snap = Snapshot({f.name: json.loads(f.read_text()) for f in Path(args.snapshot).glob("*.json")})
     result = classify(planned(Path(args.data), tfvars), snap)

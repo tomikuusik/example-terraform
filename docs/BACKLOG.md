@@ -47,7 +47,6 @@ Rules:
 | SQ-64 | `generate`: applications in a portfolio are dropped | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
-| SQ-65 | `generate.imports` ignores the root's `module "data"` options | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-66 | `generate` edge cases: no default template, empty permission set, a half region | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
@@ -101,16 +100,6 @@ Rules:
 | **Why** | Approval to PR in one step, through the normal review and plan. |
 | **Notes** | Waits on SQ-44's first real run (it creates the issues). The workflow never ran; the tool is tested offline. |
 | **Done when** | The label on one issue per kind opens the expected PR (user). |
-
-### SQ-65: `generate.imports` ignores the root's `module "data"` options
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
-| **What** | `planned()` reads only `data/projects`, so `extra_projects_dirs`, `exclude_projects` and `project_overrides` in `environments/<env>/main.tf` are not applied, unlike in `modules/data`. |
-| **Why** | Set before the bootstrap, they give import blocks for excluded projects (the plan fails) and wrong IDs for overridden gates or profiles. |
-| **Notes** | `environments/main` sets none today. Options: read them like `tools/candidates.py` does, or refuse to run when any is set. |
-| **Done when** | `imports.py` either applies them or refuses with a clear message; a `test_imports` case. |
 
 ### SQ-66: `generate` edge cases: no default template, empty permission set, a half region
 

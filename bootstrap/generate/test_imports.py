@@ -5,6 +5,7 @@ from bootstrap.generate.imports import (
     PROJECT,
     Snapshot,
     classify,
+    data_options,
     only_creates,
     planned,
     render,
@@ -77,6 +78,12 @@ def main() -> None:
     kept, uncovered = only_creates(r, plan)
     assert kept["import"] == [(f"{x}sonarqube_project.this", "A:x?retrieve_badge_token=false")] and not kept["idempotent"], kept
     assert uncovered == ["acme_thing.x"], uncovered
+    with tempfile.TemporaryDirectory() as tmp:
+        assert data_options(Path(tmp)) == [], "no main.tf: nothing set"
+        Path(tmp, "main.tf").write_text('module "data" {\n  source = "x"\n}\n')
+        assert data_options(Path(tmp)) == []
+        Path(tmp, "main.tf").write_text('module "data" {\n  source = "x"\n  exclude_projects = ["a"]\n  project_overrides = {}\n}\n')
+        assert data_options(Path(tmp)) == ["module.data.exclude_projects", "module.data.project_overrides"], "SQ-65"
 
 
 if __name__ == "__main__":
