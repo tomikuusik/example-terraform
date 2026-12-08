@@ -42,6 +42,26 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| SQ-109 | One definition of an environment and one base-plus-environment merge | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| SQ-110 | Trim `sonar-iac.toml` to the keys the whole repository honours | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-111 | Make the image reproducible and cheaper to build | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| SQ-112 | Secret values on command lines, and a hand-made secrets file deleted | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
+| SQ-113 | Secrets in pull-request plans: who can read the admin token | ![decision](badges/decision.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
+| SQ-114 | `sonar-iac cleanup` regenerates every folder after each move | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-115 | The bootstrap is not deletable as one folder | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
+| SQ-116 | Bootstrap internals: typed step calls, HCL-era model keys, smaller writer | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
+| SQ-117 | Stale references in code and docs | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-118 | Small code cleanups and a wider ruff rule set | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-119 | Tests depend on the developer's mise and on import-time state | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-120 | `bin/check`: show the failing tofu test, cache providers | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-121 | Workflows: `timeout-minutes` on every job, a pinned runner image | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
+| SQ-122 | Cleanup flow gaps: exemptions re-checked, no silent issue cap | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-123 | Data format: HCL module per file, or data files with `for_each` | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
+| SQ-124 | State size: one state of ~17,500 resources per environment | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| SQ-125 | Say what the data files do not control, and offer a drift report | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-127 | What the `test` environment is: full copy of production data, or a fixture | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| SQ-128 | Build the CI image once and reuse it from a registry | ![decision](badges/decision.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-100 | `prevent_destroy` does not stop a delete when a project or profile file is removed: guard every destroy | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | SQ-101 | Delete a project with a `removed` block in its team folder instead of `tofu state rm` | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | SQ-102 | CI concurrency: a PR plan can cancel a pending apply; the sealed plan expires before a late approval | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
@@ -60,6 +80,206 @@ Rules:
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
+
+### SQ-109: One definition of an environment and one base-plus-environment merge
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
+| **What** | "Which environments exist" is defined three ways (`platform.py` `*/main.tf`, `tofu-functions.sh` and `bin/environments` `*/terraform.tf`); the merge of `base.tfvars.json` with an environment is written three times (`environments/*/base.tf`, `platform.py`, jq in `tofu-functions.sh`). Make `bin/environments` (or one Python command bash calls) the only list, and one implementation of the merge that the others call or that a test compares. |
+| **Why** | Three definitions disagree today (`example` is in one list, not another) and nothing tests that the merges agree. |
+| **Notes** | Maintainability review 2026-12-08 (M2), Sceptical review 2026-12-08 (#11, #13). Also from #11: `alm_secrets` is `any`, `base.tfvars.json` bypasses the root variable types, and an environment cannot unset a base `new_code_period` (null means "use the base"). |
+| **Done when** | A test runs the three merge paths on one fixture and compares; `bin/environments`, `bin/tofu-*` and `sonar-iac` list the same environments. |
+
+### SQ-110: Trim `sonar-iac.toml` to the keys the whole repository honours
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
+| **What** | Remove the config keys that bash, HCL, workflows and pre-commit do not read (`data_dir`, `environments_dir`, `main_environment`, `sample_environments` …) or make every consumer read them; keep what the tests need. |
+| **Why** | Changing such a key today gives a repository where Python and everything else disagree; ~80 lines of loader for 12 keys. |
+| **Notes** | Maintainability review 2026-12-08 (M2). |
+| **Done when** | Every key left in `sonar-iac.toml` is read by every consumer of that value; a test changes each one and runs the checks. |
+
+### SQ-111: Make the image reproducible and cheaper to build
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
+| **What** | Pin `debian:trixie-slim` by digest and the apt packages; pin every tool's SHA-256 as an `ARG` (checked by `tests/test_versions.py`), not the checksum file of the same release; pin the Python patch version; `uv sync --frozen --no-install-project` before `COPY src`; correct the README `docker run` example (`--user`). |
+| **Why** | "Every download is checked against a checksum" detects corruption, not a replaced release; any Python edit rebuilds the dependency layer; the README example leaves root-owned files. |
+| **Notes** | Maintainability review 2026-12-08 (M3), Sceptical review 2026-12-08 (#14). Building once and reusing the image from a registry is SQ-128 (an owner decision). |
+| **Done when** | `hadolint` passes; a test fails when an `ARG` hash is missing; editing `src/` leaves the dependency layer cached. |
+
+### SQ-112: Secret values on command lines, and a hand-made secrets file deleted
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
+| **What** | Feed decrypted secrets to jq through stdin or a file descriptor, not `--argjson` (`bin/tofu-functions.sh`); `bin/sonar-usage` passes the token with `curl --config -`; `bin/tofu-check` and `bin/tofu-plan` delete `secrets.auto.tfvars.json` only if `decrypt_secrets` wrote it. |
+| **Why** | A value on argv is visible to every process on the runner and contradicts the scripts' own claim; a hand-made file that `secret_value` supports is silently destroyed. |
+| **Notes** | Maintainability review 2026-12-08 (M5). |
+| **Done when** | A test runs the scripts with a fake `jq`/`curl` that logs argv: no value appears; a hand-made `secrets.auto.tfvars.json` survives `bin/tofu-check`. |
+
+### SQ-113: Secrets in pull-request plans: who can read the admin token
+
+| | |
+|---|---|
+| **Status** | ![decision](badges/decision.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
+| **What** | PR plans run the PR's own code with the plan environment's secrets (`SONAR_TOKEN`, backend token, `ALM_SECRETS`, `SOPS_AGE_KEY`), and the README tells the owner to put the same token in `<env>-plan` and `<env>`. Options: (a, recommended) required reviewers on `<env>-plan` are mandatory, and the plan environment gets its own read-only token where the backend allows; (b) plan only after merge, no PR plans with secrets; (c) keep the documented risk. |
+| **Why** | Anyone who can push a branch can read the admin token today. |
+| **Notes** | Maintainability review 2026-12-08 (M6), Sceptical review 2026-12-08 (#4). Owner decides. |
+| **Done when** | The owner picks an option; then the README "Set up once" and `environment.yml` match it. |
+
+### SQ-114: `sonar-iac cleanup` regenerates every folder after each move
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | Do all moves, call `folders.update` once, then write the root moves (`cleanup.py`). |
+| **Why** | 0.6 s per move at 500 projects; a CSV of a few hundred moves takes minutes on a 2,200-project repo. |
+| **Notes** | Maintainability review 2026-12-08 (M7), measured. |
+| **Done when** | A test with 200 moves calls `folders.update` once and runs in under 5 s. |
+
+### SQ-115: The bootstrap is not deletable as one folder
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![M](badges/size-m.svg) |
+| **What** | Deleting `bootstrap/` needs edits in `pyproject.toml` (script, wheel packages, mypy, pytest), `Dockerfile`, `.dockerignore`, `mise.toml`, `bin/check` and `.pre-commit-config.yaml`; `requests` and `truststore` are core dependencies only it uses. Make it a uv workspace member with its own dependencies, so the deletion is the folder plus one workspace line, and document the exact steps. |
+| **Why** | AGENTS.md and the decommission guide promise a one-folder delete. |
+| **Notes** | Maintainability review 2026-12-08 (M8). |
+| **Done when** | A test copies the repo, deletes `bootstrap/` and the documented lines, and both checks pass. |
+
+### SQ-116: Bootstrap internals: typed step calls, HCL-era model keys, smaller writer
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![M](badges/size-m.svg) |
+| **What** | Steps call parts with typed options instead of building and re-parsing argv (`bootstrap/.../cli.py`); the generator model drops the YAML-era `.yaml` / `_team.yml` pseudo-paths; split `write.py`'s eight jobs; `truststore` injected when a fetch starts, not at import; `active_rules` uses `Sonar.pages`; one session per thread; tests for `export_all`, `export_project`, `export_instance` and `fetch/github.py` with a fake API. |
+| **Why** | Each of these costs every later change to the bootstrap; `fetch/sonarqube.py` is 54 % covered. |
+| **Notes** | Maintainability review 2026-12-08 (M10), Sceptical review 2026-12-08 (#12: `.yml` paths). |
+| **Done when** | Byte-for-byte output unchanged on the testbed snapshot (as SQ-89); `fetch/` coverage over 85 %. |
+
+### SQ-117: Stale references in code and docs
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
+| **What** | `tools/candidates.py` in `modules/{gate,profile,project}/variables.tf`; backlog IDs in code that no longer exist; SQ-54 (`schemas/`, `modules/stack`) and SQ-53 (single `for_each` profile) describe old layouts; `environments/main/README.md` calls `outputs.tf` generated; the README says `SOPS_AGE_KEY` goes in both GitHub Environments but the apply job never reads it; the scripts need bash 4 and GNU tools and `bin/in-image` uses `:Z`, undocumented. |
+| **Why** | The repo's rule is that docs stay true. |
+| **Notes** | Maintainability review 2026-12-08 (Low), Sceptical review 2026-12-08 (#12). |
+| **Done when** | `git grep -n 'tools/candidates.py'` finds nothing; SQ-53 and SQ-54 describe the current layout; the README states the platform requirements. |
+
+### SQ-118: Small code cleanups and a wider ruff rule set
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
+| **What** | One `Json` type (`common.py` and `hcl.py`); one home for the `sof-` / `service-` prefixes (4 places); drop the pass-through `ProjectStore.read/write`, the `Result`-to-tuple unpacking in `apply_request` and the double `stale()` in `folders.run`; select ruff `B`, `UP`, `E` and fix or ignore in config; respect the line length. |
+| **Why** | Duplicates drift; `B` and `UP` catch real bugs at no cost today. |
+| **Notes** | Maintainability review 2026-12-08 (Low). Taste where noted in the review. |
+| **Done when** | `uv run ruff check` with the new rules passes; no duplicate definitions left. |
+
+### SQ-119: Tests depend on the developer's mise and on import-time state
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | `tests/bin/test_bin.py` runs `mise which jq` at import, so a missing tool or an untrusted copy breaks collection of the whole file; `common.py` `RUN_STAMP` is fixed at import. Resolve tools lazily in a fixture that skips with a reason; compute the stamp per run. |
+| **Why** | In a copy without trusted mise the file fails to collect and nothing in it runs; SQ-71 is in the same file. |
+| **Notes** | Maintainability review 2026-12-08 (Low), Sceptical review 2026-12-08 (#15, reproduced). |
+| **Done when** | `uv run pytest -k other` passes on a machine without mise; `bin/test` in the image collects every test. |
+
+### SQ-120: `bin/check`: show the failing tofu test, cache providers
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
+| **What** | `tofu test | tail -1` hides which test failed; nine `tofu init` per run without `TF_PLUGIN_CACHE_DIR`; `tofu-*` scripts get `set -e` only through the sourced library. |
+| **Why** | A failing check must say what failed; a cold run downloads the provider nine times. |
+| **Notes** | Maintainability review 2026-12-08 (Low). |
+| **Done when** | A failing tofu test prints its name; a second cold run with the cache downloads nothing. |
+
+### SQ-121: Workflows: `timeout-minutes` on every job, a pinned runner image
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![XS](badges/size-xs.svg) |
+| **What** | Add `timeout-minutes` to every job; use `ubuntu-24.04` instead of `ubuntu-latest`. |
+| **Why** | A hung job holds the concurrency group (SQ-102) for six hours; `latest` changes under the pipeline. |
+| **Notes** | Maintainability review 2026-12-08 (Low). |
+| **Done when** | `actionlint` passes; a test fails on a job without `timeout-minutes`. |
+
+### SQ-122: Cleanup flow gaps: exemptions re-checked, no silent issue cap
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | `approve_cleanup.py` re-checks `cleanup_exempt` for projects as it does for gates and profiles; `bin/gh-cleanup-issues` pages instead of `--limit 1000`. |
+| **Why** | An exemption added after the issue opened is ignored, and the 1,001st candidate is silently skipped. |
+| **Notes** | Maintainability review 2026-12-08 (Low). |
+| **Done when** | Tests: an exempted project is not decommissioned; the fake `gh` returns more than 1,000 issues and all are handled. |
+
+### SQ-123: Data format: HCL module per file, or data files with `for_each`
+
+| | |
+|---|---|
+| **Status** | ![decision](badges/decision.svg) ![P2](badges/p2.svg) ![L](badges/size-l.svg) |
+| **What** | Today each object is a `module` block in its own `.tf`, folders are modules, so the repo needs a custom HCL reader/writer, generated `variables.tf`/`outputs.tf`/`terraform.tf`/`teams.tf`, `type = any` interfaces, `moved` blocks for every team move, and a Python mirror of the modules for imports. Options: (a) keep it; (b, the sceptical review's) one YAML/JSON file per object read with `fileset` + `yamldecode`, `module "project" { for_each = local.projects }`, gates looked up by key — a team move becomes a no-op, no generated files, a stock parser; references still fail at validate. Cost of (b): one migration with `moved` blocks per environment. |
+| **Why** | The review calls it the most expensive decision in the repo; the owner chose native `.tf` earlier (docs/DECISIONS.md, SQ-75). |
+| **Notes** | Sceptical review 2026-12-08 (verdict, #7). Owner decides; recommendation: a one-day spike that converts the example data both ways and compares plan time and the code it deletes, before choosing. |
+| **Done when** | The owner picks (a) or (b), or asks for the spike. |
+
+### SQ-124: State size: one state of ~17,500 resources per environment
+
+| | |
+|---|---|
+| **Status** | ![decision](badges/decision.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
+| **What** | A full plan took 4 min 47 s against the local testbed; every PR pays it twice (`main`, `test`) with one API read per resource against production. About a quarter of the resources are standard-group grants repeated per project, which the permission template already grants at creation. Options: (a) measure against the real instance first, then decide; (b) stop managing standard-group grants per project; (c) keep. |
+| **Why** | Plan time and API load grow with the instance. |
+| **Notes** | Sceptical review 2026-12-08 (#8). Owner decides (a needs the real instance). Recommendation: (a), then (b) if the plan is over ~5 min. |
+| **Done when** | The owner picks; with (a), the measured plan time is in docs/DECISIONS.md. |
+
+### SQ-125: Say what the data files do not control, and offer a drift report
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | Grants, links and settings are managed per declared key: a grant to another group, an extra setting or a link added in the UI is never planned away; `ignore_changes` on `name`, `parent` and `is_default` lets files and instance differ for good. Document it under Limits (README.md:9 says the files are the source of truth) and add a read-only report command that compares actual grants with declared ones from a fetch. |
+| **Why** | Users read "source of truth" as "anything else is removed". |
+| **Notes** | Sceptical review 2026-12-08 (#9). |
+| **Done when** | The README Limits section lists each case; a test runs the report on a fixture with one undeclared grant and lists it. |
+
+### SQ-126: State encryption
+
+| | |
+|---|---|
+| **Status** | ![decision](badges/decision.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | The backend state holds the secured settings and ALM secrets in plain text (README admits it). OpenTofu's `encryption` block can encrypt state as well as plans (SQ-107 covers plans). Options: (a, recommended) encrypt state with the same key provider, keeping a documented recovery path for the key; (b) keep plaintext and rely on backend access control. |
+| **Why** | Anyone with read access to the backend reads every secret. |
+| **Notes** | Sceptical review 2026-12-08 (#10). Owner decides: a lost key makes the state unreadable. |
+| **Done when** | The owner picks; with (a) a test plans against an encrypted local state. |
+
+### SQ-127: What the `test` environment is: full copy of production data, or a fixture
+
+| | |
+|---|---|
+| **Status** | ![decision](badges/decision.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
+| **What** | `test` runs all of `data/` on a second instance: the same 2,200 projects, groups and logins it never creates, double plan time and API load. Options: (a) keep the owner's 2026-12-08 decision (shared data, test → main); (b) `test` applies a small fixture dataset to a throwaway instance to test the modules and provider, and `main` alone runs the real data. |
+| **Why** | The review finds (a) costly for what it tests; the owner chose (a) today. |
+| **Notes** | Sceptical review 2026-12-08 (verdict). Owner decides; listed so the trade-off is on record, not to re-argue. |
+| **Done when** | The owner confirms (a) or picks (b). |
+
+### SQ-128: Build the CI image once and reuse it from a registry
+
+| | |
+|---|---|
+| **Status** | ![decision](badges/decision.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
+| **What** | Every CI job rebuilds the image from the network (nine release downloads): an upstream outage blocks plan and apply. Options: (a) keep rebuilding (owner's rule: CI uses only `actions/*` and buildah); (b) build once per workflow and pass it as an artifact (`buildah push oci-archive:`, `actions/upload-artifact`) — no new action; (c) push to a registry and run by digest. |
+| **Why** | Apply depends on GitHub Releases being up. |
+| **Notes** | Maintainability review 2026-12-08 (M3), Sceptical review 2026-12-08 (#14). Recommendation: (b), which stays inside the owner's rule. |
+| **Done when** | The owner picks; `bin/in-image` and the workflows match. |
 
 ### SQ-100: `prevent_destroy` does not stop a delete when a project or profile file is removed: guard every destroy
 
@@ -126,7 +346,7 @@ Rules:
 | | |
 |---|---|
 | **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | Pin the provider exactly (`= 0.16.30`) in every module, generated folder and root; `tests/test_versions.py` keeps them equal. |
+| **What** | Pin the provider exactly (`= 0.16.30`) in every module, generated folder and root; `tests/test_versions.py` keeps them equal. Also tighten `required_version` (`>= 1.10` / `>= 1.9`) and `requires-python` (`>=3.12`) to what is tested. |
 | **Why** | The code works around behaviour of exactly 0.16.30; `~> 0.16.30` plus ignored module lock files lets tests drift. |
 | **Notes** | Maintainability review 2026-12-08; confirmed in `modules/project/.terraform`. |
 | **Done when** | After a clean init, every `modules/*/.terraform` holds 0.16.30; `uv run pytest tests/test_versions.py` passes. |
