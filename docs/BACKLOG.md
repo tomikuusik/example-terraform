@@ -47,8 +47,7 @@ Rules:
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
-| SQ-72 | HCL data layout: one module block per object, references between modules (branch `hcl-data`) | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
-| SQ-73 | Decide how environments differ in the HCL layout | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| SQ-72 | HCL data layout: one module block per object, references between modules (branch `hcl-data`) | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
 | SQ-74 | Modules that take references: `gate`, `profile`, `project`, `application`, `portfolio`; drop `modules/data` and `modules/stack` | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-75 | Generator writes HCL: one module block per object, folder `variables.tf` / `outputs.tf`, the environment's `main.tf` | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
 | SQ-76 | `generate/imports.py`: import addresses of the HCL layout | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -114,21 +113,11 @@ Rules:
 
 | | |
 |---|---|
-| **Status** | ![decision](badges/decision.svg) ![P2](badges/p2.svg) ![L](badges/size-l.svg) |
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![L](badges/size-l.svg) |
 | **What** | Replace the YAML data files with `.tf` files: each data folder is a module, each object one `module` block, values passed by reference (`var.gates.strict.name`, `module.java_base.name`); environment roots wire the folders. |
 | **Why** | The user asked (2026-12-08): every dependency explicit and checked by `tofu validate`; a managed parent profile is a reference, so SQ-53 goes away. |
-| **Notes** | Waits for the user's go-ahead. Branch `hcl-data` from `stack-inputs`. Bootstrapped from scratch: no migration from YAML setups. `.bootstrap/raw/` and `fetch/`, `transform/` stay as they are. Sub-items SQ-73 … SQ-81. |
+| **Notes** | Go-ahead 2026-12-08. Branch `hcl-data` from `stack-inputs`. Bootstrapped from scratch: no migration from YAML setups. `.bootstrap/raw/` and `fetch/`, `transform/` stay as they are. Sub-items SQ-74 … SQ-81; environments differ by whole folders (SQ-73, decided). |
 | **Done when** | On `hcl-data`, `mise run check` and `mise run tools:test` pass; `mise run bootstrap:try` on a raw snapshot writes data that `tofu validate`s; a testbed bootstrap's first plan shows 0 to destroy and only the expected updates. |
-
-### SQ-73: Decide how environments differ in the HCL layout
-
-| | |
-|---|---|
-| **Status** | ![decision](badges/decision.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | `extra_projects_dirs`, `exclude_projects` and `project_overrides` have no natural form when each team folder is a module. |
-| **Why** | Every generated project file depends on the answer. |
-| **Notes** | Options: (a) an environment includes or leaves out whole team folders and adds its own folders (recommended: no override code in project files); (b) an `overrides` variable per team module that every project reads with `try()`. Blocked by SQ-72. |
-| **Done when** | The choice is recorded in `docs/DECISIONS.md` and SQ-75 says which form it generates. |
 
 ### SQ-74: Modules that take references: `gate`, `profile`, `project`, `application`, `portfolio`; drop `modules/data` and `modules/stack`
 
@@ -147,7 +136,7 @@ Rules:
 | **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![L](badges/size-l.svg) |
 | **What** | `generate/config` emits `data/quality_gates/<slug>.tf`, `data/quality_profiles/<lang>_<slug>.tf` (managed parent as reference), `data/projects/<team>/_team.tf` (locals) and `<key>.tf`, applications, portfolios; each folder's `variables.tf` / `outputs.tf`; `environments/main/main.tf` wiring. |
 | **Why** | The bootstrap is how a setup starts; the layout exists once it writes it. |
-| **Notes** | Module names from key / slug, invalid characters to `_`, `_2` on a clash (as file names today). Every value through `bootstrap/lib/hcl.string()`. Same reports (`config.md`). Blocked by SQ-73, SQ-74. |
+| **Notes** | Module names from key / slug, invalid characters to `_`, `_2` on a clash (as file names today). Every value through `bootstrap/lib/hcl.string()`. Same reports (`config.md`). Environments include whole folders (SQ-73). Blocked by SQ-74. |
 | **Done when** | `test_config` checks the HCL for gates, profiles (parent chain), a team and its projects, views; `bootstrap:try` output passes `tofu validate`. |
 
 ### SQ-76: `generate/imports.py`: import addresses of the HCL layout

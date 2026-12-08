@@ -2,6 +2,14 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: environments differ by whole folders in the HCL layout (SQ-73, branch `hcl-data`)
+
+Scope: the user chose (a) over an `overrides` variable read by every project.
+
+| Decision | Why |
+|---|---|
+| An environment's `main.tf` calls the team folders it manages and may add its own (`environments/<env>/projects/<team>/`). No per-project override or exclude inside a shared folder. | Project files hold no override code; a difference is a folder the environment includes or not. Replaces `extra_projects_dirs`, `exclude_projects`, `project_overrides`. |
+
 ## 2026-12-08: bin/tofu-* for every environment, in mise and CI (SQ-70, branch `stack-inputs`)
 
 Scope: asked for: `tofu-init`, `-check`, `-plan`, `-apply` and `tofu-functions.sh`, the same in CI (buildah) and mise,
