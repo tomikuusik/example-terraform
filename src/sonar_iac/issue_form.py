@@ -20,7 +20,7 @@ from sonar_iac.issue_actions import ACTIONS, KEEP
 from sonar_iac.platform import KEY_PATTERN
 from sonar_iac.repository import Repository
 
-__all__ = ["KEEP", "build_issue_form", "collect", "unread", "update"]
+__all__ = ["KEEP", "build_issue_form", "collect", "parse_body", "unread", "update"]
 
 
 def collect(repo: Repository) -> Json:
@@ -99,6 +99,21 @@ def build_issue_form(d: Json) -> str:
         ],
     }
     return yaml.safe_dump(form, sort_keys=False, allow_unicode=True, width=200)
+
+
+def parse_body(body: str, form: Json) -> Json:
+    """The body of an issue opened from the form, as GitHub renders it (`### <label>`, a blank line, the answer),
+    as field id => answer. A heading that is no label of the form belongs to the answer above it."""
+    ids = {field["attributes"]["label"]: field["id"] for field in form.get("body", []) if "id" in field}
+    out: Json = {}
+    current: str | None = None
+    for line in body.replace("\r\n", "\n").split("\n"):
+        if line.startswith("### ") and line[4:].strip() in ids:
+            current = ids[line[4:].strip()]
+            out[current] = ""
+        elif current is not None:
+            out[current] += line + "\n"
+    return {k: v.strip() for k, v in out.items()}
 
 
 def update(repo: Repository, path: Path | None = None) -> bool:

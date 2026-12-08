@@ -12,7 +12,7 @@ sample_environments = ["example"]  # roots CI never applies
 reports_dir = ".reports"           # local output of the tools and bin/tofu-plan (git-ignored)
 issue_form = ".github/ISSUE_TEMPLATE/sonarqube-project.yml"  # generated: mise run issue-form
 stale_after_days = 180             # cleanup:candidates: a project without analysis for longer is stale
-issue_env_var = "ISSUE_JSON"       # sonar-iac issue: the variable holding the parsed issue form
-cleanup_env_var = "ISSUE_BODY"     # sonar-iac approve-cleanup: the variable holding the issue body
+issue_env_var = "ISSUE_JSON"       # sonar-iac issue: the variable holding a request as JSON (field id => value); it wins over the body
+issue_body_env_var = "ISSUE_BODY"  # sonar-iac issue, approve-cleanup: the variable holding the issue's body as GitHub sends it
 bootstrap_dir = ".bootstrap"       # the bootstrap's raw data, derived data and reports, one folder per environment (git-ignored)
 bootstrap_settings = "bootstrap/bootstrap.yaml"

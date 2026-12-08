@@ -1,5 +1,6 @@
 name: cleanup-scan
 
+# Weekly: what could be deleted (unused gates and profiles, stale projects), one `cleanup-candidate` issue each.
 on:
   schedule:
     - cron: "17 5 * * 1"
@@ -20,38 +21,22 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     env:
-      GH_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }} # for bin/gh-*; bin/in-image does not pass it on
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
 
-      - name: read SonarQube's project list
+      - name: list the open cleanup issues
+        run: mkdir -p .reports && bin/gh-cleanup-issues list > .reports/issues.json
+
+      - name: read SonarQube's project list, list candidates and the issue changes
         env:
           SONAR_HOST: ${{ vars.SONAR_HOST }}
           SONAR_TOKEN: ${{ secrets.SONAR_READ_TOKEN }}
-        run: bin/sonar-usage > usage.json
-
-      - name: list candidates and the issue changes
-        run: |
-          uv run sonar-iac candidates --usage usage.json
-          gh issue list --label cleanup-candidate --state open --limit 1000 --json number,title,body > issues.json
-          uv run sonar-iac cleanup-issues --existing issues.json --out actions.json
-          jq -r '.[] | "\(.action) \(.number // "") \(.title // .comment)"' actions.json
+        run: bin/in-image bin/cleanup-scan .reports/issues.json
 
       - name: sync issues
         if: github.event_name == 'schedule' || !inputs.dry_run
-        run: |
-          gh label create cleanup-candidate --color c5def5 --description "Found by the weekly cleanup scan" --force
-          gh label create approved-cleanup --color 0e8a16 --description "Maintainer approval: open the cleanup pull request" --force
-          # Titles and bodies come from data files and SonarQube: only ever passed as arguments or files.
-          jq -c '.[]' actions.json | while read -r a; do
-            jq -r '.body // .comment' <<<"$a" > text.md
-            n=$(jq -r '.number // empty' <<<"$a")
-            case "$(jq -r .action <<<"$a")" in
-              create) gh issue create --title "$(jq -r .title <<<"$a")" --body-file text.md --label cleanup-candidate ;;
-              update) gh issue edit "$n" --title "$(jq -r .title <<<"$a")" --body-file text.md ;;
-              close) gh issue close "$n" --comment "$(cat text.md)" ;;
-            esac
-          done
+        run: bin/gh-cleanup-issues sync .reports/cleanup_issues.json

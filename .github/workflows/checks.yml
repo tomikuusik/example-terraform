@@ -1,0 +1,27 @@
+name: checks
+
+# Every pull request and every push to main: bin/check and bin/test in the image. No secret, no environment:
+# a pull request from a fork runs it too.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: check (generated files, lint, types, tofu fmt / validate / test)
+        run: bin/in-image bin/check
+      - name: test (pytest)
+        run: bin/in-image bin/test

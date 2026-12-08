@@ -2,6 +2,28 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: CI as scripts in one image (SQ-92, branch `refactor`)
+
+Built on the owner's decision (below: CI without mise, in one image).
+
+| Decision | Why |
+|---|---|
+| Six workflows: `checks.yml`; `ci.yml`, which calls the reusable `environment.yml` once per environment; `issue-to-pr.yml`, `cleanup-to-pr.yml`, `cleanup-scan.yml`. `ci.yaml` and `ci-mise.yaml` are gone. | One workflow per event, one reusable part for the environment. No composite setup action is left to write: `bin/in-image` builds the image itself. |
+| Only `actions/checkout`, `actions/upload-artifact` and `actions/download-artifact`, each pinned to the commit of its newest release (looked up with `git ls-remote`). | The owner: standard actions only. |
+| `stefanbuck/github-issue-parser` is replaced by `issue_form.parse_body`: the issue's body is read with the committed form (`### <label>`, then the answer). `ISSUE_JSON` still works, for a machine. | 15 lines, and the form that wrote the issue is the one that reads it. |
+| `peter-evans/create-pull-request` is replaced by `bin/gh-pull-request`: `git add --all`, a commit as `github-actions[bot]`, a forced push of the branch, `gh pr create` or `gh pr edit`. The tools write the title and body as files (`--pull-request DIR`); `--github-output` is gone. | Git and the runner's `gh` do it in 20 lines. No change means no pull request, as before. |
+| Scripts that need `gh` are named `bin/gh-*` and run on the runner; everything else runs in the image, which has no `gh` and never gets `GH_TOKEN`. | The token that writes to GitHub stays out of the container that runs repository code. |
+| `bin/check` holds the checks as functions and runs them all; `.pre-commit-config.yaml` maps each to the files that trigger it; `mise run check` runs `bin/check`, no longer `pre-commit run --all-files`. | CI needs the checks without pre-commit, and one list of checks, not two. |
+| Every plan runs in the GitHub Environment `<env>-plan`, every apply in `<env>`. Before, a push to `main` planned in `<env>`. | Plan and apply are separate jobs with separate secrets, and the approval of `<env>` is the review of the plan. No condition on the event in the workflow. |
+| The plan travels as an artifact sealed with AES-256 (`bin/plan-file`, `openssl`), key `PLAN_KEY` or else `SONAR_TOKEN`. | A plan holds the secrets and an artifact is readable by everyone who can read the repository. Reusing the token asks nothing new of the owner; a wrong key stops the apply. |
+| The concurrency group `tofu-<env>` is on the calling job, so it covers plan and apply together. | Another run can't plan between the two. |
+| `ci.yml` skips a fork's pull request; `checks.yml` runs for it. | A fork gets no secret: its plan would only fail. |
+| `bin/environments` is plain bash (no jq). | It runs on the runner before the image exists. |
+
+Checked here: actionlint; the scripts with fake `podman`, `buildah`, `docker`, `gh` and `tofu` and a real git
+repository (`tests/bin/`); the image built with docker, and `bin/check` and `bin/test` run in it through
+`bin/in-image`. Not checked: any run on GitHub (SQ-97).
+
 ## 2026-12-08: one version per tool, in two files that a test compares (SQ-91, branch `refactor`)
 
 After the owner's decision (below: CI without mise), `mise.toml` and the `Dockerfile` each pin the tools.

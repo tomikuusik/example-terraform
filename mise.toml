@@ -57,33 +57,21 @@ description = "Apply the plan tofu:plan saved for one environment. Usage: mise r
 run = "bin/tofu-apply"
 
 [tasks.check]
-description = "Run all pre-commit hooks on all files"
-run = "pre-commit run --all-files"
+description = "Every check that needs neither SonarQube nor GitHub (bin/check --list): generated files up to date, ruff, mypy, shellcheck, actionlint, hadolint, tofu fmt / validate / test. Usage: mise run check [-- NAME...]"
+run = "bin/check"
 
 [tasks.validate]
 description = "tofu validate every environments/<env> (init -backend=false: no state, no SonarQube, no token)"
-run = """
-#!/usr/bin/env bash
-set -euo pipefail
-export SONAR_TOKEN="${SONAR_TOKEN:-validate-only}"  # the provider block wants one; validate never connects
-for d in environments/*/; do
-  echo "${d%/}"
-  tofu -chdir="$d" init -backend=false -input=false >/dev/null && tofu -chdir="$d" validate -no-color
-done
-"""
+run = "bin/check tofu-validate"
 
 [tasks."modules:test"]
-description = "tofu test every module and environment with tests/ (no SonarQube, mock provider): platform data checks and resources (modules/platform), one object each with its checks (modules/project with its conventions, modules/gate, profile, application, portfolio), the committed example data (environments/example)"
-run = """
-#!/usr/bin/env bash
-set -euo pipefail
-shopt -s nullglob
-for d in modules/*/tests/ environments/*/tests/; do
-  m=${d%/tests/}; echo "$m"
-  tofu -chdir="$m" init -backend=false -input=false >/dev/null && tofu -chdir="$m" test -no-color | tail -1
-done
-"""
+description = "tofu test every module and environment with tests/ (no SonarQube, mock provider): platform data checks and resources (modules/platform), one object each with its checks (modules/project with its conventions, modules/gate, profile, application, portfolio), the committed example data (environments/example), the test instance's merge (environments/test)"
+run = "bin/check tofu-test"
 
 [tasks."tools:test"]
 description = "pytest: the tests of sonar-iac and bin/ (tests/) and of the bootstrap (bootstrap/tests/); no SonarQube or GitHub needed. Usage: mise run tools:test [-- PYTEST_ARGS]"
-run = "uv run pytest"
+run = "bin/test"
+
+[tasks.ci]
+description = "Run a step as CI does: in the image of the Dockerfile (buildah and podman, or podman, or docker). Usage: mise run ci -- bin/check | bin/test | bin/tofu-plan ENV | bash ..."
+run = "bin/in-image"

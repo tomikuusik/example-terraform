@@ -192,6 +192,7 @@ def test_environments_list() -> None:
     listing = subprocess.run([str(BIN / "environments")], capture_output=True, text=True)
     assert listing.returncode == 0 and "example" not in listing.stdout and '"main"' in listing.stdout, listing
     assert subprocess.run([str(BIN / "environments"), "main"], capture_output=True, text=True).stdout == 'list=["main"]\n'
+    assert listing.stdout == 'list=["main","test"]\n'
 
 
 @pytest.mark.parametrize("bad", ["example", "nope", "../main"])
@@ -200,13 +201,151 @@ def test_environments_list_refuses(bad: str) -> None:
     assert r.returncode == 1 and "not an environment" in r.stderr, (bad, r.stderr)
 
 
-def test_in_image_passes_variables_by_name(tmp_path: Path) -> None:
-    (tmp_path / "podman").write_text('#!/usr/bin/env bash\nprintf "%s\\n" "$@"\n')
-    (tmp_path / "podman").chmod(0o755)
-    podman_env = {"PATH": f"{tmp_path}:{os.environ['PATH']}", "SONAR_TOKEN": "SECRET-1", "TF_TOKEN_art_example_com": "SECRET-2"}
-    argv = subprocess.run([str(BIN / "in-image"), "bin/tofu-plan", "main"], capture_output=True, text=True, env=podman_env, check=True).stdout.split("\n")
-    assert "SECRET" not in "".join(argv), "values never on the command line"
-    assert {"SONAR_TOKEN", "TF_VAR_secured_settings", "SOPS_AGE_KEY", "TF_TOKEN_art_example_com"} <= set(argv) and argv[-3:-1] == ["bin/tofu-plan", "main"], argv
+def engine(tmp: Path, *names: str) -> dict[str, str]:
+    """Fake container engines on a PATH of their own: each logs `<name> <args>` to $CALLS, one argument per line."""
+    for name in names:
+        (tmp / name).write_text(f'#!/bin/bash\necho "== {name}" >> "$CALLS"\nprintf "%s\\n" "$@" >> "$CALLS"\n')
+        (tmp / name).chmod(0o755)
+    for tool in ("bash", "dirname", "id", "grep"):
+        (tmp / tool).symlink_to(shutil.which(tool) or tool)
+    return {"PATH": str(tmp), "CALLS": str(tmp / "calls"), "SONAR_TOKEN": "SECRET-1", "TF_TOKEN_art_example_com": "SECRET-2", "SONAR_TOKEN_TEST": "SECRET-3"}
+
+
+def test_in_image_builds_then_passes_variables_by_name(tmp_path: Path) -> None:
+    env = engine(tmp_path, "podman", "buildah")
+    subprocess.run([str(BIN / "in-image"), "bin/tofu-plan", "main"], capture_output=True, text=True, env=env, check=True)
+    calls = (tmp_path / "calls").read_text()
+    build, run_ = calls.split("== podman\n")
+    assert build.split("\n")[:5] == ["== buildah", "build", "--layers", "--format", "docker"] and f"localhost/sonarqube-iac\n{ROOT}\n" in build, build
+    argv = run_.split("\n")
+    assert "SECRET" not in calls, "values never on the command line"
+    assert {"SONAR_TOKEN", "TF_VAR_secured_settings", "SOPS_AGE_KEY", "TF_TOKEN_art_example_com", "SONAR_TOKEN_TEST"} <= set(argv), argv
+    assert argv[0] == "run" and argv[-4:-1] == ["localhost/sonarqube-iac", "bin/tofu-plan", "main"] and f"{ROOT}:/repo:Z" in argv, argv
+    assert "GH_TOKEN" not in argv, "the token that writes to GitHub stays on the runner"
+
+
+@pytest.mark.parametrize(("engines", "build", "run_"), [(("podman",), "podman\nbuild", "podman\nrun"), (("docker",), "docker\nbuild", "docker\nrun\n--user")])
+def test_in_image_falls_back_to_podman_or_docker(tmp_path: Path, engines: tuple[str, ...], build: str, run_: str) -> None:
+    env = engine(tmp_path, *engines)
+    subprocess.run([str(BIN / "in-image"), "bash"], capture_output=True, text=True, env=env, check=True)
+    calls = (tmp_path / "calls").read_text()
+    assert f"== {build}\n" in calls and f"== {run_}\n" in calls, calls
+    (tmp_path / "calls").unlink()
+    subprocess.run([str(BIN / "in-image"), "bash"], capture_output=True, text=True, env=env | {"IMAGE": "example.com/prebuilt"}, check=True)
+    calls = (tmp_path / "calls").read_text()
+    assert "build" not in calls.split("\n") and "example.com/prebuilt\nbash\n" in calls, "IMAGE: run it, build nothing"
+
+
+def test_in_image_needs_an_engine(tmp_path: Path) -> None:
+    r = subprocess.run([str(BIN / "in-image"), "bash"], capture_output=True, text=True, env=engine(tmp_path))
+    assert r.returncode == 2 and "needs podman (with or without buildah) or docker" in r.stderr
+    assert subprocess.run([str(BIN / "in-image")], capture_output=True, text=True).returncode == 2
+
+
+def test_check_lists_and_refuses_an_unknown_name() -> None:
+    listed = subprocess.run([str(BIN / "check"), "--list"], capture_output=True, text=True, check=True).stdout
+    assert [line.split("\t")[0] for line in listed.splitlines()] == [
+        "issue-form", "folders", "ruff", "mypy", "shellcheck", "actionlint", "hadolint", "same-root-files", "tf-file-layout", "tofu-fmt", "tofu-validate", "tofu-test"]
+    r = subprocess.run([str(BIN / "check"), "nope"], capture_output=True, text=True)
+    assert r.returncode == 2 and "no check named nope" in r.stderr
+
+
+def test_check_reports_each_failure_and_goes_on(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    (root / "bin").mkdir(parents=True)
+    shutil.copy2(BIN / "check", root / "bin/check")
+    for env, text in (("main", "a"), ("test", "b"), ("example", "a")):
+        (root / "environments" / env).mkdir(parents=True)
+        (root / "environments" / env / "base.tf").write_text(text)
+        (root / "environments" / env / "variables.tf").write_text("v")
+    fake = tmp_path / "fake"
+    fake.mkdir()
+    (fake / "hadolint").write_text("#!/bin/bash\necho \"Dockerfile:1 DL0000 bad\"\nexit 1\n")
+    (fake / "tofu").write_text("#!/bin/bash\nexit 0\n")
+    for tool in ("hadolint", "tofu"):
+        (fake / tool).chmod(0o755)
+    r = subprocess.run([str(root / "bin/check"), "hadolint", "same-root-files", "tofu-fmt"], capture_output=True, text=True, env={"PATH": f"{fake}:{os.environ['PATH']}"})
+    assert r.returncode == 1 and r.stderr.endswith("failed: hadolint same-root-files\n"), r
+    assert r.stdout == ("hadolint         FAILED\n    Dockerfile:1 DL0000 bad\n"
+                        "same-root-files  FAILED\n    environments/test/base.tf differs from environments/main/base.tf - change every copy\n"
+                        "tofu-fmt         ok\n"), r.stdout
+
+
+def test_plan_file_seals_and_opens(tmp_path: Path) -> None:
+    root = fake_repo(tmp_path, backend="")
+    shutil.copy2(BIN / "plan-file", root / "bin/plan-file")
+    plan, sealed = root / "environments/prod/plan.tfplan", root / ".reports/prod/plan.tfplan.enc"
+    run_ = lambda mode, **env: subprocess.run([str(root / "bin/plan-file"), mode, "prod"], capture_output=True, text=True, env={"PATH": os.environ["PATH"]} | env)  # noqa: E731
+    r = run_("seal", SONAR_TOKEN="t")
+    assert r.returncode == 2 and "no saved plan" in r.stderr
+    plan.write_bytes(b"PK\x03\x04 secret-value")
+    r = run_("seal")
+    assert r.returncode == 2 and "not set: PLAN_KEY" in r.stderr, r.stderr
+    assert run_("seal", SONAR_TOKEN="t").returncode == 0 and b"secret-value" not in sealed.read_bytes()
+    plan.unlink()
+    r = run_("open", SONAR_TOKEN="other")
+    assert r.returncode == 2 and "does not open with this key" in r.stderr and not plan.exists(), "a wrong key applies nothing"
+    assert run_("open", SONAR_TOKEN="x", SONAR_TOKEN_PROD="t").returncode == 0 and plan.read_bytes() == b"PK\x03\x04 secret-value", "the environment's own token"
+    sealed.unlink()
+    assert run_("seal", SONAR_TOKEN="t", PLAN_KEY="k").returncode == 0 and run_("open", SONAR_TOKEN="t").returncode == 2, "PLAN_KEY wins"
+    assert run_("unseal").returncode == 2
+
+
+def gh_env(tmp: Path) -> dict[str, str]:
+    """A fake gh that logs its arguments to $CALLS and answers `pr list` with $OPEN pull requests."""
+    fake = tmp / "fake"
+    fake.mkdir()
+    (fake / "gh").write_text('#!/bin/bash\necho "gh $*" >> "$CALLS"\nif [[ "$1 $2" == "pr list" ]]; then echo "${OPEN:-0}"; fi\n')
+    (fake / "gh").chmod(0o755)
+    return {"PATH": f"{fake}:{REAL_BINS}:{os.environ['PATH']}", "CALLS": str(tmp / "calls"), "GH_TOKEN": "SECRET", "HOME": str(tmp)}
+
+
+def test_gh_pull_request(tmp_path: Path) -> None:
+    env = gh_env(tmp_path)
+    origin, work, pr = tmp_path / "origin.git", tmp_path / "work", tmp_path / "pr"
+    git = lambda *argv, cwd=work: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *argv], cwd=cwd, check=True, capture_output=True, text=True).stdout  # noqa: E731
+    subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True)
+    subprocess.run(["git", "clone", "-q", str(origin), str(work)], check=True, capture_output=True)
+    (work / "a.tf").write_text("a")
+    git("add", "-A")
+    git("commit", "-q", "-m", "start")
+    pr.mkdir()
+    (pr / "title").write_text("SonarQube: create k\n")
+    (pr / "body.md").write_text("Body\n\nCloses #7\n")
+    script = [str(BIN / "gh-pull-request"), "sonarqube-request/issue-7", str(pr)]
+    r = subprocess.run(script, cwd=work, capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and "no change to commit: no pull request" in r.stdout and not (tmp_path / "calls").exists()
+
+    (work / "b.tf").write_text("b")
+    r = subprocess.run(script, cwd=work, capture_output=True, text=True, env=env)
+    assert r.returncode == 0, r.stderr
+    assert git("log", "-1", "--format=%s|%an", "sonarqube-request/issue-7", cwd=origin) == "SonarQube: create k|github-actions[bot]\n"
+    calls = (tmp_path / "calls").read_text().splitlines()
+    assert calls[0] == "gh auth setup-git" and calls[-1] == f"gh pr create --head sonarqube-request/issue-7 --title SonarQube: create k --body-file {pr}/body.md", calls
+
+    (work / "c.tf").write_text("c")
+    r = subprocess.run(script, cwd=work, capture_output=True, text=True, env=env | {"OPEN": "1"})
+    assert r.returncode == 0 and (tmp_path / "calls").read_text().splitlines()[-1].startswith("gh pr edit sonarqube-request/issue-7 --title"), "an open pull request is updated"
+    assert "SECRET" not in (tmp_path / "calls").read_text()
+    r = subprocess.run(script, cwd=work, capture_output=True, text=True, env={k: v for k, v in env.items() if k != "GH_TOKEN"})
+    assert r.returncode == 2 and "GH_TOKEN is not set" in r.stderr
+
+
+def test_gh_cleanup_issues(tmp_path: Path) -> None:
+    env = gh_env(tmp_path)
+    actions = tmp_path / "actions.json"
+    actions.write_text(json.dumps([{"action": "create", "title": "T $(x)", "body": "B"}, {"action": "update", "number": 2, "title": "U", "body": "B2"},
+                                   {"action": "close", "number": 3, "comment": "gone"}]))
+    script = str(BIN / "gh-cleanup-issues")
+    dry = subprocess.run([script, "sync", str(actions), "--dry-run"], capture_output=True, text=True, env=env)
+    assert dry.stdout == "would create  T $(x)\nwould update 2 U\nwould close 3 gone\n" and not (tmp_path / "calls").exists(), dry
+    subprocess.run([script, "sync", str(actions)], capture_output=True, text=True, env=env, check=True)
+    calls = (tmp_path / "calls").read_text().splitlines()
+    assert [c.split(" --")[0] for c in calls] == ["gh label create cleanup-candidate", "gh label create approved-cleanup", "gh issue create", "gh issue edit 2", "gh issue close 3"], calls
+    assert "--title T $(x) --body-file" in calls[2] and calls[4].endswith("--comment gone"), calls
+    subprocess.run([script, "list"], capture_output=True, text=True, env=env, check=True)
+    assert (tmp_path / "calls").read_text().splitlines()[-1] == "gh issue list --label cleanup-candidate --state open --limit 1000 --json number,title,body"
+    assert subprocess.run([script, "sync"], capture_output=True, text=True, env=env).returncode == 2
 
 
 def test_summary() -> None:

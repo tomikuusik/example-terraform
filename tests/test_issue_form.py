@@ -2,8 +2,9 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
-from sonar_iac.issue_form import build_issue_form, collect, unread
+from sonar_iac.issue_form import build_issue_form, collect, parse_body, unread
 from tests.helpers import at
 
 
@@ -47,3 +48,13 @@ def test_unread_and_names_from_the_data(root: Path) -> None:
     assert (h["gates"], h["profiles"], h["applications"]) == (["strict"], {"java": ["java_p"]}, ["app:1"]), "names from the HCL data"
     form = build_issue_form(h)
     assert "- strict" in form and "id: profile_java" in form and "- java_p" in form, form
+
+
+def test_parse_body(root: Path) -> None:
+    form = yaml.safe_load(build_issue_form(collect(at(root))))
+    body = ("### Action\r\n\r\ncreate\r\n\r\n### Team folder\r\n\r\ns1\r\n\r\n### New team folder\r\n\r\n_No response_\r\n\r\n### Project key\r\n\r\n  my-org:demo \r\n\r\n"
+            "### Group permissions\r\n\r\nTeam A: dev\r\nTeam B: reader\r\n\r\n### Why?\r\n\r\nfirst line\r\n\r\n### Action\r\n### not a field\r\nlast line\r\n")
+    got = parse_body(body, form)
+    assert got == {"action": "", "team": "s1", "team_name": "_No response_", "key": "my-org:demo", "group_roles": "Team A: dev\nTeam B: reader",
+                   "justification": "first line"} | {"action": "### not a field\nlast line"}, got
+    assert parse_body("no heading at all", form) == {} and parse_body("### Unknown\n\nx", form) == {}

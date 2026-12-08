@@ -42,26 +42,16 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-92 | Decouple CI: every step a `bin/` script in one image built with buildah, no mise, standard actions only | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-93 | Regression on the testbed after the refactor | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-71 | `tests/bin/test_bin.py` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| SQ-97 | First run of the rebuilt workflows on GitHub | ![waiting](badges/waiting.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
-
-### SQ-92: Decouple CI: every step a `bin/` script in one image built with buildah, no mise, standard actions only
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
-| **What** | CI builds one simple Dockerfile with buildah (OpenTofu, sops, Python + uv with the locked dependencies, the linters) and runs every step in it through `bin/` scripts: checks (lint, types, pytest, tofu fmt / validate / test) on every pull request, tofu check / plan / apply through one reusable workflow per environment, the issue and cleanup steps. One `bin/` entry builds the image (buildah; podman or docker locally) and runs any step in a container. Apply applies the planned file it reviewed. |
-| **Why** | Duplicated workflows drift, nothing in CI runs the tests, and a developer can't reproduce a CI step. |
-| **Notes** | Owner, 2026-12-08 (docs/DECISIONS.md): no mise in CI (delete `ci-mise.yaml`, `jdx/mise-action`); only standard `actions/*`, third-party ones replaced by small scripts (issue form parsed in Python from the event payload; the PR opened with git and the runner's `gh`), or kept pinned with the reason recorded; mise tasks call the same `bin/` scripts. Best practices: least `permissions`, actions pinned by SHA, `concurrency`, no secrets to pull requests from forks, issue content only through env. No GitHub operation: the owner runs any. |
-| **Done when** | actionlint passes; no workflow names mise or a third-party action without a recorded reason; the plan job uploads the plan that the apply job uses; a README CI section describes each workflow and how to run CI locally. |
 
 ### SQ-93: Regression on the testbed after the refactor
 
@@ -108,7 +98,7 @@ Rules:
 | | |
 |---|---|
 | **Status** | ![waiting](badges/waiting.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | Built: `cleanup-scan.yml`, `bin/sonar-usage`, `sonar-iac cleanup-issues`. Left: the user's first run on GitHub. |
+| **What** | Built: `cleanup-scan.yml`, `bin/cleanup-scan` (`bin/sonar-usage`, `sonar-iac cleanup-issues`), `bin/gh-cleanup-issues`. Left: the user's first run on GitHub. |
 | **Why** | Candidates reach a human as they appear, each decided on its own. |
 | **Notes** | Waits on the user: set `SONAR_HOST` / `SONAR_READ_TOKEN`, run it with `dry_run`, then without. Script and tool checked against a test instance; the `gh` steps never ran. |
 | **Done when** | The user's dry run lists the expected issues and a real run creates them. |
@@ -118,10 +108,20 @@ Rules:
 | | |
 |---|---|
 | **Status** | ![waiting](badges/waiting.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | Built: `cleanup-to-pr.yml`, `sonar-iac approve-cleanup` (projects, gates, profiles, gate merges). Left: the user's first run on GitHub. |
+| **What** | Built: `cleanup-to-pr.yml`, `bin/cleanup-request` (`sonar-iac approve-cleanup`: projects, gates, profiles, gate merges), `bin/gh-pull-request`. Left: the user's first run on GitHub. |
 | **Why** | Approval to PR in one step, through the normal review and plan. |
 | **Notes** | Waits on SQ-44's first real run (it creates the issues). The workflow never ran; the tool is tested offline. |
 | **Done when** | The label on one issue per kind opens the expected PR (user). |
+
+### SQ-97: First run of the rebuilt workflows on GitHub
+
+| | |
+|---|---|
+| **Status** | ![waiting](badges/waiting.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
+| **What** | `checks.yml`, `ci.yml` with `environment.yml`, `issue-to-pr.yml`, `cleanup-to-pr.yml` and `cleanup-scan.yml` were rewritten in SQ-92 and never ran on GitHub: only actionlint, the scripts' tests with fake `gh`, `podman` and `tofu`, and a docker build of the image checked them. |
+| **Why** | What only GitHub decides is unproven: `secrets: inherit` reaching a called job's GitHub Environment, the artifact of a hidden folder, `gh pr create` from a detached checkout, buildah on the runner. A broken apply path blocks every change. |
+| **Notes** | Waits on the user, who runs every GitHub operation: create the GitHub Environments `main-plan`, `main`, `test-plan`, `test` (README, Set up once), then a pull request, a push to `main` and one issue of each kind. |
+| **Done when** | Each workflow ran once with the expected result, or its failure is filed. |
 
 ### SQ-96: Compute import addresses from the data files, not from the last `generate`'s model
 

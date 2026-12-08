@@ -1,14 +1,38 @@
 #!/usr/bin/env bash
-# bin/in-image <command...>: run a command in the image `ci.yaml` built with buildah, with the
-# repository at /repo. Only the variables below enter the container, passed by name: a value never appears in
-# a command line. The bin/tofu-* scripts check inside that each one they need is set.
+# bin/in-image <command...>: build the image of the Dockerfile and run a command in it, with the repository at
+# /repo. This is how CI runs every step, and how to run the same step on a machine without the tools:
+#   bin/in-image bin/check              bin/in-image bin/test -k rename
+#   bin/in-image bin/tofu-plan main     bin/in-image bash
+# Builds with buildah and runs with podman (CI); with podman alone, or docker, where buildah is missing.
+# IMAGE=<name> runs that image and builds nothing. Only the variables below enter the container, passed by name:
+# a value never appears in a command line. The scripts check inside that each one they need is set.
 set -o nounset -o errexit -o pipefail
 [[ $# -gt 0 ]] || { echo "usage: $0 <command...>" >&2; exit 2; }
+root=$(cd "$(dirname "$0")/.." && pwd)
 
-vars=(CI SONAR_TOKEN TF_VAR_secured_settings TF_VAR_alm_secrets SOPS_AGE_KEY)
-# the backend's token, TF_TOKEN_<host>, and any other the environments use
-mapfile -t tokens < <(compgen -e | grep '^TF_TOKEN_' || true)
+if command -v podman >/dev/null; then
+  run=(podman run)
+  if command -v buildah >/dev/null; then build=(buildah build --layers --format docker); else build=(podman build); fi
+elif command -v docker >/dev/null; then
+  run=(docker run --user "$(id -u):$(id -g)") # rootless podman maps root to you; docker would write root's files
+  build=(docker build)
+else
+  echo "$0: needs podman (with or without buildah) or docker" >&2
+  exit 2
+fi
 
-args=()
-for v in "${vars[@]}" "${tokens[@]}"; do args+=(--env "$v"); done
-exec podman run --rm --volume "$PWD:/repo:Z" "${args[@]}" "${IMAGE:-localhost/sonarqube-iac}" "$@"
+image=${IMAGE:-}
+if [[ -z $image ]]; then
+  image=localhost/sonarqube-iac
+  "${build[@]}" --quiet --tag "$image" "$root" >&2
+fi
+
+vars=(CI SONAR_TOKEN SONAR_HOST TF_VAR_secured_settings TF_VAR_alm_secrets SOPS_AGE_KEY PLAN_KEY
+  ISSUE_BODY ISSUE_JSON ISSUE_NUMBER SETTINGS ONBOARD FORCE NO_GITHUB)
+# the backend's token TF_TOKEN_<host>, an environment's own connection, the tools' configuration
+mapfile -t more < <(compgen -e | grep -E '^(TF_TOKEN_|SONAR_TOKEN_|SONAR_HOST_|SONAR_IAC_)' || true)
+
+args=(--rm --interactive --volume "$root:/repo:Z" --workdir /repo)
+[[ ! -t 0 || ! -t 1 ]] || args+=(--tty)
+for v in "${vars[@]}" "${more[@]}"; do args+=(--env "$v"); done
+exec "${run[@]}" "${args[@]}" "$image" "$@"

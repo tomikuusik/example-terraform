@@ -1,7 +1,9 @@
+import json
 from pathlib import Path
 
 import pytest
 
+from sonar_iac import cli
 from sonar_iac.common import Json
 from sonar_iac.folders import stale
 from sonar_iac.hcl import modules
@@ -142,3 +144,28 @@ def test_team(root: Path, subtests: pytest.Subtests) -> None:
     assert "module.team_s4711" in (root / "environments/main/teams.tf").read_text() and not stale(at(root)), "teams.tf follows"
     _, _, path, _ = apply_request({"action": "create", "team": "s4711", "key": "my-org:new", "name": "New"}, at(root))
     assert modules(path.parent)["my_org_new"]["quality_gate"] == "${local.team.quality_gate}", "its projects use the team's values"
+
+
+def test_the_command_reads_the_issue_body_and_writes_the_pull_request(root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    cli.main(["--root", str(root), "issue-form"])
+    for name in ("ISSUE_JSON", "ISSUE_BODY", "ISSUE_NUMBER"):
+        monkeypatch.delenv(name, raising=False)
+    run = lambda: cli.main(["--root", str(root), "issue", "--pull-request", str(root / "pr")])  # noqa: E731
+    with pytest.raises(SystemExit, match="neither ISSUE_JSON nor ISSUE_BODY is set"):
+        run()
+
+    monkeypatch.setenv("ISSUE_NUMBER", "7")
+    monkeypatch.setenv("ISSUE_BODY", "### Action\n\ncreate\n\n### Team folder\n\nteam_x\n\n### Project key\n\nmy-org:demo\n\n### Project name\n\nDemo\n\n"
+                       "### Quality gate\n\n(keep / team default)\n\n### Tags\n\n_No response_\n\n### Group permissions\n\nTeam Search: reader\n")
+    run()
+    assert modules(root / "data/projects/team_x")["my_org_demo"]["group_roles"] == {"Team Search": "reader"}
+    assert (root / "pr/title").read_text() == "SonarQube: create my-org:demo\n"
+    assert (root / "pr/body.md").read_text() == "Generated from the issue by `sonar-iac issue`.\n\nCloses #7\n"
+
+    monkeypatch.setenv("ISSUE_JSON", json.dumps({"action": "delete", "team": "team_x", "key": "my-org:demo"}))
+    run()
+    assert not (root / "data/projects/team_x/my-org_demo.tf").exists(), "ISSUE_JSON wins over the body"
+    assert "state rm 'module.team_team_x.module.my_org_demo'\n\nCloses #7\n" in (root / "pr/body.md").read_text()
+    monkeypatch.setenv("ISSUE_JSON", "[]")
+    with pytest.raises(SystemExit, match="invalid request: \\$ISSUE_JSON must be a JSON object"):
+        run()

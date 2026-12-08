@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# bin/plan-file seal|open <env>: carry the saved plan from the job that made it to the job that applies it.
+#   seal  environments/<env>/plan.tfplan -> .reports/<env>/plan.tfplan.enc (AES-256, key derived with PBKDF2)
+#   open  the reverse
+# A plan holds the variables, secrets included, and a workflow artifact can be downloaded by everyone who can read
+# the repository: only the sealed file is uploaded. The key is PLAN_KEY, else the environment's SONAR_TOKEN, which
+# both jobs have; with the wrong key `open` fails and nothing is applied.
+source "$(dirname "$0")/tofu-functions.sh"
+
+[[ ${1:-} == seal || ${1:-} == open ]] || die "usage: bin/plan-file seal|open <env>"
+mode=$1
+shift
+dir=$(environment_dir "$@")
+environment_connection "$1"
+export PLAN_KEY=${PLAN_KEY:-${SONAR_TOKEN:-}}
+require_env PLAN_KEY
+sealed=$root/.reports/$1/plan.tfplan.enc
+if [[ $mode == seal ]]; then
+  [[ -f $dir/plan.tfplan ]] || die "no saved plan: run bin/tofu-plan $1 first"
+  mkdir -p "$(dirname "$sealed")"
+  openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PLAN_KEY -in "$dir/plan.tfplan" -out "$sealed"
+else
+  [[ -f $sealed ]] || die "no sealed plan at .reports/$1/plan.tfplan.enc"
+  openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PLAN_KEY -in "$sealed" -out "$dir/plan.tfplan" \
+    || { rm -f "$dir/plan.tfplan"; die "the sealed plan does not open with this key: PLAN_KEY (or SONAR_TOKEN) differs between the plan and the apply job"; }
+fi

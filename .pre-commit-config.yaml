@@ -1,73 +1,76 @@
+# Each hook is one check of bin/check, run when a file it reads changes. `mise run check` and CI run bin/check: all of them.
 repos:
   - repo: local
     hooks:
       - id: issue-form-check
-        name: issue form up to date, nothing under data/ OpenTofu ignores (sonar-iac issue-form --check)
+        name: issue form up to date, nothing under data/ OpenTofu ignores
         language: system
-        entry: uv run sonar-iac issue-form --check
+        entry: bin/check issue-form
         pass_filenames: false
-        files: ^(data/|environments/base\.tfvars\.json|environments/main/terraform\.auto\.tfvars\.json|src/sonar_iac/(issue_form|platform)\.py|\.github/ISSUE_TEMPLATE/)
+        files: ^(data/|environments/base\.tfvars\.json|environments/main/terraform\.auto\.tfvars\.json|src/sonar_iac/(issue_form|issue_actions|platform)\.py|\.github/ISSUE_TEMPLATE/)
       - id: folders-check
-        name: data folders' variables.tf, outputs.tf, teams.tf up to date (sonar-iac folders --check)
+        name: data folders' variables.tf, outputs.tf, teams.tf up to date
         language: system
-        entry: uv run sonar-iac folders --check
+        entry: bin/check folders
         pass_filenames: false
         files: ^(data/|environments/[^/]+/projects/|environments/[^/]+/teams\.tf|src/sonar_iac/(folders|hcl)\.py)
       - id: ruff
         name: ruff (unused names, import order, sonar_iac never imports sonar_iac_bootstrap)
         language: system
-        entry: uv run ruff check src bootstrap tests
+        entry: bin/check ruff
         pass_filenames: false
         files: ^(src|bootstrap|tests)/.*\.py$
       - id: mypy
         name: mypy (every function typed)
         language: system
-        entry: uv run mypy
+        entry: bin/check mypy
         pass_filenames: false
         files: ^((src|bootstrap|tests)/.*\.py|pyproject\.toml)$
       - id: shellcheck
         name: shellcheck bin/, bootstrap/*.sh
         language: system
-        entry: shellcheck
+        entry: bin/check shellcheck
+        pass_filenames: false
         files: ^(bin/|bootstrap/[^/]+\.sh$)
       - id: actionlint
         name: actionlint (workflows)
         language: system
-        entry: actionlint
+        entry: bin/check actionlint
         pass_filenames: false
         files: ^\.github/workflows/
       - id: hadolint
         name: hadolint Dockerfile
         language: system
-        entry: hadolint
+        entry: bin/check hadolint
+        pass_filenames: false
         files: ^Dockerfile$
       - id: same-root-files
         name: environments/*/base.tf, variables.tf the same as environments/main's
         language: system
-        entry: bash -c 'for f in environments/*/base.tf environments/*/variables.tf; do cmp -s "$f" "environments/main/${f##*/}" || { echo "$f differs from environments/main/${f##*/} - change every copy"; exit 1; }; done'
+        entry: bin/check same-root-files
         pass_filenames: false
         files: ^environments/[^/]+/(base|variables)\.tf$
       - id: tf-file-layout
         name: modules/*, environments/* have main.tf, variables.tf, outputs.tf, terraform.tf (no versions.tf); environments/* also providers.tf, modules/* none
         language: system
-        entry: bash -c 'rc=0; for d in modules/*/ environments/*/; do compgen -G "$d*.tf" >/dev/null || continue; for f in main variables outputs terraform; do [[ -f $d$f.tf ]] || { echo "${d}$f.tf missing"; rc=1; }; done; [[ ! -f ${d}versions.tf ]] || { echo "${d}versions.tf - put it in terraform.tf"; rc=1; }; done; for d in environments/*/; do compgen -G "$d*.tf" >/dev/null || continue; [[ -f ${d}providers.tf ]] || { echo "${d}providers.tf missing"; rc=1; }; done; for d in modules/*/; do [[ ! -f ${d}providers.tf ]] || { echo "${d}providers.tf - a module takes its provider from the root"; rc=1; }; done; exit $rc'
+        entry: bin/check tf-file-layout
         pass_filenames: false
         files: \.tf$
       - id: tofu-fmt
         name: tofu fmt -check -recursive
         language: system
-        entry: tofu fmt -check -recursive
+        entry: bin/check tofu-fmt
         pass_filenames: false
         files: \.tf$
       - id: tofu-validate
         name: tofu validate (every environments/<env>, -backend=false)
         language: system
-        entry: mise run validate
+        entry: bin/check tofu-validate
         pass_filenames: false
-        files: (\.tf|\.ya?ml)$
+        files: (\.tf|\.tfvars\.json)$
       - id: tofu-test
         name: tofu test modules/*/tests, environments/*/tests (mock provider)
         language: system
-        entry: mise run modules:test
+        entry: bin/check tofu-test
         pass_filenames: false
-        files: (\.tf|\.tftest\.hcl|\.ya?ml)$
+        files: (\.tf|\.tftest\.hcl|\.tfvars\.json)$

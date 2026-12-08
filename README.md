@@ -330,47 +330,70 @@ For some objects changed outside OpenTofu, the provider fails instead of plannin
 
 ### Run OpenTofu in CI
 
-`.github/workflows/ci.yaml` runs one job per environment (`environments/<env>/` with a `terraform.tf`,
-`example` excluded; a manual run can name one in its `environment` input, which must exist). It builds the image
-with buildah and runs `bin/tofu-check <env>`, then `bin/tofu-plan <env>` in it with podman
-(`bin/in-image`, which passes the variables into the container by name, never by value). Only on
-a push to `main`, a separate step then runs `bin/tofu-apply <env>`, which applies that saved plan, without approval.
-The job summary shows a table of changes per resource type and every delete, replace and forget; the job log has
-the full plan. One run per environment at a time.
+CI builds one image from the `Dockerfile` with buildah and runs every step in it through a `bin/` script
+(`bin/in-image <script>`). It installs nothing else: no mise, and only GitHub's own actions (`actions/checkout`,
+`actions/upload-artifact`, `actions/download-artifact`, each pinned to a commit). Every workflow has the least
+`permissions` it needs, and issue text reaches a script only through `env:`.
+
+| Workflow | Runs on | Does |
+|---|---|---|
+| `checks.yml` | Every pull request, every push to `main` | `bin/check` (generated files, ruff, mypy, shellcheck, actionlint, hadolint, `tofu fmt` / `validate` / `test`) and `bin/test` (pytest). No secret: it runs for a fork's pull request too. |
+| `ci.yml` | Pull request, push to `main`, manual run (`environment` input: one environment, which must exist) | Lists the environments (`bin/environments`: `environments/<env>/` with a `terraform.tf`, `example` excluded) and calls `environment.yml` once for each. One run per environment at a time. Skipped for a fork's pull request, which gets no secret. |
+| `environment.yml` (reusable) | Called by `ci.yml` | Job `plan`, in the GitHub Environment `<env>-plan`: `bin/tofu-check <env>`, `bin/tofu-plan <env>`; the job summary shows a table of changes per resource type and every delete, replace and forget, the job log the full plan. On a push to `main` it seals the plan (`bin/plan-file seal`) and uploads it; job `apply`, in the GitHub Environment `<env>`, downloads it, opens it and runs `bin/tofu-apply <env>`: it applies exactly the plan the `plan` job made and a reviewer read, or fails if the state changed since. |
+| `issue-to-pr.yml` | The label `approved-request` on an issue | `bin/issue-request` (the issue's body through `ISSUE_BODY`), `bin/check`, then `bin/gh-pull-request` on the runner: commit, push, open the pull request with `gh`. |
+| `cleanup-scan.yml` | Weekly, manual run (`dry_run`) | `bin/gh-cleanup-issues list`, `bin/cleanup-scan` in the image, `bin/gh-cleanup-issues sync` ([Find what could be deleted](#find-what-could-be-deleted)). |
+| `cleanup-to-pr.yml` | The label `approved-cleanup` on a `cleanup-candidate` issue | `bin/cleanup-request`, `bin/check`, `bin/gh-pull-request`. |
+
+A plan holds the variables, secrets included, and a workflow artifact can be downloaded by everyone who can read the
+repository. So only the sealed plan is uploaded: AES-256 with the key `PLAN_KEY`, or the environment's `SONAR_TOKEN`
+when there is none. Both jobs must have the same one, or the apply stops.
 
 The `bin/tofu-*` scripts are the same in CI, Docker and mise ([Scripts](#scripts)). Each takes exactly one
 environment and stops before OpenTofu runs when an argument, an environment variable or a secret is missing,
 naming each one and never a value.
 
-`.github/workflows/ci-mise.yaml` does the same without an image, for runners that may use only `actions/checkout`:
-it downloads mise (pinned version and SHA-256) and installs only `opentofu`, `sops` and `jq` from `mise.toml`, all
-from Artifactory. `MISE_URL_REPLACEMENTS` sends every mise request for `github.com` and `api.github.com` (downloads,
-checksums, signatures, attestations) to the remote repositories `github` and `github-api` under `MIRROR`, with the
-login from `~/.netrc` (`vars.ARTIFACTORY_USER`, `secrets.ARTIFACTORY_TOKEN`). Replace the placeholders in its `env:`.
-Keep one of the two workflows. Both together are safe but wasteful: they share the concurrency group, so the
-second job plans after the first applied and finds nothing to apply.
+#### Run CI's steps on a machine
 
-Set up once per environment:
+`bin/in-image` builds the same image and runs a step in it, with the repository mounted: buildah and podman as in
+CI, else podman alone, else docker. Only the variables the scripts read enter the container, by name.
+
+```bash
+bin/in-image bin/check                      # what checks.yml runs
+bin/in-image bin/test -k rename
+bin/in-image bin/tofu-plan test             # needs SONAR_TOKEN (or SONAR_TOKEN_TEST) and the backend's token
+ISSUE_BODY="$(cat issue.md)" ISSUE_NUMBER=7 bin/in-image bin/issue-request
+```
+
+`mise run ci -- <step>` is the same. With the tools of `mise.toml` installed, run a script directly:
+`mise run check`, `mise run tools:test`, `mise run tofu:plan -- test`. `bin/gh-pull-request` and
+`bin/gh-cleanup-issues` talk to GitHub with `gh` and are not for a machine.
+
+#### Set up once
+
+Per environment (`main`, `test`):
 
 1. In `environments/<env>/terraform.tf`, replace the placeholders of `backend "remote"`: `hostname` (your
    Artifactory host), `organization` (its Terraform backend repository), the workspace `name`.
-2. Create a GitHub Environment named `<env>` with the secrets
+2. Create the GitHub Environment `<env>-plan` with the secrets
    `SONAR_TOKEN`, `ARTIFACTORY_TOKEN` and, if the data needs them, `SECURED_SETTINGS` and `ALM_SECRETS`
    (the JSON of `TF_VAR_secured_settings`, `TF_VAR_alm_secrets`), or `SOPS_AGE_KEY` for a committed
    `secrets.enc.json` ([Keep secrets encrypted in the repository](#keep-secrets-encrypted-in-the-repository)).
-   Create a second one, `<env>-plan`, with the same secrets: pull requests and manual runs plan in it,
-   pushes to `main` in `<env>`. A pull request runs its own code (`bin/tofu-plan`, any `.tf`) with these secrets,
-   so give `<env>-plan` *Required reviewers*: a maintainer reads the diff, then approves the run. Limit
-   `<env>` to the branch `main` (*Deployment branches*). Without both, anyone who can push a branch can
-   read the admin token and every secret.
-3. In `.github/workflows/ci.yaml` and `.env.example`, rename `TF_TOKEN_artifactory_example_com` to `TF_TOKEN_`
+   Every plan runs in it: of a pull request, a manual run and a push to `main`. A pull request runs its own code
+   (`bin/tofu-plan`, any `.tf`) with these secrets, so either give `<env>-plan` *Required reviewers* (a maintainer
+   reads the diff, then approves the run; a push to `main` then waits for the same approval before it plans), or
+   accept that everyone who can push a branch can read them.
+3. Create the GitHub Environment `<env>` with `SONAR_TOKEN` and `ARTIFACTORY_TOKEN` (the same token as in
+   `<env>-plan`, or a `PLAN_KEY` in both). The apply runs in it: give it *Required reviewers*, who read the plan in
+   the `plan` job's summary and then approve, and limit it to the branch `main` (*Deployment branches*).
+4. In `.github/workflows/environment.yml` and `.env.example`, rename `TF_TOKEN_artifactory_example_com` to `TF_TOKEN_`
    plus your host, with `.` replaced by `_` and `-` by `__`. `bin/tofu-check` names the variable it expects;
    `bin/in-image` passes every `TF_TOKEN_*` into the container.
 
 Once per repository: a pull request opened with the workflow's own `GITHUB_TOKEN` starts no workflow, so CI
 would not plan the pull requests of `issue-to-pr` and `cleanup-to-pr`. Give them the repository secret
 `PR_TOKEN`: a GitHub App installation token or a fine-grained token with *Contents* and *Pull requests* write
-on this repository. Without it, close and reopen such a pull request to start its plan.
+on this repository. Without it, close and reopen such a pull request to start its plan. `cleanup-scan` needs the
+repository variable `SONAR_HOST` and the secret `SONAR_READ_TOKEN`.
 
 After the first apply after a bootstrap, delete `environments/<env>/imports.tf` in a pull request.
 
@@ -439,6 +462,14 @@ Without Docker: `mise run tofu:check -- main`, `mise run tofu:plan -- main`, `mi
 | `bin/tofu-apply <env>` (`tofu:apply`) | Applies the plan `tofu-plan` saved; without one it stops. The plan holds the variables. | As `tofu-init`. |
 | `bin/tofu-state <env>` | Prints the number of resources in the environment's state (0 without one); it only reads. The bootstrap's `reset` asks it. | `TF_TOKEN_<backend host>` for a remote backend. |
 | `bin/tofu-functions.sh` | Shared by the scripts, sourced. | — |
+| `bin/plan-file seal\|open <env>` | Seals the saved plan to `.reports/<env>/plan.tfplan.enc`, or opens it again: how CI carries the plan from the job that made it to the job that applies it. | `PLAN_KEY`, else `SONAR_TOKEN`; `openssl`. |
+| `bin/check [NAME…]` (`check`) | Every check, or the named ones (`--list`). | The tools of `mise.toml`, or the image. |
+| `bin/test [PYTEST ARGS]` (`tools:test`) | pytest. | As `bin/check`. |
+| `bin/in-image <command…>` (`ci`) | Builds the image and runs the command in it. | buildah and podman, or podman, or docker. |
+| `bin/environments [ENV]` | The environments CI runs, as a matrix list. | — |
+| `bin/issue-request`, `bin/cleanup-request` | An approved issue into the data files, and the pull request's text into `.reports/pull-request/`. | `ISSUE_BODY`, `ISSUE_NUMBER`. |
+| `bin/cleanup-scan <issues.json> [ENV]`, `bin/sonar-usage [ENV]` | The cleanup candidates and the issue changes; the instance's project list. | `SONAR_HOST`, `SONAR_TOKEN` (read). |
+| `bin/gh-pull-request <branch> <dir>`, `bin/gh-cleanup-issues list\|sync` | On the runner: commit and open or update the pull request; list and sync the cleanup issues. | `git`, `gh`, `GH_TOKEN`. |
 
 An environment is a folder `environments/<env>/` with a `terraform.tf`; any other argument, or more than one,
 exits 2 and lists the environments.
@@ -463,14 +494,14 @@ Where a file goes. Every tracked top-level entry is in this table (`tests/test_l
 | `src/sonar_iac/` | The day-to-day tools: the package behind `sonar-iac` ([docs/TOOLS.md](docs/TOOLS.md)). | One module per command or job; local files only, never OpenTofu, never SonarQube; never imports the bootstrap. |
 | `tests/` | The tests of `src/sonar_iac/` (`test_<module>.py`) and of the scripts (`tests/bin/`). | pytest; fake data only; shared fixtures in `conftest.py`, shared text in `helpers.py`. |
 | `bootstrap/` | The one-time bootstrap, whole: the package `sonar_iac_bootstrap` (`src/`), its tests, `bootstrap.yaml`, its mise tasks and shell scripts ([bootstrap/README.md](bootstrap/README.md)). | Reads SonarQube and GitHub with GET only. Nothing outside the folder depends on it: delete it when done. |
-| `bin/` | Every script: OpenTofu per environment (`tofu-init`, `tofu-check`, `tofu-plan`, `tofu-apply`, `tofu-state`, with `tofu-functions.sh`: [Scripts](#scripts)), what they call (`summary`, `project-guard`), and CI's helpers (`environments`, `in-image`, `sonar-usage`). | Bash, no extension unless sourced; runs the same on a machine, in the image and in CI; the only place that runs `tofu`. shellcheck and `tests/bin/` cover it. |
-| `.github/` | The issue form (generated) and the workflows. | GitHub's own files only: a script a workflow runs is in `bin/`. |
+| `bin/` | Every script, and so every step of CI: the checks (`check`, `test`), OpenTofu per environment (`tofu-init`, `tofu-check`, `tofu-plan`, `tofu-apply`, `tofu-state`, with `tofu-functions.sh`, and what they call: `summary`, `project-guard`, `plan-file`), the issue and cleanup steps (`issue-request`, `cleanup-request`, `cleanup-scan`, `sonar-usage`), CI's list of environments (`environments`), GitHub's side (`gh-pull-request`, `gh-cleanup-issues`) and `in-image`, which runs any of them in the image ([Scripts](#scripts)). | Bash, no extension unless sourced; runs the same on a machine, in the image and in CI; the only place that runs `tofu`, and (`gh-*`) the only place that talks to GitHub. shellcheck and `tests/bin/` cover it. |
+| `.github/` | The issue form (generated) and the workflows. | A workflow only says when, with which secrets and in which order: each step is one `bin/` script, in the image where it can be. |
 | `docs/` | `BACKLOG.md` (open work), `DECISIONS.md`, `TOOLS.md`, `AUDIT.md`, the backlog's `badges/`. | A README sits next to what it describes (`README.md`, `bootstrap/`, `environments/<env>/`); everything else is here. |
 | `Dockerfile`, `.dockerignore` | The image CI and Docker users run `bin/` in: every tool the scripts need. | The versions of `mise.toml` (a test compares them), each download checked against a checksum; the repository is mounted, never copied in. |
-| `mise.toml` | The tools for work on a machine, and the tasks (`mise tasks`). | A task is a name for a `bin/` script, a `sonar-iac` command or a short check. |
+| `mise.toml` | The tools for work on a machine, and the tasks (`mise tasks`). CI does not use it. | A task is a name for a `bin/` script or a `sonar-iac` command. |
 | `pyproject.toml`, `uv.lock` | The Python package, its dependencies and the settings of ruff, mypy and pytest. | Dependencies through `uv add`; the lock is committed. |
 | `sonar-iac.toml` | The tools' configuration: every path and default ([docs/TOOLS.md](docs/TOOLS.md#configuration)). | One key per path; the code holds no path of its own. |
-| `.pre-commit-config.yaml`, `.shellcheckrc` | The checks of `mise run check`. | Local hooks only; a new check is a hook here. |
+| `.pre-commit-config.yaml`, `.shellcheckrc` | The checks as hooks for `pre-commit install`, and shellcheck's settings. | A hook is one check of `bin/check` with the files that trigger it; a new check is a function there. |
 | `.env.example`, `.mise.local.toml.example` | Templates for local secrets and connection settings. | The real files are git-ignored; a template holds no value. |
 | `.gitignore`, `.gitattributes` | What git ignores (secrets, state, plans, local output), and line endings. | A new kind of local output is ignored before it is written. |
 | `AGENTS.md`, `CLAUDE.md`, `README.md` | The rules for agents, and this guide. | — |
@@ -574,10 +605,11 @@ take them from each environment's GitHub Environments ([Run OpenTofu in CI](#run
 
 | Command | What it runs |
 |---|---|
-| `mise run check` | pre-commit: generated files up to date, ruff, mypy, shellcheck (`bin/`, `bootstrap/*.sh`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
-| `mise run tools:test` | pytest: `tests/` (the tools and `bin/`) and `bootstrap/tests/`. One case: `mise run tools:test -- -k <name>`. |
+| `mise run check` (`bin/check`) | Generated files up to date, ruff, mypy, shellcheck (`bin/`, `bootstrap/*.sh`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
+| `mise run tools:test` (`bin/test`) | pytest: `tests/` (the tools and `bin/`) and `bootstrap/tests/`. One case: `mise run tools:test -- -k <name>`. |
 
-CI does not run them: run them before you push. `pre-commit install` runs the same hooks on every commit.
+CI runs both on every pull request (`checks.yml`). `mise run check -- <name>` runs one check (`bin/check --list`);
+`pre-commit install` runs, on every commit, the checks whose files changed.
 
 ### Limits
 

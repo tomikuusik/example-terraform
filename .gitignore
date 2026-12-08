@@ -41,6 +41,8 @@ modules/*/.terraform.lock.hcl
 __pycache__/
 *.py[cod]
 .ruff_cache/
+.mypy_cache/
+.pytest_cache/
 
 # --- editors and OS ---------------------------------------------------------------
 .idea/

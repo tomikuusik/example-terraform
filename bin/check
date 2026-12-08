@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# bin/check [NAME...]: the checks that need neither SonarQube nor GitHub - every one, or the named ones.
+# `bin/check --list` names them. Each prints its output only when it fails; exit 1 if any failed.
+# The same script on a machine (mise run check), in a pre-commit hook and in CI (bin/in-image bin/check).
+set -o nounset -o errexit -o pipefail
+shopt -s nullglob
+cd "$(dirname "$0")/.."
+
+CHECKS=(
+  "issue-form:the issue form is up to date, nothing under data/ that OpenTofu ignores"
+  "folders:the data folders' variables.tf, outputs.tf, terraform.tf and each teams.tf are up to date"
+  "ruff:unused names, import order, sonar_iac never imports sonar_iac_bootstrap"
+  "mypy:every function typed"
+  "shellcheck:bin/, bootstrap/*.sh"
+  "actionlint:the workflows"
+  "hadolint:the Dockerfile"
+  "same-root-files:environments/*/base.tf and variables.tf are the same as environments/main's"
+  "tf-file-layout:modules/* and environments/* have main.tf, variables.tf, outputs.tf, terraform.tf; only environments have providers.tf"
+  "tofu-fmt:tofu fmt -check -recursive"
+  "tofu-validate:tofu validate of every environments/<env> (no backend, no SonarQube, no token)"
+  "tofu-test:tofu test of every module and environment with tests/ (mock provider)"
+)
+
+check_issue_form() { uv run sonar-iac issue-form --check; }
+check_folders() { uv run sonar-iac folders --check; }
+check_ruff() { uv run ruff check src bootstrap tests; }
+check_mypy() { uv run mypy; }
+check_shellcheck() { shellcheck bin/* bootstrap/*.sh; }
+check_actionlint() { actionlint; }
+check_hadolint() { hadolint Dockerfile; }
+check_tofu_fmt() { tofu fmt -check -recursive; }
+
+check_same_root_files() {
+  local f rc=0
+  for f in environments/*/base.tf environments/*/variables.tf; do
+    cmp -s "$f" "environments/main/${f##*/}" || { echo "$f differs from environments/main/${f##*/} - change every copy"; rc=1; }
+  done
+  return $rc
+}
+
+check_tf_file_layout() {
+  local d f rc=0
+  for d in modules/*/ environments/*/; do
+    compgen -G "$d*.tf" >/dev/null || continue
+    for f in main variables outputs terraform; do
+      [[ -f $d$f.tf ]] || { echo "${d}$f.tf missing"; rc=1; }
+    done
+    [[ ! -f ${d}versions.tf ]] || { echo "${d}versions.tf - put it in terraform.tf"; rc=1; }
+  done
+  for d in environments/*/; do
+    compgen -G "$d*.tf" >/dev/null || continue
+    [[ -f ${d}providers.tf ]] || { echo "${d}providers.tf missing"; rc=1; }
+  done
+  for d in modules/*/; do
+    [[ ! -f ${d}providers.tf ]] || { echo "${d}providers.tf - a module takes its provider from the root"; rc=1; }
+  done
+  return $rc
+}
+
+check_tofu_validate() {
+  local d
+  export SONAR_TOKEN="${SONAR_TOKEN:-validate-only}" # the provider block wants one; validate never connects
+  for d in environments/*/; do
+    echo "${d%/}"
+    tofu -chdir="$d" init -backend=false -input=false >/dev/null
+    tofu -chdir="$d" validate -no-color
+  done
+}
+
+check_tofu_test() {
+  local d m
+  for d in modules/*/tests/ environments/*/tests/; do
+    m=${d%/tests/}
+    echo "$m"
+    tofu -chdir="$m" init -backend=false -input=false >/dev/null
+    tofu -chdir="$m" test -no-color | tail -1
+  done
+}
+
+names=("${CHECKS[@]%%:*}")
+if [[ ${1:-} == --list ]]; then
+  printf '%s\n' "${CHECKS[@]}" | sed 's/:/\t/'
+  exit 0
+fi
+[[ $# -eq 0 ]] || names=("$@")
+
+failed=()
+out=$(mktemp)
+trap 'rm -f "$out"' EXIT
+for name in "${names[@]}"; do
+  declare -F "check_${name//-/_}" >/dev/null || { echo "bin/check: no check named $name - one of: ${CHECKS[*]%%:*}" >&2; exit 2; }
+  # not inside `if`: there errexit is off, and a check would go on after its first failure
+  set +o errexit
+  (set -o errexit; "check_${name//-/_}") >"$out" 2>&1
+  rc=$?
+  set -o errexit
+  if [[ $rc -eq 0 ]]; then
+    printf '%-16s ok\n' "$name"
+  else
+    printf '%-16s FAILED\n' "$name"
+    sed 's/^/    /' "$out"
+    failed+=("$name")
+  fi
+done
+[[ ${#failed[@]} -eq 0 ]] || { echo "failed: ${failed[*]}" >&2; exit 1; }

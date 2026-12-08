@@ -1,0 +1,84 @@
+name: environment
+
+# One environment: check and plan it, then apply exactly the plan that was made. Called by ci.yml, once per
+# environment. Every step is a bin/ script in the image (bin/in-image), with the secrets of a GitHub Environment:
+#   plan   <environment>-plan
+#   apply  <environment>: give it required reviewers - they read the plan in the job summary, then approve
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: A folder of environments/
+        required: true
+        type: string
+      apply:
+        description: Apply the plan after it
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  ENV_NAME: ${{ inputs.environment }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}-plan
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      TF_VAR_secured_settings: ${{ secrets.SECURED_SETTINGS || '{}' }}
+      TF_VAR_alm_secrets: ${{ secrets.ALM_SECRETS || '{}' }}
+      TF_TOKEN_artifactory_example_com: ${{ secrets.ARTIFACTORY_TOKEN }}
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      PLAN_KEY: ${{ secrets.PLAN_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: tofu check
+        run: bin/in-image bin/tofu-check "$ENV_NAME"
+      - name: tofu plan
+        run: bin/in-image bin/tofu-plan "$ENV_NAME"
+      - name: summary
+        if: always()
+        run: |
+          {
+            echo "## $ENV_NAME"
+            cat ".reports/$ENV_NAME/summary.md" 2>/dev/null || echo "No plan."
+          } >> "$GITHUB_STEP_SUMMARY"
+      # A plan holds the secrets: only the sealed file leaves the job.
+      - name: seal the plan
+        if: inputs.apply
+        run: bin/in-image bin/plan-file seal "$ENV_NAME"
+      - if: inputs.apply
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plan-${{ inputs.environment }}
+          path: .reports/${{ inputs.environment }}/plan.tfplan.enc
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  apply:
+    needs: plan
+    if: inputs.apply
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      TF_TOKEN_artifactory_example_com: ${{ secrets.ARTIFACTORY_TOKEN }}
+      PLAN_KEY: ${{ secrets.PLAN_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan-${{ inputs.environment }}
+          path: .reports/${{ inputs.environment }}
+      - name: open the plan
+        run: bin/in-image bin/plan-file open "$ENV_NAME"
+      - name: tofu apply
+        run: bin/in-image bin/tofu-apply "$ENV_NAME"

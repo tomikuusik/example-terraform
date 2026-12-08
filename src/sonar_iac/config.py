@@ -41,8 +41,8 @@ class Config:
     reports_dir: Path = Path(".reports")  # local output of the tools and bin/tofu-plan (git-ignored)
     issue_form: Path = Path(".github/ISSUE_TEMPLATE/sonarqube-project.yml")  # generated
     stale_after_days: int = 180  # candidates: a project without analysis for longer is stale
-    issue_env_var: str = "ISSUE_JSON"  # issue: the variable holding the parsed issue form
-    cleanup_env_var: str = "ISSUE_BODY"  # approve-cleanup: the variable holding the issue body
+    issue_env_var: str = "ISSUE_JSON"  # issue: the variable holding a request as JSON (field id => value); it wins over the body
+    issue_body_env_var: str = "ISSUE_BODY"  # issue, approve-cleanup: the variable holding the issue's body as GitHub sends it
     bootstrap_dir: Path = Path(".bootstrap")  # the bootstrap's raw data, derived data and reports, per environment (git-ignored)
     bootstrap_settings: Path = Path("bootstrap/bootstrap.yaml")
     # not a key: where the paths above start

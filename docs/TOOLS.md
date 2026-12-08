@@ -91,14 +91,14 @@ Open `.reports/main/plan.csv` and filter the `change` column. For another enviro
 
 | Command (`sonar-iac …`) or module | Task | Reads | Writes |
 |---|---|---|---|
-| `folders` | `mise run folders` (`--check` in pre-commit) | The object files of each data folder and of `environments/<env>/projects/<team>` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `teams.tf` of `environments/main` and of every environment that has one, such as `test` (one `module "team_<folder>"` per `data/projects` folder) |
-| `issue-form` | `mise run issue-form` (`--check` in pre-commit) | `permission_sets`, `project_key_pattern` in the platform data (`environments/base.tfvars.json` + `environments/main`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
-| `issue` | GitHub Actions (issue to PR) | The parsed issue form (`$ISSUE_JSON`) | See [`issue`](#issue). |
+| `folders` | `mise run folders` (`--check` in `bin/check`) | The object files of each data folder and of `environments/<env>/projects/<team>` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `teams.tf` of `environments/main` and of every environment that has one, such as `test` (one `module "team_<folder>"` per `data/projects` folder) |
+| `issue-form` | `mise run issue-form` (`--check` in `bin/check`) | `permission_sets`, `project_key_pattern` in the platform data (`environments/base.tfvars.json` + `environments/main`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
+| `issue` | `bin/issue-request` (`issue-to-pr.yml`) | The issue's body (`$ISSUE_BODY`) read with the committed form, or its answers as JSON (`$ISSUE_JSON`) | See [`issue`](#issue). With `--pull-request DIR`, the pull request's `title` and `body.md`. |
 | `rename` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/`, each environment's `project_key_pattern` | The renamed file and module, the views listing the key, a `moved` block in the team folder's `moved.tf` |
 | `cleanup` | `mise run project:cleanup -- FILE` | A decisions CSV, `data/projects/`, views | Moved or deleted project files, `moved` blocks in `environments/<env>/moved_projects.tf`, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` |
 | `candidates` | `mise run cleanup:candidates` | `data/`, `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` |
-| `cleanup-issues` | GitHub Actions (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup-issues`](#cleanup-issues). |
-| `approve-cleanup` | GitHub Actions (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `data/`, `environments/` | See [`approve-cleanup`](#approve-cleanup). |
+| `cleanup-issues` | `bin/cleanup-scan` (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup-issues`](#cleanup-issues). |
+| `approve-cleanup` | `bin/cleanup-request` (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `data/`, `environments/` | See [`approve-cleanup`](#approve-cleanup). |
 | `plan-csv` | `mise run plan:csv [-- ENV]` | Your `environments/<env>/plan.json` (default `main`) | `.reports/<env>/plan.csv` |
 | `common.py` | — | — | `Json`, YAML in, report history |
 | `repository.py` | — | — | The objects every tool works through: `Repository` (the configured paths, the environments and their platform data, the environments' `moved` blocks), `ProjectStore` (find, read, write, new, move, delete a project file) and `TeamFolder` (`_team.tf`, the folder's files and names) |
@@ -117,7 +117,13 @@ mise run tools:test
 
 ### `issue`
 
-Runs in GitHub Actions when a maintainer adds the `approved-request` label to an issue from the form.
+Runs in `issue-to-pr.yml` (`bin/issue-request`) when a maintainer adds the `approved-request` label to an issue from
+the form. It reads the issue's body as GitHub sends it (`### <label>`, then the answer) with the committed form, so
+no parser action is needed; to try a request on a machine, give the answers as JSON:
+
+```bash
+ISSUE_JSON='{"action":"create","team":"s4711","key":"my-org:my-repo","name":"My Repo"}' uv run sonar-iac issue
+```
 
 | Action | Effect |
 |---|---|
@@ -197,14 +203,14 @@ hidden marker `<!-- cleanup:<id> -->` (for example `<!-- cleanup:gate:strict -->
 | The issue's candidate is gone (deleted, used again, exempt) | Close it with the reason. |
 | Two issues for one candidate | Close the newer one. |
 
-Issues without a marker are left alone. The tool sends nothing: it writes the changes as JSON, and the
-workflow runs them with `gh`. A manual run (`workflow_dispatch`) only prints them unless `dry_run` is off.
+Issues without a marker are left alone. The tool sends nothing: it writes the changes as JSON
+(`.reports/cleanup_issues.json`), and `bin/gh-cleanup-issues sync` runs them with `gh`. A manual run (`workflow_dispatch`) only prints them unless `dry_run` is off.
 
 ### `approve-cleanup`
 
 Runs in `cleanup-to-pr.yml` when a maintainer adds the `approved-cleanup` label to a `cleanup-candidate`
-issue. It reads the candidate from the issue's marker and changes the files; the workflow opens the pull
-request.
+issue. It reads the candidate from the issue's marker and changes the files; with `--pull-request DIR` it writes
+the pull request's `title` and `body.md`, and `bin/gh-pull-request` opens it.
 
 | Candidate | Change | The pull request says |
 |---|---|---|

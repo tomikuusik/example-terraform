@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# bin/gh-pull-request <branch> <dir>: commit every change of the working tree to <branch> (replacing the branch),
+# push it, and open the pull request with <dir>/title and <dir>/body.md, or update the open one. No change, no
+# pull request. Runs on the runner, not in the image: it needs git, the gh CLI and GH_TOKEN (a pull request opened
+# with the workflow's own token starts no workflow: use a PR_TOKEN to have CI plan it).
+set -o nounset -o errexit -o pipefail
+[[ $# -eq 2 && -f $2/title && -f $2/body.md ]] || { echo "usage: bin/gh-pull-request <branch> <dir with title and body.md>" >&2; exit 2; }
+branch=$1 dir=$2
+[[ -n ${GH_TOKEN:-} ]] || { echo "bin/gh-pull-request: GH_TOKEN is not set" >&2; exit 2; }
+title=$(<"$dir/title")
+
+git add --all
+if git diff --cached --quiet; then
+  echo "no change to commit: no pull request"
+  exit 0
+fi
+gh auth setup-git
+git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+  commit --quiet --message "$title"
+git push --force origin "HEAD:refs/heads/$branch"
+if [[ $(gh pr list --head "$branch" --state open --json number --jq length) -gt 0 ]]; then
+  gh pr edit "$branch" --title "$title" --body-file "$dir/body.md"
+else
+  gh pr create --head "$branch" --title "$title" --body-file "$dir/body.md"
+fi

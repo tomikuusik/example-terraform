@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# bin/test [PYTEST ARGS]: the tests of the tools and the scripts (tests/) and of the bootstrap (bootstrap/tests/).
+# No SonarQube, no GitHub. One case: bin/test -k <name>.
+set -o nounset -o errexit -o pipefail
+cd "$(dirname "$0")/.."
+exec uv run pytest "$@"
