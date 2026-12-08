@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-set -o nounset -o errexit -o pipefail
-source "$(dirname "$0")/functions.sh"
-
-dir=$(environment_dir "$@")
-[[ -f $dir/plan.tfplan ]] || { echo "no saved plan: run bin/plan $1 first" >&2; exit 2; }
-
-tofu -chdir="$dir" apply -input=false -no-color plan.tfplan
