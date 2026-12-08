@@ -1,25 +1,3 @@
-# Rules for sonar-iac-bootstrap moved: how to recognise that a resource the plan wants to DELETE and
-# one it wants to CREATE are the same real object. One table per resource type; types without
-# a table are never matched (reported as unmatched). Copy this file for other providers and
-# pass it with --config.
-#
-# [types.<resource type>]
-#   identity  = list of attribute expressions; old and new must agree on all of them.
-#               "a|b|c" = the first non-empty of these attributes (its name counts too, so
-#               project_key=X never equals template_name=X).
-#   force_new = attributes the provider replaces the object on (ForceNew). If one differs,
-#               a `moved` would still plan a replace, so the tool writes `import` instead.
-#   import_id = import ID templates, first one whose placeholders are all non-empty wins.
-#               {a|b} = first non-empty attribute of the NEW values, {old.a} = of the old.
-#               Leave it out: not importable (a force-new difference is then unmatched).
-#   import_id_reject = regex; an import ID matching it is unusable (unmatched).
-#   resolve.<attr> = { type, match, use, as }: before matching, replace <attr> by attribute
-#               <use> of the <type> instance (prior state) whose <match> equals it, stored as
-#               <as>. E.g. a server-side template ID -> the template name.
-#
-# The SonarQube rules below: jdamata/sonarqube 0.16.30. ForceNew lists and import ID formats
-# checked in the provider source.
-
 [types.sonarqube_project]
 identity  = ["project"]
 force_new = ["name"]
@@ -34,7 +12,7 @@ import_id = [
   "{group_name|login_name|special_group_name}:t_{template_id}",
   "{group_name|login_name|special_group_name}",
 ]
-import_id_reject = ":.*:" # the importer splits on ':' - keys like PAY:checkout can't be expressed
+import_id_reject = ":.*:"
 resolve.template_id = { type = "sonarqube_permission_template", match = "id", use = "name", as = "template_name" }
 
 [types.sonarqube_group]
@@ -45,7 +23,7 @@ import_id = ["{name}"]
 [types.sonarqube_permission_template]
 identity  = ["name"]
 force_new = ["name"]
-import_id = ["{old.id}"] # server-side ID, unchanged by a move
+import_id = ["{old.id}"]
 
 [types.sonarqube_qualitygate]
 identity  = ["name"]
@@ -80,10 +58,10 @@ force_new = ["project"]
 import_id = ["{old.id}"]
 
 [types.sonarqube_setting]
-identity  = ["key"] # no import_id: the import fails on SonarQube 26.11; settings have no force-new attribute, so moves suffice
+identity  = ["key"]
 
 [types.sonarqube_new_code_periods]
-identity = ["project", "branch"] # both empty = the instance-wide setting
+identity = ["project", "branch"]
 
 [types.sonarqube_project_links]
 identity = ["project_key", "name"]
@@ -105,7 +83,7 @@ identity = ["project"]
 
 [types.sonarqube_alm_github]
 identity  = ["key"]
-force_new = ["key", "url", "app_id", "client_id", "client_secret", "private_key"] # not importable: a difference is unmatched
+force_new = ["key", "url", "app_id", "client_id", "client_secret", "private_key"]
 
 [types.sonarqube_application]
 identity  = ["key"]
@@ -123,28 +101,21 @@ force_new = ["qualifier"]
 import_id = ["{qualifier}"]
 
 [types.sonarqube_qualityprofile_activate_rule]
-identity  = ["key", "rule"] # key: the profile's server-side key, unchanged by a move
-force_new = ["key", "rule"] # no importer
+identity  = ["key", "rule"]
+force_new = ["key", "rule"]
 
 [types.sonarqube_qualityprofile_deactivate_rule]
 identity  = ["key", "rule"]
-force_new = ["key", "rule"] # no importer
+force_new = ["key", "rule"]
 
 [types.sonarqube_qualityprofile_usergroup_association]
 identity  = ["profile_name", "language", "group_name|login_name"]
-force_new = ["profile_name", "language", "group_name", "login_name"] # no importer
+force_new = ["profile_name", "language", "group_name", "login_name"]
 
 [types.sonarqube_secured_setting]
-identity  = ["key", "component"] # component empty = instance-wide
-force_new = ["key", "component"] # no import_id: the import fails on SonarQube 26.11
+identity  = ["key", "component"]
+force_new = ["key", "component"]
 
-# ---- deletes that are not moves, but must not be destroyed either
-# [[forget]]: an unmatched delete matching a rule (`type` / `provider` regexes, `where` regexes on
-# the OLD values - every key a rule has must match) is forgotten
-# (removed { lifecycle { destroy = false } }) instead of reported: the object stays in SonarQube,
-# no longer managed. Only works when the old resource address is gone from the configuration.
-# Built-in "Sonar way" gate / profiles and assignments to them: the generated data does not
-# manage built-ins, an older setup may have.
 [[forget]]
 type  = "sonarqube_qualitygate"
 where = { name = "Sonar way" }
@@ -161,8 +132,3 @@ where = { name = "Sonar way.*" }
 type  = "sonarqube_qualityprofile_project_association"
 where = { quality_profile = "Sonar way.*" }
 
-# Everything of another provider the new code does not use (e.g. an in-house provider from
-# Artifactory) - `provider` is a regex on the provider address in the plan, `type` / `where`
-# are optional then. Fill in yours and uncomment:
-# [[forget]]
-# provider = "artifactory\\.acme\\.example/.*"

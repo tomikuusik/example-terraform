@@ -545,8 +545,8 @@ each other only through files.
 ### Settings
 
 `bootstrap/bootstrap.yaml` (or the file in `SETTINGS`, or `bootstrap_settings` in `sonar-iac.toml`). Every key is
-optional; the file shows the defaults. A key the tools don't know, or a value of the wrong type, stops the step
-with the key and the file named.
+optional; the file shows the defaults. A key without a value (`key:`) keeps its default. A key the tools don't know,
+or a value of the wrong type, stops the step with the key and the file named.
 
 | Key | Default | Effect |
 |---|---|---|
@@ -557,13 +557,13 @@ with the key and the file named.
 | `github.match.key_patterns` | `<org>:<repo>`, `FOO:<repo>` / `FOO_<repo>`, `<repo>` | Regexes on the project key, tried in order. Group `repo` is the repository name; optional group `org` must equal the org. |
 | `cleanup_after_days` | `180` | Projects without an analysis for this long before the fetch, or never analyzed, go to `data/projects/_cleanup/`. |
 | `project_key_pattern` | `^[A-Za-z0-9_.:-]+$` | Written to `project_key_pattern` in `environments/base.tfvars.json`. Existing keys can't change by importing, so the default is SonarQube's own key rule, which every key it created matches (an old instance may have others: then `^\S+$`). |
-| `permission_set_names` | `admin`, `developer`, `reader`, `scanner` | Name for a set of permissions. Other combinations get `set-<permissions>`. |
-| `ignore_groups` | `[Anyone]` | Groups never managed. |
+| `permission_set_names` | `admin`, `developer`, `reader`, `scanner` | Name for a set of permissions. Other combinations get `set-<permissions>` in `permission_sets` of `environments/base.tfvars.json`; rename them there freely. |
+| `ignore_groups` | `[Anyone]` | Groups never managed. `Anyone` can't hold permissions on a private project, and on a public one it is implicit. |
 | `standard_tags` | `[]` | Tags every project must carry. |
 | `factor_team_defaults` | `true` | Values shared by every project of an `s<service_id>` folder go to its `_team.tf` (`local.team`), and each project names them. |
 | `min_projects_for_team_defaults` | `2` | Fewest projects a folder needs for a `_team.tf`. |
 | `manage_alm` | `false` | `false` writes the GitHub integrations key-only (`managed = false`) to `alm` in `environments/base.tfvars.json`; `true` writes each key with its `url`, `app_id`, `client_id`, to be managed. GitHub bindings are written to project files either way. |
-| `add_matched_bindings` | `false` | `true` writes each `suggested_binding` as a real binding. |
+| `add_matched_bindings` | `false` | `true` writes each `suggested_binding` (a project without a binding that the key patterns matched to exactly one repository) as a real binding, so the next plan creates it. An existing binding is never replaced; a conflict gets none. |
 | `matched_binding_alm` | empty | Integration key for those bindings. Empty: the only GitHub integration in SonarQube. |
 | `follow_standard_permissions` | `false` | `true` gives projects whose standard groups differ the standard permissions on the next apply. See [Project permissions and the standard](#project-permissions-and-the-standard). |
 | `skip_settings` | `sonar.core.id`, `sonar.core.startTime` | Global settings never managed: not written to `settings`, `multi_settings`, `field_settings` in `environments/base.tfvars.json`, nor, for a `.secured` key, to `secured_setting_keys` (no `TF_VAR_secured_settings` value needed; SonarQube keeps the stored one). |
@@ -664,6 +664,21 @@ import_id = ["{project}?retrieve_badge_token=false"]
 | `import_id` | Import ID templates; the first whose placeholders are all non-empty wins. `{a\|b}` is the first non-empty attribute of the new values; `{old.a}` is from the old. Without it, a force-new difference is unmatched. |
 | `import_id_reject` | Regex; an import ID that matches is unusable (unmatched). |
 | `resolve.<attr>` | `{ type, match, use, as }`: before matching, replace `<attr>` by attribute `use` of the `type` instance in the prior state whose `match` equals it, stored as `as`. For example, a template ID to the template name. |
+
+The default rules are for `jdamata/sonarqube` 0.16.30; their `force_new` lists and import ID formats come from the
+provider source. Copy the file for another provider. Where a rule is not what it seems:
+
+- `sonarqube_permissions` rejects an import ID with two `:`: the importer splits on `:`, so a key such as
+  `PAY:checkout` can't be expressed.
+- `sonarqube_permission_template`, `sonarqube_qualityprofile` and `sonarqube_webhook` import by `{old.id}`, the
+  server-side ID, which a move doesn't change. A profile rule's `key` is its profile's server-side key, for the
+  same reason.
+- `sonarqube_setting` and `sonarqube_secured_setting` have no `import_id`: their import fails on SonarQube 26.11.
+  A setting has no force-new attribute, so a move is enough.
+- An empty `project` and `branch` (`sonarqube_new_code_periods`) or `component` (`sonarqube_secured_setting`) is
+  the instance-wide setting.
+- The profile rule activations, deactivations and editor grants have no importer, and `sonarqube_alm_github` is
+  not importable: a force-new difference is unmatched.
 
 ### Forget rules
 

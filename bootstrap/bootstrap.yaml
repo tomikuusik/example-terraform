@@ -1,81 +1,35 @@
-# Settings for bootstrapping this repository from an existing SonarQube (bootstrap/README.md).
-# Every key is optional; a missing key uses the value shown here.
-
-# --- GitHub (sonar-iac-bootstrap fetch-github, sonar-iac-bootstrap transform-properties) -------------
 github:
-  host: github.com                  # GitHub Enterprise Server: your host name
-  orgs: []                          # orgs whose repository custom properties are fetched
-  # project field => name of the GitHub custom property that holds it
+  host: github.com
+  orgs: []
   properties:
     sof_code: sof_code
     service_id: service_id
-  # Which SonarQube project belongs to which repository (sonar-iac-bootstrap transform-match):
-  # 1. its GitHub binding in SonarQube, if it has one (strongest - the key is not looked at);
-  # 2. otherwise these regexes on the key, tried in order; group `repo` = repository name,
-  #    optional group `org` = its org. The first pattern that finds a repository decides.
-  # Ambiguous matches are kept and flagged (data/projects/_conflict/, .bootstrap/main/reports/match.md).
   match:
     ignore_case: true
     key_patterns:
-      - '^(?P<org>[^:]+):(?P<repo>[^:]+)$'   # <org>:<repo>
-      - '^[A-Za-z0-9]+[:_](?P<repo>.+)$'     # FOO:<repo> / FOO_<repo>
-      - '^(?P<repo>.+)$'                     # <repo>
-# Fetched with `gh api` (authentication: `gh auth login`, or GH_TOKEN in .mise.local.toml).
+      - '^(?P<org>[^:]+):(?P<repo>[^:]+)$'
+      - '^[A-Za-z0-9]+[:_](?P<repo>.+)$'
+      - '^(?P<repo>.+)$'
 
-# --- where each project goes (sonar-iac-bootstrap generate-config) ------------------------------
-# Every SonarQube project is generated (so all can be imported), into exactly one folder:
-#   data/projects/_cleanup/       no analysis within cleanup_after_days of the fetch, or never analyzed
-#   data/projects/_conflict/      ambiguous GitHub match (see github.match) - fix by hand
-#   data/projects/_unowned/       no GitHub repository matches the key (github.match),
-#                            or the repository has no service_id
-#   data/projects/s<service_id>/  everything else, one folder per service
 cleanup_after_days: 180
 
-# Written to project_key_pattern in environments/base.tfvars.json. Existing keys cannot be changed by importing, so the
-# default is SonarQube's own key rule, which every key it created matches (an old instance may have others: then
-# '^\S+$'); tighten it later for NEW projects if you want a convention.
 project_key_pattern: '^[A-Za-z0-9_.:-]+$'
 
-# --- permissions ---------------------------------------------------------------------
-# A group/user with exactly these permissions gets this set name. Other combinations get
-# a generated name (set-<permissions>) in permission_sets in environments/base.tfvars.json - rename them there freely.
 permission_set_names:
   admin: [admin, codeviewer, issueadmin, scan, securityhotspotadmin, user]
   developer: [codeviewer, issueadmin, scan, securityhotspotadmin, user]
   reader: [codeviewer, user]
   scanner: [codeviewer, scan, user]
-# Never managed: "Anyone" cannot hold permissions on private projects, and on public ones
-# it is implicit.
 ignore_groups: [Anyone]
 
-# --- data layout ---------------------------------------------------------------------
-standard_tags: []              # tags every project must carry (standard_tags in environments/base.tfvars.json)
-factor_team_defaults: true     # values shared by every project of a s<service_id> folder go to its _team.tf (local.team)
+standard_tags: []
+factor_team_defaults: true
 min_projects_for_team_defaults: 2
 
-# --- what to manage ------------------------------------------------------------------
-# The provider cannot import GitHub integrations (sonarqube_alm_github): managing them means
-# OpenTofu would try to CREATE existing ones and fail. false = write each integration key-only
-# (managed = false: never created, changed or deleted) and still manage the repository bindings.
 manage_alm: false
-# Projects WITHOUT a binding that the key patterns matched to exactly one repository get a
-# suggested_binding (.bootstrap/main/reports/match.md). true = write it into the project file as
-# a real binding, so the next plan creates it. Existing bindings are
-# never replaced; conflicts get none.
 add_matched_bindings: false
-# GitHub integration for those bindings; empty = the only GitHub integration in SonarQube.
 matched_binding_alm:
-# Project permissions. The standard groups come from the default permission template
-# (standard_groups in environments/base.tfvars.json) and apply to every project that does not differ,
-# so changing them there changes every such project. Projects whose standard groups DIFFER
-# (an older template, manual changes) are listed in .bootstrap/main/reports/config.md:
-#   false = keep their current permissions (written per project, not following the standard)
-#   true  = give them the standard permissions on the next apply (review the report first)
-# The template's project-creator grant (the user who created a project) is never pinned per
-# project and stays as it is in SonarQube.
 follow_standard_permissions: false
-# Global settings never managed (server-generated ones; secured ones such as
-# sonar.auth.github.clientSecret.secured then need no TF_VAR_secured_settings value).
 skip_settings:
   - sonar.core.id
   - sonar.core.startTime
