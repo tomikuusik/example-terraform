@@ -629,6 +629,10 @@ take them from each environment's GitHub Environments ([Run OpenTofu in CI](#run
 | `mise run check` (`bin/check`) | Generated files up to date, ruff, mypy, shellcheck (`bin/`, `bootstrap/*.sh`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment (with a placeholder `SONAR_TOKEN` when none is set: the provider block wants one, and validate never connects), `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
 | `mise run tools:test` (`bin/test`) | pytest: `tests/` (the tools and `bin/`) and `bootstrap/tests/`. One case: `mise run tools:test -- -k <name>`. |
 
+No file but the Markdown docs holds a comment: the explanation is in the docs, a tool's setting in its config file
+(`pyproject.toml`, `.shellcheckrc`, `.hadolint.yaml`). `tests/test_no_comments.py` fails on a comment in any tracked
+file; a shebang and the header `tofu init` writes in `.terraform.lock.hcl` are the only ones allowed.
+
 CI runs both on every pull request (`checks.yml`). `mise run check -- <name>` runs one check (`bin/check --list`);
 `pre-commit install` runs, on every commit, the checks whose files changed.
 

@@ -1,4 +1,3 @@
-# The test instance: the same data/ as environments/main, the committed base.tfvars.json with this root's
 mock_provider "sonarqube" {}
 
 run "plan" {

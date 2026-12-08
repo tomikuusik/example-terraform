@@ -1,4 +1,3 @@
-# The committed base.tfvars.json, this root's terraform.auto.tfvars.json over it, and its own projects/demo, against a mock provider.
 mock_provider "sonarqube" {}
 
 variables {

@@ -18,7 +18,6 @@ module "platform" {
   alm_secrets              = var.alm_secrets
 }
 
-# The shared gates and profiles; none of data/projects' teams: this instance has its own folder.
 module "gates" {
   source = "../../data/quality_gates"
 }

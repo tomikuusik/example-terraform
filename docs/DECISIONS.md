@@ -2,6 +2,15 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: what the no-comments rule allows (SQ-108)
+
+- `.terraform.lock.hcl` keeps the two header lines `tofu init` writes: it would write them again on every init.
+  `tests/test_no_comments.py` allows exactly that header.
+- The `# BEGIN` / `# END` markers `moved:generate` writes into `moved.tf` stay: they find the generated part of a
+  hand-written file, and `moved.tf` is never committed.
+- The `# noqa: E731` went without a code change: ruff selects no `E` rule, so they did nothing.
+- `DL3008` is off for the whole Dockerfile in `.hadolint.yaml`: hadolint's config can't name one instruction.
+
 ## 2026-12-08: the refactor on the testbed (SQ-93, branch `refactor`)
 
 A throwaway worktree of `refactor`, a local backend override, the testbed's restored backup (2244 projects), a
