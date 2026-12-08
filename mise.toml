@@ -61,10 +61,11 @@ description = "Run all pre-commit hooks on all files"
 run = "pre-commit run --all-files"
 
 [tasks.validate]
-description = "tofu validate every environments/<env> (init -backend=false: no state, no SonarQube)"
+description = "tofu validate every environments/<env> (init -backend=false: no state, no SonarQube, no token)"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
+export SONAR_TOKEN="${SONAR_TOKEN:-validate-only}"  # the provider block wants one; validate never connects
 for d in environments/*/; do
   echo "${d%/}"
   tofu -chdir="$d" init -backend=false -input=false >/dev/null && tofu -chdir="$d" validate -no-color
