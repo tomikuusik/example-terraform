@@ -71,15 +71,17 @@ def build_issue_form(d: Json) -> str:
 
     form = {
         "name": "SonarQube project request",
-        "description": "Create, update, rename or delete a SonarQube project. A maintainer approves with the label 'approved-request', which opens a PR.",
+        "description": "Create, update, rename, move or delete a SonarQube project, or create a team folder. A maintainer approves with the label 'approved-request', which opens a PR.",
         "title": "[SonarQube] <KEY>",
         "labels": ["sonarqube-request"],
         "body": [
-            dropdown("action", "Action", ["create", "update", "rename", "move", "delete"], True,
-                     "delete stops managing the project (it stays in SonarQube); rename and move keep its history"),
-            dropdown("team", "Team folder", d["teams"], True, "rename / move / delete: the team the project is in now"),
+            dropdown("action", "Action", ["create", "update", "rename", "move", "delete", "team"], True,
+                     "delete stops managing the project (it stays in SonarQube); rename and move keep its history; "
+                     "team creates a team folder with the values below as its projects' shared values"),
+            dropdown("team", "Team folder", d["teams"], description="Every action but team; rename / move / delete: the team the project is in now"),
+            text("team_name", "New team folder", "team only: lower-case letters, digits and _, e.g. s4711 or payments"),
             dropdown("new_team", "Move to team", d["teams"], description="move only"),
-            text("key", "Project key", "<org>:<repo_name>, e.g. my-org:my-repo", required=True),
+            text("key", "Project key", "<org>:<repo_name>, e.g. my-org:my-repo; every action but team"),
             text("new_key", "New project key", "rename only"),
             text("name", "Project name", "Display name; create only (later, rename in the SonarQube UI)"),
             text("sof_code", "SOF code", "Tag sof-<code>; empty = keep on update"),

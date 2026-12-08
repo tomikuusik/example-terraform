@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tools.lib.hcl import Json, Ref, Team, block, blocks, decode, encode, ident, string
+from tools.lib.hcl import Json, Ref, Team, block, blocks, decode, encode, ident, string, value
 
 PROJECTS = Path("data/projects")
 SOURCE = "../../../modules/project"
@@ -74,6 +74,12 @@ def team_values(folder: Path) -> Json:
     """local.team of the folder's _team.tf (decoded), {} without one."""
     f = folder / "_team.tf"
     return decode(dict(blocks(f, "locals")).get("team", {}), str(f)) if f.exists() else {}  # locals: no label, (name, value)
+
+
+def team_file(team: Json) -> str:
+    """The text of a folder's _team.tf."""
+    return ("# Values every project of the team shares; each project file names the ones it uses.\n"
+            "locals {\n  team = " + value({k: encode(v) for k, v in team.items()}, 1) + "\n}\n")
 
 
 def free_module(folder: Path, key: str, but: Path | None = None) -> str:

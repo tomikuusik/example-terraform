@@ -1,5 +1,5 @@
 name: SonarQube project request
-description: Create, update, rename or delete a SonarQube project. A maintainer approves with the label 'approved-request', which opens a PR.
+description: Create, update, rename, move or delete a SonarQube project, or create a team folder. A maintainer approves with the label 'approved-request', which opens a PR.
 title: '[SonarQube] <KEY>'
 labels:
 - sonarqube-request
@@ -8,23 +8,31 @@ body:
   id: action
   attributes:
     label: Action
-    description: delete stops managing the project (it stays in SonarQube); rename and move keep its history
+    description: delete stops managing the project (it stays in SonarQube); rename and move keep its history; team creates a team folder with the values below as its projects' shared values
     options:
     - create
     - update
     - rename
     - move
     - delete
+    - team
   validations:
     required: true
 - type: dropdown
   id: team
   attributes:
     label: Team folder
-    description: 'rename / move / delete: the team the project is in now'
+    description: 'Every action but team; rename / move / delete: the team the project is in now'
     options: &id001 []
   validations:
-    required: true
+    required: false
+- type: input
+  id: team_name
+  attributes:
+    label: New team folder
+    description: 'team only: lower-case letters, digits and _, e.g. s4711 or payments'
+  validations:
+    required: false
 - type: dropdown
   id: new_team
   attributes:
@@ -37,9 +45,9 @@ body:
   id: key
   attributes:
     label: Project key
-    description: <org>:<repo_name>, e.g. my-org:my-repo
+    description: <org>:<repo_name>, e.g. my-org:my-repo; every action but team
   validations:
-    required: true
+    required: false
 - type: input
   id: new_key
   attributes:

@@ -10,6 +10,8 @@ Reads the JSON produced by stefanbuck/github-issue-parser from an environment va
                    calls both team folders; the note names environments that call only the old one
   delete           removes the file and the key from applications / portfolios; the state must
                    forget the project before the apply (`note`, in the PR body) - it stays in SonarQube
+  team             a new folder data/projects/<team_name>/ whose _team.tf holds the request's values (an s<N> team
+                   also the tag service-<N>); its projects use them as local.team (`key` output: the team)
 Issue content is treated as data only: it reaches HCL only as escaped strings, never as an expression.
 Then the folders' generated files (tools/folders.py).
 
@@ -47,6 +49,7 @@ from tools.lib.projects import (
     service_tag,
     set_list,
     set_tag,
+    team_file,
     team_values,
 )
 from tools.rename_project import RenameError, key_patterns, rename
@@ -55,7 +58,8 @@ CONFIG: Json = {
     "env_var": "ISSUE_JSON",
     "root": ".",
 }
-ACTIONS = ("create", "update", "rename", "move", "delete")
+ACTIONS = ("create", "update", "rename", "move", "delete", "team")
+TEAM_NAME = re.compile(r"^[a-z0-9][a-z0-9_]*$")  # a module label part; _<name> folders are the bootstrap's
 TAG = re.compile(r"^[a-zA-Z0-9._+#-]+$")
 TAG_FIELDS = {"sof_code": "sof-", "service_id": "service-"}
 
@@ -77,6 +81,8 @@ def apply_request(issue: Json, root: Path) -> tuple[str, str, Path, str]:
     action, team, key = answer(issue, "action"), answer(issue, "team"), answer(issue, "key")
     if action not in ACTIONS:
         raise RequestError(f"action must be one of {', '.join(ACTIONS)}, got {action!r}")
+    if action == "team":
+        return new_team(answer(issue, "team_name"), issue, d, root)
     if not re.fullmatch(d["key_pattern"], key):
         raise RequestError(f"invalid project key {key!r} (pattern {d['key_pattern']})")
     if team not in d["teams"]:
@@ -153,6 +159,21 @@ def edit(p: Project, issue: Json, d: Json) -> None:
         put(p.attrs, "group_roles", entries)
 
 
+def new_team(name: str, issue: Json, d: Json, root: Path) -> tuple[str, str, Path, str]:
+    if not TEAM_NAME.match(name):
+        raise RequestError(f"invalid team folder {name!r} (lower-case letters, digits and _, not starting with _)")
+    folder = root / PROJECTS / name
+    if folder.exists():
+        raise RequestError(f"team folder {name} exists already")
+    team = Project(folder / "_team.tf", "", {})
+    edit(team, issue, d)
+    service_tag(team.attrs, name)
+    folder.mkdir(parents=True)
+    team.path.write_text(team_file(team.attrs))
+    folders.update(root)
+    return "team", name, team.path, f"New team folder {folder.relative_to(root)}: the plan changes nothing until a project uses it."
+
+
 def rename_or_delete(action: str, key: str, new_key: str, root: Path, folder: Path, existing: Project | None) -> tuple[str, str, Path, str]:
     if existing is None:
         raise RequestError(f"{key} does not exist")
@@ -199,7 +220,7 @@ def main() -> None:
         sys.exit(f"environment variable {args.env_var} is not set")
     except (json.JSONDecodeError, RequestError) as e:
         sys.exit(f"invalid request: {e}")
-    print(f"{action}d {path}" + (f"\n{note}" if note else ""))
+    print(("created team folder of" if action == "team" else f"{action}d") + f" {path}" + (f"\n{note}" if note else ""))
     if args.github_output:
         with open(args.github_output, "a") as f:
             f.write(f"action={action}\nkey={key}\nnote={note}\n")

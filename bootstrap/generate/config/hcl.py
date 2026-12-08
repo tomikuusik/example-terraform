@@ -16,8 +16,8 @@ from typing import Any
 
 from bootstrap.generate.config.context import PROPERTY_TAG_PREFIXES
 from tools.lib.common import Json
-from tools.lib.hcl import Ref, block, encode, ident, string, value
-from tools.lib.projects import FIELDS, compose
+from tools.lib.hcl import Ref, block, encode, ident, string
+from tools.lib.projects import FIELDS, compose, team_file
 
 MODULES = "modules"
 
@@ -84,8 +84,7 @@ def team(folder: str, members: dict[str, str], model: dict[str, Json], team_data
     shared = refs(team_data, gate_mods, profile_mods)
     out = {}
     if shared:
-        out[f"{base}/_team.tf"] = "# Values every project of the team shares; each project file names the ones it uses.\n" + \
-            "locals {\n  team = " + value(shared, 1) + "\n}\n"
+        out[f"{base}/_team.tf"] = team_file(shared)
     for path, m in members.items():
         d = refs(model[path], gate_mods, profile_mods)
         derived = [f"{prefix}{d[f]}" for f, prefix in PROPERTY_TAG_PREFIXES.items() if d.get(f)]

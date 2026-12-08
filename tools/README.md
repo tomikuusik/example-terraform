@@ -108,8 +108,10 @@ Runs in GitHub Actions when a maintainer adds the `approved-request` label to an
 | rename | As [`project:rename`](#projectrename). |
 | move | To `new_team`, as a `project:cleanup` `move` row; the pull request names any environment that calls only the old team folder (its plan would delete the project). |
 | delete | Deletes the file and the key in applications and portfolios. |
+| team | Writes `data/projects/<team_name>/_team.tf`: the form's gate, profiles, tags, `sof_code` / `service_id` and group permissions as `local.team`, which every project created there uses; a folder `s<N>` also gets the tag `service-<N>`. The folder must not exist. |
 
-The tool checks the key against `main`'s `project_key_pattern`, the team against the folders (not `_<name>`), and the
+The tool checks the key against `main`'s `project_key_pattern`, the team against the folders (not `_<name>`; a new
+team name: lower-case letters, digits and `_`), and the
 gate, profiles and permission sets against what exists, as the form offers them. A team change on `update` is refused:
 use `move`.
 

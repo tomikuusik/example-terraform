@@ -105,6 +105,19 @@ def main() -> None:
         assert note.endswith("state rm 'module.team_team_x.module.my_org_demo2'"), note
         assert not stale(root)
 
+        team = {"action": "team", "team_name": "s4711", "quality_gate": "strict", "tags": "pci", "group_roles": "Team Z: dev"}
+        for bad in ({**team, "team_name": "_x"}, {**team, "team_name": "Team X"}, {**team, "team_name": "team_x"},
+                    {**team, "quality_gate": "nope"}):
+            refused(bad, root)
+        action, name, path, note = apply_request(team, root)
+        assert (action, name, path) == ("team", "s4711", root / "data/projects/s4711/_team.tf") and "changes nothing" in note
+        text = path.read_text()
+        for line in ("    quality_gate = var.gates.strict.name", '    tags         = ["pci", "service-4711"]', '      "Team Z" = "dev"'):
+            assert line in text.splitlines(), (line, text)
+        assert "module.team_s4711" in (root / "environments/main/teams.tf").read_text() and not stale(root), "teams.tf follows"
+        _, _, path, _ = apply_request({"action": "create", "team": "s4711", "key": "my-org:new", "name": "New"}, root)
+        assert modules(path.parent)["my_org_new"]["quality_gate"] == "${local.team.quality_gate}", "its projects use the team's values"
+
 
 if __name__ == "__main__":
     main()

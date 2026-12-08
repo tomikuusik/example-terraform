@@ -108,6 +108,8 @@ Before your first `tofu apply`, replace the Artifactory placeholders of the back
      ```
 
    - a team: the folder `data/projects/<team>/`, optionally with a `_team.tf` (see [Project file](#project-file)).
+     Or use the issue form with action `team`: it writes the folder and its `_team.tf` from the form's gate,
+     profiles, tags and group permissions, and step 2 happens in its pull request.
 
 2. Regenerate the folders' generated files (`outputs.tf`, `variables.tf`, `terraform.tf`, `environments/main/teams.tf`)
    and the issue form dropdowns:
