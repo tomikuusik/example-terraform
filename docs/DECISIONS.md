@@ -2,6 +2,17 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: `reset` (SQ-95, branch `refactor`)
+
+| Decision | Why |
+|---|---|
+| The command is `sonar-iac-bootstrap reset [ENV]` (`mise run bootstrap:reset`); the `bin/` script is `bin/tofu-state <env>`, which prints the number of resources in the state. `reset` runs it and refuses on more than 0. | The owner's rule: the state is read only through a `bin/` script, and Python runs no OpenTofu. The script is useful on its own and stays when the bootstrap is deleted. |
+| The data go back to the starter by deleting every team folder and object file and running the generators again, not through git. | It works whether or not the generated files were committed, and needs no git. A test compares the result with the committed starter (`git status` clean). |
+| `base.tfvars.json` is restored from a copy `generate-config` makes before it first overwrites the file (`.bootstrap/main/starter/`). Without the copy, the file is kept and the command says so. | The starter's content can't be derived. A committed second copy would go stale the day a team bootstraps. |
+| `main.tf` and `outputs.tf` of the root, `moved.tf`, `moved_imports.tf` and `moved_projects.tf` are not touched. | The first two equal the starter unless edited by hand; the others hold blocks a person wrote or still needs. |
+| `--dry-run` lists and deletes nothing. | The command deletes hand-written data files too. |
+| A reset of `main` does not reset `test`. | The owner's list is per environment; the guide says to reset both. |
+
 ## 2026-12-08: environments `main` and `test` in the tools (SQ-94, branch `refactor`)
 
 The owner's decision is above (2026-12-08, environments `main` and `test`). How it is built:

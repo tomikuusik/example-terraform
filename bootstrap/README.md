@@ -12,6 +12,7 @@ the package `sonar_iac` never imports `sonar_iac_bootstrap` (ruff enforces it). 
 | Bootstrap a repository for the first time | [Tutorial: bootstrap from an existing instance](#tutorial-bootstrap-from-an-existing-instance) |
 | Take over the platform first, then team by team | [Onboard step by step](#onboard-step-by-step) |
 | Adopt a second instance that runs the same data | [Bootstrap another environment](#bootstrap-another-environment) |
+| Throw the generated files away and start again | [Start again: reset an environment](#start-again-reset-an-environment) |
 | Take over a state that older code already manages | [Take over an existing state](#take-over-an-existing-state) |
 | Manage the GitHub integration and bindings | [Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings) |
 | Fix an error | [Troubleshooting](#troubleshooting) |
@@ -186,6 +187,28 @@ only that instance has is not adopted; `mise run cleanup:candidates -- --usage <
 lists its projects without a file.
 
 Then plan and apply that environment (`mise run tofu:plan -- <env>`), and delete its `imports.tf`.
+
+### Start again: reset an environment
+
+During the bootstrap phase, to get back to a clean start:
+
+```bash
+mise run bootstrap:reset -- --dry-run     # what would be deleted, for main
+mise run bootstrap:reset                  # main
+mise run bootstrap:reset -- test          # another environment
+```
+
+| Environment | Deleted |
+|---|---|
+| Every one | `environments/<env>/imports.tf`, `.bootstrap/<env>/`, `.reports/<env>/`. |
+| `main` also | Every team folder of `data/projects` and every object file of the other data folders. The generated files are written again for the empty data (the folders' files, each `teams.tf`, the issue form), and `environments/base.tfvars.json` is put back as it was before the first `generate` (`generate` keeps that copy in `.bootstrap/main/starter/`; without the copy the file is kept and the command says so). |
+
+It prints each thing it deleted or restored. It deletes local files only: never a state, never anything in
+SonarQube. Hand-written data files go too, so commit or copy what you want to keep.
+
+It refuses when the environment's state holds resources, because their data files would be gone and the next plan
+would destroy them: `bin/tofu-state <env>` reads the count (the backend's token must be set). `--force` skips the
+check. Reset `test` as well when you reset `main`: its `imports.tf` was written for the old data.
 
 ### Bootstrap against the testbed
 
@@ -508,7 +531,8 @@ each other only through files.
 | `lib/snapshot.py` | — | The raw SonarQube data and its lookups |
 | `cli.py` | — | The steps `fetch`, `transform`, `generate` (including the issue form and imports) and `all`, which prints the `tofu` commands, never runs them. |
 | `try.sh` | A raw snapshot folder | A temp directory (`mise run bootstrap:try`) |
-| `tasks.toml` | — | The mise tasks `bootstrap`, `bootstrap:try` and `moved:generate`, included by the root `mise.toml` |
+| `reset` | What `generate` wrote for an environment | Deletes it ([Start again](#start-again-reset-an-environment)) |
+| `tasks.toml` | — | The mise tasks `bootstrap`, `bootstrap:reset`, `bootstrap:try` and `moved:generate`, included by the root `mise.toml` |
 
 `mise run bootstrap -- all` runs `fetch`, `transform` and `generate`, then prints the plan commands.
 

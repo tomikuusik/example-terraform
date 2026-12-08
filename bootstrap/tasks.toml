@@ -7,6 +7,10 @@ run = "uv run sonar-iac-bootstrap"
 description = "moved blocks (import + removed where a move would replace) for resources whose address changed, from YOUR plan JSON - e.g. taking over an older root's state. Rules: bootstrap/src/sonar_iac_bootstrap/generate/moved_rules.toml. Usage: mise run moved:generate [-- --dry-run] [-- --forget-unmatched]"
 run = "uv run sonar-iac-bootstrap moved"
 
+["bootstrap:reset"]
+description = "Delete what the bootstrap generated for an environment (data/ back to the starter for main; imports.tf, .bootstrap/<env>/, .reports/<env>/), to bootstrap again. Never the state or SonarQube; refuses when the state holds resources. Usage: mise run bootstrap:reset -- [ENV] [--dry-run] [--force]"
+run = "uv run sonar-iac-bootstrap reset"
+
 ["bootstrap:try"]
 description = "Offline dry run of the whole bootstrap on a raw snapshot folder, in a temp dir; checks the project count. Usage: mise run bootstrap:try -- <dir> [settings.yaml]"
 run = "bootstrap/try.sh"

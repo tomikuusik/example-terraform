@@ -81,7 +81,7 @@ def test_sonar_usage(tmp_path: Path) -> None:
     assert usage(tmp_path, 1001, fail="2").returncode != 0, "a failed page fails the script, never a partial list"
 
 
-@pytest.mark.parametrize("script", ["tofu-init", "tofu-check", "tofu-plan", "tofu-apply"])
+@pytest.mark.parametrize("script", ["tofu-init", "tofu-check", "tofu-plan", "tofu-apply", "tofu-state"])
 def test_tofu_scripts_take_one_environment(script: str) -> None:
     for args in ((), ("main", "example")):
         r = run(script, *args)
@@ -124,6 +124,21 @@ def test_sonar_usage_takes_an_environment(tmp_path: Path) -> None:
     assert "https://test/api/projects/search" in (tmp_path / "calls").read_text()
     r = subprocess.run([str(USAGE)], capture_output=True, text=True, env={"PATH": env["PATH"]})
     assert r.returncode == 2 and "not set: SONAR_HOST SONAR_TOKEN" in r.stderr, r.stderr
+
+
+@pytest.mark.parametrize(("state", "count"), [("", "0"), ('{"resources": []}', "0"), ('{"resources": [{}, {}, {}]}', "3")])
+def test_tofu_state_counts_the_resources(tmp_path: Path, state: str, count: str) -> None:
+    root = fake_repo(tmp_path, backend="")
+    shutil.copy2(BIN / "tofu-state", root / "bin/tofu-state")
+    (root / "environments/prod/.terraform").mkdir()
+    fake = tmp_path / "fake"
+    fake.mkdir()
+    (fake / "tofu").write_text('#!/usr/bin/env bash\necho "$*" >> "$CALLS"\nprintf "%s" "$STATE"\n')
+    (fake / "tofu").chmod(0o755)
+    env = {"PATH": f"{fake}:{REAL_BINS}:{os.environ['PATH']}", "STATE": state, "CALLS": str(tmp_path / "calls"), "HOME": str(tmp_path)}
+    r = subprocess.run([str(root / "bin/tofu-state"), "prod"], capture_output=True, text=True, env=env)
+    assert (r.returncode, r.stdout) == (0, count + "\n"), r
+    assert (tmp_path / "calls").read_text().splitlines() == [f"-chdir={root}/environments/prod state pull"], "it only reads"
 
 
 def test_apply_needs_a_saved_plan(tmp_path: Path) -> None:

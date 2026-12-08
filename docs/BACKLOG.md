@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-95 | `bootstrap reset <env>`: delete what the bootstrap generated, back to the starter | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-91 | Tool versions match in mise.toml and the Dockerfile: a check without mise fails on drift | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-92 | Decouple CI: every step a `bin/` script in one image built with buildah, no mise, standard actions only | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-93 | Regression on the testbed after the refactor | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
@@ -54,16 +53,6 @@ Rules:
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
-
-### SQ-95: `bootstrap reset <env>`: delete what the bootstrap generated, back to the starter
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | One command (CLI and a `bin/` script). For `main`: the `data/` object files and the folders' generated files, `teams.tf` and `base.tfvars.json` back to the committed starter. For each environment: its `imports.tf`, `.bootstrap/<env>/` and `.reports/<env>/`. It says what it deleted. |
-| **Why** | Owner, 2026-12-08: during the bootstrap phase, get back to the state for a clean bootstrap. |
-| **Notes** | Owner decision (docs/DECISIONS.md). Never touches an OpenTofu state or SonarQube. Refuses when the environment's state is not empty, unless forced; the state is read only through a `bin/` script (Python never runs OpenTofu). After SQ-94. |
-| **Done when** | Tests: a reset after a generate leaves `git status` clean in a temp repository; a non-empty state refuses; force overrides. |
 
 ### SQ-91: Tool versions match in mise.toml and the Dockerfile: a check without mise fails on drift
 

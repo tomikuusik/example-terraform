@@ -28,7 +28,7 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
 - Never break (properties of the code, not agent limits):
   - `src/sonar_iac` (day to day) never imports `sonar_iac_bootstrap` (`bootstrap/`: one-time, deletable as one
     folder; ruff enforces it).
-  - No tool in either package runs OpenTofu or writes to SonarQube; `bootstrap/` sends GET requests only
+  - No tool in either package runs OpenTofu (the bootstrap's `reset` asks `bin/tofu-state` for the size of the state) or writes to SonarQube; `bootstrap/` sends GET requests only
     (enforced). Local files only. Only `bin/tofu-*` run OpenTofu (mise, CI, Docker).
   - Generated files (the issue form, the data folders' `variables.tf` / `outputs.tf` / `terraform.tf`, `teams.tf`,
     `environments/base.tfvars.json`, `imports.tf`) change only through

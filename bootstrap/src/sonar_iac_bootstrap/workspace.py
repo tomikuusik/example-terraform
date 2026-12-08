@@ -52,5 +52,10 @@ class Workspace:
         return self.dir / "derived/written.json"
 
     @property
+    def starter_base(self) -> Path:
+        """The platform data as it was before the first generate-config: what `reset` puts back."""
+        return self.dir / "starter/base.tfvars.json"
+
+    @property
     def reports(self) -> Path:
         return self.dir / "reports"

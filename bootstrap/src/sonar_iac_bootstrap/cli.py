@@ -6,6 +6,7 @@ and applies are yours.
   uv run sonar-iac-bootstrap all [ENV]         # fetch + transform + generate, then prints the manual steps
   uv run sonar-iac-bootstrap <step> [ENV]      # one step: fetch transform generate
   uv run sonar-iac-bootstrap <command>         # one part of a step, with its own flags (--help)
+  uv run sonar-iac-bootstrap reset [ENV]       # delete what the bootstrap generated, to start again
 
 ENV is an environment (a folder of environments/); without one, the main environment. The main environment's
 bootstrap generates data/, which every environment shares. Any other environment is only adopted: its instance is
@@ -33,6 +34,7 @@ from collections.abc import Sequence
 from sonar_iac import issue_form
 from sonar_iac.command import Command, dispatch
 from sonar_iac.config import Config
+from sonar_iac_bootstrap import reset
 from sonar_iac_bootstrap.fetch import github, sonarqube
 from sonar_iac_bootstrap.generate import cleanup, imports, moved
 from sonar_iac_bootstrap.generate.config import command as config
@@ -55,6 +57,7 @@ PARTS: list[Command] = [
     imports.COMMAND,
     cleanup.COMMAND,
     moved.COMMAND,
+    reset.COMMAND,
 ]
 
 

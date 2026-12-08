@@ -5,6 +5,7 @@ wrote, for generate-imports."""
 
 import csv
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -51,6 +52,9 @@ class Writer:
         platform = force or not [f for f in existing if f.name not in GENERATED]
         if not platform:  # onboarded: only the permission sets the new projects use are added
             tfvars = (old := json.loads(base.read_text())) | {"permission_sets": dict(sorted((tfvars["permission_sets"] | old.get("permission_sets", {})).items()))}
+        if base.exists() and not self.ws.starter_base.exists():  # once: `reset` restores it
+            self.ws.starter_base.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(base, self.ws.starter_base)
         base.parent.mkdir(parents=True, exist_ok=True)
         base.write_text(json.dumps(tfvars, indent=2) + "\n")
         self.ws.written.write_text(json.dumps({"platform": platform, "paths": sorted(p for p, f in objects.items() if f not in kept)}, indent=1) + "\n")

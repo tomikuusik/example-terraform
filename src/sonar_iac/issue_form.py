@@ -20,7 +20,7 @@ from sonar_iac.issue_actions import ACTIONS, KEEP
 from sonar_iac.platform import KEY_PATTERN
 from sonar_iac.repository import Repository
 
-__all__ = ["KEEP", "build_issue_form", "collect", "unread"]
+__all__ = ["KEEP", "build_issue_form", "collect", "unread", "update"]
 
 
 def collect(repo: Repository) -> Json:
@@ -101,6 +101,16 @@ def build_issue_form(d: Json) -> str:
     return yaml.safe_dump(form, sort_keys=False, allow_unicode=True, width=200)
 
 
+def update(repo: Repository, path: Path | None = None) -> bool:
+    """Write the form if it differs from what the data give now; whether it was written."""
+    path, text = path or repo.cfg.issue_form_file, build_issue_form(collect(repo))
+    if path.exists() and path.read_text() == text:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    return True
+
+
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--check", action="store_true", help="do not write; exit 1 if anything is out of date")
     p.add_argument("--issue-form", help="the form to write (default: issue_form of the configuration)")
@@ -111,15 +121,14 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
         for f in ignored:
             print(f"ignored by OpenTofu: {f} - data/<kind>/*.tf, data/projects/<team>/*.tf", file=sys.stderr)
         sys.exit(1)
-    path, text = Path(args.issue_form) if args.issue_form else cfg.issue_form_file, build_issue_form(collect(Repository(cfg)))
-    if path.exists() and path.read_text() == text:
+    repo, path = Repository(cfg), Path(args.issue_form) if args.issue_form else cfg.issue_form_file
+    if path.exists() and path.read_text() == build_issue_form(collect(repo)):
         print("issue form up to date")
-        return
-    if args.check:
+    elif args.check:
         sys.exit(f"stale: {path} - run `mise run issue-form` and commit the result")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
-    print(f"wrote {path}")
+    else:
+        update(repo, path)
+        print(f"wrote {path}")
 
 
 COMMAND = Command("issue-form", "Write the GitHub issue form from the platform data and the module names in data/ (--check: fail if stale)", arguments, run, __doc__)
