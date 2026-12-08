@@ -28,7 +28,7 @@ jobs:
       - id: list
         env:
           ONLY: ${{ inputs.environment }}
-        run: .github/scripts/environments.sh "$ONLY" >> "$GITHUB_OUTPUT"
+        run: bin/environments "$ONLY" >> "$GITHUB_OUTPUT"
 
   tofu:
     needs: environments
@@ -56,9 +56,9 @@ jobs:
       - name: build image (buildah)
         run: buildah build --layers --format docker -t localhost/sonarqube-iac .
       - name: tofu check
-        run: .github/scripts/in-image.sh bin/tofu-check "$ENV_NAME"
+        run: bin/in-image bin/tofu-check "$ENV_NAME"
       - name: tofu plan
-        run: .github/scripts/in-image.sh bin/tofu-plan "$ENV_NAME"
+        run: bin/in-image bin/tofu-plan "$ENV_NAME"
       - name: summary
         if: always()
         run: |
@@ -68,4 +68,4 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: tofu apply
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: .github/scripts/in-image.sh bin/tofu-apply "$ENV_NAME"
+        run: bin/in-image bin/tofu-apply "$ENV_NAME"

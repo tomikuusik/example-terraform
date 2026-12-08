@@ -26,10 +26,10 @@ repos:
         pass_filenames: false
         files: ^((src|bootstrap|tests)/.*\.py|pyproject\.toml)$
       - id: shellcheck
-        name: shellcheck bin/, .github/scripts/
+        name: shellcheck bin/, bootstrap/*.sh
         language: system
         entry: shellcheck
-        files: ^(bin/([^.]+|functions\.sh)|\.github/scripts/[^/]+\.sh)$
+        files: ^(bin/|bootstrap/[^/]+\.sh$)
       - id: actionlint
         name: actionlint (workflows)
         language: system

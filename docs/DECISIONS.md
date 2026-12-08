@@ -2,6 +2,21 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: one repository layout (SQ-90, branch `refactor`)
+
+The layout and the rule of each folder: README, [Repository layout](../README.md#repository-layout). A test
+(`tests/test_layout.py`) fails when a tracked top-level entry or a `bin/` script is missing from it.
+
+| Move or decision | Why |
+|---|---|
+| `.github/scripts/environments.sh`, `in-image.sh`, `sonar-usage.sh` are `bin/environments`, `bin/in-image`, `bin/sonar-usage`. | One home for scripts: `bin/` is what a machine, the image and CI all run; `.github/` keeps GitHub's own files. |
+| Earlier in this run: `tools/` to `src/sonar_iac/`, the tests to `tests/` and `bootstrap/tests/`, `tools/README.md` to `docs/TOOLS.md`, the bootstrap's package to `bootstrap/src/` (SQ-85, SQ-86). | Recorded with those items. |
+| `data/`, `modules/`, `environments/` stay as they are. | The OpenTofu layout is not the problem, and every relative `source` depends on it. |
+| The `Dockerfile` stays at the root. | The build context is the repository, and that is where a reader looks first. |
+| A README stays next to what it describes (`bootstrap/`, `environments/<env>/`); every other document is in `docs/`. | The bootstrap's guide is deleted with it; an environment's guide is read in its folder. |
+| Generated files stay where their reader needs them, listed in the README with their generator; local output stays in `.reports/`, `.bootstrap/` and the environment's folder, all git-ignored. | GitHub reads the issue form from `.github/ISSUE_TEMPLATE/`, OpenTofu the folder files from the module. |
+| shellcheck now covers every file in `bin/` and `bootstrap/*.sh`. | The hook's pattern left out `bin/tofu-functions.sh` and the bootstrap's scripts. |
+
 ## 2026-12-08: the bootstrap composed, and one registry of resource kinds (SQ-89, branch `refactor`)
 
 `Converter` is gone. `Generator` (`generate/config/run.py`) builds the parts and passes each what it needs:

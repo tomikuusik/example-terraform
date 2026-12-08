@@ -31,7 +31,7 @@ jobs:
         env:
           SONAR_HOST: ${{ vars.SONAR_HOST }}
           SONAR_TOKEN: ${{ secrets.SONAR_READ_TOKEN }}
-        run: .github/scripts/sonar-usage.sh > usage.json
+        run: bin/sonar-usage > usage.json
 
       - name: list candidates and the issue changes
         run: |

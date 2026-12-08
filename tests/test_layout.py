@@ -1,0 +1,36 @@
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).parents[1]
+
+
+def section(title: str) -> str:
+    text = (REPO / "README.md").read_text()
+    start = text.index(f"### {title}\n")
+    return text[start:text.index("\n### ", start + 1)]
+
+
+def tracked() -> list[str]:
+    git = subprocess.run(["git", "-c", "safe.directory=*", "ls-files"], cwd=REPO, capture_output=True, text=True)
+    if git.returncode != 0:
+        pytest.skip("not a git checkout")
+    return git.stdout.splitlines()
+
+
+def test_the_layout_names_every_tracked_top_level_entry() -> None:
+    layout = section("Repository layout").split("Generated files are committed")[0]  # the first table: where a file goes
+    first_column = " ".join(line.split("|")[1] for line in layout.splitlines() if line.startswith("| `"))
+    named = {m.rstrip("/") for m in re.findall(r"`([^`]+)`", first_column)}
+    top = {f.split("/")[0] for f in tracked()}
+    assert top <= {n.split("/")[0] for n in named}, f"not in README's Repository layout: {sorted(top - {n.split('/')[0] for n in named})}"
+    listed = {n for n in named if not re.search(r"[<*]", n)}
+    assert all((REPO / n).exists() for n in listed), f"in the layout, not in the repository: {sorted(n for n in listed if not (REPO / n).exists())}"
+
+
+def test_every_script_in_bin_is_named() -> None:
+    layout = section("Repository layout")
+    scripts = {Path(f).name for f in tracked() if f.startswith("bin/")}
+    assert all(f"`{s}`" in layout for s in scripts), sorted(s for s in scripts if f"`{s}`" not in layout)

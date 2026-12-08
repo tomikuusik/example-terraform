@@ -62,7 +62,7 @@ Move or delete gates and profiles by hand. For the rules, see [`project:cleanup`
 ### Find unused gates, profiles and projects
 
 1. Optional: to include projects, export the project list as a JSON list of
-   `{key, name?, lastAnalysisDate?, ncloc?}`: `mise exec -- .github/scripts/sonar-usage.sh > usage.json`
+   `{key, name?, lastAnalysisDate?, ncloc?}`: `mise exec -- bin/sonar-usage > usage.json`
    (GET requests only). It joins `api/projects/search` with `api/measures/search` `ncloc`. The token needs
    *Administer System*: a *Browse*-only token lists only what it can browse.
 2. Run the tool:
@@ -186,7 +186,7 @@ its team's `local.team`). Gates and profiles are named by their module name. It 
 
 ### `cleanup-issues`
 
-Runs in the weekly `cleanup-scan.yml` workflow, after `.github/scripts/sonar-usage.sh` and
+Runs in the weekly `cleanup-scan.yml` workflow, after `bin/sonar-usage` and
 `cleanup:candidates --usage`. It keeps one open issue labelled `cleanup-candidate` per candidate, found by a
 hidden marker `<!-- cleanup:<id> -->` (for example `<!-- cleanup:gate:strict -->`):
 

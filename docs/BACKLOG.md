@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-90 | Put every file in its home: one documented repository layout | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-94 | Environments `main` and `test` on shared data: every script, command, task and CI job takes the environment | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-95 | `bootstrap reset <env>`: delete what the bootstrap generated, back to the starter | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-91 | Tool versions match in mise.toml and the Dockerfile: a check without mise fails on drift | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
@@ -55,16 +54,6 @@ Rules:
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
-
-### SQ-90: Put every file in its home: one documented repository layout
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | Decide and apply where code, scripts (`bin/`, `.github/scripts/`), generated files, local outputs (`.reports/`, `.bootstrap/`), docs and examples live; a README section that lists the layout and the rule for each folder. |
-| **Why** | A newcomer must find where a new file goes without reading the code. |
-| **Notes** | Keep the OpenTofu layout (`data/`, `modules/`, `environments/`) unless a change is clearly better; record each move in docs/DECISIONS.md. |
-| **Done when** | The README layout section matches `git ls-files`; `mise run check` passes. |
 
 ### SQ-94: Environments `main` and `test` on shared data: every script, command, task and CI job takes the environment
 
@@ -151,7 +140,7 @@ Rules:
 | | |
 |---|---|
 | **Status** | ![waiting](badges/waiting.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | Built: `cleanup-scan.yml`, `.github/scripts/sonar-usage.sh`, `sonar-iac cleanup-issues`. Left: the user's first run on GitHub. |
+| **What** | Built: `cleanup-scan.yml`, `bin/sonar-usage`, `sonar-iac cleanup-issues`. Left: the user's first run on GitHub. |
 | **Why** | Candidates reach a human as they appear, each decided on its own. |
 | **Notes** | Waits on the user: set `SONAR_HOST` / `SONAR_READ_TOKEN`, run it with `dry_run`, then without. Script and tool checked against a test instance; the `gh` steps never ran. |
 | **Done when** | The user's dry run lists the expected issues and a real run creates them. |

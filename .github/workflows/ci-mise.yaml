@@ -37,7 +37,7 @@ jobs:
       - id: list
         env:
           ONLY: ${{ inputs.environment }}
-        run: .github/scripts/environments.sh "$ONLY" >> "$GITHUB_OUTPUT"
+        run: bin/environments "$ONLY" >> "$GITHUB_OUTPUT"
 
   tofu:
     needs: environments

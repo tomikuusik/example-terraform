@@ -8,8 +8,7 @@ import pytest
 
 ROOT = Path(__file__).parents[2]
 BIN = ROOT / "bin"
-SCRIPTS = ROOT / ".github" / "scripts"
-USAGE = SCRIPTS / "sonar-usage.sh"
+USAGE = BIN / "sonar-usage"
 # Stands in for curl: N projects (FAKE_TOTAL), each with 10 lines of code; projects/search page FAKE_FAIL fails.
 FAKE_CURL = """#!/usr/bin/env python3
 import json, os, sys
@@ -148,14 +147,14 @@ def test_decrypt_needs_an_age_key(tmp_path: Path) -> None:
 
 
 def test_environments_list() -> None:
-    listing = subprocess.run([str(SCRIPTS / "environments.sh")], capture_output=True, text=True)
+    listing = subprocess.run([str(BIN / "environments")], capture_output=True, text=True)
     assert listing.returncode == 0 and "example" not in listing.stdout and '"main"' in listing.stdout, listing
-    assert subprocess.run([str(SCRIPTS / "environments.sh"), "main"], capture_output=True, text=True).stdout == 'list=["main"]\n'
+    assert subprocess.run([str(BIN / "environments"), "main"], capture_output=True, text=True).stdout == 'list=["main"]\n'
 
 
 @pytest.mark.parametrize("bad", ["example", "nope", "../main"])
 def test_environments_list_refuses(bad: str) -> None:
-    r = subprocess.run([str(SCRIPTS / "environments.sh"), bad], capture_output=True, text=True)
+    r = subprocess.run([str(BIN / "environments"), bad], capture_output=True, text=True)
     assert r.returncode == 1 and "not an environment" in r.stderr, (bad, r.stderr)
 
 
@@ -163,7 +162,7 @@ def test_in_image_passes_variables_by_name(tmp_path: Path) -> None:
     (tmp_path / "podman").write_text('#!/usr/bin/env bash\nprintf "%s\\n" "$@"\n')
     (tmp_path / "podman").chmod(0o755)
     podman_env = {"PATH": f"{tmp_path}:{os.environ['PATH']}", "SONAR_TOKEN": "SECRET-1", "TF_TOKEN_art_example_com": "SECRET-2"}
-    argv = subprocess.run([str(SCRIPTS / "in-image.sh"), "bin/tofu-plan", "main"], capture_output=True, text=True, env=podman_env, check=True).stdout.split("\n")
+    argv = subprocess.run([str(BIN / "in-image"), "bin/tofu-plan", "main"], capture_output=True, text=True, env=podman_env, check=True).stdout.split("\n")
     assert "SECRET" not in "".join(argv), "values never on the command line"
     assert {"SONAR_TOKEN", "TF_VAR_secured_settings", "SOPS_AGE_KEY", "TF_TOKEN_art_example_com"} <= set(argv) and argv[-3:-1] == ["bin/tofu-plan", "main"], argv
 

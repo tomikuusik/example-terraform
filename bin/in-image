@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# .github/scripts/in-image.sh <command...>: run a command in the image `ci.yaml` built with buildah, with the
+# bin/in-image <command...>: run a command in the image `ci.yaml` built with buildah, with the
 # repository at /repo. Only the variables below enter the container, passed by name: a value never appears in
 # a command line. The bin/tofu-* scripts check inside that each one they need is set.
 set -o nounset -o errexit -o pipefail
