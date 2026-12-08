@@ -107,6 +107,25 @@ def test_require_connection(tmp_path: Path) -> None:
     assert r.returncode == 2 and r.stderr.endswith("not set: SONAR_TOKEN (.mise.local.toml locally, the GitHub environment's secrets in CI)\n"), r.stderr
 
 
+def test_environment_connection() -> None:
+    script = f'source "{BIN}/tofu-functions.sh" && environment_connection "$1" && echo "$SONAR_TOKEN ${{SONAR_HOST:-}}"'
+    env = {"PATH": os.environ["PATH"], "SONAR_TOKEN": "plain", "SONAR_TOKEN_MY_TEST": "own", "SONAR_HOST_MY_TEST": "https://test"}
+    run_for = lambda name: subprocess.run(["bash", "-c", script, "_", name], capture_output=True, text=True, env=env, check=True).stdout  # noqa: E731
+    assert run_for("my-test") == "own https://test\n", "the environment's own variables win"
+    assert run_for("main") == "plain \n", "no own variable: the plain one"
+
+
+def test_sonar_usage_takes_an_environment(tmp_path: Path) -> None:
+    curl = tmp_path / "curl"
+    curl.write_text('#!/usr/bin/env bash\necho "$@" >> "$CALLS"\necho \'{"components": [], "measures": []}\'\n')
+    curl.chmod(0o755)
+    env = {"PATH": f"{tmp_path}:{os.environ['PATH']}", "CALLS": str(tmp_path / "calls"), "SONAR_HOST_TEST": "https://test/", "SONAR_TOKEN_TEST": "t"}
+    assert subprocess.run([str(USAGE), "test"], capture_output=True, text=True, env=env).stdout == "[]\n"
+    assert "https://test/api/projects/search" in (tmp_path / "calls").read_text()
+    r = subprocess.run([str(USAGE)], capture_output=True, text=True, env={"PATH": env["PATH"]})
+    assert r.returncode == 2 and "not set: SONAR_HOST SONAR_TOKEN" in r.stderr, r.stderr
+
+
 def test_apply_needs_a_saved_plan(tmp_path: Path) -> None:
     root = fake_repo(tmp_path)
     r = subprocess.run([str(root / "bin/tofu-apply"), "prod"], capture_output=True, text=True)

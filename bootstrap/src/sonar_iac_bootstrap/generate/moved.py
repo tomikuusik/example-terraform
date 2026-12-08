@@ -254,14 +254,15 @@ def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--rules", default=str(RULES_FILE), help="rules file (default: %(default)s)")
     p.add_argument("--env", help="environment whose root gets moved.tf / moved_imports.tf (default: main_environment of the configuration)")
     p.add_argument("--plan", help="`tofu show -json` of the plan (default: <environments_dir>/<env>/plan.json)")
-    p.add_argument("--report", help="report file (default: <bootstrap_dir>/reports/moved.md)")
+    p.add_argument("--report", help="report file (default: <bootstrap_dir>/<env>/reports/moved.md)")
     p.add_argument("--forget-unmatched", action="store_true",
                    help="forget every delete without a partner (removed, destroy = false) instead of failing - e.g. to drop the old provider")
     p.add_argument("--dry-run", action="store_true", help="print the blocks instead of writing the files")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
-    root = cfg.environment(args.env or cfg.main_environment)
+    env = cfg.environment_name(args.env)
+    root = cfg.environment(env)
     plan_path = Path(args.plan) if args.plan else root / "plan.json"
     if not plan_path.is_file():
         sys.exit(f"no plan JSON at {plan_path} - in the root: tofu plan -out=plan.tfplan && tofu show -json plan.tfplan > plan.json (or pass --plan)")
@@ -281,7 +282,7 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
             print(f"--- {name}\n{body}", end="")
     else:
         write_files(result, root)
-    report = Path(args.report) if args.report else Workspace.of(cfg).reports / "moved.md"
+    report = Path(args.report) if args.report else Workspace.of(cfg, env).reports / "moved.md"
     report.parent.mkdir(parents=True, exist_ok=True)
     mode = "--forget-unmatched: every unpaired delete is forgotten" if args.forget_unmatched else "unpaired deletes are reported (exit 1)"
     report.write_text("\n".join(["# moved blocks", "", summary, "", f"Mode: {mode}", "", f"## Unmatched ({len(result.unmatched)})", "",

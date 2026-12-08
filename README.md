@@ -193,15 +193,15 @@ integration, deletes it in SonarQube unless you first run
 
 ### Sort out `_cleanup`, `_conflict` and `_unowned`
 
-After the bootstrap, these folders hold the projects that need a decision. `.bootstrap/reports/config.md`
+After the bootstrap, these folders hold the projects that need a decision. `.bootstrap/main/reports/config.md`
 says why each project landed there.
 
 - To keep a project, move it into its `s<service_id>/` folder with a `move` row in the CSV below, or the issue
   form's `move` ([Move a project to another team](#move-a-project-to-another-team)). Moving the file by hand
   plans a delete.
 - To remove a project, follow [Delete a project](#delete-a-project).
-- To decide many at once, fill in `.bootstrap/reports/projects.csv` and run
-  `mise run project:cleanup -- .bootstrap/reports/projects.csv`.
+- To decide many at once, fill in `.bootstrap/main/reports/projects.csv` and run
+  `mise run project:cleanup -- .bootstrap/main/reports/projects.csv`.
 
 ### Move a project to another team
 
@@ -269,26 +269,53 @@ Remove their `user_roles` entries in the same change that deactivates them. Sona
 user's grants, so otherwise the plan creates them again and the apply fails with `User with login '...' is
 not found`.
 
-### Add another environment
+### Work with the environments
 
-An environment is one root module per SonarQube instance, for example a test instance.
-[environments/example](environments/example/README.md) shows every option once: its differences from the
-shared platform data in `terraform.auto.tfvars.json`, its own team folder, and resources only that environment has.
+An environment is one root module per SonarQube instance. The repository has two, on the same `data/`:
 
-1. Copy `environments/example` (or `environments/main`; after a bootstrap, only `environments/main` is left) to `environments/<env>`.
+| Environment | Instance | Its bootstrap |
+|---|---|---|
+| `main` | The one the data describes. | Generates `data/` and the platform data, and `environments/main/imports.tf`. |
+| `test` | A second instance that runs the same data; a change goes there first. | Only adopts: `environments/test/imports.tf` for what the data files describe and the instance has. No data file. |
+
+[`environments/example`](environments/example/README.md) is a sample, never applied: it shows every option once.
+
+Every command that touches one instance takes the environment; without one it is `main`:
+
+| Command | Environment |
+|---|---|
+| `mise run tofu:init`, `tofu:check`, `tofu:plan`, `tofu:apply -- <env>` (`bin/tofu-*`) | Required. |
+| `mise run plan:csv -- [<env>]` | `environments/<env>/plan.json` to `.reports/<env>/plan.csv`. |
+| `mise run bootstrap -- <step> [<env>]`, `mise run moved:generate -- [--env <env>]` | `.bootstrap/<env>/`, `environments/<env>/imports.tf` ([bootstrap/README.md](bootstrap/README.md#bootstrap-another-environment)). |
+| `bin/sonar-usage [<env>]`, `bin/environments [<env>]` | The instance's project list; the environments CI runs. |
+| CI | One job per environment. |
+
+Commands on the shared data (`folders`, `issue-form`, `project:rename`, `project:cleanup`, `cleanup:candidates`)
+take none: `data/` is the same for every environment. A rename checks the key pattern of each; a move writes its
+`moved` block into each root; a delete names the `state rm` for each.
+
+An environment keeps only what differs: its `terraform.auto.tfvars.json` over `environments/base.tfvars.json`
+(`base.tf` merges them: maps by key, the environment wins, `null` removes a base key; any other variable, lists
+included, replaced whole), its own `projects/<team>/`, its backend, secrets and state. A change to the base reaches
+every environment: try it in `test`'s file first, then move it.
+
+The connection is per environment. In CI the GitHub Environment `<env>` holds `SONAR_TOKEN`. On a machine,
+`SONAR_TOKEN_<ENV>` and `SONAR_HOST_<ENV>` (the name in upper case, `-` as `_`: `SONAR_TOKEN_TEST`) win over
+`SONAR_TOKEN` and `SONAR_HOST`, so one `.mise.local.toml` holds every instance.
+
+To add another environment:
+
+1. Copy `environments/test` to `environments/<env>`: it shares all of `data/` because it has a `teams.tf`, which
+   `mise run folders` keeps in step. For an instance with its own projects only, copy `environments/example`
+   instead, delete `teams.tf` if there is one, and call the folders it manages in its `main.tf`.
 2. Give it its own backend workspace in `terraform.tf`, and the GitHub Environments `<env>` and
    `<env>-plan` with its secrets ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 3. Write where it differs from `environments/base.tfvars.json` to its `terraform.auto.tfvars.json` (at least
    `sonar_host`, `sonar.core.serverBaseURL` and the `sonar.auth.*` settings in `settings`,
-   `secured_setting_keys`, the GitHub integration details in `alm`). `base.tf` merges the two: maps by key
-   (the environment wins, `null` removes a base key), any other variable (lists included) replaced whole.
-   A change to the base reaches every environment; try it in one environment's file first, then move it.
+   `secured_setting_keys`, the GitHub integration details in `alm`).
    Keep `base.tf` and `variables.tf` as copied: every root has the same two files (`mise run check` compares them).
-4. In its `main.tf`, call the folders it manages, whole: the shared `data/quality_gates`, `data/quality_profiles`,
-   the `data/projects/<team>` folders it has, or its own `environments/<env>/projects/<team>` (one `module` each,
-   as `environments/example/main.tf` does), and give the views the merged `projects` of those team modules. Only
-   `environments/main` gets a generated `teams.tf`. Put resources only it has in their own `.tf` files next to
-   `main.tf`; they may use the modules' outputs. Run `mise run folders` for its own team folders.
+4. Put resources only it has in their own `.tf` files next to `main.tf`; they may use the modules' outputs. Run
+   `mise run folders`, then `mise run bootstrap -- all <env>` to adopt what its instance already has.
 
 ### Fix a plan that fails after a change in the UI
 
@@ -345,7 +372,7 @@ would not plan the pull requests of `issue-to-pr` and `cleanup-to-pr`. Give them
 `PR_TOKEN`: a GitHub App installation token or a fine-grained token with *Contents* and *Pull requests* write
 on this repository. Without it, close and reopen such a pull request to start its plan.
 
-After the first apply after a bootstrap, delete `environments/main/imports.tf` in a pull request.
+After the first apply after a bootstrap, delete `environments/<env>/imports.tf` in a pull request.
 
 ### Keep secrets encrypted in the repository
 
@@ -430,7 +457,7 @@ Where a file goes. Every tracked top-level entry is in this table (`tests/test_l
 |---|---|---|
 | `data/` | The data files: what the instance should look like. | One object per `.tf` file, one `module` block; only `data/<kind>/*.tf` and `data/projects/<team>/*.tf` (anything else fails the check). Shared by every environment. Details: [Data files](#data-files). |
 | `modules/` | The OpenTofu modules the data files call: one object each, and `platform`. | `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tf`, a `tests/` with `tofu test` cases; no provider block, no data. |
-| `environments/` | One root module per SonarQube instance (`main`; `example` is the sample), and `base.tfvars.json`, the platform data every environment starts from. | An environment holds only what differs: backend, `terraform.auto.tfvars.json`, its own `projects/`, `secrets.enc.json`. `base.tf` and `variables.tf` are the same in every environment. |
+| `environments/` | One root module per SonarQube instance (`main` and `test`; `example` is the sample), and `base.tfvars.json`, the platform data every environment starts from. | An environment holds only what differs: backend, `terraform.auto.tfvars.json`, its own `projects/`, `secrets.enc.json`. `base.tf` and `variables.tf` are the same in every environment. |
 | `src/sonar_iac/` | The day-to-day tools: the package behind `sonar-iac` ([docs/TOOLS.md](docs/TOOLS.md)). | One module per command or job; local files only, never OpenTofu, never SonarQube; never imports the bootstrap. |
 | `tests/` | The tests of `src/sonar_iac/` (`test_<module>.py`) and of the scripts (`tests/bin/`). | pytest; fake data only; shared fixtures in `conftest.py`, shared text in `helpers.py`. |
 | `bootstrap/` | The one-time bootstrap, whole: the package `sonar_iac_bootstrap` (`src/`), its tests, `bootstrap.yaml`, its mise tasks and shell scripts ([bootstrap/README.md](bootstrap/README.md)). | Reads SonarQube and GitHub with GET only. Nothing outside the folder depends on it: delete it when done. |
@@ -450,7 +477,7 @@ Generated files are committed where their reader needs them, and change only thr
 
 | File | Generator |
 |---|---|
-| `data/<kind>/variables.tf`, `outputs.tf`, `terraform.tf`; the same in every team folder; `environments/main/teams.tf` | `mise run folders` |
+| `data/<kind>/variables.tf`, `outputs.tf`, `terraform.tf`; the same in every team folder; `teams.tf` of `environments/main` and of every environment that has one (`test`) | `mise run folders` |
 | `.github/ISSUE_TEMPLATE/sonarqube-project.yml` | `mise run issue-form` |
 | `environments/base.tfvars.json`, `environments/main/main.tf`, `outputs.tf` (once, then edited by hand); `environments/<env>/imports.tf`, `moved.tf`, `moved_imports.tf` | The bootstrap |
 
@@ -459,7 +486,7 @@ Local output is git-ignored and never committed:
 | Path | Written by |
 |---|---|
 | `.reports/` | The tools' reports (`candidates.json`, `delete_in_sonarqube.csv` …) and, per environment, `bin/tofu-plan` (`plan.txt`, `summary.md`) and `plan:csv`; `history/` keeps every run. |
-| `.bootstrap/` | The bootstrap: raw data, derived data, reports. Its values may be sensitive. |
+| `.bootstrap/<env>/` | The bootstrap of one environment: raw data, derived data, reports. Its values may be sensitive. |
 | `environments/<env>/.terraform/`, `plan.tfplan`, `plan.json`, `secrets.auto.tfvars.json`, `*.tfstate` | OpenTofu and `bin/tofu-*`. |
 | `.mise.local.toml`, `.env` | You: connection settings and secrets. |
 
@@ -473,11 +500,11 @@ Local output is git-ignored and never committed:
 | `data/applications/`, `data/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). Applied as they are; on a lower edition the apply fails. |
 | `data/projects/s<service_id>/` | The projects of one service, from the GitHub match; a module the environment calls as `team_s<service_id>`. `_team.tf` holds `local.team`, the values its projects share; each project file names the ones it uses. |
 | `data/projects/_cleanup/` | No analysis within `cleanup_after_days`, or never analyzed: candidates for deletion. |
-| `data/projects/_conflict/` | Ambiguous GitHub match: one key, several repositories, or several keys (`FOO:pay`, `FOO_pay`) for one repository. Generated anyway; fix by hand (`.bootstrap/reports/match.md`). |
+| `data/projects/_conflict/` | Ambiguous GitHub match: one key, several repositories, or several keys (`FOO:pay`, `FOO_pay`) for one repository. Generated anyway; fix by hand (`.bootstrap/main/reports/match.md`). |
 | `data/projects/_unowned/` | No GitHub repository matches the key, or the repository has no `service_id`. |
 | `data/projects/_<name>/` | Folders starting with `_` are not offered as teams in the issue form. |
 | `data/projects/<folder>/<KEY>.tf` | One project, one `module` block. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name. `variables.tf`, `outputs.tf` and `terraform.tf` of each folder, and `environments/main/teams.tf`, are generated: `mise run folders` after adding or deleting a file or a team folder (`--check` in pre-commit). |
-| `environments/<env>/` | One root module per SonarQube instance: backend, secrets, its differences from the platform data in `terraform.auto.tfvars.json` ([environments/main](environments/main/README.md); [environments/example](environments/example/README.md) shows every option). |
+| `environments/<env>/` | One root module per SonarQube instance: backend, secrets, its differences from the platform data in `terraform.auto.tfvars.json` ([environments/main](environments/main/README.md), [environments/test](environments/test/README.md); [environments/example](environments/example/README.md) shows every option). |
 | `modules/platform` | One input per platform value: the checks of each, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys` and `conventions` (what every `modules/project` follows). |
 | `modules/profile` | One quality profile: the profile (`prevent_destroy`; `parent` and `is_default` at creation only), its editor grants, its rule activations and deactivations, keyed by rule. |
 | `modules/project` | One project (`prevent_destroy`), one input per field: key, name, visibility, tags, roles, settings, gate, profiles, links, main branch, new code period, GitHub binding, and `conventions`. Applies them (standard groups and tags, permission sets into permissions) and checks the key pattern, set and standard group names, `binding.alm`. Outputs `key` and `resolved`. |
@@ -532,11 +559,12 @@ and mise loads it for every `mise run` and `mise exec`. The template is `.mise.l
 |---|---|---|
 | `SONAR_HOST` | Yes | URL of the SonarQube instance, for the bootstrap fetch. The bootstrap writes it to `sonar_host` in `environments/base.tfvars.json`, where OpenTofu reads it. |
 | `SONAR_TOKEN` | Yes | For the bootstrap fetch and OpenTofu (the provider reads it from the environment). User token of an admin, not an analysis token: *Administer System*, plus *Browse* on every project, including new ones. The default template must grant *Browse* to a group of the token's user, and no other template's key pattern may match. |
+| `SONAR_HOST_<ENV>`, `SONAR_TOKEN_<ENV>` | No | The same two for one environment, the name in upper case with `-` as `_` (`SONAR_TOKEN_TEST`): they win over the plain ones in `bin/tofu-* <env>`, `bin/sonar-usage <env>` and `mise run bootstrap -- <step> <env>`. |
 | `GH_TOKEN` | No | Read access to the orgs' custom properties, for the bootstrap fetch. Default: your `gh auth login`. For GitHub Enterprise Server, use `GH_ENTERPRISE_TOKEN`. |
 | `TF_VAR_secured_settings` | Once the environment's `secured_setting_keys` lists keys | JSON map `{"<key>.secured": "<value>"}`. The API never returns these values. |
 | `TF_VAR_alm_secrets` | Once the environment's `alm` has managed integrations | JSON `{"<alm key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
 
-After a bootstrap, `.bootstrap/reports/config.md` lists exactly which secret keys the generated data needs.
+After a bootstrap, `.bootstrap/main/reports/config.md` lists exactly which secret keys the generated data needs.
 The checks need none of them: `check`, `validate` and `tools:test` run without SonarQube. CI's plan and apply
 take them from each environment's GitHub Environments ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 

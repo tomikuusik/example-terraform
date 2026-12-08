@@ -1,10 +1,13 @@
 """Write `import` blocks for every object the data files describe that already exists in
 SonarQube, so the first apply adopts instead of duplicating. Offline, and WITHOUT a plan:
-the addresses are computed from the model sonar-iac-bootstrap generate-config wrote the data from (.bootstrap/derived/model.json)
+the addresses are computed from the model sonar-iac-bootstrap generate-config wrote the data from (.bootstrap/main/derived/model.json)
 and the root's platform data (base + its own), with the module names the data files got, and existence + server IDs
 come from the raw SonarQube data.
 
-  uv run sonar-iac-bootstrap generate-imports
+  uv run sonar-iac-bootstrap generate-imports [--env ENV]
+
+An environment other than the main one shares the data files, so it is only adopted: the same addresses, looked up
+in its own raw data (.bootstrap/<env>/raw/sonarqube), written to its own root. No data file is written for it.
 
 Every resource the data produces is sorted into one of:
   import      exists in the raw data and the provider can import it -> imports.tf
@@ -108,21 +111,30 @@ def render(imports: list[tuple[str, str]]) -> str:
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--model", help="the model generate-config wrote (default: <bootstrap_dir>/derived/model.json)")
-    p.add_argument("--snapshot", help="raw SonarQube data (default: <bootstrap_dir>/raw/sonarqube)")
-    p.add_argument("--env", help="environment whose root gets imports.tf (default: main_environment of the configuration)")
+    p.add_argument("--env", help="environment to adopt: its raw data is read, its root gets imports.tf (default: main_environment of the configuration)")
+    p.add_argument("--model", help="the model generate-config wrote (default: <bootstrap_dir>/<main environment>/derived/model.json)")
+    p.add_argument("--snapshot", help="raw SonarQube data (default: <bootstrap_dir>/<env>/raw/sonarqube)")
     p.add_argument("--only-creates", metavar="PLAN_JSON",
                    help="root with an existing state (e.g. after moved/forgotten blocks): import only what this plan wants to create")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
-    ws, env = Workspace.of(cfg), args.env or cfg.main_environment
+    env = cfg.environment_name(args.env)
+    ws, main = Workspace.of(cfg, env), Workspace.of(cfg)
     tfvars = load_platform(cfg, env)
-    snap = Snapshot.load(Path(args.snapshot) if args.snapshot else ws.snapshot)
-    model = Path(args.model) if args.model else ws.model
-    written = model.with_name(ws.written.name)
-    result = classify(planned(json.loads(model.read_text()), tfvars,
-                              json.loads(written.read_text()) if written.exists() else None), snap)
+    snapshot = Path(args.snapshot) if args.snapshot else ws.snapshot
+    model = Path(args.model) if args.model else main.model
+    if not model.exists():
+        sys.exit(f"no model at {model}: generate-config of {cfg.main_environment} writes it, and the addresses of every environment come from it"
+                 + ("" if env == cfg.main_environment else f" - bootstrap {cfg.main_environment} first"))
+    if not list(snapshot.glob("*.json")):
+        sys.exit(f"no raw SonarQube data in {snapshot}: run fetch for {env} first")
+    snap = Snapshot.load(snapshot)
+    # main: only what its last generate-config wrote (staged onboarding). Another environment adopts everything the
+    # data describe: it is planned against its own, empty state.
+    written = model.with_name(main.written.name)
+    staged = json.loads(written.read_text()) if env == cfg.main_environment and written.exists() else None
+    result = classify(planned(json.loads(model.read_text()), tfvars, staged), snap)
     uncovered: list[str] = []
     if args.only_creates:
         result, uncovered = only_creates(result, json.loads(Path(args.only_creates).read_text()))

@@ -11,6 +11,7 @@ the package `sonar_iac` never imports `sonar_iac_bootstrap` (ruff enforces it). 
 |---|---|
 | Bootstrap a repository for the first time | [Tutorial: bootstrap from an existing instance](#tutorial-bootstrap-from-an-existing-instance) |
 | Take over the platform first, then team by team | [Onboard step by step](#onboard-step-by-step) |
+| Adopt a second instance that runs the same data | [Bootstrap another environment](#bootstrap-another-environment) |
 | Take over a state that older code already manages | [Take over an existing state](#take-over-an-existing-state) |
 | Manage the GitHub integration and bindings | [Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings) |
 | Fix an error | [Troubleshooting](#troubleshooting) |
@@ -54,8 +55,8 @@ least:
 mise run bootstrap -- fetch
 ```
 
-The step writes the raw API data to `.bootstrap/raw/`, and nothing else. Check that
-`.bootstrap/raw/sonarqube/unreadable.json` is `[]` and `unreadable_bindings.json` is `{}`. If the first lists
+The step writes the raw API data to `.bootstrap/main/raw/`, and nothing else. Check that
+`.bootstrap/main/raw/sonarqube/unreadable.json` is `[]` and `unreadable_bindings.json` is `{}`. If the first lists
 projects, give the token's user *Browse* on them and fetch again; for the second, see
 [Troubleshooting](#troubleshooting).
 
@@ -65,7 +66,7 @@ projects, give the token's user *Browse* on them and fetch again; for the second
 mise run bootstrap -- transform
 ```
 
-Open `.bootstrap/reports/match.md`. It lists each project's repository (by binding or by key pattern), the
+Open `.bootstrap/main/reports/match.md`. It lists each project's repository (by binding or by key pattern), the
 conflicts, and the projects without a match. If too few projects match, adjust
 `github.match.key_patterns` and run `transform` again.
 
@@ -79,7 +80,7 @@ The step writes `data/`, the issue form, `environments/base.tfvars.json` (the pl
 and `environments/main/imports.tf`. It prints what the first plan must show, for example
 `2262 import, 4006 idempotent, 0 new`.
 
-Open `.bootstrap/reports/config.md`. It says where each project went and why, what stays unmanaged, what to
+Open `.bootstrap/main/reports/config.md`. It says where each project went and why, what stays unmanaged, what to
 check before the apply, and which secrets to provide. Put those secrets in `.mise.local.toml`.
 
 To generate again after a change, add `FORCE=1`: without it, `generate` keeps every data file that exists
@@ -162,6 +163,30 @@ fetch: hand edits are lost, a team's shared values are factored into its `_team.
 the folder it has on disk. `imports.tf` then holds the imports of everything; OpenTofu skips the ones it already
 manages, so the plan shows only real changes.
 
+### Bootstrap another environment
+
+`data/` is generated once, from the main environment's instance. Any other environment (`test`) shares it, so its
+bootstrap only adopts what the data files describe and its own instance already has:
+
+```bash
+mise run bootstrap -- all test       # or the steps: fetch test, generate test
+```
+
+| Step | For `main` | For another environment |
+|---|---|---|
+| `fetch` | SonarQube and GitHub to `.bootstrap/main/raw/`. | SonarQube to `.bootstrap/<env>/raw/`, with `SONAR_HOST_<ENV>` / `SONAR_TOKEN_<ENV>` (else the plain variables). No GitHub. |
+| `transform` | Matches projects to repositories. | Nothing: the match places projects in `data/`. |
+| `generate` | `data/`, the platform data, the issue form, `environments/main/imports.tf`, the cleanup CSVs. | `environments/<env>/imports.tf` and `.bootstrap/<env>/reports/imports.csv`. No data file. |
+
+The addresses come from the model of the main environment's last `generate` (`.bootstrap/main/derived/model.json`),
+the lookups from the environment's own raw data, and the platform data is the base with the environment's
+`terraform.auto.tfvars.json` over it. So bootstrap `main` first, and the other environment before you edit the data
+by hand. In `imports.csv`, `new` is what the data describes and that instance lacks: the apply creates it. What
+only that instance has is not adopted; `mise run cleanup:candidates -- --usage <file from bin/sonar-usage <env>>`
+lists its projects without a file.
+
+Then plan and apply that environment (`mise run tofu:plan -- <env>`), and delete its `imports.tf`.
+
 ### Bootstrap against the testbed
 
 [`../sonarqube-iac-testbed`](../../sonarqube-iac-testbed) runs a throwaway SonarQube with messy fake data
@@ -183,7 +208,7 @@ Don't reset or reseed the instance while someone else uses it. From this reposit
    it creates a token and, through a group `iac-bootstrap`, gives `admin` *Browse* on every private project,
    which `fetch` needs and the testbed doesn't grant. Locally, it writes `.mise.local.toml` (from the example
    if missing; other values kept), with `SETTINGS` pointing at `.bootstrap/settings.yaml`, which ignores
-   that group. It also copies the fake GitHub files to `.bootstrap/raw/github/`. Keep the example's fake
+   that group. It also copies the fake GitHub files to `.bootstrap/main/raw/github/`. Keep the example's fake
    `TF_VAR_secured_settings`: the testbed's one secured setting is that key.
 
 3. Bootstrap as in the tutorial, but don't fetch GitHub, because the files are in place.
@@ -208,23 +233,23 @@ Settings that the testbed run uses live in `.bootstrap/settings.yaml`, not `boot
 
 ### Check what the fetch read
 
-The raw data is plain JSON in `.bootstrap/raw/sonarqube/`. `projects.json` is a list with one object per
+The raw data is plain JSON in `.bootstrap/main/raw/sonarqube/`. `projects.json` is a list with one object per
 project. Examples:
 
 ```bash
 # projects with a binding, and per DevOps platform
-jq '[.[] | select(.binding != null)] | length' .bootstrap/raw/sonarqube/projects.json
-jq -r '[.[] | .binding.alm // "none"] | group_by(.) | map("\(.[0]): \(length)")[]' .bootstrap/raw/sonarqube/projects.json
+jq '[.[] | select(.binding != null)] | length' .bootstrap/main/raw/sonarqube/projects.json
+jq -r '[.[] | .binding.alm // "none"] | group_by(.) | map("\(.[0]): \(length)")[]' .bootstrap/main/raw/sonarqube/projects.json
 
 # one project's binding
-jq '.[] | select(.key == "PROJECT_KEY") | .binding' .bootstrap/raw/sonarqube/projects.json
+jq '.[] | select(.key == "PROJECT_KEY") | .binding' .bootstrap/main/raw/sonarqube/projects.json
 
 # the GitHub integration keys
-jq -r '.github[].key' .bootstrap/raw/sonarqube/alm.json
+jq -r '.github[].key' .bootstrap/main/raw/sonarqube/alm.json
 
 # gates and profiles, and how many are built in (built-ins get no file)
-jq '[length, (map(select(.isBuiltIn)) | length)]' .bootstrap/raw/sonarqube/quality_gates.json
-jq '[length, (map(select(.isBuiltIn)) | length)]' .bootstrap/raw/sonarqube/quality_profiles.json
+jq '[length, (map(select(.isBuiltIn)) | length)]' .bootstrap/main/raw/sonarqube/quality_gates.json
+jq '[length, (map(select(.isBuiltIn)) | length)]' .bootstrap/main/raw/sonarqube/quality_profiles.json
 ```
 
 A GitHub binding looks like `{"key": "<integration key>", "alm": "github", "repository": "my-org/my-repo", …}`.
@@ -285,7 +310,7 @@ managed". The bindings are managed anyway: every project bound to GitHub gets a 
    Any other address in that list is a real problem.
 
 4. Set the secrets, one entry per key in `alm` in `environments/base.tfvars.json`. The key is case-sensitive. To list the keys, run
-   `jq -r '.github[].key' .bootstrap/raw/sonarqube/alm.json`.
+   `jq -r '.github[].key' .bootstrap/main/raw/sonarqube/alm.json`.
 
    ```toml
    TF_VAR_alm_secrets = '{"KEY": {"client_secret": "...", "private_key": "...", "webhook_secret": "..."}}'
@@ -380,7 +405,7 @@ file.
    ```
 
    The summary reads `N moved, N imported, … N forgotten by [[forget]] rules, 0 unmatched`. Details are in
-   `.bootstrap/reports/moved.md`. If anything is unmatched, the tool writes nothing for it and exits 1: see
+   `.bootstrap/main/reports/moved.md`. If anything is unmatched, the tool writes nothing for it and exits 1: see
    [Fix unmatched deletes](#fix-unmatched-deletes), then go back to step 2.
 
 4. Plan again (step 2 without the `rm`). No deletes are left. Objects that the old state didn't manage, or
@@ -390,7 +415,7 @@ file.
    uv run sonar-iac-bootstrap generate-imports --only-creates environments/main/plan.json
    ```
 
-   Check `.bootstrap/reports/imports.csv` for "planned create, not covered by the generator" rows. A create
+   Check `.bootstrap/main/reports/imports.csv` for "planned create, not covered by the generator" rows. A create
    of an object that already exists fails or makes a duplicate.
 
 5. Plan again, then `mise run plan:csv`. Check:
@@ -416,7 +441,7 @@ Prefer a `[[forget]]` rule that names the provider or type.
 ### Fix unmatched deletes
 
 `moved:generate` fails with `FAILED: N unmatched deletes` when the plan wants to delete resources it can't pair
-with a create. Applying would really destroy them. `.bootstrap/reports/moved.md` lists each with its reason:
+with a create. Applying would really destroy them. `.bootstrap/main/reports/moved.md` lists each with its reason:
 
 | Reason | Cause | Fix |
 |---|---|---|
@@ -463,19 +488,19 @@ each other only through files.
 | Group | Rule |
 |---|---|
 | `fetch/` | Only grabs raw data from an API and writes it unchanged. No interpretation. |
-| `transform/` | Raw data to derived data (`.bootstrap/derived/`), offline. |
+| `transform/` | Raw data to derived data (`.bootstrap/main/derived/`), offline. |
 | `generate/` | Raw and derived data to files of this repository, offline. |
 | `lib/` | Shared code, no command. |
 
 | Part or file | Reads | Writes |
 |---|---|---|
-| `fetch-sonarqube` | SonarQube Web API (GET only) | `.bootstrap/raw/sonarqube/*.json` (`quality_profiles.json` holds each managed profile's and parent's `active_rules`) |
-| `fetch-github` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`. A repository list the token can't read only warns. | `.bootstrap/raw/github/<org>.json`, `.bootstrap/raw/github_repos/<org>.json` |
-| `transform-properties` | `.bootstrap/raw/github/` | `.bootstrap/derived/github_properties.json` (`<org>:<repo>` to `sof_code`, `service_id`) |
-| `transform-match` | Raw SonarQube projects, GitHub properties | `.bootstrap/derived/project_properties.json`, `.bootstrap/reports/match.md` |
-| `generate-config` | Raw SonarQube data, project properties, settings | `data/`, `environments/base.tfvars.json` (the platform data, one variable each: `sonar_host` from `SONAR_HOST`, `permission_template_name`, `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `settings`, `multi_settings`, `field_settings`, `secured_setting_keys`, `new_code_period`, `alm`), `environments/main/main.tf` and `outputs.tf`, and the files `sonar-iac folders` generates (each folder's `variables.tf`, `outputs.tf`, `terraform.tf`, `environments/main/teams.tf`), `.bootstrap/derived/model.json` (what the data files were written from), `.bootstrap/reports/config.md` |
-| `generate-imports` | `.bootstrap/derived/model.json`, the platform data and raw SonarQube data. No plan. | `environments/main/imports.tf`, `.bootstrap/reports/imports.csv` |
-| `generate-cleanup` | Raw SonarQube data (including `measures.json`), project properties, GitHub repository lists, settings | `.bootstrap/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` |
+| `fetch-sonarqube` | SonarQube Web API (GET only) | `.bootstrap/main/raw/sonarqube/*.json` (`quality_profiles.json` holds each managed profile's and parent's `active_rules`) |
+| `fetch-github` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`. A repository list the token can't read only warns. | `.bootstrap/main/raw/github/<org>.json`, `.bootstrap/main/raw/github_repos/<org>.json` |
+| `transform-properties` | `.bootstrap/main/raw/github/` | `.bootstrap/main/derived/github_properties.json` (`<org>:<repo>` to `sof_code`, `service_id`) |
+| `transform-match` | Raw SonarQube projects, GitHub properties | `.bootstrap/main/derived/project_properties.json`, `.bootstrap/main/reports/match.md` |
+| `generate-config` | Raw SonarQube data, project properties, settings | `data/`, `environments/base.tfvars.json` (the platform data, one variable each: `sonar_host` from `SONAR_HOST`, `permission_template_name`, `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `settings`, `multi_settings`, `field_settings`, `secured_setting_keys`, `new_code_period`, `alm`), `environments/main/main.tf` and `outputs.tf`, and the files `sonar-iac folders` generates (each folder's `variables.tf`, `outputs.tf`, `terraform.tf`, `environments/main/teams.tf`), `.bootstrap/main/derived/model.json` (what the data files were written from), `.bootstrap/main/reports/config.md` |
+| `generate-imports` | `.bootstrap/main/derived/model.json`, the platform data and raw SonarQube data. No plan. | `environments/main/imports.tf`, `.bootstrap/main/reports/imports.csv` |
+| `generate-cleanup` | Raw SonarQube data (including `measures.json`), project properties, GitHub repository lists, settings | `.bootstrap/main/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` |
 | `moved` | Your `environments/main/plan.json`, `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf`, plus `moved_imports.tf` |
 | `lib/sonar.py` | — | Read-only SonarQube API client, progress output |
 | `generate/resources.py` | — | The registry of resource kinds: for each, where its instances are, whether one exists in the raw data, its import ID, and whether it can safely be created instead |
@@ -523,7 +548,7 @@ Environment variables of the steps (each also a flag: `--settings`, `--onboard`,
 | `NO_GITHUB=1` | Skips the GitHub fetch and match: no `sof_code` or `service_id`. |
 
 The parts' flags set input and output paths (default: under `bootstrap_dir` of `sonar-iac.toml`, `.bootstrap/`),
-the environment whose root is written (`generate-imports --env`, `moved --env`; default `main_environment`), the
+the environment (`fetch-sonarqube --env`, `generate-imports --env`, `moved --env`; default `main_environment`; the steps take it as an argument), the
 move rules (`moved --rules`) and `--workers` (parallel SonarQube requests, default 8).
 
 ### Project folders
@@ -552,7 +577,7 @@ What `generate` writes for gates and profiles:
 ### Import classes
 
 `generate-imports` computes every resource address from the model `generate-config` wrote the data files from
-(`.bootstrap/derived/model.json`), with the same module names (`module.team_<folder>.module.<key>…`) and the modules'
+(`.bootstrap/main/derived/model.json`), with the same module names (`module.team_<folder>.module.<key>…`) and the modules'
 `for_each` keys, and looks each object up in the raw data. Run it right after `generate-config`, before any hand edit:
 
 | Class | Meaning |
@@ -562,7 +587,7 @@ What `generate` writes for gates and profiles:
 | new | Not in SonarQube: a normal create, as for every project added later. |
 | conflict | Exists, can't be imported, and a create would fail. `generate` exits 1. Today only the GitHub integration with `manage_alm: true`. |
 
-It covers only the objects `generate` wrote in its last run (`.bootstrap/derived/written.json`), and the platform
+It covers only the objects `generate` wrote in its last run (`.bootstrap/main/derived/written.json`), and the platform
 only if that run wrote it.
 
 With `--only-creates PLAN_JSON`, the script keeps only what that plan creates, and lists planned creates it
@@ -652,15 +677,15 @@ generated data doesn't manage built-ins.
 
 ### Reports
 
-Every tool writes its report to `.bootstrap/reports/`, and a copy of each run to
-`.bootstrap/reports/history/<UTC time>/`. The folder is git-ignored, because values may be sensitive.
+Every tool writes its report to `.bootstrap/main/reports/`, and a copy of each run to
+`.bootstrap/main/reports/history/<UTC time>/`. The folder is git-ignored, because values may be sensitive.
 
 | File | From | Contents |
 |---|---|---|
 | `match.md` | `transform-match` | GitHub to SonarQube: by binding, by key pattern, conflicts, unmatched, suggested bindings. |
 | `config.md` | `generate-config` | Where each project went and why, what is left as is or not managed, permissions that differ, what to check before the apply, secrets to provide. |
 | `needs_rename.csv` | `generate-config` | Gates and profiles with `/` in the name, whose associations are left out. |
-| `projects.csv` | `generate-cleanup` | One row per project, to decide what to delete or move: folder and reason, last analysis, branches, gate, profiles, tags, views, `sof_code`, `service_id`, repository, conflict, binding, lines of code, issues, repository archived or last push, and `action` / `team` filled in with a suggestion (`keep`, `delete`, `move` + `team`, `decide`). Review it, then run `mise run project:cleanup -- .bootstrap/reports/projects.csv`, which refuses `decide` rows. |
+| `projects.csv` | `generate-cleanup` | One row per project, to decide what to delete or move: folder and reason, last analysis, branches, gate, profiles, tags, views, `sof_code`, `service_id`, repository, conflict, binding, lines of code, issues, repository archived or last push, and `action` / `team` filled in with a suggestion (`keep`, `delete`, `move` + `team`, `decide`). Review it, then run `mise run project:cleanup -- .bootstrap/main/reports/projects.csv`, which refuses `decide` rows. |
 | `quality_gates.csv` | `generate-cleanup` | Default, built-in, projects, conditions, CaYC status, `same_as`, `suggested_action` (`keep`, `delete`, `merge` + `merge_into`). |
 | `quality_profiles.csv` | `generate-cleanup` | Language, parent, default, built-in, projects, active and deprecated rules, rules updated, `suggested_action` (`delete` only if unused and no profile inherits from it). |
 | `imports.csv` | `generate-imports` | Every resource of the first apply: `import` with ID, `idempotent`, `new`, `conflict`, and planned creates not covered. |
@@ -676,7 +701,7 @@ this is the GitHub integration, and expected. See step 5 of
 
 **`generate` exits with `project binding(s) the token cannot read`.** `fetch` got an error other than
 SonarQube's "not bound" 404 for these projects (listed with the status in
-`.bootstrap/raw/sonarqube/unreadable_bindings.json`). Without the binding, the data would drop it and the
+`.bootstrap/main/raw/sonarqube/unreadable_bindings.json`). Without the binding, the data would drop it and the
 apply would delete it. A 401 or 403: use a user token of an admin. A 404 "not found": the project was
 deleted or renamed during the fetch. Then fetch again.
 

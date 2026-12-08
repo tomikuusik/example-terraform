@@ -115,10 +115,10 @@ def match(projects: list[Json], repos: dict[str, Json], cfg: Match) -> tuple[dic
 
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--settings", help="bootstrap settings (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
-    p.add_argument("--sonarqube", help="raw SonarQube projects (default: <bootstrap_dir>/raw/sonarqube/projects.json)")
-    p.add_argument("--github", help="the GitHub properties (default: <bootstrap_dir>/derived/github_properties.json)")
-    p.add_argument("--out", help="project key => properties (default: <bootstrap_dir>/derived/project_properties.json)")
-    p.add_argument("--report", help="report file (default: <bootstrap_dir>/reports/match.md)")
+    p.add_argument("--sonarqube", help="raw SonarQube projects (default: <bootstrap_dir>/<main environment>/raw/sonarqube/projects.json)")
+    p.add_argument("--github", help="the GitHub properties (default: <bootstrap_dir>/<main environment>/derived/github_properties.json)")
+    p.add_argument("--out", help="project key => properties (default: <bootstrap_dir>/<main environment>/derived/project_properties.json)")
+    p.add_argument("--report", help="report file (default: <bootstrap_dir>/<main environment>/reports/match.md)")
 
 
 def run(args: argparse.Namespace, config: Config) -> None:

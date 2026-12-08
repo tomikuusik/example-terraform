@@ -5,8 +5,8 @@ takes the platform data as its variables (`../base.tfvars.json`, with its own `t
 `base.tf`), and calls `modules/platform` with one input
 per value (their checks and the instance-wide resources), then the data folders as modules: `data/quality_gates`,
 `data/quality_profiles`, one module per `data/projects/<team>` (`teams.tf`), `data/applications` and
-`data/portfolios`. To add another instance, see
-[Add another environment](../../README.md#add-another-environment).
+`data/portfolios`. [environments/test](../test/README.md) runs the same data on a second instance; for the rules, see
+[Work with the environments](../../README.md#work-with-the-environments).
 
 ## Run OpenTofu
 

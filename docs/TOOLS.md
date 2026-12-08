@@ -91,7 +91,7 @@ Open `.reports/main/plan.csv` and filter the `change` column. For another enviro
 
 | Command (`sonar-iac …`) or module | Task | Reads | Writes |
 |---|---|---|---|
-| `folders` | `mise run folders` (`--check` in pre-commit) | The object files of each data folder and of `environments/<env>/projects/<team>` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `environments/main/teams.tf` (one `module "team_<folder>"` per `data/projects` folder) |
+| `folders` | `mise run folders` (`--check` in pre-commit) | The object files of each data folder and of `environments/<env>/projects/<team>` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `teams.tf` of `environments/main` and of every environment that has one, such as `test` (one `module "team_<folder>"` per `data/projects` folder) |
 | `issue-form` | `mise run issue-form` (`--check` in pre-commit) | `permission_sets`, `project_key_pattern` in the platform data (`environments/base.tfvars.json` + `environments/main`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
 | `issue` | GitHub Actions (issue to PR) | The parsed issue form (`$ISSUE_JSON`) | See [`issue`](#issue). |
 | `rename` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/`, each environment's `project_key_pattern` | The renamed file and module, the views listing the key, a `moved` block in the team folder's `moved.tf` |

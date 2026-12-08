@@ -1,13 +1,13 @@
 """Write the generated files of every data folder from its object files (SQ-77): variables.tf, outputs.tf,
-terraform.tf, and environments/main/teams.tf (one module per data/projects folder). Run it after adding, renaming
+terraform.tf, and each sharing environment's teams.tf (one module per data/projects folder). Run it after adding, renaming
 or deleting an object file or a team folder; the bootstrap writes the same files.
 
   uv run sonar-iac folders           # (re)write the files
   uv run sonar-iac folders --check   # exit 1 if any is stale (pre-commit, CI)
 
 Folders: data/quality_gates, data/quality_profiles, data/applications, data/portfolios, data/projects/<team>,
-environments/<env>/projects/<team>. Only environments/main gets a teams.tf: other environments call the folders
-they manage in their main.tf.
+environments/<env>/projects/<team>. teams.tf is kept in the main environment and in every environment that has one
+(`test`: the same data, another instance); an environment without one calls the folders it manages in its main.tf.
 """
 
 import argparse
@@ -38,6 +38,7 @@ DESCRIPTIONS = {
     "applications": "Application key => key of the created application (module.applications.all).",
 }
 VIEWS = {"applications": ("projects",), "portfolios": ("projects", "applications")}
+TEAMS = "teams.tf"  # in an environment that runs every data/projects folder
 KINDS = ("quality_gates", "quality_profiles", "applications", "portfolios")  # the data folders that are not team folders
 
 
@@ -94,9 +95,9 @@ def all_files(repo: Repository) -> dict[str, str]:
     for d in [*(cfg.data / k for k in KINDS), *(t.path for t in repo.team_folders())]:
         if d.is_dir():
             out |= folder_files(d.relative_to(cfg.root).as_posix(), modules(d))
-    if cfg.main.is_dir():
-        out[(cfg.main / "teams.tf").relative_to(cfg.root).as_posix()] = teams(
-            [t.name for t in repo.projects.teams()], Path(os.path.relpath(cfg.projects, cfg.main)).as_posix())
+    for env in repo.sharing():
+        out[(env / TEAMS).relative_to(cfg.root).as_posix()] = teams(
+            [t.name for t in repo.projects.teams()], Path(os.path.relpath(cfg.projects, env)).as_posix())
     return out
 
 

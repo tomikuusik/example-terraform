@@ -47,6 +47,8 @@ def test_settings_for_a_part(tmp_path: Path) -> None:
         settings_for(str(tmp_path / "nope.yaml"), cfg)
 
 
-def test_workspace_is_the_bootstrap_dir_of_the_configuration(tmp_path: Path) -> None:
-    ws = Workspace.of(Config(root=tmp_path, bootstrap_dir=Path("b")))
-    assert (ws.snapshot, ws.model, ws.reports) == (tmp_path / "b/raw/sonarqube", tmp_path / "b/derived/model.json", tmp_path / "b/reports")
+def test_a_workspace_per_environment_under_the_bootstrap_dir(tmp_path: Path) -> None:
+    cfg = Config(root=tmp_path, bootstrap_dir=Path("b"))
+    ws = Workspace.of(cfg)
+    assert (ws.snapshot, ws.model, ws.reports) == (tmp_path / "b/main/raw/sonarqube", tmp_path / "b/main/derived/model.json", tmp_path / "b/main/reports")
+    assert Workspace.of(cfg, "test").snapshot == tmp_path / "b/test/raw/sonarqube", "another environment, another instance"

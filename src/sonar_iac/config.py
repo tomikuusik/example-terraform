@@ -10,6 +10,7 @@ refuses. The bootstrap loads its settings (bootstrap.yaml) with it.
 
 import dataclasses
 import os
+import re
 import tomllib
 import types
 from collections.abc import Mapping
@@ -22,6 +23,9 @@ FILE = "sonar-iac.toml"
 ENV_PREFIX = "SONAR_IAC_"
 
 
+ENVIRONMENT = r"[A-Za-z0-9_-]+"  # a folder of environments/: letters, digits, _ and -
+
+
 class ConfigError(Exception):
     pass
 
@@ -32,14 +36,14 @@ class Config:
     data_dir: Path = Path("data")  # the data files: quality_gates/, quality_profiles/, applications/, portfolios/, projects/<team>/
     environments_dir: Path = Path("environments")  # one root module per SonarQube instance, and base.tfvars.json
     modules_dir: Path = Path("modules")  # the OpenTofu modules the data files call
-    main_environment: str = "main"  # the root that calls every data/projects folder (teams.tf); its platform data feeds the issue form
+    main_environment: str = "main"  # its bootstrap generates data/; its platform data feeds the issue form; the default of every [ENV]
     sample_environments: list[str] = field(default_factory=lambda: ["example"])  # roots CI never applies
     reports_dir: Path = Path(".reports")  # local output of the tools and bin/tofu-plan (git-ignored)
     issue_form: Path = Path(".github/ISSUE_TEMPLATE/sonarqube-project.yml")  # generated
     stale_after_days: int = 180  # candidates: a project without analysis for longer is stale
     issue_env_var: str = "ISSUE_JSON"  # issue: the variable holding the parsed issue form
     cleanup_env_var: str = "ISSUE_BODY"  # approve-cleanup: the variable holding the issue body
-    bootstrap_dir: Path = Path(".bootstrap")  # the bootstrap's raw data, derived data and reports (git-ignored)
+    bootstrap_dir: Path = Path(".bootstrap")  # the bootstrap's raw data, derived data and reports, per environment (git-ignored)
     bootstrap_settings: Path = Path("bootstrap/bootstrap.yaml")
     # not a key: where the paths above start
     root: Path = Path(".")
@@ -67,7 +71,16 @@ class Config:
         return self.environments / "base.tfvars.json"
 
     def environment(self, name: str) -> Path:
+        """An environment's root module."""
         return self.environments / name
+
+    def environment_name(self, name: str | None) -> str:
+        """The environment a command works on: name, or the main one. ConfigError if it has no root module."""
+        name = name or self.main_environment
+        if not re.fullmatch(ENVIRONMENT, name) or not self.environment(name).is_dir():
+            known = sorted(d.name for d in self.environments.glob("*/") if d.is_dir())
+            raise ConfigError(f"not an environment: {self.environments_dir.as_posix()}/{name} - one of: {' '.join(known)}")
+        return name
 
     @property
     def main(self) -> Path:

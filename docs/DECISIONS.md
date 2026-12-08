@@ -2,6 +2,20 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: environments `main` and `test` in the tools (SQ-94, branch `refactor`)
+
+The owner's decision is above (2026-12-08, environments `main` and `test`). How it is built:
+
+| Decision | Why |
+|---|---|
+| An environment runs every `data/projects` folder when it has a `teams.tf`: `mise run folders` keeps the file in `main` and in every environment that has one. `environments/test` has one; `example` and an environment with its own folders have none. | No new setting: the file both asks for the shared data and holds it. An environment that manages only some folders (SQ-73) still works. |
+| Commands on the shared data (`folders`, `issue`, `rename`, `cleanup`, `candidates`, `issue-form`) take no environment. | There is one `data/`. They already act for every environment: key patterns, `moved` blocks and `state rm` per root. |
+| The bootstrap's steps take the environment as an argument (`mise run bootstrap -- all test`), the parts as `--env`. For an environment other than `main`: `fetch` reads only SonarQube, `transform` does nothing, `generate` runs only `generate-imports`. | `data/` comes from `main`'s instance; GitHub's properties only place projects in `data/`. |
+| `generate-imports --env <env>` takes the addresses from `main`'s model, the lookups from the environment's raw data, the platform data from the base with the environment's file over it, and ignores `written.json`. | The environment has its own, empty state, so it adopts everything the data describes, not only `main`'s last stage. Limit: it needs `main`'s model (SQ-96). |
+| `.bootstrap/<env>/` per environment (`raw/`, `derived/`, `reports/`); `.bootstrap/settings.yaml` of the testbed guide stays outside. `.reports/<env>/` was per environment already. | Each environment is another instance. Existing `.bootstrap/raw` folders must move to `.bootstrap/main/raw`. |
+| Connection per environment: `SONAR_HOST_<ENV>` / `SONAR_TOKEN_<ENV>` win over the plain variables, in `bin/tofu-*`, `bin/sonar-usage` and the fetch. | CI needs nothing new (a GitHub Environment sets the plain ones); one `.mise.local.toml` holds both instances. The secrets OpenTofu writes stay per environment in `secrets.enc.json` or the GitHub Environment. |
+| `environments/test` is committed with `main`'s `main.tf`, its own backend workspace and URL, and a `tofu test` of its merge. | `mise run check` validates and tests it; CI's matrix picks it up (`bin/environments`). |
+
 ## 2026-12-08: one repository layout (SQ-90, branch `refactor`)
 
 The layout and the rule of each folder: README, [Repository layout](../README.md#repository-layout). A test

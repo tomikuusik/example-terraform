@@ -156,6 +156,11 @@ class Repository:
         """The environments CI applies."""
         return environments(self.cfg)
 
+    def sharing(self) -> list[Path]:
+        """The roots that run every data/projects folder: the main environment, and each one with a teams.tf (it
+        asks for the same data by having the file). Their teams.tf is generated."""
+        return [d for d in sorted(self.cfg.environments.glob("*/")) if d.is_dir() and (d == self.cfg.main or (d / "teams.tf").exists())]
+
     def platform(self, env: str | None = None) -> Json:
         """The platform data of an environment (the main one by default): the base with its own file over it."""
         return load_platform(self.cfg, env or self.cfg.main_environment)

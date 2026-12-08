@@ -27,6 +27,18 @@ environment_dir() {
   echo "$dir"
 }
 
+# environment_connection <env>: use the environment's own connection when the caller has one. SONAR_TOKEN_<ENV> and
+# SONAR_HOST_<ENV> (the name in upper case, - as _) replace SONAR_TOKEN and SONAR_HOST, so one .mise.local.toml
+# holds every instance. In CI the GitHub Environment sets the plain variables.
+environment_connection() {
+  local suffix=${1^^} name
+  suffix=${suffix//-/_}
+  for name in SONAR_TOKEN SONAR_HOST; do
+    local own=${name}_$suffix
+    [[ -z ${!own:-} ]] || export "$name=${!own}"
+  done
+}
+
 # The remote backend's host in the environment's terraform.tf; empty without one.
 backend_host() {
   sed -n 's/^[[:space:]]*hostname[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$1/terraform.tf" | head -1

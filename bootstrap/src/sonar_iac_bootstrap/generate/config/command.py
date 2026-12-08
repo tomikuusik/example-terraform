@@ -13,7 +13,7 @@ Staged onboarding: --onboard names what this run adds: team folders (s42, _unown
 (the platform data, gates and profiles only); default: every project. A run keeps every file that exists and writes
 the rest; a project added to a team folder on disk gets its own values in full. --force rewrites everything on disk
 and what --onboard adds; a project on disk keeps its folder.
-Everything that cannot be expressed in the data files is listed in .bootstrap/reports/config.md -
+Everything that cannot be expressed in the data files is listed in .bootstrap/main/reports/config.md -
 read it before planning.
 """
 
@@ -33,10 +33,10 @@ from sonar_iac_bootstrap.workspace import Workspace
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--snapshot", help="raw SonarQube data (default: <bootstrap_dir>/raw/sonarqube)")
-    p.add_argument("--properties", help="project key => sof_code/service_id; skipped if missing (default: <bootstrap_dir>/derived/project_properties.json)")
+    p.add_argument("--snapshot", help="raw SonarQube data (default: <bootstrap_dir>/<main environment>/raw/sonarqube)")
+    p.add_argument("--properties", help="project key => sof_code/service_id; skipped if missing (default: <bootstrap_dir>/<main environment>/derived/project_properties.json)")
     p.add_argument("--settings", help="bootstrap settings (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
-    p.add_argument("--report", help="report file (default: <bootstrap_dir>/reports/config.md)")
+    p.add_argument("--report", help="report file (default: <bootstrap_dir>/<main environment>/reports/config.md)")
     p.add_argument("--force", action="store_true", help="overwrite existing data files (never deletes any)")
     p.add_argument("--onboard", help="what this run adds: team folders and project keys (space or comma separated), or none; default: all")
 

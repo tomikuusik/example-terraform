@@ -47,8 +47,8 @@ def fetch_org(org: str, host: str, path: str = "properties/values") -> list[Json
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--settings", help="bootstrap settings (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
     p.add_argument("--org", action="append", help="org to fetch (repeatable; default: github.orgs from the settings)")
-    p.add_argument("--out", help="output directory (default: <bootstrap_dir>/raw/github)")
-    p.add_argument("--repos-out", help="repository lists (default: <bootstrap_dir>/raw/github_repos)")
+    p.add_argument("--out", help="output directory (default: <bootstrap_dir>/<main environment>/raw/github)")
+    p.add_argument("--repos-out", help="repository lists (default: <bootstrap_dir>/<main environment>/raw/github_repos)")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:

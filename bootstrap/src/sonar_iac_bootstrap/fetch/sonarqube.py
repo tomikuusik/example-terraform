@@ -2,7 +2,7 @@
 per area. Read-only - nothing is changed on the server. No interpretation happens here;
 the transform and generate steps work on these files.
 
-  uv run sonar-iac-bootstrap fetch-sonarqube          # SONAR_HOST / SONAR_TOKEN from the environment (.mise.local.toml)
+  uv run sonar-iac-bootstrap fetch-sonarqube [--env ENV]   # SONAR_HOST / SONAR_TOKEN (or SONAR_HOST_<ENV> …) from .mise.local.toml
 
 The token needs 'Administer System' and Browse on every project (projects it cannot read
 are listed in unreadable.json, bindings it cannot read in unreadable_bindings.json). Secret values are never readable via the
@@ -188,14 +188,16 @@ def export_all(api: Sonar, workers: int) -> dict[str, object]:
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--out", help="snapshot directory (default: <bootstrap_dir>/raw/sonarqube)")
-    p.add_argument("--host", help="SonarQube URL (default: SONAR_HOST)")
+    p.add_argument("--env", help="environment whose instance is read (default: main_environment of the configuration)")
+    p.add_argument("--out", help="snapshot directory (default: <bootstrap_dir>/<env>/raw/sonarqube)")
+    p.add_argument("--host", help="SonarQube URL (default: SONAR_HOST_<ENV>, else SONAR_HOST)")
     p.add_argument("--workers", type=int, default=8, help="parallel requests (default: %(default)s)")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
-    api = Sonar.from_env(args.host)
-    out = Path(args.out) if args.out else Workspace.of(cfg).snapshot
+    env = cfg.environment_name(args.env)
+    api = Sonar.from_env(env, args.host)
+    out = Path(args.out) if args.out else Workspace.of(cfg, env).snapshot
     out.mkdir(parents=True, exist_ok=True)
     snapshot = export_all(api, args.workers)
     for name, data in snapshot.items():
@@ -203,4 +205,4 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     print(f"wrote snapshot of {api.host} to {out}/")
 
 
-COMMAND = Command("fetch-sonarqube", "Save the raw SonarQube data (GET only): .bootstrap/raw/sonarqube/", arguments, run, __doc__)
+COMMAND = Command("fetch-sonarqube", "Save the raw SonarQube data (GET only): .bootstrap/main/raw/sonarqube/", arguments, run, __doc__)

@@ -1,4 +1,5 @@
-"""Where the bootstrap keeps its local data: the folder .bootstrap/ (bootstrap_dir of the configuration, git-ignored)."""
+"""Where the bootstrap keeps its local data: one folder per environment, .bootstrap/<env>/ (bootstrap_dir of the
+configuration, git-ignored). Each environment is its own SonarQube instance, so nothing in it is shared."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,8 +12,9 @@ class Workspace:
     dir: Path
 
     @classmethod
-    def of(cls, cfg: Config) -> "Workspace":
-        return cls(cfg.bootstrap)
+    def of(cls, cfg: Config, env: str | None = None) -> "Workspace":
+        """The workspace of an environment; without one, of the main environment, whose bootstrap generates data/."""
+        return cls(cfg.bootstrap / (env or cfg.main_environment))
 
     @property
     def snapshot(self) -> Path:

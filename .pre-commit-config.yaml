@@ -12,7 +12,7 @@ repos:
         language: system
         entry: uv run sonar-iac folders --check
         pass_filenames: false
-        files: ^(data/|environments/[^/]+/projects/|environments/main/teams\.tf|src/sonar_iac/(folders|hcl)\.py)
+        files: ^(data/|environments/[^/]+/projects/|environments/[^/]+/teams\.tf|src/sonar_iac/(folders|hcl)\.py)
       - id: ruff
         name: ruff (unused names, import order, sonar_iac never imports sonar_iac_bootstrap)
         language: system

@@ -1,6 +1,7 @@
 """Read-only access to SonarQube, plus progress output for the long fetches."""
 
 import os
+import re
 import sys
 from collections.abc import Iterable, Iterator, Sized
 from typing import Any, TypeVar
@@ -34,6 +35,16 @@ def progress(items: Iterable[T], label: str, total: int | None = None) -> Iterat
             log(f"  {label} {i}/{total}")
 
 
+def suffix(env: str) -> str:
+    """An environment's name as the end of a variable name: test -> TEST, my-env -> MY_ENV."""
+    return re.sub(r"[^A-Za-z0-9]", "_", env).upper()
+
+
+def connection_variable(name: str, env: str) -> str:
+    """The value of <name>_<ENV>, else of <name>; "" when neither is set."""
+    return os.environ.get(f"{name}_{suffix(env)}") or os.environ.get(name, "")
+
+
 class ReadOnlySession(requests.Session):
     """requests.Session that refuses every method but GET / HEAD: the tools never write to
     SonarQube or GitHub, and this makes that a guarantee instead of a convention."""
@@ -57,12 +68,15 @@ class Sonar:
         self.timeout = timeout
 
     @classmethod
-    def from_env(cls, host: str | None = None) -> "Sonar":
-        """SONAR_HOST / SONAR_TOKEN from the environment (mise loads them from .mise.local.toml)."""
-        missing = [k for k in ("SONAR_HOST", "SONAR_TOKEN") if not os.environ.get(k) and not (k == "SONAR_HOST" and host)]
+    def from_env(cls, env: str, host: str | None = None) -> "Sonar":
+        """The instance of an environment: SONAR_HOST_<ENV> / SONAR_TOKEN_<ENV> (the name in upper case, - as _), else
+        SONAR_HOST / SONAR_TOKEN (mise loads them from .mise.local.toml; a GitHub Environment sets the plain ones)."""
+        found = {k: connection_variable(k, env) for k in ("SONAR_HOST", "SONAR_TOKEN")}
+        missing = [k for k, v in found.items() if not v and not (k == "SONAR_HOST" and host)]
         if missing:
-            raise SystemExit(f"{', '.join(missing)} not set - define it in .mise.local.toml (see .mise.local.toml.example) and run via mise")
-        return cls(host or os.environ["SONAR_HOST"], os.environ["SONAR_TOKEN"])
+            names = ", ".join(f"{k}_{suffix(env)} or {k}" for k in missing)
+            raise SystemExit(f"{names} not set - define it in .mise.local.toml (see .mise.local.toml.example) and run via mise")
+        return cls(host or found["SONAR_HOST"], found["SONAR_TOKEN"])
 
     def get(self, path: str, **params: Any) -> Json:
         r = self.session.get(f"{self.host}/api/{path}", params=params, timeout=self.timeout)

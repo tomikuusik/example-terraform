@@ -16,17 +16,27 @@ def test_help_lists_every_step_and_part(capsys: pytest.CaptureFixture[str]) -> N
     assert [c.name for c in cli.STEPS] == ["all", "fetch", "transform", "generate"] and "moved" in {c.name for c in cli.PARTS}
 
 
-def test_steps_run_their_parts_with_the_settings(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
-    ran: list[tuple[str, tuple[str, ...]]] = []
-    monkeypatch.setattr(cli, "part", lambda cfg, command, *argv: ran.append((command.name, argv)))
+@pytest.fixture
+def ran(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[tuple[str, tuple[str, ...]]]:
+    """A repository with the environments main and test; the parts the steps run are recorded, not run."""
+    calls: list[tuple[str, tuple[str, ...]]] = []
+    monkeypatch.setattr(cli, "part", lambda cfg, command, *argv: calls.append((command.name, argv)))
     for name in ("SETTINGS", "ONBOARD", "FORCE", "NO_GITHUB"):
         monkeypatch.delenv(name, raising=False)
+    for env in ("main", "test"):
+        (tmp_path / "environments" / env).mkdir(parents=True)
+    monkeypatch.setenv("SONAR_IAC_ROOT", str(tmp_path))
+    return calls
 
+
+def test_steps_run_their_parts_with_the_settings(ran: list[tuple[str, tuple[str, ...]]], monkeypatch: pytest.MonkeyPatch,
+                                                 capsys: pytest.CaptureFixture[str]) -> None:
     cli.main(["all"])
     assert [name for name, _ in ran] == ["fetch-sonarqube", "fetch-github", "transform-properties", "transform-match",
                                          "generate-config", "issue-form", "generate-imports", "generate-cleanup"], ran
-    assert all(argv == () for _, argv in ran), "no flag, no variable: every part takes the configuration's settings"
-    assert "tofu plan -out=plan.tfplan" in capsys.readouterr().out, "all prints the manual steps"
+    assert ran[0][1] == ("--env", "main") and all(argv == () for _, argv in ran[1:]), "no flag, no variable: every part takes the configuration's settings"
+    out = capsys.readouterr().out
+    assert "tofu plan -out=plan.tfplan" in out and "environments/main\n" in out and "mise run plan:csv -- main" in out, "all prints the manual steps"
 
     ran.clear()
     monkeypatch.setenv("SETTINGS", "x.yaml")
@@ -36,12 +46,21 @@ def test_steps_run_their_parts_with_the_settings(monkeypatch: pytest.MonkeyPatch
     cli.main(["fetch"])
     cli.main(["transform"])
     cli.main(["generate"])
-    assert ran[0] == ("fetch-sonarqube", ()) and ran[1] == ("generate-config", ("--settings", "x.yaml", "--force", "--onboard", "none")), ran
+    assert ran[0] == ("fetch-sonarqube", ("--env", "main")) and ran[1] == ("generate-config", ("--settings", "x.yaml", "--force", "--onboard", "none")), ran
     assert "skipping the GitHub match" in capsys.readouterr().out
 
     ran.clear()
     cli.main(["generate", "--settings", "y.yaml", "--onboard", "s1 a:b"])
     assert ran[0][1] == ("--settings", "y.yaml", "--force", "--onboard", "s1 a:b"), "a flag wins over the environment"
+
+
+def test_another_environment_is_only_adopted(ran: list[tuple[str, tuple[str, ...]]], capsys: pytest.CaptureFixture[str]) -> None:
+    cli.main(["all", "test"])
+    assert ran == [("fetch-sonarqube", ("--env", "test")), ("generate-imports", ("--env", "test"))], "no GitHub, no data files, no cleanup CSVs"
+    out = capsys.readouterr().out
+    assert "nothing to transform for test" in out and "mise run plan:csv -- test" in out
+    with pytest.raises(SystemExit, match="not an environment: environments/nope - one of: main test"):
+        cli.main(["generate", "nope"])
 
 
 def test_part_parses_the_parts_own_flags(capsys: pytest.CaptureFixture[str]) -> None:

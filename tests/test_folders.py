@@ -46,3 +46,10 @@ def test_project_module_without_key_is_refused(root: Path) -> None:
     (root / "data/projects/s1/bad.tf").write_text('module "bad" {\n  name = "x"\n}\n')
     with pytest.raises(ValueError, match="module bad has no key"):
         all_files(at(root))
+
+
+def test_an_environment_with_a_teams_tf_runs_every_team_folder(root: Path) -> None:
+    (root / "environments/test/teams.tf").write_text("")  # the file says: the same data as main
+    f = all_files(at(root))
+    assert f["environments/test/teams.tf"] == f["environments/main/teams.tf"], "one module per data/projects folder, as in main"
+    assert "own" not in f["environments/test/teams.tf"], "its own projects/ folders stay in its main.tf"

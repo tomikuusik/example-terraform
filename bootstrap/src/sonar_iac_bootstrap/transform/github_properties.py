@@ -39,8 +39,8 @@ def parse(repos: list[Json], properties: dict[str, str]) -> tuple[dict[str, Json
 
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--settings", help="bootstrap settings (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
-    p.add_argument("--raw", help="raw GitHub files (default: <bootstrap_dir>/raw/github)")
-    p.add_argument("--out", help="output JSON (default: <bootstrap_dir>/derived/github_properties.json)")
+    p.add_argument("--raw", help="raw GitHub files (default: <bootstrap_dir>/<main environment>/raw/github)")
+    p.add_argument("--out", help="output JSON (default: <bootstrap_dir>/<main environment>/derived/github_properties.json)")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:

@@ -140,11 +140,11 @@ def write_csv(path: Path, columns: list[str], rows: list[Json]) -> None:
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--snapshot", help="raw SonarQube data (default: <bootstrap_dir>/raw/sonarqube)")
-    p.add_argument("--properties", help="GitHub match; skipped if missing (default: <bootstrap_dir>/derived/project_properties.json)")
+    p.add_argument("--snapshot", help="raw SonarQube data (default: <bootstrap_dir>/<main environment>/raw/sonarqube)")
+    p.add_argument("--properties", help="GitHub match; skipped if missing (default: <bootstrap_dir>/<main environment>/derived/project_properties.json)")
     p.add_argument("--settings", help="bootstrap settings (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
-    p.add_argument("--repos", help="GitHub repository lists; skipped if missing (default: <bootstrap_dir>/raw/github_repos)")
-    p.add_argument("--reports", help="output folder (default: <bootstrap_dir>/reports)")
+    p.add_argument("--repos", help="GitHub repository lists; skipped if missing (default: <bootstrap_dir>/<main environment>/raw/github_repos)")
+    p.add_argument("--reports", help="output folder (default: <bootstrap_dir>/<main environment>/reports)")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:

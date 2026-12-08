@@ -20,10 +20,10 @@ for p in $(seq 1 20); do
 done | xargs -P 8 -I{} curl "${A[@]}" -o /dev/null -X POST "$H/api/permissions/add_group" \
   -d groupName=iac-bootstrap -d permission=user --data-urlencode projectKey={}
 
-mkdir -p .bootstrap/raw/github
+mkdir -p .bootstrap/main/raw/github
 sed 's/^ignore_groups: \[Anyone\]$/ignore_groups: [Anyone, iac-bootstrap]/' bootstrap/bootstrap.yaml > .bootstrap/settings.yaml
 grep -q '^ignore_groups: \[Anyone, iac-bootstrap\]$' .bootstrap/settings.yaml || { echo "ignore_groups not set in .bootstrap/settings.yaml" >&2; exit 1; }
-cp "$TESTBED"/seed/out/github/*.json .bootstrap/raw/github/
+cp "$TESTBED"/seed/out/github/*.json .bootstrap/main/raw/github/
 
 token=$(curl "${A[@]}" -X POST "$H/api/user_tokens/generate" -d "name=iac-$(date +%s)" | jq -er .token)
 [[ -f $LOCAL ]] || cp .mise.local.toml.example "$LOCAL"

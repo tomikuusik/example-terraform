@@ -241,7 +241,7 @@ def test_staged_onboarding(snap: Json, props: Json, tmp_path: Path) -> None:
         result = Generator(Snapshot(snap), Settings(), props, onboarding).run()
         Writer(cfg, ws).write(result, root / "r.md", force)
         w = json.loads(ws.written.read_text())
-        model = json.loads((root / ".bootstrap/derived/model.json").read_text())
+        model = json.loads(ws.model.read_text())
         return result.report, w, [a for a, _, _ in planned(model, json.loads((root / "environments/base.tfvars.json").read_text()), w)]
 
     c, w, addrs = run(set())

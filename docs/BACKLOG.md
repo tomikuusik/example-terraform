@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-94 | Environments `main` and `test` on shared data: every script, command, task and CI job takes the environment | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-95 | `bootstrap reset <env>`: delete what the bootstrap generated, back to the starter | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-91 | Tool versions match in mise.toml and the Dockerfile: a check without mise fails on drift | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-92 | Decouple CI: every step a `bin/` script in one image built with buildah, no mise, standard actions only | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -52,18 +51,9 @@ Rules:
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
-
-### SQ-94: Environments `main` and `test` on shared data: every script, command, task and CI job takes the environment
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
-| **What** | `environments/test` as a real root next to `main` (`example` stays the sample), on the same `data/`. Every `bin/` script, CLI command, mise task and CI job takes the environment, `main` the default where one makes sense. Bootstrap outputs go to `.bootstrap/<env>/` and `.reports/<env>/`; host and token come per environment. `main`'s bootstrap generates `data/`; `test`'s only adopts what exists in its instance (its raw data, reports and `environments/test/imports.tf`) and writes no `data/` file. |
-| **Why** | Owner, 2026-12-08: changes go test → main, so the scripts must work in terms of the environment. |
-| **Notes** | Owner decision (docs/DECISIONS.md). Each environment keeps only its overrides (`terraform.auto.tfvars.json`), extra projects (`environments/<env>/projects/`), backend, secrets and state. Do it after SQ-90, before SQ-91 and SQ-92. |
-| **Done when** | `mise run check` validates and tests `environments/test`; a test bootstraps `test` from a snapshot and finds no `data/` file changed and `environments/test/imports.tf` written; docs name the environment argument of every command. |
 
 ### SQ-95: `bootstrap reset <env>`: delete what the bootstrap generated, back to the starter
 
@@ -154,3 +144,13 @@ Rules:
 | **Why** | Approval to PR in one step, through the normal review and plan. |
 | **Notes** | Waits on SQ-44's first real run (it creates the issues). The workflow never ran; the tool is tested offline. |
 | **Done when** | The label on one issue per kind opens the expected PR (user). |
+
+### SQ-96: Compute import addresses from the data files, not from the last `generate`'s model
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![M](badges/size-m.svg) |
+| **What** | `generate-imports` builds its model from `.bootstrap/main/derived/model.json`. Read the data files instead: each module block, with `local.team`, `var.gates` and `var.profiles` resolved. |
+| **Why** | An environment adopted later (`mise run bootstrap -- all test`), on another machine, or after hand edits has no model, or one that no longer matches the files: its plan then creates what should be imported. |
+| **Notes** | Found in SQ-94. Today the command stops when the model is missing and the README says to bootstrap `main` first and the other environment before hand edits. `sonar_iac.projects.resolved` and `candidates.named` already resolve most references. |
+| **Done when** | `generate-imports --env test` gives the same `imports.tf` with the model deleted, and follows a hand-renamed project file; a test covers both. |

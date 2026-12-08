@@ -1,14 +1,21 @@
 """sonar-iac-bootstrap: bootstrap this repository from an existing SonarQube (+ GitHub custom properties).
 STRICTLY READ-ONLY: SonarQube and GitHub are only read (GET), OpenTofu is never run. The commands write local files
-only (.bootstrap/, data/, the issue form, environments/base.tfvars.json + imports.tf). Plans and applies are yours.
+only (.bootstrap/<env>/, data/, the issue form, environments/base.tfvars.json, environments/<env>/imports.tf). Plans
+and applies are yours.
 
-  uv run sonar-iac-bootstrap all         # fetch + transform + generate, then prints the manual steps
-  uv run sonar-iac-bootstrap <step>      # one step: fetch transform generate
-  uv run sonar-iac-bootstrap <command>   # one part of a step, with its own flags (--help)
+  uv run sonar-iac-bootstrap all [ENV]         # fetch + transform + generate, then prints the manual steps
+  uv run sonar-iac-bootstrap <step> [ENV]      # one step: fetch transform generate
+  uv run sonar-iac-bootstrap <command>         # one part of a step, with its own flags (--help)
 
-generate writes the import blocks too - from the data files + raw SonarQube data, no plan needed. Review your plan
-as a spreadsheet afterwards: mise run plan:csv. Connection data comes from the environment - define it in
-.mise.local.toml (see .mise.local.toml.example) and run this through `mise run bootstrap -- <step>`.
+ENV is an environment (a folder of environments/); without one, the main environment. The main environment's
+bootstrap generates data/, which every environment shares. Any other environment is only adopted: its instance is
+fetched to .bootstrap/<env>/ and environments/<env>/imports.tf is written for what the data files describe and that
+instance has. No data file is written for it.
+
+generate writes the import blocks too - from the model of the data files + raw SonarQube data, no plan needed.
+Review your plan as a spreadsheet afterwards: mise run plan:csv -- ENV. Connection data comes from the environment -
+SONAR_HOST / SONAR_TOKEN, or SONAR_HOST_<ENV> / SONAR_TOKEN_<ENV> for one environment - define it in
+.mise.local.toml (see .mise.local.toml.example) and run this through `mise run bootstrap -- <step> [ENV]`.
 
 The steps take their settings from flags or, without one, from the environment:
   SETTINGS     bootstrap settings (default: bootstrap/bootstrap.yaml)
@@ -33,11 +40,11 @@ from sonar_iac_bootstrap.transform import github_properties, match_projects
 
 MANUAL_PLAN = """
 Next, by hand (the tools never run OpenTofu):
-  cd environments/main
+  cd {root}
   mise exec -- tofu init
   mise exec -- tofu plan -out=plan.tfplan
   mise exec -- tofu show -json plan.tfplan > plan.json
-  cd ../.. && mise run plan:csv
+  cd ../.. && mise run plan:csv -- {env}
 """
 PARTS: list[Command] = [
     sonarqube.COMMAND,
@@ -61,6 +68,7 @@ def part(cfg: Config, command: Command, *argv: str) -> None:
 
 def step_arguments(p: argparse.ArgumentParser) -> None:
     env = os.environ
+    p.add_argument("env", nargs="?", help="environment to bootstrap (default: main_environment of the configuration)")
     p.add_argument("--settings", default=env.get("SETTINGS"), help="bootstrap settings (default: $SETTINGS, else bootstrap_settings of the configuration)")
     p.add_argument("--no-github", action="store_true", default=bool(env.get("NO_GITHUB")), help="skip the GitHub fetch and match (default: $NO_GITHUB set)")
     p.add_argument("--force", action="store_true", default=bool(env.get("FORCE")), help="generate: overwrite existing data files (default: $FORCE set)")
@@ -71,13 +79,22 @@ def settings(args: argparse.Namespace) -> list[str]:
     return ["--settings", args.settings] if args.settings else []
 
 
+def adopts(args: argparse.Namespace, cfg: Config) -> str | None:
+    """The environment when the step only adopts it: any but the main one, whose bootstrap generates data/."""
+    env = cfg.environment_name(args.env)
+    return None if env == cfg.main_environment else env
+
+
 def fetch(args: argparse.Namespace, cfg: Config) -> None:
-    part(cfg, sonarqube.COMMAND)
-    if not args.no_github:
+    part(cfg, sonarqube.COMMAND, "--env", cfg.environment_name(args.env))
+    if not args.no_github and not adopts(args, cfg):
         part(cfg, github.COMMAND, *settings(args))
 
 
 def transform(args: argparse.Namespace, cfg: Config) -> None:
+    if env := adopts(args, cfg):
+        print(f"nothing to transform for {env}: the GitHub match places projects in data/, which {cfg.main_environment}'s bootstrap generates")
+        return
     if args.no_github:
         print("NO_GITHUB set - skipping the GitHub match")
         return
@@ -86,6 +103,9 @@ def transform(args: argparse.Namespace, cfg: Config) -> None:
 
 
 def generate(args: argparse.Namespace, cfg: Config) -> None:
+    if env := adopts(args, cfg):
+        part(cfg, imports.COMMAND, "--env", env)
+        return
     part(cfg, config.COMMAND, *settings(args), *(["--force"] if args.force else []),
          *(["--onboard", args.onboard] if args.onboard is not None else []))
     with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet):  # its "wrote …" line is noise here
@@ -98,7 +118,8 @@ def everything(args: argparse.Namespace, cfg: Config) -> None:
     fetch(args, cfg)
     transform(args, cfg)
     generate(args, cfg)
-    print(MANUAL_PLAN, end="")
+    env = cfg.environment_name(args.env)
+    print(MANUAL_PLAN.format(env=env, root=cfg.environment(env)), end="")
 
 
 STEPS: list[Command] = [

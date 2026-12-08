@@ -2,7 +2,7 @@
 
 An example of a second environment: the same modules and data files (`data/`) as
 [environments/main](../main/README.md), the shared platform data (`../base.tfvars.json`) with its own differences over it, plus what this instance changes. Copy it to
-`environments/<env>` and keep only what you need (see [Add another environment](../../README.md#add-another-environment)).
+`environments/<env>` and keep only what you need (see [Work with the environments](../../README.md#work-with-the-environments)).
 
 | Where | What it shows |
 |---|---|

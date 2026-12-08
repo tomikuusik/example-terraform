@@ -13,7 +13,7 @@ github:
   # 1. its GitHub binding in SonarQube, if it has one (strongest - the key is not looked at);
   # 2. otherwise these regexes on the key, tried in order; group `repo` = repository name,
   #    optional group `org` = its org. The first pattern that finds a repository decides.
-  # Ambiguous matches are kept and flagged (data/projects/_conflict/, .bootstrap/reports/match.md).
+  # Ambiguous matches are kept and flagged (data/projects/_conflict/, .bootstrap/main/reports/match.md).
   match:
     ignore_case: true
     key_patterns:
@@ -59,7 +59,7 @@ min_projects_for_team_defaults: 2
 # (managed = false: never created, changed or deleted) and still manage the repository bindings.
 manage_alm: false
 # Projects WITHOUT a binding that the key patterns matched to exactly one repository get a
-# suggested_binding (.bootstrap/reports/match.md). true = write it into the project file as
+# suggested_binding (.bootstrap/main/reports/match.md). true = write it into the project file as
 # a real binding, so the next plan creates it. Existing bindings are
 # never replaced; conflicts get none.
 add_matched_bindings: false
@@ -68,7 +68,7 @@ matched_binding_alm:
 # Project permissions. The standard groups come from the default permission template
 # (standard_groups in environments/base.tfvars.json) and apply to every project that does not differ,
 # so changing them there changes every such project. Projects whose standard groups DIFFER
-# (an older template, manual changes) are listed in .bootstrap/reports/config.md:
+# (an older template, manual changes) are listed in .bootstrap/main/reports/config.md:
 #   false = keep their current permissions (written per project, not following the standard)
 #   true  = give them the standard permissions on the next apply (review the report first)
 # The template's project-creator grant (the user who created a project) is never pinned per
