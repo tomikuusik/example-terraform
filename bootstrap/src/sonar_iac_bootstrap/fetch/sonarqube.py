@@ -205,4 +205,4 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     print(f"wrote snapshot of {api.host} to {out}/")
 
 
-COMMAND = Command("fetch-sonarqube", "Save the raw SonarQube data (GET only): .bootstrap/main/raw/sonarqube/", arguments, run, __doc__)
+COMMAND = Command("fetch-sonarqube", "Save the raw SonarQube data of an environment (GET only): .bootstrap/<env>/raw/sonarqube/", arguments, run, __doc__)
