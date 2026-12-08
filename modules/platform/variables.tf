@@ -106,3 +106,17 @@ variable "after" {
   type        = any
   default     = null
 }
+
+variable "standard_tags" {
+  description = "Tags every project carries."
+  type        = list(string)
+  default     = []
+  nullable    = false
+}
+
+variable "project_key_pattern" {
+  description = "Regex every project key matches."
+  type        = string
+  default     = "^[A-Za-z0-9_.:-]+$"
+  nullable    = false
+}

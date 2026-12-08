@@ -3,6 +3,11 @@
 variable "key" {
   description = "Project key."
   type        = string
+
+  validation {
+    condition     = can(regex(var.conventions.key_pattern, var.key))
+    error_message = "Project key ${var.key} does not match the key pattern ${var.conventions.key_pattern}."
+  }
 }
 
 variable "name" {
@@ -30,25 +35,58 @@ variable "quality_profiles" {
   nullable    = false
 }
 
+variable "conventions" {
+  description = "What every project follows (module.platform.conventions): permission sets, standard groups and tags, the key pattern, the GitHub integration keys a binding may name."
+  type = object({
+    permission_sets = map(list(string))
+    standard_groups = map(string)
+    standard_tags   = list(string)
+    key_pattern     = string
+    alm_keys        = list(string)
+  })
+}
+
 variable "tags" {
-  description = "Project tags."
+  description = "Project tags; the standard tags are added, all normalised."
   type        = list(string)
   default     = []
   nullable    = false
 }
 
-variable "group_permissions" {
-  description = "Group => permissions."
-  type        = map(list(string))
+variable "group_roles" {
+  description = "Group => permission set, over the standard groups."
+  type        = map(string)
   default     = {}
   nullable    = false
+
+  validation {
+    condition     = length(setsubtract(values(var.group_roles), keys(var.conventions.permission_sets))) == 0
+    error_message = "Project ${var.key}: unknown permission sets in group_roles (known: ${join(", ", keys(var.conventions.permission_sets))}): ${join(", ", setsubtract(values(var.group_roles), keys(var.conventions.permission_sets)))}."
+  }
 }
 
-variable "user_permissions" {
-  description = "Login => permissions."
-  type        = map(list(string))
+variable "user_roles" {
+  description = "Login => permission set."
+  type        = map(string)
   default     = {}
   nullable    = false
+
+  validation {
+    condition     = length(setsubtract(values(var.user_roles), keys(var.conventions.permission_sets))) == 0
+    error_message = "Project ${var.key}: unknown permission sets in user_roles (known: ${join(", ", keys(var.conventions.permission_sets))}): ${join(", ", setsubtract(values(var.user_roles), keys(var.conventions.permission_sets)))}."
+  }
+}
+
+variable "exclude_standard_groups" {
+  description = "Standard groups this project does not get."
+  type        = list(string)
+  default     = []
+  nullable    = false
+
+  validation {
+    condition     = length(setsubtract(var.exclude_standard_groups, keys(var.conventions.standard_groups))) == 0
+    error_message = "Project ${var.key}: exclude_standard_groups lists groups that are not standard groups: ${join(", ", setsubtract(var.exclude_standard_groups, keys(var.conventions.standard_groups)))}."
+  }
 }
 
 variable "settings" {
@@ -100,4 +138,9 @@ variable "binding" {
     summary_comment_enabled = optional(bool)
   })
   default = null
+
+  validation {
+    condition     = var.binding == null || contains(var.conventions.alm_keys, try(var.binding.alm, ""))
+    error_message = "Project ${var.key}: unknown binding.alm ${try(var.binding.alm, "")} (known: ${join(", ", var.conventions.alm_keys)})."
+  }
 }

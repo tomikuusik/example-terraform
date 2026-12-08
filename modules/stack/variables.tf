@@ -72,23 +72,6 @@ variable "projects" {
       summary_comment_enabled = optional(bool)
     })
   }))
-
-  validation {
-    condition     = length([for key in keys(var.projects) : key if !can(regex(var.project_key_pattern, key))]) == 0
-    error_message = "Keys not matching project_key_pattern ${var.project_key_pattern}: ${join(", ", [for key in keys(var.projects) : key if !can(regex(var.project_key_pattern, key))])}."
-  }
-  validation {
-    condition     = length(flatten([for k, p in var.projects : [for s in concat(values(p.group_roles), values(p.user_roles)) : s if !contains(keys(var.permission_sets), s)]])) == 0
-    error_message = "Unknown permission sets (known: ${join(", ", keys(var.permission_sets))}): ${join("; ", flatten([for k, p in var.projects : [for s in distinct(concat(values(p.group_roles), values(p.user_roles))) : "${k}: ${s}" if !contains(keys(var.permission_sets), s)]]))}."
-  }
-  validation {
-    condition     = length(flatten([for k, p in var.projects : [for g in p.exclude_standard_groups : g if !contains(keys(var.standard_groups), g)]])) == 0
-    error_message = "exclude_standard_groups lists groups that are not standard groups: ${join("; ", flatten([for k, p in var.projects : [for g in p.exclude_standard_groups : "${k}: ${g}" if !contains(keys(var.standard_groups), g)]]))}."
-  }
-  validation {
-    condition     = alltrue([for p in var.projects : p.binding == null || contains(var.alm_keys, try(p.binding.alm, ""))])
-    error_message = "Unknown binding.alm (see alm in terraform.auto.tfvars.json): ${join("; ", [for k, p in var.projects : "${k}: ${p.binding.alm}" if p.binding != null && !contains(var.alm_keys, try(p.binding.alm, ""))])}."
-  }
 }
 
 variable "applications" {

@@ -9,6 +9,8 @@ module "platform" {
   secured_setting_keys = local.secured_setting_keys
   new_code_period      = local.new_code_period
   alm                  = local.alm
+  standard_tags        = local.standard_tags
+  project_key_pattern  = local.project_key_pattern
 
   permission_template_name = local.permission_template_name
   secured_settings         = var.secured_settings

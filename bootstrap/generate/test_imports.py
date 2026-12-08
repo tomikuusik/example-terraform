@@ -46,6 +46,7 @@ def main() -> None:
     x = PROJECT.format('"A:x"') + "."
     assert f"{x}sonarqube_permissions.groups[\"Devs\"]" in addrs and f"{x}sonarqube_permissions.groups[\"Ops\"]" not in addrs, "standard groups minus excluded"
     assert f"{x}sonarqube_permissions.users[\"ci\"]" in addrs, "team layer applies"
+    assert 'module.stack.module.gate["g"].sonarqube_qualitygate.this' in addrs, "a gate in its module.gate instance"
     assert PROJECT.format('"A:null"') + ".sonarqube_qualitygate_project_association.this[0]" not in addrs, "project null unsets the team gate"
     pub = PROJECT.format('"A:pub"') + ".sonarqube_permissions."
     assert pub + 'users["bob"]' not in addrs and pub + 'users["ci"]' in addrs, "public: a grant of only implicit permissions is left out"

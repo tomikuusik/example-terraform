@@ -1,6 +1,6 @@
 output "projects_resolved" {
   description = "Project key => final config: the files' values with the conventions applied, as modules/project creates it."
-  value       = local.resolved
+  value       = { for k, p in var.projects : k => merge(p, module.project[k].resolved) }
 }
 
 output "projects" {
@@ -10,7 +10,7 @@ output "projects" {
 
 output "quality_gate_names" {
   description = "Gate slug => gate name."
-  value       = { for slug, g in sonarqube_qualitygate.this : slug => g.name }
+  value       = { for slug, g in module.gate : slug => g.name }
 }
 
 output "quality_profile_names" {

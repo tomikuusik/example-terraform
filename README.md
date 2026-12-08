@@ -432,11 +432,12 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `data/projects/<folder>/<KEY>.yaml` | One project. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name. The key inside the file is what counts. |
 | `schemas/` | Generated JSON Schemas and issue form dropdowns (`mise run schemas`). |
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, its differences from the platform data in `terraform.auto.tfvars.json` ([environments/main](environments/main/README.md); [environments/example](environments/example/README.md) shows every option). |
-| `modules/platform` | One input per platform value: the checks of each, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys`. |
+| `modules/platform` | One input per platform value: the checks of each, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys` and `conventions` (what every `modules/project` follows). |
 | `modules/data` | No provider, no resources. Reads the data files (`data/`) in `main.tf`, one section per domain, and checks them in the preconditions of `outputs.tf`, one output per kind: `gates`, `profiles` (each with its editors and rules); `projects` (only what the files set: precedence, extra folders, excludes, overrides; gate and profile slugs to names); `applications`, `portfolios`. |
-| `modules/stack` | The content in `main.tf`, one section per stage: gates, then one `module.profile` per profile; the conventions applied (standard groups and tags, permission sets into permissions), then one `module.project` per key; applications and portfolios. Takes one input per value: `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `alm_keys` (from the root variables, checked against the projects in `variables.tf`) and `gates`, `profiles`, `projects`, `applications`, `portfolios` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
+| `modules/stack` | The content in `main.tf`, one module call per object: `module.gate`, `module.profile`, `module.project` (given the conventions), `module.application`, `module.portfolio`. Takes one input per value: `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `alm_keys` (from the root variables) and `gates`, `profiles`, `projects`, `applications`, `portfolios` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
 | `modules/profile` | One quality profile: the profile (`prevent_destroy`; `parent` and `is_default` at creation only), its editor grants, its rule activations and deactivations, keyed by rule. |
-| `modules/project` | One project, one input per field of its resolved config: key, name, visibility, tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
+| `modules/project` | One project (`prevent_destroy`), one input per field: key, name, visibility, tags, roles, settings, gate, profiles, links, main branch, new code period, GitHub binding, and `conventions`. Applies them (standard groups and tags, permission sets into permissions) and checks the key pattern, set and standard group names, `binding.alm`. Outputs `key` and `resolved`. |
+| `modules/gate`, `modules/application`, `modules/portfolio` | One gate (outputs `name`), application or portfolio (output `key`); views take the keys of their projects and applications. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
 | `bin/` | `tofu-init`, `tofu-check`, `tofu-plan`, `tofu-apply` and `tofu-functions.sh` (OpenTofu per environment, used by mise, CI and Docker: [Scripts](#scripts)), `summary` (plan JSON to Markdown), `functions.sh` (shared by them). |
@@ -553,9 +554,9 @@ merged in `base.tf`; environment resources that need it use `local.*`. It calls 
    (extra folders, excludes, overrides) and precedence: only what the files set, gate and profile slugs
    as names. It checks the files and has no provider and no resources.
 3. `modules/stack` gets the conventions (the root variables) and the data, one typed variable per
-   value. It applies the conventions to each project (standard groups and tags, permission sets into
-   permissions; checked in `variables.tf`) and creates the content (`main.tf`): the gates and
-   profiles, then the projects (one `modules/project` each), then the applications and portfolios.
+   value, and creates the content (`main.tf`): the gates and profiles, then the projects (one
+   `modules/project` each, which applies and checks the conventions: standard groups and tags, permission
+   sets into permissions), then the applications and portfolios.
    The environment calls
    it with `depends_on = [module.platform]`, so new projects get the template's grants and bindings find
    their integration; the projects also wait for the gates and profiles. Any value of the same shape can replace a root variable or `module.data`
@@ -573,7 +574,7 @@ by name.
 
 ### Precedence
 
-A project's final configuration is built in this order, later wins: the conventions (`modules/stack`),
+A project's final configuration is built in this order, later wins: the conventions (`modules/project`),
 `_team.yml`, the project file, the environment's `project_overrides` (`modules/data`).
 
 - **Maps** (`group_roles`, `settings`, `multi_settings`, …) merge key by key.

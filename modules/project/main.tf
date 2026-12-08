@@ -1,8 +1,20 @@
+locals {
+  group_roles = { for group, set in merge(var.conventions.standard_groups, var.group_roles) : group => set if !contains(var.exclude_standard_groups, group) }
+  tags        = sort(distinct([for tag in concat(var.conventions.standard_tags, var.tags) : replace(lower(tag), "/[^a-z0-9._+#-]/", "-")]))
+
+  # never listed on the project, so granting them would show as a change in every plan
+  unlisted = concat(var.visibility == "public" ? ["codeviewer", "user"] : [], ["architectureadmin"])
+
+  # an empty grant is not managed
+  group_permissions = { for group, set in local.group_roles : group => sort(setsubtract(var.conventions.permission_sets[set], local.unlisted)) if length(setsubtract(var.conventions.permission_sets[set], local.unlisted)) > 0 }
+  user_permissions  = { for user, set in var.user_roles : user => sort(setsubtract(var.conventions.permission_sets[set], local.unlisted)) if length(setsubtract(var.conventions.permission_sets[set], local.unlisted)) > 0 }
+}
+
 resource "sonarqube_project" "this" {
   project              = var.key
   name                 = var.name
   visibility           = var.visibility
-  tags                 = var.tags
+  tags                 = local.tags
   retrieve_badge_token = false
 
   # sonarqube_setting is global only: project settings are inline blocks
@@ -49,14 +61,14 @@ resource "sonarqube_qualityprofile_project_association" "this" {
 }
 
 resource "sonarqube_permissions" "groups" {
-  for_each    = var.group_permissions
+  for_each    = local.group_permissions
   project_key = sonarqube_project.this.project
   group_name  = each.key
   permissions = each.value
 }
 
 resource "sonarqube_permissions" "users" {
-  for_each    = var.user_permissions
+  for_each    = local.user_permissions
   project_key = sonarqube_project.this.project
   login_name  = each.key
   permissions = each.value

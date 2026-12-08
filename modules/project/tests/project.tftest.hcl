@@ -1,18 +1,91 @@
 mock_provider "sonarqube" {}
 
 variables {
-  key               = "acme:a"
-  name              = "A"
-  group_permissions = { "Team X" = ["codeviewer", "user"] }
-  user_permissions  = { alice = ["user"] }
+  key  = "acme:a"
+  name = "A"
+  conventions = {
+    permission_sets = { reader = ["codeviewer", "user"], admin = ["admin", "architectureadmin"] }
+    standard_groups = { sonar-users = "reader", sonar-admins = "admin" }
+    standard_tags   = ["Managed"]
+    key_pattern     = "^acme:\\S+$"
+    alm_keys        = ["gh"]
+  }
+  group_roles = { "Team X" = "reader" }
+  user_roles  = { alice = "reader" }
+  tags        = ["team1", "Service 1"]
 }
 
-run "grants" {
+run "conventions" {
   command = plan
   assert {
-    condition     = keys(sonarqube_permissions.groups) == ["Team X"] && sonarqube_permissions.users["alice"].permissions == toset(["user"])
-    error_message = "the given permissions, one grant each"
+    condition     = jsonencode(output.resolved.group_permissions) == jsonencode({ "Team X" = ["codeviewer", "user"], sonar-admins = ["admin"], sonar-users = ["codeviewer", "user"] })
+    error_message = "standard groups as the lowest layer, sets as permissions, architectureadmin left out: ${jsonencode(output.resolved.group_permissions)}"
   }
+  assert {
+    condition     = sonarqube_permissions.users["alice"].permissions == toset(["codeviewer", "user"])
+    error_message = "user roles as permissions"
+  }
+  assert {
+    condition     = output.resolved.tags == tolist(["managed", "service-1", "team1"])
+    error_message = "standard tags added, normalised, sorted: ${jsonencode(output.resolved.tags)}"
+  }
+}
+
+run "project_roles" {
+  command = plan
+  variables {
+    visibility              = "public"
+    group_roles             = { sonar-users = "admin", "Team X" = "reader" }
+    exclude_standard_groups = ["sonar-admins"]
+  }
+  assert {
+    condition     = jsonencode(output.resolved.group_permissions) == jsonencode({ sonar-users = ["admin"] })
+    error_message = "the project's role wins, excluded groups go, public: codeviewer/user left out: ${jsonencode(output.resolved.group_permissions)}"
+  }
+  assert {
+    condition     = length(output.resolved.user_permissions) == 0 && !contains(keys(output.resolved.group_roles), "sonar-admins")
+    error_message = "an empty grant is not managed: ${jsonencode(output.resolved)}"
+  }
+}
+
+run "unknown_set" {
+  command = plan
+  variables {
+    group_roles = { "Team X" = "developr" }
+  }
+  expect_failures = [var.group_roles]
+}
+
+run "unknown_user_set" {
+  command = plan
+  variables {
+    user_roles = { alice = "developr" }
+  }
+  expect_failures = [var.user_roles]
+}
+
+run "exclude_non_standard" {
+  command = plan
+  variables {
+    exclude_standard_groups = ["Team X"]
+  }
+  expect_failures = [var.exclude_standard_groups]
+}
+
+run "key_pattern" {
+  command = plan
+  variables {
+    key = "other:a"
+  }
+  expect_failures = [var.key]
+}
+
+run "unknown_binding_alm" {
+  command = plan
+  variables {
+    binding = { alm = "nope", repository = "acme/a" }
+  }
+  expect_failures = [var.binding]
 }
 
 run "custom_link" {
@@ -48,7 +121,7 @@ run "null_means_default" {
     tags       = null
   }
   assert {
-    condition     = sonarqube_project.this.visibility == "private" && length(sonarqube_project.this.tags) == 0
+    condition     = sonarqube_project.this.visibility == "private" && output.resolved.tags == tolist(["managed"])
     error_message = "a null from the data files falls back to the default"
   }
 }

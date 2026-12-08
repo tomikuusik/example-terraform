@@ -2,6 +2,14 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: modules that take references (SQ-74, branch `hcl-data`)
+
+| Decision | Why |
+|---|---|
+| `modules/project` takes `conventions` (`module.platform.conventions`: permission sets, standard groups and tags, key pattern, `alm_keys`) and the roles, and applies and checks them itself. | A project file in the HCL layout calls `modules/project` directly; nothing between them may resolve. |
+| `modules/data` and `modules/stack` stay until SQ-75; the stack now calls `modules/gate`, `project`, `application`, `portfolio`. | The environments are rewritten when the generator writes their `main.tf`; until then every check passes on the new modules. |
+| `modules/stack/moved_layout.tf` deleted. | The branch starts from a fresh bootstrap: no older state to move. |
+
 ## 2026-12-08: environments differ by whole folders in the HCL layout (SQ-73, branch `hcl-data`)
 
 Scope: the user chose (a) over an `overrides` variable read by every project.

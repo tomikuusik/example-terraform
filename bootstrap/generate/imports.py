@@ -146,7 +146,7 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     for g in conv.get("standard_groups") or {}:
         add(f"{P}sonarqube_permissions.template{idx(g)}", "sonarqube_permissions", {"template_name": template, "group_name": g})
     for slug, g in gates.items():
-        add(f"{STACK}sonarqube_qualitygate.this{idx(slug)}", "sonarqube_qualitygate", {"name": g["name"]})
+        add(f"{STACK}module.gate{idx(slug)}.sonarqube_qualitygate.this", "sonarqube_qualitygate", {"name": g["name"]})
     for pk, p in profiles.items():
         pre = PROFILE.format(string(pk)) + "."
         add(f"{pre}sonarqube_qualityprofile.this", "sonarqube_qualityprofile", {"name": p["name"], "language": p["language"]})
@@ -214,9 +214,9 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
             add(f"{pre}sonarqube_github_binding.this[0]", "sonarqube_github_binding", {"project": key, "repository": b["repository"]})
 
     for k in yaml_files(cfg / "applications"):
-        add(f"{STACK}sonarqube_application.this{idx(k)}", "sonarqube_application", {"key": k})
+        add(f"{STACK}module.application{idx(k)}.sonarqube_application.this", "sonarqube_application", {"key": k})
     for k in yaml_files(cfg / "portfolios"):
-        add(f"{STACK}sonarqube_portfolio.this{idx(k)}", "sonarqube_portfolio", {"key": k})
+        add(f"{STACK}module.portfolio{idx(k)}.sonarqube_portfolio.this", "sonarqube_portfolio", {"key": k})
     return out
 
 
