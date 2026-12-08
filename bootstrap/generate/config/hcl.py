@@ -219,20 +219,32 @@ def environment(env_dir: str, teams: list[str]) -> dict[str, str]:
                 ("description", "Project key => what the conventions made of it (tags, permissions)."), ("value", resolved)])}
 
 
+def module_names(model: dict[str, Json]) -> dict[str, dict[str, str]]:
+    """Model path => module name, per folder: "quality_gates", "quality_profiles", "applications", "portfolios",
+    "projects/<team>" (its projects). The one naming render and imports.py share."""
+    stem = lambda p, d: PurePosixPath(p).stem  # noqa: E731
+    out = {
+        "quality_gates": names(model, "data/quality_gates/", stem),
+        "quality_profiles": names(model, "data/quality_profiles/", lambda p, d: f"{d['language']}_{PurePosixPath(p).stem}"),
+        "applications": names(model, "data/applications/", stem),
+        "portfolios": names(model, "data/portfolios/", stem),
+    }
+    for f in sorted({PurePosixPath(p).parent.name for p in model if p.startswith("data/projects/")}):
+        prefix = f"data/projects/{f}/"
+        out[f"projects/{f}"] = names({p: d for p, d in model.items() if p.startswith(prefix) and not p.endswith("_team.yml")}, prefix, lambda p, d: d["key"])
+    return out
+
+
 def render(model: dict[str, Json], env_dir: str) -> dict[str, str]:
     """Every file of the HCL layout from the model."""
-    gate_mods = names(model, "data/quality_gates/", lambda p, d: PurePosixPath(p).stem)
-    profile_mods = names(model, "data/quality_profiles/", lambda p, d: f"{d['language']}_{PurePosixPath(p).stem}")
-    view_mods = names(model, "data/applications/", lambda p, d: PurePosixPath(p).stem) | \
-        names(model, "data/portfolios/", lambda p, d: PurePosixPath(p).stem)
-    out = gates(model, gate_mods) | profiles(model, profile_mods) | views(model, view_mods)
+    mods = module_names(model)
+    gate_mods, profile_mods = mods["quality_gates"], mods["quality_profiles"]
+    out = gates(model, gate_mods) | profiles(model, profile_mods) | views(model, mods["applications"] | mods["portfolios"])
     by_slug = {PurePosixPath(p).stem: m for p, m in gate_mods.items()}
     by_lang_slug = {(model[p]["language"], PurePosixPath(p).stem): m for p, m in profile_mods.items()}
-    folders = sorted({PurePosixPath(p).parent.name for p in model if p.startswith("data/projects/")})
+    folders = [k.split("/", 1)[1] for k in mods if k.startswith("projects/")]
     for f in folders:
-        prefix = f"data/projects/{f}/"
-        members = names({p: d for p, d in model.items() if p.startswith(prefix) and not p.endswith("_team.yml")}, prefix, lambda p, d: d["key"])
-        out |= team(f, members, model, model.get(f"{prefix}_team.yml") or {}, by_slug, by_lang_slug)
+        out |= team(f, mods[f"projects/{f}"], model, model.get(f"data/projects/{f}/_team.yml") or {}, by_slug, by_lang_slug)
     for folder in ["quality_gates", "quality_profiles", "applications", "portfolios", *(f"projects/{f}" for f in folders)]:
         out[f"data/{folder}/terraform.tf"] = PROVIDER
     return out | environment(env_dir, folders)

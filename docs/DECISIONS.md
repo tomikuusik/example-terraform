@@ -2,6 +2,14 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: import addresses from the model (SQ-76, branch `hcl-data`)
+
+| Decision | Why |
+|---|---|
+| `generate/config` writes its model to `.bootstrap/derived/model.json`; `imports.py` reads it and names modules with `config/hcl.py`'s `module_names`. | Parsing the HCL back means resolving `local.team` and `merge(…)`; one naming function keeps files and addresses in step. |
+| The check that `main.tf` sets no `modules/data` options is gone. | Those options are gone (SQ-73). |
+| Checked by hand on a `bootstrap:try` output: every computed address is a resource of `tofu graph`. | `tofu test` with import blocks and a mock provider panics (OpenTofu 1.13.9); `validate` does not check import targets. |
+
 ## 2026-12-08: the generator writes HCL (SQ-75, branch `hcl-data`)
 
 | Decision | Why |

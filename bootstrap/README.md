@@ -476,8 +476,8 @@ it. Scripts talk to each other only through files.
 | `fetch/github.py` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`. A repository list the token can't read only warns. | `.bootstrap/raw/github/<org>.json`, `.bootstrap/raw/github_repos/<org>.json` |
 | `transform/github_properties.py` | `.bootstrap/raw/github/` | `.bootstrap/derived/github_properties.json` (`<org>:<repo>` to `sof_code`, `service_id`) |
 | `transform/match_projects.py` | Raw SonarQube projects, GitHub properties | `.bootstrap/derived/project_properties.json`, `.bootstrap/reports/match.md` |
-| `generate/config/` | Raw SonarQube data, project properties, settings | `data/`, `environments/base.tfvars.json` (the platform data, one variable each: `sonar_host` from `SONAR_HOST`, `permission_template_name`, `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `settings`, `multi_settings`, `field_settings`, `secured_setting_keys`, `new_code_period`, `alm`), `.bootstrap/reports/config.md` |
-| `generate/imports.py` | The data files and raw SonarQube data. No plan. | `environments/main/imports.tf`, `.bootstrap/reports/imports.csv` |
+| `generate/config/` | Raw SonarQube data, project properties, settings | `data/`, `environments/base.tfvars.json` (the platform data, one variable each: `sonar_host` from `SONAR_HOST`, `permission_template_name`, `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `settings`, `multi_settings`, `field_settings`, `secured_setting_keys`, `new_code_period`, `alm`), `environments/main/main.tf` and `outputs.tf`, `.bootstrap/derived/model.json` (what the data files were written from), `.bootstrap/reports/config.md` |
+| `generate/imports.py` | `.bootstrap/derived/model.json`, the platform data and raw SonarQube data. No plan. | `environments/main/imports.tf`, `.bootstrap/reports/imports.csv` |
 | `generate/cleanup.py` | Raw SonarQube data (including `measures.json`), project properties, GitHub repository lists, settings | `.bootstrap/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` |
 | `generate/profile_rules.py` | `.bootstrap/raw/sonarqube/quality_profiles.json`, the profile files | The top-level `rules:` block of each profile file; the rest of the file stays |
 | `generate/moved.py` | Your `environments/main/plan.json`, `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf`, plus `moved_imports.tf` |
@@ -547,9 +547,9 @@ What `generate` writes for gates and profiles:
 
 ### Import classes
 
-`generate/imports.py` computes every resource address from the data files, the way the modules build their
-`for_each` keys, and looks each object up in the raw data. It reads the data files alone, so it stops if
-`environments/main/main.tf` sets `extra_projects_dirs`, `exclude_projects` or `project_overrides`:
+`generate/imports.py` computes every resource address from the model `generate/config/` wrote the data files from
+(`.bootstrap/derived/model.json`), with the same module names (`module.team_<folder>.module.<key>…`) and the modules'
+`for_each` keys, and looks each object up in the raw data. Run it right after `generate/config/`, before any hand edit:
 
 | Class | Meaning |
 |---|---|

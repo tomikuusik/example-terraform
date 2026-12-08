@@ -48,7 +48,6 @@ Rules:
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-72 | HCL data layout: one module block per object, references between modules (branch `hcl-data`) | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
-| SQ-76 | `generate/imports.py`: import addresses of the HCL layout | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-77 | Generated folder files kept in step: `variables.tf`, `outputs.tf`, the issue form dropdowns | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-78 | Day-to-day tools on HCL: issue form, rename, cleanup, candidates, approve | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
 | SQ-79 | Issue action: move a project to another team | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
@@ -114,18 +113,8 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![L](badges/size-l.svg) |
 | **What** | Replace the YAML data files with `.tf` files: each data folder is a module, each object one `module` block, values passed by reference (`var.gates.strict.name`, `module.java_base.name`); environment roots wire the folders. |
 | **Why** | The user asked (2026-12-08): every dependency explicit and checked by `tofu validate`; a managed parent profile is a reference, so SQ-53 goes away. |
-| **Notes** | Go-ahead 2026-12-08. Branch `hcl-data` from `stack-inputs`. Bootstrapped from scratch: no migration from YAML setups. `.bootstrap/raw/` and `fetch/`, `transform/` stay as they are. Sub-items SQ-76 … SQ-81 (SQ-74, SQ-75 done); environments differ by whole folders (SQ-73, decided). |
+| **Notes** | Go-ahead 2026-12-08. Branch `hcl-data` from `stack-inputs`. Bootstrapped from scratch: no migration from YAML setups. `.bootstrap/raw/` and `fetch/`, `transform/` stay as they are. Sub-items SQ-77 … SQ-81 (SQ-74 … SQ-76 done); environments differ by whole folders (SQ-73, decided). |
 | **Done when** | On `hcl-data`, `mise run check` and `mise run tools:test` pass; `mise run bootstrap:try` on a raw snapshot writes data that `tofu validate`s; a testbed bootstrap's first plan shows 0 to destroy and only the expected updates. |
-
-### SQ-76: `generate/imports.py`: import addresses of the HCL layout
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | Compute addresses such as `module.team_s1.module.acme_pay.sonarqube_project.this` and `module.profiles.module.java_base.…` from the generated model, not from YAML files. |
-| **Why** | The first apply must adopt every existing object. |
-| **Notes** | Import classes and `sonar_ids` stay. Until then `imports.py` reads YAML data files and writes `module.stack` addresses: the bootstrap's `imports.tf` is wrong on `hcl-data`. |
-| **Done when** | `test_imports` covers each kind at its new address; a testbed plan uses every import block. |
 
 ### SQ-77: Generated folder files kept in step: `variables.tf`, `outputs.tf`, the issue form dropdowns
 
@@ -174,5 +163,5 @@ Rules:
 | **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | README (layout, add a project / gate / profile, precedence), bootstrap README, tools README, `docs/DECISIONS.md`, `AGENTS.md` (generated files, checks) describe `.tf` data. |
 | **Why** | The YAML docs would be wrong on `hcl-data`. |
-| **Notes** | Left by SQ-75: README `state rm` addresses (`module.stack…`), the project options of `module "data"`, the content and precedence sections, the YAML file format. Blocked by SQ-76 … SQ-80. |
+| **Notes** | Left by SQ-75: README `state rm` addresses (`module.stack…`), the project options of `module "data"`, the content and precedence sections, the YAML file format. Blocked by SQ-77 … SQ-80. |
 | **Done when** | No doc on `hcl-data` mentions YAML data files; every command in the docs runs. |

@@ -1,7 +1,8 @@
 """Write `import` blocks for every object the data files describe that already exists in
 SonarQube, so the first apply adopts instead of duplicating. Offline, and WITHOUT a plan:
-the addresses are computed from the data files (the root's platform data, base + its own; data/) the same way the modules
-build their for_each keys, and existence + server IDs come from the raw SonarQube data.
+the addresses are computed from the model bootstrap/generate/config wrote the data from (.bootstrap/derived/model.json)
+and the root's platform data (base + its own), with the module names the data files got, and existence + server IDs
+come from the raw SonarQube data.
 
   uv run python -m bootstrap.generate.imports
 
@@ -10,7 +11,7 @@ Every resource the data produces is sorted into one of:
   idempotent  exists, cannot be imported, but creating it only re-applies the same state
   new         not in the raw data: a genuinely new object (e.g. a matched binding)
   conflict    exists, cannot be imported, and a create would fail -> exit code 1
-The address logic mirrors modules/stack and modules/project - it is meant
+The address logic mirrors the data folders and modules/project - it is meant
 for the one-time bootstrap. The tool prints what the first plan must show (N to import,
 idempotent + new to add, 0 to destroy); more adds mean an address did not match
 (mise run plan:csv lists them). Checked on 1000 projects: the plan's creates were exactly
@@ -24,51 +25,33 @@ import csv
 import json
 import sys
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
-import hcl2
-
-from bootstrap.lib.hcl import string
+from bootstrap.generate.config.hcl import module_names
+from bootstrap.lib.hcl import ident, string
 from bootstrap.lib.snapshot import project_period
 from bootstrap.lib.sonar import REPORTS
 from bootstrap.lib.sonar_ids import IDEMPOTENT_CREATE, NO_IMPORTER, import_id
-from tools.lib.common import Json, keep_history, load_yaml
+from tools.lib.common import Json, keep_history
 from tools.lib.platform import load_platform
 
 CONFIG: Json = {
-    "data": ".",
+    "model": ".bootstrap/derived/model.json",
     "snapshot": ".bootstrap/raw/sonarqube",
     "out_dir": "environments/main",
     "file_name": "imports.tf",
 }
-STACK = "module.stack."
 PLATFORM = "module.platform."
-PROJECT = STACK + 'module.project[{}]'
-PROFILE = STACK + 'module.profile[{}]'
-
-
-# modules/data options planned() does not mirror
-DATA_OPTIONS = ("extra_projects_dirs", "exclude_projects", "project_overrides")
-
-
-def data_options(root: Path) -> list[str]:
-    """The DATA_OPTIONS the root's module blocks set (main.tf)."""
-    main_tf = root / "main.tf"
-    if not main_tf.exists():
-        return []
-    with main_tf.open() as f:
-        modules = hcl2.load(f).get("module", [])
-    return sorted(f"module.{name.strip('"')}.{o}" for block in modules for name, body in block.items() for o in DATA_OPTIONS if o in body)
 
 
 def idx(key: str) -> str:
     return "[" + string(key) + "]"
 
 
-def yaml_files(folder: Path) -> dict[str, Json]:
-    """File name without .yaml => decoded file (like the roots' fileset + yamldecode)."""
-    return {f.stem: load_yaml(f) for f in sorted(folder.glob("*.yaml"))} if folder.is_dir() else {}
+def project_address(team: str, module: str) -> str:
+    """The prefix of a project's resources: module.team_<team>.module.<module>."""
+    return f"module.team_{ident(team)}.module.{module}"
 
 
 class Snapshot:
@@ -128,14 +111,12 @@ class Snapshot:
         return False, None
 
 
-def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
-    """(address, resource type, attribute values) of every resource the data files produce -
-    what a plan against an empty state would create. Mirrors the modules' for_each keys."""
-    cfg = data / "data"
+def planned(model: dict[str, Json], tfvars: Json) -> list[tuple[str, str, Json]]:
+    """(address, resource type, attribute values) of every resource the data produce - what a plan against an
+    empty state would create. Mirrors the data folders' module names and the modules' for_each keys."""
     conv = inst = tfvars  # the platform data: the root module's variables
     alm = tfvars.get("alm") or {}
-    gates = yaml_files(cfg / "quality_gates")
-    profiles = {f"{d.name}/{slug}": p for d in sorted((cfg / "quality_profiles").glob("*/")) for slug, p in yaml_files(d).items()}
+    mods = module_names(model)
     out = []
     add = lambda address, rtype, values: out.append((address, rtype, values))  # noqa: E731
 
@@ -145,10 +126,11 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     add(f"{P}sonarqube_permission_template_default.projects", "sonarqube_permission_template_default", {"qualifier": "TRK"})
     for g in conv.get("standard_groups") or {}:
         add(f"{P}sonarqube_permissions.template{idx(g)}", "sonarqube_permissions", {"template_name": template, "group_name": g})
-    for slug, g in gates.items():
-        add(f"{STACK}module.gate{idx(slug)}.sonarqube_qualitygate.this", "sonarqube_qualitygate", {"name": g["name"]})
-    for pk, p in profiles.items():
-        pre = PROFILE.format(string(pk)) + "."
+    for path, m in mods["quality_gates"].items():
+        add(f"module.gates.module.{m}.sonarqube_qualitygate.this", "sonarqube_qualitygate", {"name": model[path]["name"]})
+    for path, m in mods["quality_profiles"].items():
+        p = model[path]
+        pre = f"module.profiles.module.{m}."
         add(f"{pre}sonarqube_qualityprofile.this", "sonarqube_qualityprofile", {"name": p["name"], "language": p["language"]})
         for kind, attr in (("groups", "group_name"), ("users", "login_name")):
             for x in (p.get("editors") or {}).get(kind) or []:
@@ -172,20 +154,16 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
         add(f"{P}sonarqube_alm_github.this{idx(key)}", "sonarqube_alm_github", {"key": key})
 
     standard = conv.get("standard_groups") or {}
-    gate_names = {slug: g["name"] for slug, g in gates.items()}
-    profile_names = {(pk.split("/")[0], pk.split("/", 1)[1]): p["name"] for pk, p in profiles.items()}
-    seen = set()
-    for f in sorted((data / "data/projects").glob("*/*.yaml")):
-        proj = load_yaml(f)
-        if proj["key"] in seen:
-            continue
-        seen.add(proj["key"])
-        team = load_yaml(f.parent / "_team.yml") if (f.parent / "_team.yml").exists() else {}
-        layers = [team, proj]
+    gate_names = {PurePosixPath(p).stem: model[p]["name"] for p in mods["quality_gates"]}
+    profile_names = {(model[p]["language"], PurePosixPath(p).stem): model[p]["name"] for p in mods["quality_profiles"]}
+    teams = [(k.split("/", 1)[1], path, m) for k, members in mods.items() if k.startswith("projects/") for path, m in members.items()]
+    for folder, path, m in teams:
+        proj = model[path]
+        layers = [model.get(f"data/projects/{folder}/_team.yml") or {}, proj]
         last = lambda attr: next((x[attr] for x in reversed(layers) if attr in x), None)  # noqa: E731
         merged = lambda attr: {k: v for x in layers for k, v in (x.get(attr) or {}).items()}  # noqa: E731
         key = proj["key"]
-        pre = PROJECT.format(string(key)) + "."
+        pre = project_address(folder, m) + "."
         excluded = {g for x in layers for g in x.get("exclude_standard_groups") or []}
         add(f"{pre}sonarqube_project.this", "sonarqube_project", {"project": key})
         if gate := last("quality_gate"):
@@ -213,10 +191,9 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
         if b := last("binding"):
             add(f"{pre}sonarqube_github_binding.this[0]", "sonarqube_github_binding", {"project": key, "repository": b["repository"]})
 
-    for k in yaml_files(cfg / "applications"):
-        add(f"{STACK}module.application{idx(k)}.sonarqube_application.this", "sonarqube_application", {"key": k})
-    for k in yaml_files(cfg / "portfolios"):
-        add(f"{STACK}module.portfolio{idx(k)}.sonarqube_portfolio.this", "sonarqube_portfolio", {"key": k})
+    for kind, rtype in (("applications", "sonarqube_application"), ("portfolios", "sonarqube_portfolio")):
+        for path, m in mods[kind].items():
+            add(f"module.{kind}.module.{m}.{rtype}.this", rtype, {"key": PurePosixPath(path).stem})
     return out
 
 
@@ -253,19 +230,16 @@ def render(imports: list[tuple[str, str]]) -> str:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--data", default=CONFIG["data"], help="repository root with data/ (default: %(default)s)")
+    p.add_argument("--model", default=CONFIG["model"], help="the model generate.config wrote (default: %(default)s)")
     p.add_argument("--snapshot", default=CONFIG["snapshot"], help="raw SonarQube data (default: %(default)s)")
     p.add_argument("--out-dir", default=CONFIG["out_dir"], help="root module directory (default: %(default)s)")
     p.add_argument("--only-creates", metavar="PLAN_JSON",
                    help="root with an existing state (e.g. after moved/forgotten blocks): import only what this plan wants to create")
     args = p.parse_args()
     out_dir = Path(args.out_dir)
-    if options := data_options(out_dir):
-        sys.exit(f"{out_dir / 'main.tf'} sets {', '.join(options)}: the import blocks are computed from the data files alone - "
-                 "remove them before the bootstrap")
     tfvars = load_platform(out_dir)
     snap = Snapshot({f.name: json.loads(f.read_text()) for f in Path(args.snapshot).glob("*.json")})
-    result = classify(planned(Path(args.data), tfvars), snap)
+    result = classify(planned(json.loads(Path(args.model).read_text()), tfvars), snap)
     uncovered: list[str] = []
     if args.only_creates:
         result, uncovered = only_creates(result, json.loads(Path(args.only_creates).read_text()))
