@@ -8,11 +8,12 @@ body:
   id: action
   attributes:
     label: Action
-    description: delete stops managing the project (it stays in SonarQube); rename keeps its history
+    description: delete stops managing the project (it stays in SonarQube); rename and move keep its history
     options:
     - create
     - update
     - rename
+    - move
     - delete
   validations:
     required: true
@@ -20,10 +21,18 @@ body:
   id: team
   attributes:
     label: Team folder
-    description: 'rename / delete: the team the project is in now'
-    options: []
+    description: 'rename / move / delete: the team the project is in now'
+    options: &id001 []
   validations:
     required: true
+- type: dropdown
+  id: new_team
+  attributes:
+    label: Move to team
+    description: move only
+    options: *id001
+  validations:
+    required: false
 - type: input
   id: key
   attributes:

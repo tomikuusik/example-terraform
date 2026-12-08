@@ -185,8 +185,11 @@ says why each project landed there.
 
 ### Move a project to another team
 
-Move its file to the other folder. The state address is the project key, so only the folder defaults
-change.
+Use the issue form with action `move` and the new team, or a `move` row in a `project:cleanup` CSV. The
+project's address includes its team folder, so the tool writes a `moved` block into `moved_projects.tf` of
+each environment that calls both folders; the plan shows a move, 0 to destroy. The old team's values are
+written into the file; the new team's `_team.tf` values apply on top. Moving the file by hand plans a delete,
+which `prevent_destroy` stops.
 
 ### Rename a project key
 
@@ -197,7 +200,7 @@ mise run project:rename -- OLD_KEY NEW_KEY
 ```
 
 The tool changes the file and its name, updates the applications and portfolios that list the key, and adds
-a `moved` block to `modules/stack/moved.tf`. The provider renames the key in place; permissions, links and
+a `moved` block to the team folder's `moved.tf`. The provider renames the key in place; permissions, links and
 associations attached to the project are recreated. For details, see
 [tools/README.md](tools/README.md#projectrename).
 

@@ -7,6 +7,7 @@ from tools.issue_form import KEEP
 from tools.issue_to_project import RequestError, apply_request
 from tools.lib.common import Json
 from tools.lib.hcl import modules
+from tools.lib.projects import moved_block
 
 
 def refused(req: Json, root: Path) -> None:
@@ -77,6 +78,26 @@ def main() -> None:
         assert path == x / "my-org_demo2.tf" and "moved block in" in note
         assert 'from = module.my_org_demo\n  to   = module.my_org_demo2' in (x / "moved.tf").read_text()
         assert modules(root / "data/applications")["app"]["projects"] == ['${var.projects["my-org:demo2"]}', '${var.projects["my-org:why"]}']
+
+        (root / "environments/prod").mkdir()
+        (root / "environments/prod/main.tf").write_text(
+            'module "x" {\n  source = "../../data/projects/team_x"\n}\n\nmodule "y" {\n  source = "../../data/projects/team_y"\n}\n')
+        (root / "environments/stage").mkdir()
+        (root / "environments/stage/main.tf").write_text('module "x" {\n  source = "../../data/projects/team_x"\n}\n')
+        mv = {"action": "move", "team": "team_x", "key": "my-org:demo2", "new_team": "team_y"}
+        for bad in ({**mv, "new_team": "team_x"}, {**mv, "new_team": ""}, {**mv, "team": "team_y"}, {**mv, "key": "my-org:nope"}):
+            refused(bad, root)
+        action, _, path, note = apply_request(mv, root)
+        assert action == "move" and path == root / "data/projects/team_y/my-org_demo2.tf" and not (x / "my-org_demo2.tf").exists()
+        ty = path.read_text()
+        assert "tags        = concat(local.team.tags, [" in ty and 'merge(local.team.group_roles, {' in ty, "the new team's values composed in: " + ty
+        assert (root / "environments/main/moved_projects.tf").read_text() == moved_block("module.team_team_x.module.my_org_demo2", "module.team_team_y.module.my_org_demo2")
+        assert (root / "environments/prod/moved_projects.tf").read_text() == moved_block("module.x.module.my_org_demo2", "module.y.module.my_org_demo2")
+        assert not (root / "environments/stage/moved_projects.tf").exists() and "environments/stage call only team_x" in note, note
+        assert not stale(root)
+        apply_request({**mv, "team": "team_y", "new_team": "team_x"}, root)  # and back, for the delete below
+        assert (root / "environments/prod/moved_projects.tf").read_text() == moved_block("module.y.module.my_org_demo2", "module.x.module.my_org_demo2"), \
+            "a move back drops the first block"
 
         refused({"action": "delete", "team": "team_y", "key": "my-org:demo2"}, root)
         _, _, path, note = apply_request({"action": "delete", "team": "team_x", "key": "my-org:demo2"}, root)

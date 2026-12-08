@@ -38,7 +38,7 @@ def main() -> None:
         m = modules(projects / "s7")["acme_a"]
         assert m["tags"] == '${concat(local.team.tags, ["old", "x", "service-7", "sof-sof-9"])}', "old team's taken in, the new team's composed: " + m["tags"]
         assert m["group_roles"] == "${local.team.group_roles}" and m["name"] == "A"
-        assert (root / ROOT_MOVED).read_text() == moved_block("module.team__unowned.module.acme_a", "module.team_s7.module.acme_a")
+        assert (root / "environments/main" / ROOT_MOVED).read_text() == moved_block("module.team__unowned.module.acme_a", "module.team_s7.module.acme_a")
         assert not (projects / "_unowned/acme_a.tf").exists() and not (projects / "_unowned/acme_b.tf").exists()
         assert (projects / "_unowned/acme_c.tf").exists(), "empty action = keep"
         assert modules(root / "data/applications")["app"]["projects"] == ['${var.projects["acme:b-api"]}'], "views edited, a longer sibling stays"

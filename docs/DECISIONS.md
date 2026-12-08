@@ -2,6 +2,14 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: move a project between teams (SQ-79, branch `hcl-data`)
+
+| Decision | Why |
+|---|---|
+| The issue form has a `move` action and a `new_team` dropdown; `update` refuses a team change. | One action per kind of change, as `rename`. |
+| Root `moved` blocks go to `moved_projects.tf` of each environment whose `.tf` files have a module block with the team folder as `source` (`teams.tf` in `main`), for both folders. | Other environments call their folders by hand (SQ-73); the module names come from their files. |
+| An environment that calls only the old folder gets no block; the PR note names it. | Its plan would delete the project, which `prevent_destroy` stops: a person decides. |
+
 ## 2026-12-08: day-to-day tools on HCL (SQ-78, branch `hcl-data`)
 
 | Decision | Why |

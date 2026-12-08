@@ -3,8 +3,8 @@
 Columns used (others are ignored): key, action, team, and optionally sof_code.
   keep (or empty)  nothing
   move             moves the project to data/projects/<team>/ (tools/lib/projects.py move: its old team's values
-                   taken in, the new team's local.team composed in), with a moved block in
-                   environments/main/moved_projects.tf; a team folder s<N> sets the tag service-<N>, a sof_code
+                   taken in, the new team's local.team composed in), with a moved block in the
+                   moved_projects.tf of each environment that calls both folders; a team folder s<N> sets the tag service-<N>, a sof_code
                    cell the tag sof-<code>
   delete           deletes the file and the key in applications / portfolios (as an issue `delete`)
 Every row is checked before anything is written; then the folders' generated files (tools/folders.py). Deleted keys go to a CSV for the deletion in
@@ -21,7 +21,7 @@ from pathlib import Path
 
 from tools import folders
 from tools.lib.common import Json, keep_history
-from tools.lib.projects import PROJECTS, ROOT_MOVED, Project, all_projects, append, delete, file_for, move, set_tag, view_edits
+from tools.lib.projects import PROJECTS, Project, all_projects, delete, file_for, move, root_moves, set_tag, view_edits
 
 CONFIG: Json = {
     "root": ".",
@@ -85,9 +85,10 @@ def apply(rows: list[Json], root: Path) -> tuple[list[str], list[Json]]:
                 p.write()
                 done.append(f"tagged {key}: {p.path}")
                 continue
-            new, block = move(p, projects_dir / team)
-            append(root / ROOT_MOVED, block)
-            done.append(f"moved {key}: {p.path} -> {new.path}")
+            new = move(p, projects_dir / team)
+            folders.update(root)  # teams.tf calls the new folder before root_moves reads it
+            _, lost = root_moves(root, p, new)
+            done.append(f"moved {key}: {p.path} -> {new.path}" + "".join(f"; environments/{e} calls only {p.team}: move it there by hand" for e in lost))
         elif action == "delete":
             cmd = delete(root / "data", p)  # its view edits passed check()
             deleted.append({"key": key, "name": p.attrs.get("name", ""), "state_rm": cmd})

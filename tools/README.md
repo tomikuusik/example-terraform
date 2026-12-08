@@ -79,7 +79,7 @@ Open `.reports/main/plan.csv` and filter the `change` column. For another enviro
 | `issue_form.py` | `mise run issue-form` (`--check` in pre-commit) | `permission_sets`, `project_key_pattern` in the platform data (`environments/base.tfvars.json` + `environments/main`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
 | `issue_to_project.py` | GitHub Actions (issue to PR) | The parsed issue form (`$ISSUE_JSON`) | See [`issue_to_project`](#issue_to_project). |
 | `rename_project.py` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/`, each environment's `project_key_pattern` | The renamed file and module, the views listing the key, a `moved` block in the team folder's `moved.tf` |
-| `cleanup.py` | `mise run project:cleanup -- FILE` | A decisions CSV, `data/projects/`, views | Moved or deleted project files, `moved` blocks in `environments/main/moved_projects.tf`, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` |
+| `cleanup.py` | `mise run project:cleanup -- FILE` | A decisions CSV, `data/projects/`, views | Moved or deleted project files, `moved` blocks in `environments/<env>/moved_projects.tf`, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` |
 | `candidates.py` | `mise run cleanup:candidates` | `data/`, `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` |
 | `cleanup_issues.py` | GitHub Actions (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup_issues`](#cleanup_issues). |
 | `approve_cleanup.py` | GitHub Actions (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `data/`, `environments/` | See [`approve_cleanup`](#approve_cleanup). |
@@ -106,11 +106,12 @@ Runs in GitHub Actions when a maintainer adds the `approved-request` label to an
 | create | Writes `data/projects/<team>/<KEY>.tf` (`:` becomes `_`), one `module` block. Each field the team's `_team.tf` sets is `local.team.<field>`; the form's values go over it (`merge` / `concat`). |
 | update | Fields set in the form replace the file's; `group_roles` and profiles merge; tags replace the project's own tags (`sof-` / `service-` tags stay unless their field is set); the rest stays. Comments in the file are dropped; the pull request says so. |
 | rename | As [`project:rename`](#projectrename). |
+| move | To `new_team`, as a `project:cleanup` `move` row; the pull request names any environment that calls only the old team folder (its plan would delete the project). |
 | delete | Deletes the file and the key in applications and portfolios. |
 
 The tool checks the key against `main`'s `project_key_pattern`, the team against the folders (not `_<name>`), and the
-gate, profiles and permission sets against what exists, as the form offers them. Moving a project between teams is
-a manual pull request, or `project:cleanup` with a `move` row.
+gate, profiles and permission sets against what exists, as the form offers them. A team change on `update` is refused:
+use `move`.
 
 ### `project:rename`
 
@@ -129,8 +130,8 @@ command line and from the issue form.
 
 - Checks every row first. An unknown key, action or team folder writes nothing.
 - `move` moves the project to `data/projects/<team>/`: the old team's values are written into the file, the new
-  team's `_team.tf` fields are composed in, and a `moved` block from `module.team_<old>.module.<m>` goes to
-  `environments/main/moved_projects.tf` (a move between modules works only in the root). A folder `s<N>` sets
+  team's `_team.tf` fields are composed in, and a `moved` block goes to `moved_projects.tf` of each environment whose `.tf` files call both team
+  folders (a move between modules works only in the root); one that calls only the old folder is named. A folder `s<N>` sets
   the tag `service-<N>`; a `sof_code` cell sets `sof-<code>`.
 - `delete` is the issue form's delete.
 - Empty means `keep`.

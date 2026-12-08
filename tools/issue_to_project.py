@@ -6,6 +6,8 @@ Reads the JSON produced by stefanbuck/github-issue-parser from an environment va
                    data and the module names in data/ (tools/issue_form.py collect); values the team's _team.tf
                    has are local.team references
   rename           tools/rename_project.py: the file, applications / portfolios, a moved block
+  move             to the team new_team (tools/lib/projects.py move), with a moved block in each environment that
+                   calls both team folders; the note names environments that call only the old one
   delete           removes the file and the key from applications / portfolios; the state must
                    forget the project before the apply (`note`, in the PR body) - it stays in SonarQube
 Issue content is treated as data only: it reaches HCL only as escaped strings, never as an expression.
@@ -37,9 +39,11 @@ from tools.lib.projects import (
     file_for,
     find_project,
     free_module,
+    move,
     own_list,
     put,
     read,
+    root_moves,
     set_list,
     set_tag,
     team_values,
@@ -50,7 +54,7 @@ CONFIG: Json = {
     "env_var": "ISSUE_JSON",
     "root": ".",
 }
-ACTIONS = ("create", "update", "rename", "delete")
+ACTIONS = ("create", "update", "rename", "move", "delete")
 TAG = re.compile(r"^[a-zA-Z0-9._+#-]+$")
 TAG_FIELDS = {"sof_code": "sof-", "service_id": "service-"}
 
@@ -81,6 +85,8 @@ def apply_request(issue: Json, root: Path) -> tuple[str, str, Path, str]:
         existing = find_project(projects, key)
         if action in ("rename", "delete"):
             return rename_or_delete(action, key, answer(issue, "new_key"), root, folder, existing)
+        if action == "move":
+            return move_to(key, answer(issue, "new_team"), root, folder, existing, d["teams"])
         if action == "create":
             if existing:
                 raise RequestError(f"{key} already exists in {existing.path} - use action 'update'")
@@ -97,7 +103,7 @@ def apply_request(issue: Json, root: Path) -> tuple[str, str, Path, str]:
             if not existing:
                 raise RequestError(f"{key} does not exist - use action 'create'")
             if existing.path.parent.resolve() != folder.resolve():
-                raise RequestError(f"{key} lives in {existing.path}; moving between teams is a manual PR (see README)")
+                raise RequestError(f"{key} lives in {existing.path}; use action 'move' to change its team")
             p, old_text = existing, existing.path.read_text()
             if (name := answer(issue, "name")) and name != p.attrs.get("name"):
                 raise RequestError(f"{key}: the name is set at creation only; rename the project in the SonarQube UI")
@@ -162,6 +168,20 @@ def rename_or_delete(action: str, key: str, new_key: str, root: Path, folder: Pa
     cmd = delete(root / "data", read(existing.path))
     folders.update(root)
     return action, key, existing.path, f"Before the apply, forget the project (it stays in SonarQube; delete it there if wanted): {cmd}"
+
+
+def move_to(key: str, new_team: str, root: Path, folder: Path, existing: Project | None, teams: list[str]) -> tuple[str, str, Path, str]:
+    if existing is None or existing.path.parent.resolve() != folder.resolve():
+        raise RequestError(f"{key} is not in team {folder.name!r}" + (f" but in {existing.path}" if existing else ""))
+    if new_team not in teams or new_team == folder.name:
+        raise RequestError(f"move needs another team as new_team; known: {', '.join(teams)}")
+    new = move(existing, root / PROJECTS / new_team)
+    folders.update(root)  # teams.tf calls every team folder before root_moves reads it
+    written, lost = root_moves(root, existing, new)
+    note = "Moved: " + (f"moved block in {', '.join(map(str, written))}; " if written else "") + "the plan must show a move, 0 to destroy."
+    if lost:
+        note += f" **Before merging:** {', '.join(f'environments/{e}' for e in lost)} call only {folder.name}: the plan there would delete the project."
+    return "move", key, new.path, note
 
 
 def main() -> None:

@@ -26,7 +26,7 @@ MOVED = "moved.tf"
 FIELDS = ["visibility", "quality_gate", "quality_profiles", "tags", "group_roles", "user_roles", "exclude_standard_groups",
           "settings", "multi_settings", "field_settings", "links", "main_branch", "new_code_period", "binding"]
 ORDER = ["source", "key", "name", "conventions", *FIELDS]
-ROOT_MOVED = Path("environments/main/moved_projects.tf")
+ROOT_MOVED = "moved_projects.tf"  # in each environment root: moves between team folders
 
 
 @dataclass
@@ -159,9 +159,9 @@ def compose(field: str, own: Any, team: Json) -> Any:
     return own
 
 
-def move(p: Project, folder: Path) -> tuple[Project, str]:
+def move(p: Project, folder: Path) -> Project:
     """p into another team folder (written; the old file deleted): its values with its team's taken in, composed with the
-    new team's. Returns it and the moved block for ROOT_MOVED. ValueError if the key's file exists there."""
+    new team's. ValueError if the key's file exists there. The environments' moved blocks: root_moves."""
     target = file_for(folder, p.key)
     if target.exists():
         raise ValueError(f"{target} already exists")
@@ -170,7 +170,32 @@ def move(p: Project, folder: Path) -> tuple[Project, str]:
     new = Project(target, free_module(folder, p.key), attrs | {f: compose(f, attrs.get(f), team) for f in FIELDS if f in team or f in attrs})
     new.write()
     p.path.unlink()
-    return new, moved_block(f"{team_address(p.team)}.module.{p.module}", f"{team_address(new.team)}.module.{new.module}")
+    return new
+
+
+def callers(root: Path, folder: Path) -> dict[Path, str]:
+    """Environment root => the name of its module block whose source is folder (teams.tf in main, main.tf elsewhere)."""
+    out = {}
+    for f in sorted((root / "environments").glob("*/*.tf")):
+        for name, attrs in blocks(f, "module"):
+            if isinstance(src := attrs.get("source"), str) and (f.parent / src).resolve() == folder.resolve():
+                out[f.parent] = name
+    return out
+
+
+def root_moves(root: Path, old: Project, new: Project) -> tuple[list[Path], list[str]]:
+    """After move(old -> new): a moved block in ROOT_MOVED of each environment that calls both team folders (a move
+    between modules works only in the root). Returns (the files written, the environments that call only the old folder:
+    their plan would delete the project)."""
+    old_c, new_c = callers(root, old.path.parent), callers(root, new.path.parent)
+    written, lost = [], []
+    for env, m in sorted(old_c.items()):
+        if env not in new_c:
+            lost.append(env.name)
+            continue
+        append(env / ROOT_MOVED, moved_block(f"module.{m}.module.{old.module}", f"module.{new_c[env]}.module.{new.module}"))
+        written.append(env / ROOT_MOVED)
+    return written, lost
 
 
 def project_ref(key: str) -> Ref:

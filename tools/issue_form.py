@@ -75,9 +75,10 @@ def build_issue_form(d: Json) -> str:
         "title": "[SonarQube] <KEY>",
         "labels": ["sonarqube-request"],
         "body": [
-            dropdown("action", "Action", ["create", "update", "rename", "delete"], True,
-                     "delete stops managing the project (it stays in SonarQube); rename keeps its history"),
-            dropdown("team", "Team folder", d["teams"], True, "rename / delete: the team the project is in now"),
+            dropdown("action", "Action", ["create", "update", "rename", "move", "delete"], True,
+                     "delete stops managing the project (it stays in SonarQube); rename and move keep its history"),
+            dropdown("team", "Team folder", d["teams"], True, "rename / move / delete: the team the project is in now"),
+            dropdown("new_team", "Move to team", d["teams"], description="move only"),
             text("key", "Project key", "<org>:<repo_name>, e.g. my-org:my-repo", required=True),
             text("new_key", "New project key", "rename only"),
             text("name", "Project name", "Display name; create only (later, rename in the SonarQube UI)"),
