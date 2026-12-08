@@ -15,8 +15,23 @@ uv run sonar-iac --help             # every command
 uv run sonar-iac <command> --help
 ```
 
-Each command is a module `src/sonar_iac/<name>.py` with a `CONFIG` block for its defaults (command-line flags override
-them), a `COMMAND` that `cli.py` lists, and its tests in `tests/test_<name>.py`.
+Each command is a module `src/sonar_iac/<name>.py` with a `COMMAND` that `cli.py` lists, and its tests in
+`tests/test_<name>.py`.
+
+### Configuration
+
+Every path and default is one key of [`sonar-iac.toml`](../sonar-iac.toml), which shows each with its default
+(`src/sonar_iac/config.py` is the typed definition). Precedence, highest first:
+
+1. A command's own flag (`--out`, `--issue-form`, `--stale-after-days` …).
+2. The environment variable `SONAR_IAC_<KEY>`, such as `SONAR_IAC_REPORTS_DIR`; a list splits on commas and spaces.
+3. The file: `<root>/sonar-iac.toml`, or `--config FILE` / `SONAR_IAC_CONFIG`.
+4. The default.
+
+The root is the current directory, or `--root DIR` / `SONAR_IAC_ROOT`; `--root` and `--config` go before the
+command (`sonar-iac --root ../other folders`). A key the tools don't know, or a value of the wrong type, stops the
+command and names the key and the file. The `bin/` scripts and the OpenTofu roots don't read the file: change a path
+there too.
 
 ## How-to guides
 

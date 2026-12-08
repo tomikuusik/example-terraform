@@ -14,21 +14,18 @@ import yaml
 
 from sonar_iac.command import Command
 from sonar_iac.common import Json
+from sonar_iac.config import Config
 from sonar_iac.hcl import literal, modules
-from sonar_iac.platform import ENV_DIR, KEY_PATTERN, load_platform
+from sonar_iac.platform import KEY_PATTERN, load_platform
 
-CONFIG: Json = {
-    "env_dir": ENV_DIR,
-    "data_dir": "data",
-    "issue_form": ".github/ISSUE_TEMPLATE/sonarqube-project.yml",
-}
 KEEP = "(keep / team default)"
 
 
-def collect(env_dir: Path, data_dir: Path) -> Json:
-    """What a request may name: the key pattern, permission sets, gate and profile module names (profiles by
-    language), team folders (not _<name>), application keys."""
-    conv = load_platform(env_dir)
+def collect(cfg: Config) -> Json:
+    """What a request may name: the key pattern and permission sets of the main environment, gate and profile module
+    names (profiles by language), team folders (not _<name>), application keys."""
+    data_dir = cfg.data
+    conv = load_platform(cfg, cfg.main_environment)
     profiles: dict[str, list[str]] = {}
     for m, a in sorted(modules(data_dir / "quality_profiles").items()):
         profiles.setdefault(literal(a["language"], f"quality_profiles/{m}.language"), []).append(m)
@@ -104,17 +101,15 @@ def build_issue_form(d: Json) -> str:
 
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--check", action="store_true", help="do not write; exit 1 if anything is out of date")
-    p.add_argument("--env-dir", default=CONFIG["env_dir"], help="root whose platform data (base + its own) the form offers")
-    p.add_argument("--data-dir", default=CONFIG["data_dir"])
-    p.add_argument("--issue-form", default=CONFIG["issue_form"])
+    p.add_argument("--issue-form", help="the form to write (default: issue_form of the configuration)")
 
 
-def run(args: argparse.Namespace) -> None:
-    if ignored := unread(Path(args.data_dir)):
+def run(args: argparse.Namespace, cfg: Config) -> None:
+    if ignored := unread(cfg.data):
         for f in ignored:
             print(f"ignored by OpenTofu: {f} - data/<kind>/*.tf, data/projects/<team>/*.tf", file=sys.stderr)
         sys.exit(1)
-    path, text = Path(args.issue_form), build_issue_form(collect(Path(args.env_dir), Path(args.data_dir)))
+    path, text = Path(args.issue_form) if args.issue_form else cfg.issue_form_file, build_issue_form(collect(cfg))
     if path.exists() and path.read_text() == text:
         print("issue form up to date")
         return

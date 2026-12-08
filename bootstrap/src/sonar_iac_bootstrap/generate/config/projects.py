@@ -33,7 +33,7 @@ def placement(c: Converter, p: Json) -> tuple[str, str]:
     if last is None:
         return CLEANUP, "never analyzed"
     age = (c.now - datetime.strptime(last, "%Y-%m-%dT%H:%M:%S%z")).days
-    if age > c.cfg["cleanup_after_days"]:
+    if age > c.cfg.cleanup_after_days:
         return CLEANUP, f"last analysis {last[:10]} ({age} days before the fetch)"
     props = c.properties.get(p["key"])
     if props and props.get("conflict"):
@@ -53,7 +53,7 @@ def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[s
     if public:
         d["visibility"] = "public"
     derived = {re.sub(r"[^a-z0-9._+#-]", "-", f"{prefix}{d[f]}".lower()) for f, prefix in PROPERTY_TAG_PREFIXES.items() if f in d}
-    if tags := sorted(set(p.get("tags", [])) - set(c.cfg["standard_tags"]) - derived):
+    if tags := sorted(set(p.get("tags", [])) - set(c.cfg.standard_tags) - derived):
         d["tags"] = tags
     gate = p["quality_gate"]
     if not gate.get("default"):
@@ -78,8 +78,8 @@ def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[s
     implicit = IMPLICIT_PUBLIC if public else set()
     # architectureadmin is listed, never granted: a grant of only that is no grant
     groups = {g["name"]: (set(g["permissions"]) - PROJECT_UNLISTED) | implicit for g in p["groups"]
-              if g["name"] not in c.cfg["ignore_groups"] and (set(g["permissions"]) - PROJECT_UNLISTED) | implicit}
-    follow = c.cfg["follow_standard_permissions"]
+              if g["name"] not in c.cfg.ignore_groups and (set(g["permissions"]) - PROJECT_UNLISTED) | implicit}
+    follow = c.cfg.follow_standard_permissions
     differs = {g: perms for g, perms in groups.items()
                if g in standard and perms != (set(c.perm_sets[standard[g]]) - PROJECT_UNLISTED) | implicit}
     missing = sorted(g for g in standard if g not in groups)
@@ -146,8 +146,8 @@ def project(c: Converter, p: Json, gates: dict[str, str], profiles: dict[tuple[s
                 d["binding"]["monorepo"] = b["monorepo"]
             if b.get("summaryCommentEnabled") is not None:
                 d["binding"]["summary_comment_enabled"] = b["summaryCommentEnabled"]
-    elif c.cfg["add_matched_bindings"] and (repo := c.properties.get(key, {}).get("suggested_binding")):
-        alm = c.cfg["matched_binding_alm"] or only_github_alm(c)
+    elif c.cfg.add_matched_bindings and (repo := c.properties.get(key, {}).get("suggested_binding")):
+        alm = c.cfg.matched_binding_alm or only_github_alm(c)
         if not alm:
             c.note("Bindings not added", f"{key}: {repo} - set matched_binding_alm (no single GitHub integration)")
         else:

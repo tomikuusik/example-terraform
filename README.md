@@ -443,6 +443,7 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `modules/gate`, `modules/application`, `modules/portfolio` | One gate (outputs `name`), application or portfolio (output `key`); views take the keys of their projects and applications. |
 | `src/sonar_iac/` | The day-to-day tools, one command each of `sonar-iac` ([docs/TOOLS.md](docs/TOOLS.md)); `tests/` holds their tests and `bin/`'s. |
 | `bootstrap/` | One-time bootstrap from an existing instance: the package `sonar_iac_bootstrap` (`sonar-iac-bootstrap`), its tests and `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
+| `sonar-iac.toml` | The tools' configuration: every path and default ([docs/TOOLS.md](docs/TOOLS.md#configuration)). |
 | `bin/` | `tofu-init`, `tofu-check`, `tofu-plan`, `tofu-apply` and `tofu-functions.sh` (OpenTofu per environment, used by mise, CI and Docker: [Scripts](#scripts)), `summary` (plan JSON to Markdown), `project-guard` (fails a plan that deletes or replaces a project), `functions.sh` (shared by them). |
 | `Dockerfile` | The image CI and Docker users run `bin/` in: OpenTofu, SOPS, `bash`, `jq`. |
 | `.github/` | Issue form, issue-to-PR workflow, CI: plan and apply per environment. |

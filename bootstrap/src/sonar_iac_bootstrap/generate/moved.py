@@ -13,7 +13,7 @@ never by address. Then:
 Generated blocks live between BEGIN/END markers; the rest of both files is kept.
 
   tofu -chdir=<root> plan -out=plan.tfplan && tofu -chdir=<root> show -json plan.tfplan > <root>/plan.json
-  uv run sonar-iac-bootstrap moved [--plan <root>/plan.json --root <root>] [--config my_rules.toml] [--dry-run]
+  uv run sonar-iac-bootstrap moved [--env <env>] [--plan plan.json] [--rules my_rules.toml] [--dry-run]
 
 Same tool as sonarqube-iac-example-2/tools/gen_moved.py (copied, defaults adapted).
 """
@@ -28,14 +28,11 @@ from pathlib import Path
 
 from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
+from sonar_iac.config import Config
 from sonar_iac.hcl import string
+from sonar_iac_bootstrap.workspace import Workspace
 
-CONFIG: Json = {
-    "config": str(Path(__file__).with_name("moved_rules.toml")),
-    "plan": "environments/main/plan.json",
-    "root": "environments/main",
-    "report": ".bootstrap/reports/moved.md",
-}
+RULES_FILE = Path(__file__).with_name("moved_rules.toml")
 # the markers name the tool's first path: files written before the move to a package keep working
 BEGIN = "# BEGIN bootstrap/generate/moved.py\n"
 END = "# END bootstrap/generate/moved.py\n"
@@ -51,7 +48,7 @@ class Moves:
     unmatched: list[str] = field(default_factory=list)
 
 
-def load_rules(path: str) -> tuple[Json, list[Json]]:
+def load_rules(path: str | Path) -> tuple[Json, list[Json]]:
     """(rules per type, [[forget]] rules)."""
     data = tomllib.loads(Path(path).read_text())
     types, forget = data.get("types", {}), data.get("forget", [])
@@ -254,17 +251,18 @@ def write_files(result: Moves, root: Path) -> None:
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--config", default=CONFIG["config"], help="rules file (default: %(default)s)")
-    p.add_argument("--plan", default=CONFIG["plan"], help="`tofu show -json` of the plan (default: %(default)s)")
-    p.add_argument("--root", default=CONFIG["root"], help="root module: moved.tf/moved_imports.tf go here (default: %(default)s)")
-    p.add_argument("--report", default=CONFIG["report"], help="report file (default: %(default)s)")
+    p.add_argument("--rules", default=str(RULES_FILE), help="rules file (default: %(default)s)")
+    p.add_argument("--env", help="environment whose root gets moved.tf / moved_imports.tf (default: main_environment of the configuration)")
+    p.add_argument("--plan", help="`tofu show -json` of the plan (default: <environments_dir>/<env>/plan.json)")
+    p.add_argument("--report", help="report file (default: <bootstrap_dir>/reports/moved.md)")
     p.add_argument("--forget-unmatched", action="store_true",
                    help="forget every delete without a partner (removed, destroy = false) instead of failing - e.g. to drop the old provider")
     p.add_argument("--dry-run", action="store_true", help="print the blocks instead of writing the files")
 
 
-def run(args: argparse.Namespace) -> None:
-    plan_path = Path(args.plan)
+def run(args: argparse.Namespace, cfg: Config) -> None:
+    root = cfg.environment(args.env or cfg.main_environment)
+    plan_path = Path(args.plan) if args.plan else root / "plan.json"
     if not plan_path.is_file():
         sys.exit(f"no plan JSON at {plan_path} - in the root: tofu plan -out=plan.tfplan && tofu show -json plan.tfplan > plan.json (or pass --plan)")
     plan = json.loads(plan_path.read_text())
@@ -273,7 +271,7 @@ def run(args: argparse.Namespace) -> None:
     changes = [rc for rc in plan["resource_changes"] if rc.get("mode") == "managed"]
     acts = [rc["change"]["actions"] for rc in changes]
     print(f"plan {plan_path}: {len(changes)} resources, {acts.count(['delete'])} to delete, {acts.count(['create'])} to create", flush=True)
-    result = plan_moves(plan, *load_rules(args.config), forget_unmatched=args.forget_unmatched)
+    result = plan_moves(plan, *load_rules(args.rules), forget_unmatched=args.forget_unmatched)
     summary = (f"{len(result.moved)} moved, {len(result.imports)} imported, "
                f"{len(result.removed)} old resources forgotten after import, "
                f"{len(result.forgotten)} forgotten by [[forget]] rules, {len(result.unmatched)} unmatched")
@@ -282,8 +280,8 @@ def run(args: argparse.Namespace) -> None:
         for name, body in render(result).items():
             print(f"--- {name}\n{body}", end="")
     else:
-        write_files(result, Path(args.root))
-    report = Path(args.report)
+        write_files(result, root)
+    report = Path(args.report) if args.report else Workspace.of(cfg).reports / "moved.md"
     report.parent.mkdir(parents=True, exist_ok=True)
     mode = "--forget-unmatched: every unpaired delete is forgotten" if args.forget_unmatched else "unpaired deletes are reported (exit 1)"
     report.write_text("\n".join(["# moved blocks", "", summary, "", f"Mode: {mode}", "", f"## Unmatched ({len(result.unmatched)})", "",

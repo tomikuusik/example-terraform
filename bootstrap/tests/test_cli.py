@@ -5,6 +5,7 @@ import pytest
 from sonar_iac_bootstrap import cli
 
 from sonar_iac.command import Command
+from sonar_iac.config import Config
 
 
 def test_help_lists_every_step_and_part(capsys: pytest.CaptureFixture[str]) -> None:
@@ -17,14 +18,14 @@ def test_help_lists_every_step_and_part(capsys: pytest.CaptureFixture[str]) -> N
 
 def test_steps_run_their_parts_with_the_settings(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
     ran: list[tuple[str, tuple[str, ...]]] = []
-    monkeypatch.setattr(cli, "part", lambda command, *argv: ran.append((command.name, argv)))
+    monkeypatch.setattr(cli, "part", lambda cfg, command, *argv: ran.append((command.name, argv)))
     for name in ("SETTINGS", "ONBOARD", "FORCE", "NO_GITHUB"):
         monkeypatch.delenv(name, raising=False)
 
     cli.main(["all"])
-    s = ("--settings", "bootstrap/bootstrap.yaml")
-    assert ran == [("fetch-sonarqube", ()), ("fetch-github", s), ("transform-properties", s), ("transform-match", s),
-                   ("generate-config", s), ("issue-form", ()), ("generate-imports", ()), ("generate-cleanup", s)], ran
+    assert [name for name, _ in ran] == ["fetch-sonarqube", "fetch-github", "transform-properties", "transform-match",
+                                         "generate-config", "issue-form", "generate-imports", "generate-cleanup"], ran
+    assert all(argv == () for _, argv in ran), "no flag, no variable: every part takes the configuration's settings"
     assert "tofu plan -out=plan.tfplan" in capsys.readouterr().out, "all prints the manual steps"
 
     ran.clear()
@@ -45,7 +46,7 @@ def test_steps_run_their_parts_with_the_settings(monkeypatch: pytest.MonkeyPatch
 
 def test_part_parses_the_parts_own_flags(capsys: pytest.CaptureFixture[str]) -> None:
     got: list[argparse.Namespace] = []
-    command = Command("x", "", lambda p: p.add_argument("--settings", default="d"), got.append)
-    cli.part(command, "--settings", "s.yaml")
-    cli.part(command)
+    command = Command("x", "", lambda p: p.add_argument("--settings", default="d"), lambda args, cfg: got.append(args))
+    cli.part(Config(), command, "--settings", "s.yaml")
+    cli.part(Config(), command)
     assert [g.settings for g in got] == ["s.yaml", "d"] and capsys.readouterr().err == "==> x\n==> x\n"

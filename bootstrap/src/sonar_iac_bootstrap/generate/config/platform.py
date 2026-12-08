@@ -104,7 +104,7 @@ def alm(c: Converter) -> None:
         for a in items:
             if kind != "github":
                 c.note("Not managed", f"DevOps integration {a['key']} ({kind}) - only GitHub is supported")
-            elif not c.cfg["manage_alm"]:
+            elif not c.cfg.manage_alm:
                 alms[a["key"]] = {"managed": False}
                 c.note("Not managed", f"GitHub integration {a['key']} - key-only (manage_alm is false); its bindings are managed")
             else:
@@ -117,7 +117,7 @@ def instance(c: Converter) -> None:
     inst = c.snap["instance.json"]
     managed = []
     for s in inst["settings"]:
-        if s.get("inherited") or s["key"] in c.cfg["skip_settings"]:
+        if s.get("inherited") or s["key"] in c.cfg.skip_settings:
             continue
         if s["key"] in V2_ONLY_SETTINGS:
             c.note("Not managed", f"global setting {s['key']}: only settable through API v2 (the provider uses v1)")
@@ -129,9 +129,9 @@ def instance(c: Converter) -> None:
     for k in unknown:
         c.note("Not managed", f"global setting {k}: no value, values or fieldValues")
     data: Json = {"settings": kinds.pop("settings", {}), **kinds}
-    for key in sorted(k for k in inst.get("secured_set", []) if k in c.cfg["skip_settings"]):
+    for key in sorted(k for k in inst.get("secured_set", []) if k in c.cfg.skip_settings):
         c.note("Not managed", f"secured setting {key}: in skip_settings, stays as it is in SonarQube")
-    if secured := sorted(k for k in inst.get("secured_set", []) if k not in c.cfg["skip_settings"]):
+    if secured := sorted(k for k in inst.get("secured_set", []) if k not in c.cfg.skip_settings):
         data["secured_setting_keys"] = secured
     for key in secured:
         c.note("Secrets to provide", f"TF_VAR_secured_settings[\"{key}\"] - the API never returns the value")
@@ -153,7 +153,7 @@ def conventions(c: Converter) -> tuple[str, dict[str, str]]:
         sys.exit(f"no default permission template for projects (TRK) in permissions.json (default id: {tid}) - set one in SonarQube and fetch again")
     standard = {}
     for g in tpl["groups"]:
-        if g["name"] in c.cfg["ignore_groups"]:
+        if g["name"] in c.cfg.ignore_groups:
             c.note("Not managed", f"template '{tpl['name']}': group {g['name']} ({', '.join(g['permissions'])})")
         elif not set(g["permissions"]) & set(PROJECT_PERMISSIONS):
             c.note("Not managed", f"template '{tpl['name']}': group {g['name']} ({', '.join(g['permissions'])}) - the API never grants it")

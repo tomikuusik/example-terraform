@@ -1,9 +1,11 @@
 """A fake SonarQube snapshot (what sonar-iac-bootstrap fetch-sonarqube saves) and GitHub match, for the generator's tests."""
 
+import dataclasses
 from typing import Any
 
-from sonar_iac_bootstrap.generate.config.context import Converter, load_settings
+from sonar_iac_bootstrap.generate.config.context import Converter
 from sonar_iac_bootstrap.generate.config.run import convert
+from sonar_iac_bootstrap.settings import Settings
 
 from sonar_iac.common import Json
 
@@ -84,6 +86,6 @@ def properties() -> Json:
 def generate(snap: Json, props: Json | None = None, **settings: Any) -> tuple[Converter, Json, dict[str, Json]]:
     """Run the generator on a snapshot with the default settings and `settings` over them:
     (the converter with its report, the platform data, model path => data)."""
-    conv = Converter(snap, load_settings(None) | settings, props)
+    conv = Converter(snap, dataclasses.replace(Settings(), **settings), props)
     tfvars = convert(conv)
     return conv, tfvars, {k: v[0] for k, v in conv.files.items()}

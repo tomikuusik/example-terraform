@@ -7,6 +7,7 @@ from sonar_iac.common import Json
 from sonar_iac.folders import stale
 from sonar_iac.hcl import Ref, Team, modules
 from sonar_iac.projects import ROOT_MOVED, compose, moved_block, service_tag
+from tests.helpers import at
 
 
 @pytest.fixture
@@ -31,13 +32,13 @@ def rows(repo: Path) -> list[Json]:
 def test_a_refused_csv_changes_nothing(repo: Path, rows: list[Json], bad: Json) -> None:
     before = sorted(str(p) for p in repo.rglob("*"))
     with pytest.raises(CleanupError):
-        apply([*rows, bad], repo)
+        apply([*rows, bad], at(repo))
     assert sorted(str(p) for p in repo.rglob("*")) == before, "a refused CSV changes nothing"
 
 
 def test_apply(repo: Path, rows: list[Json]) -> None:
     projects = repo / "data/projects"
-    done, deleted = apply(rows, repo)
+    done, deleted = apply(rows, at(repo))
     m = modules(projects / "s7")["acme_a"]
     assert m["tags"] == '${concat(local.team.tags, ["old", "x", "service-7", "sof-sof-9"])}', "old team's taken in, the new team's composed: " + m["tags"]
     assert m["group_roles"] == "${local.team.group_roles}" and m["name"] == "A"
@@ -48,7 +49,7 @@ def test_apply(repo: Path, rows: list[Json]) -> None:
     assert [d["key"] for d in deleted] == ["acme:b"] and deleted[0]["name"] == "B", deleted
     assert deleted[0]["state_rm"].endswith("state rm 'module.team__unowned.module.acme_b'"), deleted
     assert len(done) == 2, done
-    assert not stale(repo), "generated files follow"
+    assert not stale(at(repo)), "generated files follow"
 
 
 def test_compose() -> None:

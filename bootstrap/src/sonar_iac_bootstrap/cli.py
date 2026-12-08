@@ -25,12 +25,12 @@ from collections.abc import Sequence
 
 from sonar_iac import issue_form
 from sonar_iac.command import Command, dispatch
+from sonar_iac.config import Config
 from sonar_iac_bootstrap.fetch import github, sonarqube
 from sonar_iac_bootstrap.generate import cleanup, imports, moved
 from sonar_iac_bootstrap.generate.config import command as config
 from sonar_iac_bootstrap.transform import github_properties, match_projects
 
-DEFAULT_SETTINGS = "bootstrap/bootstrap.yaml"
 MANUAL_PLAN = """
 Next, by hand (the tools never run OpenTofu):
   cd environments/main
@@ -51,49 +51,53 @@ PARTS: list[Command] = [
 ]
 
 
-def part(command: Command, *argv: str) -> None:
+def part(cfg: Config, command: Command, *argv: str) -> None:
     """Run one part with its own flags, as `sonar-iac-bootstrap <part> <argv>` does."""
     print(f"==> {command.name}", file=sys.stderr, flush=True)
     p = argparse.ArgumentParser(prog=f"sonar-iac-bootstrap {command.name}")
     command.arguments(p)
-    command.run(p.parse_args(argv))
+    command.run(p.parse_args(argv), cfg)
 
 
 def step_arguments(p: argparse.ArgumentParser) -> None:
     env = os.environ
-    p.add_argument("--settings", default=env.get("SETTINGS") or DEFAULT_SETTINGS, help="bootstrap settings (default: $SETTINGS, else %(default)s)")
+    p.add_argument("--settings", default=env.get("SETTINGS"), help="bootstrap settings (default: $SETTINGS, else bootstrap_settings of the configuration)")
     p.add_argument("--no-github", action="store_true", default=bool(env.get("NO_GITHUB")), help="skip the GitHub fetch and match (default: $NO_GITHUB set)")
     p.add_argument("--force", action="store_true", default=bool(env.get("FORCE")), help="generate: overwrite existing data files (default: $FORCE set)")
     p.add_argument("--onboard", default=env.get("ONBOARD"), help="generate: team folders and project keys to add, or none (default: $ONBOARD, else all)")
 
 
-def fetch(args: argparse.Namespace) -> None:
-    part(sonarqube.COMMAND)
+def settings(args: argparse.Namespace) -> list[str]:
+    return ["--settings", args.settings] if args.settings else []
+
+
+def fetch(args: argparse.Namespace, cfg: Config) -> None:
+    part(cfg, sonarqube.COMMAND)
     if not args.no_github:
-        part(github.COMMAND, "--settings", args.settings)
+        part(cfg, github.COMMAND, *settings(args))
 
 
-def transform(args: argparse.Namespace) -> None:
+def transform(args: argparse.Namespace, cfg: Config) -> None:
     if args.no_github:
         print("NO_GITHUB set - skipping the GitHub match")
         return
-    part(github_properties.COMMAND, "--settings", args.settings)
-    part(match_projects.COMMAND, "--settings", args.settings)
+    part(cfg, github_properties.COMMAND, *settings(args))
+    part(cfg, match_projects.COMMAND, *settings(args))
 
 
-def generate(args: argparse.Namespace) -> None:
-    part(config.COMMAND, "--settings", args.settings, *(["--force"] if args.force else []),
+def generate(args: argparse.Namespace, cfg: Config) -> None:
+    part(cfg, config.COMMAND, *settings(args), *(["--force"] if args.force else []),
          *(["--onboard", args.onboard] if args.onboard is not None else []))
     with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet):  # its "wrote …" line is noise here
-        part(issue_form.COMMAND)
-    part(imports.COMMAND)
-    part(cleanup.COMMAND, "--settings", args.settings)
+        part(cfg, issue_form.COMMAND)
+    part(cfg, imports.COMMAND)
+    part(cfg, cleanup.COMMAND, *settings(args))
 
 
-def everything(args: argparse.Namespace) -> None:
-    fetch(args)
-    transform(args)
-    generate(args)
+def everything(args: argparse.Namespace, cfg: Config) -> None:
+    fetch(args, cfg)
+    transform(args, cfg)
+    generate(args, cfg)
     print(MANUAL_PLAN, end="")
 
 

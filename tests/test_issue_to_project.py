@@ -8,6 +8,7 @@ from sonar_iac.hcl import modules
 from sonar_iac.issue_form import KEEP
 from sonar_iac.issue_to_project import RequestError, apply_request
 from sonar_iac.projects import moved_block
+from tests.helpers import at
 
 CREATE: Json = {"action": "create", "team": "team_x", "key": "my-org:demo", "name": 'Demo "${x}"\nline', "tags": "B, a, b",
                 "sof_code": "SOF-1", "service_id": "42", "group_roles": "Team Search: reader", "quality_gate": "strict",
@@ -29,12 +30,12 @@ def root(repo: Path, platform: Json) -> Path:
 
 def refused(req: Json, root: Path) -> None:
     with pytest.raises(RequestError):
-        apply_request(req, root)
+        apply_request(req, at(root))
 
 
 def test_create(root: Path, subtests: pytest.Subtests) -> None:
     x = root / "data/projects/team_x"
-    _, _, path, note = apply_request(CREATE, root)
+    _, _, path, note = apply_request(CREATE, at(root))
     assert path == x / "my-org_demo.tf" and note == ""
     text = path.read_text()
     assert '  name         = "Demo \\"$${x}\\"\\nline"\n' in text, "issue text is an escaped string: " + text
@@ -43,7 +44,7 @@ def test_create(root: Path, subtests: pytest.Subtests) -> None:
     assert m["tags"] == ["a", "b", "sof-sof-1", "service-42"], m["tags"]
     assert m["quality_gate"] == "${var.gates.strict.name}" and m["quality_profiles"] == {"java": "${var.profiles.java_p.name}"}
     assert m["group_roles"] == {"Team Search": "reader"}
-    assert not stale(root), "the folder's generated files follow"
+    assert not stale(at(root)), "the folder's generated files follow"
     for bad in ({**CREATE, "key": "my-org:demo2", "name": ""}, {**CREATE, "key": "my-org:x", "quality_gate": "nope"},
                 {**CREATE, "key": "my-org:x", "profile_java": "nope"}, {**CREATE, "key": "my-org:x", "profile_go": "java_p"},
                 {**CREATE, "key": "my-org:x", "group_roles": "x: superuser"}, {**CREATE, "key": "my-org:x", "group_roles": "reader"},
@@ -56,12 +57,12 @@ def test_create(root: Path, subtests: pytest.Subtests) -> None:
 
 def test_update(root: Path, subtests: pytest.Subtests) -> None:
     x = root / "data/projects/team_x"
-    path = apply_request(CREATE, root)[2]
+    path = apply_request(CREATE, at(root))[2]
     path.write_text("# keep me?\n" + path.read_text())
     upd = {"action": "update", "team": "team_x", "key": "my-org:demo", "tags": "c", "group_roles": "Team Dev: dev",
            "quality_gate": KEEP, "service_id": "43"}
-    assert "comments are not kept" in apply_request(upd, root)[3]
-    assert apply_request(upd, root)[3] == "", "no comments left: no note"
+    assert "comments are not kept" in apply_request(upd, at(root))[3]
+    assert apply_request(upd, at(root))[3] == "", "no comments left: no note"
     m = modules(x)["my_org_demo"]
     assert m["tags"] == ["c", "sof-sof-1", "service-43"], m["tags"]
     assert m["group_roles"] == {"Team Search": "reader", "Team Dev": "dev"} and m["quality_gate"] == "${var.gates.strict.name}"
@@ -71,21 +72,21 @@ def test_update(root: Path, subtests: pytest.Subtests) -> None:
 
 
 def test_create_in_a_team_with_shared_values(root: Path) -> None:
-    apply_request(WHY, root)
+    apply_request(WHY, at(root))
     ty = (root / "data/projects/team_y/my-org_why.tf").read_text()
     assert "tags        = local.team.tags\n" in ty and 'group_roles = merge(local.team.group_roles, { "Team Z" = "reader" })' in ty, ty
 
 
 def test_rename(root: Path, subtests: pytest.Subtests) -> None:
     x = root / "data/projects/team_x"
-    apply_request(CREATE, root)
-    apply_request(WHY, root)
+    apply_request(CREATE, at(root))
+    apply_request(WHY, at(root))
     (root / "data/applications/app.tf").write_text(APP.format("my-org:demo"))
     ren = {"action": "rename", "team": "team_x", "key": "my-org:demo", "new_key": "my-org:demo2"}
     for bad in ({**ren, "team": "team_y"}, {**ren, "new_key": ""}, {**ren, "key": "my-org:nope"}, {**ren, "new_key": "bad key"}):
         with subtests.test(bad=bad):
             refused(bad, root)
-    _, _, path, note = apply_request(ren, root)
+    _, _, path, note = apply_request(ren, at(root))
     assert path == x / "my-org_demo2.tf" and "moved block in" in note
     assert 'from = module.my_org_demo\n  to   = module.my_org_demo2' in (x / "moved.tf").read_text()
     assert modules(root / "data/applications")["app"]["projects"] == ['${var.projects["my-org:demo2"]}', '${var.projects["my-org:why"]}']
@@ -93,7 +94,7 @@ def test_rename(root: Path, subtests: pytest.Subtests) -> None:
 
 def test_move(root: Path, subtests: pytest.Subtests) -> None:
     x = root / "data/projects/team_x"
-    apply_request({**CREATE, "key": "my-org:demo2"}, root)
+    apply_request({**CREATE, "key": "my-org:demo2"}, at(root))
     (root / "environments/prod").mkdir()
     (root / "environments/prod/main.tf").write_text(
         'module "x" {\n  source = "../../data/projects/team_x"\n}\n\nmodule "y" {\n  source = "../../data/projects/team_y"\n}\n')
@@ -103,28 +104,28 @@ def test_move(root: Path, subtests: pytest.Subtests) -> None:
     for bad in ({**mv, "new_team": "team_x"}, {**mv, "new_team": ""}, {**mv, "team": "team_y"}, {**mv, "key": "my-org:nope"}):
         with subtests.test(bad=bad):
             refused(bad, root)
-    action, _, path, note = apply_request(mv, root)
+    action, _, path, note = apply_request(mv, at(root))
     assert action == "move" and path == root / "data/projects/team_y/my-org_demo2.tf" and not (x / "my-org_demo2.tf").exists()
     ty = path.read_text()
     assert "tags        = concat(local.team.tags, [" in ty and 'merge(local.team.group_roles, {' in ty, "the new team's values composed in: " + ty
     assert (root / "environments/main/moved_projects.tf").read_text() == moved_block("module.team_team_x.module.my_org_demo2", "module.team_team_y.module.my_org_demo2")
     assert (root / "environments/prod/moved_projects.tf").read_text() == moved_block("module.x.module.my_org_demo2", "module.y.module.my_org_demo2")
     assert not (root / "environments/stage/moved_projects.tf").exists() and "environments/stage call only team_x" in note, note
-    assert not stale(root)
-    apply_request({**mv, "team": "team_y", "new_team": "team_x"}, root)
+    assert not stale(at(root))
+    apply_request({**mv, "team": "team_y", "new_team": "team_x"}, at(root))
     assert (root / "environments/prod/moved_projects.tf").read_text() == moved_block("module.y.module.my_org_demo2", "module.x.module.my_org_demo2"), \
         "a move back drops the first block"
 
 
 def test_delete(root: Path) -> None:
-    apply_request({**CREATE, "key": "my-org:demo2"}, root)
-    apply_request(WHY, root)
+    apply_request({**CREATE, "key": "my-org:demo2"}, at(root))
+    apply_request(WHY, at(root))
     (root / "data/applications/app.tf").write_text(APP.format("my-org:demo2"))
     refused({"action": "delete", "team": "team_y", "key": "my-org:demo2"}, root)
-    _, _, path, note = apply_request({"action": "delete", "team": "team_x", "key": "my-org:demo2"}, root)
+    _, _, path, note = apply_request({"action": "delete", "team": "team_x", "key": "my-org:demo2"}, at(root))
     assert not path.exists() and modules(root / "data/applications")["app"]["projects"] == ['${var.projects["my-org:why"]}']
     assert note.endswith("state rm 'module.team_team_x.module.my_org_demo2'"), note
-    assert not stale(root)
+    assert not stale(at(root))
 
 
 def test_team(root: Path, subtests: pytest.Subtests) -> None:
@@ -133,11 +134,11 @@ def test_team(root: Path, subtests: pytest.Subtests) -> None:
                 {**team, "quality_gate": "nope"}):
         with subtests.test(bad=bad):
             refused(bad, root)
-    action, name, path, note = apply_request(team, root)
+    action, name, path, note = apply_request(team, at(root))
     assert (action, name, path) == ("team", "s4711", root / "data/projects/s4711/_team.tf") and "changes nothing" in note
     text = path.read_text()
     for line in ("    quality_gate = var.gates.strict.name", '    tags         = ["pci", "service-4711"]', '      "Team Z" = "dev"'):
         assert line in text.splitlines(), (line, text)
-    assert "module.team_s4711" in (root / "environments/main/teams.tf").read_text() and not stale(root), "teams.tf follows"
-    _, _, path, _ = apply_request({"action": "create", "team": "s4711", "key": "my-org:new", "name": "New"}, root)
+    assert "module.team_s4711" in (root / "environments/main/teams.tf").read_text() and not stale(at(root)), "teams.tf follows"
+    _, _, path, _ = apply_request({"action": "create", "team": "s4711", "key": "my-org:new", "name": "New"}, at(root))
     assert modules(path.parent)["my_org_new"]["quality_gate"] == "${local.team.quality_gate}", "its projects use the team's values"

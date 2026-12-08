@@ -22,14 +22,12 @@ import truststore
 
 from sonar_iac.command import Command
 from sonar_iac.common import Json
+from sonar_iac.config import Config
 from sonar_iac_bootstrap.lib.sonar import Sonar, log, progress
+from sonar_iac_bootstrap.workspace import Workspace
 
 truststore.inject_into_ssl()  # use the OS certificate store (company CA / TLS-inspecting proxy)
 
-CONFIG: Json = {
-    "out": ".bootstrap/raw/sonarqube",
-    "workers": 8,
-}
 
 
 def secured_keys_set(api: Sonar) -> list[str]:
@@ -190,14 +188,14 @@ def export_all(api: Sonar, workers: int) -> dict[str, object]:
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--out", default=CONFIG["out"], help="snapshot directory (default: %(default)s)")
+    p.add_argument("--out", help="snapshot directory (default: <bootstrap_dir>/raw/sonarqube)")
     p.add_argument("--host", help="SonarQube URL (default: SONAR_HOST)")
-    p.add_argument("--workers", type=int, default=CONFIG["workers"], help="parallel requests (default: %(default)s)")
+    p.add_argument("--workers", type=int, default=8, help="parallel requests (default: %(default)s)")
 
 
-def run(args: argparse.Namespace) -> None:
+def run(args: argparse.Namespace, cfg: Config) -> None:
     api = Sonar.from_env(args.host)
-    out = Path(args.out)
+    out = Path(args.out) if args.out else Workspace.of(cfg).snapshot
     out.mkdir(parents=True, exist_ok=True)
     snapshot = export_all(api, args.workers)
     for name, data in snapshot.items():

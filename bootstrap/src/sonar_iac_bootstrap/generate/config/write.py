@@ -1,6 +1,6 @@
 """Write the data as HCL (config/hcl.py), the environment's main.tf and outputs.tf, the report and needs_rename.csv -
-never deleting a file. Without force, a file that exists is kept (staged onboarding, SQ-83); WRITTEN lists what this
-run wrote, for imports.py."""
+never deleting a file. Without force, a file that exists is kept (staged onboarding, SQ-83); the workspace's
+written.json lists what this run wrote, for generate-imports."""
 
 import csv
 import json
@@ -9,16 +9,17 @@ from pathlib import Path
 
 from sonar_iac import folders
 from sonar_iac.common import Json, keep_history
-from sonar_iac.platform import BASE_FILE
+from sonar_iac.config import Config
 from sonar_iac_bootstrap.generate.config.context import Converter
 from sonar_iac_bootstrap.generate.config.hcl import module_names, out_file, render
-
-MODEL = Path(".bootstrap/derived/model.json")
-WRITTEN = Path(".bootstrap/derived/written.json")  # {"platform": bool, "paths": [model paths]}: what imports.py covers
+from sonar_iac_bootstrap.workspace import Workspace
 
 
-def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path, force: bool) -> None:
-    existing = [p for p in (out / "data").rglob("*.tf")]
+def write(conv: Converter, tfvars: Json, cfg: Config, ws: Workspace, report: Path, force: bool) -> None:
+    """Into the repository of cfg: the main environment's root, the data files and the platform data; into the
+    workspace: the model and what this run wrote."""
+    out, env_dir = cfg.root, cfg.main.relative_to(cfg.root)
+    existing = [p for p in cfg.data.rglob("*.tf")]
     model = {k: v[0] for k, v in conv.files.items()}
     files = render(model, env_dir.as_posix())
     mods = module_names(model)
@@ -31,16 +32,16 @@ def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path,
             (out / rel).parent.mkdir(parents=True, exist_ok=True)
             (out / rel).write_text(text)
     for kind in ("quality_gates", "quality_profiles", "applications", "portfolios"):
-        (out / "data" / kind).mkdir(parents=True, exist_ok=True)  # main.tf calls them, objects or not
-    generated = folders.all_files(out)  # from the files just written, as `mise run folders` does
+        (cfg.data / kind).mkdir(parents=True, exist_ok=True)  # main.tf calls them, objects or not
+    generated = folders.all_files(cfg)  # from the files just written, as `mise run folders` does
     for rel, text in generated.items():
         (out / rel).write_text(text)
     for f in sorted({p.relative_to(out).as_posix() for p in existing} - set(files) - set(generated)) if force else []:  # else: on disk = onboarded
         conv.note("Stale files (not written by this run - delete or keep by hand)", f)
-    (out / MODEL).parent.mkdir(parents=True, exist_ok=True)
-    (out / MODEL).write_text(json.dumps(model, indent=1) + "\n")  # what imports.py computes the addresses from
+    ws.model.parent.mkdir(parents=True, exist_ok=True)
+    ws.model.write_text(json.dumps(model, indent=1) + "\n")  # what generate-imports computes the addresses from
     # All of it into the base: every environment starts from this instance's data and overrides its own.
-    base = out / env_dir.parent / BASE_FILE
+    base = cfg.base_file
     # onboarded = an object file in data/ (the starter base.tfvars.json is example data). Wrong only after a platform-only run
     # on an instance with no gate or profile: the platform imports come again, which OpenTofu skips for what is in the state
     platform = force or not [f for f in existing if f.name not in ("variables.tf", "outputs.tf", "terraform.tf")]
@@ -48,7 +49,7 @@ def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path,
         tfvars = (old := json.loads(base.read_text())) | {"permission_sets": dict(sorted((tfvars["permission_sets"] | old.get("permission_sets", {})).items()))}
     base.parent.mkdir(parents=True, exist_ok=True)
     base.write_text(json.dumps(tfvars, indent=2) + "\n")
-    (out / WRITTEN).write_text(json.dumps({"platform": platform, "paths": sorted(p for p, f in objects.items() if f not in kept)}, indent=1) + "\n")
+    ws.written.write_text(json.dumps({"platform": platform, "paths": sorted(p for p, f in objects.items() if f not in kept)}, indent=1) + "\n")
     lines = ["# Generation report", "", "From sonar-iac-bootstrap generate-config. Nothing listed here is changed by OpenTofu.", ""]
     for section, items in sorted(conv.report.items()):
         lines += [f"## {section} ({len(items)})", "", *[f"- {i}" for i in items], ""]

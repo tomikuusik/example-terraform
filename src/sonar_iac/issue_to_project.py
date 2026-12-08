@@ -29,19 +29,18 @@ from pathlib import Path
 from sonar_iac import folders
 from sonar_iac.command import Command
 from sonar_iac.common import Json
+from sonar_iac.config import Config
 from sonar_iac.hcl import Ref
 from sonar_iac.issue_form import KEEP, collect
-from sonar_iac.platform import ENV_DIR
 from sonar_iac.projects import (
     FIELDS,
-    PROJECTS,
     RENAME_PLAN,
-    SOURCE,
     Project,
     delete,
     file_for,
     find_project,
     free_module,
+    module_source,
     move,
     own_list,
     put,
@@ -55,10 +54,6 @@ from sonar_iac.projects import (
 )
 from sonar_iac.rename_project import RenameError, key_patterns, rename
 
-CONFIG: Json = {
-    "env_var": "ISSUE_JSON",
-    "root": ".",
-}
 ACTIONS = ("create", "update", "rename", "move", "delete", "team")
 TEAM_NAME = re.compile(r"^[a-z0-9][a-z0-9_]*$")  # a module label part; _<name> folders are the bootstrap's
 TAG = re.compile(r"^[a-zA-Z0-9._+#-]+$")
@@ -75,33 +70,33 @@ def answer(issue: Json, field: str) -> str:
     return "" if value in ("_No response_", "None", KEEP) else value
 
 
-def apply_request(issue: Json, root: Path) -> tuple[str, str, Path, str]:
+def apply_request(issue: Json, cfg: Config) -> tuple[str, str, Path, str]:
     """Returns (action, key, the file written or deleted, note): the moved file of a rename, the state command of a
     delete, the dropped-comments note of an update, else ""."""
-    d = collect(root / ENV_DIR, root / "data")
+    d = collect(cfg)
     action, team, key = answer(issue, "action"), answer(issue, "team"), answer(issue, "key")
     if action not in ACTIONS:
         raise RequestError(f"action must be one of {', '.join(ACTIONS)}, got {action!r}")
     if action == "team":
-        return new_team(answer(issue, "team_name"), issue, d, root)
+        return new_team(answer(issue, "team_name"), issue, d, cfg)
     if not re.fullmatch(d["key_pattern"], key):
         raise RequestError(f"invalid project key {key!r} (pattern {d['key_pattern']})")
     if team not in d["teams"]:
         raise RequestError(f"unknown team {team!r}; known: {', '.join(d['teams'])}")
-    projects, folder = root / PROJECTS, root / PROJECTS / team
+    projects, folder = cfg.projects, cfg.projects / team
     try:
         existing = find_project(projects, key)
         if action in ("rename", "delete"):
-            return rename_or_delete(action, key, answer(issue, "new_key"), root, folder, existing)
+            return rename_or_delete(action, key, answer(issue, "new_key"), cfg, folder, existing)
         if action == "move":
-            return move_to(key, answer(issue, "new_team"), root, folder, existing, d["teams"])
+            return move_to(key, answer(issue, "new_team"), cfg, folder, existing, d["teams"])
         if action == "create":
             if existing:
                 raise RequestError(f"{key} already exists in {existing.path} - use action 'update'")
             target = file_for(folder, key)
             if target.exists():
                 raise RequestError(f"{target} already exists for another project key - pick another key or a manual PR")
-            p = Project(target, free_module(folder, key), {"source": SOURCE, "key": key, "conventions": Ref("var.conventions")}
+            p = Project(target, free_module(folder, key), {"source": module_source(cfg, folder), "key": key, "conventions": Ref("var.conventions")}
                         | {f: Ref(f"local.team.{f}") for f in FIELDS if f in team_values(folder)})
             if not (name := answer(issue, "name")):
                 raise RequestError("create needs a project name")
@@ -120,7 +115,7 @@ def apply_request(issue: Json, root: Path) -> tuple[str, str, Path, str]:
         raise RequestError(str(e)) from None
 
     p.write()
-    folders.update(root)
+    folders.update(cfg)
     dropped = re.search(r"^\s*(#|//)", old_text, re.M)
     return action, key, p.path, f"The file's comments are not kept: restore any that matter in {p.path}." if dropped else ""
 
@@ -160,10 +155,10 @@ def edit(p: Project, issue: Json, d: Json) -> None:
         put(p.attrs, "group_roles", entries)
 
 
-def new_team(name: str, issue: Json, d: Json, root: Path) -> tuple[str, str, Path, str]:
+def new_team(name: str, issue: Json, d: Json, cfg: Config) -> tuple[str, str, Path, str]:
     if not TEAM_NAME.match(name):
         raise RequestError(f"invalid team folder {name!r} (lower-case letters, digits and _, not starting with _)")
-    folder = root / PROJECTS / name
+    folder = cfg.projects / name
     if folder.exists():
         raise RequestError(f"team folder {name} exists already")
     team = Project(folder / "_team.tf", "", {})
@@ -171,11 +166,11 @@ def new_team(name: str, issue: Json, d: Json, root: Path) -> tuple[str, str, Pat
     service_tag(team.attrs, name)
     folder.mkdir(parents=True)
     team.path.write_text(team_file(team.attrs))
-    folders.update(root)
-    return "team", name, team.path, f"New team folder {folder.relative_to(root)}: the plan changes nothing until a project uses it."
+    folders.update(cfg)
+    return "team", name, team.path, f"New team folder {folder.relative_to(cfg.root)}: the plan changes nothing until a project uses it."
 
 
-def rename_or_delete(action: str, key: str, new_key: str, root: Path, folder: Path, existing: Project | None) -> tuple[str, str, Path, str]:
+def rename_or_delete(action: str, key: str, new_key: str, cfg: Config, folder: Path, existing: Project | None) -> tuple[str, str, Path, str]:
     if existing is None:
         raise RequestError(f"{key} does not exist")
     if existing.path.parent.resolve() != folder.resolve():
@@ -184,42 +179,41 @@ def rename_or_delete(action: str, key: str, new_key: str, root: Path, folder: Pa
         if not new_key:
             raise RequestError("rename needs a new project key")
         try:
-            path, _, moved = rename(root, key, new_key, key_patterns(root))
+            path, _, moved = rename(cfg, key, new_key, key_patterns(cfg))
         except RenameError as e:
             raise RequestError(str(e)) from None
         return action, key, path, f"Renamed in place: moved block in {moved}; the plan must show {RENAME_PLAN}."
-    cmd = delete(root / "data", read(existing.path))
-    folders.update(root)
+    cmd = delete(cfg, read(existing.path))
+    folders.update(cfg)
     return action, key, existing.path, f"Before the apply, forget the project (it stays in SonarQube; delete it there if wanted): {cmd}"
 
 
-def move_to(key: str, new_team: str, root: Path, folder: Path, existing: Project | None, teams: list[str]) -> tuple[str, str, Path, str]:
+def move_to(key: str, new_team: str, cfg: Config, folder: Path, existing: Project | None, teams: list[str]) -> tuple[str, str, Path, str]:
     if existing is None or existing.path.parent.resolve() != folder.resolve():
         raise RequestError(f"{key} is not in team {folder.name!r}" + (f" but in {existing.path}" if existing else ""))
     if new_team not in teams or new_team == folder.name:
         raise RequestError(f"move needs another team as new_team; known: {', '.join(teams)}")
     service_tag(existing.attrs, new_team)
-    new = move(existing, root / PROJECTS / new_team)
-    folders.update(root)  # teams.tf calls every team folder before root_moves reads it
-    written, lost = root_moves(root, existing, new)
+    new = move(existing, cfg.projects / new_team)
+    folders.update(cfg)  # teams.tf calls every team folder before root_moves reads it
+    written, lost = root_moves(cfg, existing, new)
     note = "Moved: " + (f"moved block in {', '.join(map(str, written))}; " if written else "") + "the plan must show a move, 0 to destroy."
     if lost:
-        note += f" **Before merging:** {', '.join(f'environments/{e}' for e in lost)} call only {folder.name}: the plan there would delete the project."
+        note += f" **Before merging:** {', '.join(f'{cfg.environments_dir.as_posix()}/{e}' for e in lost)} call only {folder.name}: the plan there would delete the project."
     return "move", key, new.path, note
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--env-var", default=CONFIG["env_var"], help="variable holding the issue JSON (default: %(default)s)")
-    p.add_argument("--root", default=CONFIG["root"], help="repository root (default: %(default)s)")
+    p.add_argument("--env-var", help="variable holding the issue JSON (default: issue_env_var of the configuration, ISSUE_JSON)")
     p.add_argument("--github-output", help="append action=/key=/note= to this file (GitHub Actions $GITHUB_OUTPUT)")
 
 
-def run(args: argparse.Namespace) -> None:
+def run(args: argparse.Namespace, cfg: Config) -> None:
+    env_var = args.env_var or cfg.issue_env_var
+    if env_var not in os.environ:
+        sys.exit(f"environment variable {env_var} is not set")
     try:
-        issue = json.loads(os.environ[args.env_var])
-        action, key, path, note = apply_request(issue, Path(args.root))
-    except KeyError:
-        sys.exit(f"environment variable {args.env_var} is not set")
+        action, key, path, note = apply_request(json.loads(os.environ[env_var]), cfg)
     except (json.JSONDecodeError, RequestError) as e:
         sys.exit(f"invalid request: {e}")
     print(("created team folder of" if action == "team" else f"{action}d") + f" {path}" + (f"\n{note}" if note else ""))

@@ -30,19 +30,15 @@ from typing import Any
 
 from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
+from sonar_iac.config import Config
 from sonar_iac.hcl import ident, string
 from sonar_iac.platform import load_platform
 from sonar_iac_bootstrap.generate.config.hcl import module_names
 from sonar_iac_bootstrap.lib.snapshot import project_period
-from sonar_iac_bootstrap.lib.sonar import REPORTS
 from sonar_iac_bootstrap.lib.sonar_ids import IDEMPOTENT_CREATE, NO_IMPORTER, import_id
+from sonar_iac_bootstrap.workspace import Workspace
 
-CONFIG: Json = {
-    "model": ".bootstrap/derived/model.json",
-    "snapshot": ".bootstrap/raw/sonarqube",
-    "out_dir": "environments/main",
-    "file_name": "imports.tf",
-}
+IMPORTS = "imports.tf"  # in the environment's root
 PLATFORM = "module.platform."
 
 
@@ -235,28 +231,29 @@ def render(imports: list[tuple[str, str]]) -> str:
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--model", default=CONFIG["model"], help="the model generate.config wrote (default: %(default)s)")
-    p.add_argument("--snapshot", default=CONFIG["snapshot"], help="raw SonarQube data (default: %(default)s)")
-    p.add_argument("--out-dir", default=CONFIG["out_dir"], help="root module directory (default: %(default)s)")
+    p.add_argument("--model", help="the model generate-config wrote (default: <bootstrap_dir>/derived/model.json)")
+    p.add_argument("--snapshot", help="raw SonarQube data (default: <bootstrap_dir>/raw/sonarqube)")
+    p.add_argument("--env", help="environment whose root gets imports.tf (default: main_environment of the configuration)")
     p.add_argument("--only-creates", metavar="PLAN_JSON",
                    help="root with an existing state (e.g. after moved/forgotten blocks): import only what this plan wants to create")
 
 
-def run(args: argparse.Namespace) -> None:
-    out_dir = Path(args.out_dir)
-    tfvars = load_platform(out_dir)
-    snap = Snapshot({f.name: json.loads(f.read_text()) for f in Path(args.snapshot).glob("*.json")})
-    written = Path(args.model).with_name("written.json")
-    result = classify(planned(json.loads(Path(args.model).read_text()), tfvars,
+def run(args: argparse.Namespace, cfg: Config) -> None:
+    ws, env = Workspace.of(cfg), args.env or cfg.main_environment
+    tfvars = load_platform(cfg, env)
+    snap = Snapshot({f.name: json.loads(f.read_text()) for f in (Path(args.snapshot) if args.snapshot else ws.snapshot).glob("*.json")})
+    model = Path(args.model) if args.model else ws.model
+    written = model.with_name(ws.written.name)
+    result = classify(planned(json.loads(model.read_text()), tfvars,
                               json.loads(written.read_text()) if written.exists() else None), snap)
     uncovered: list[str] = []
     if args.only_creates:
         result, uncovered = only_creates(result, json.loads(Path(args.only_creates).read_text()))
         print(f"--only-creates {args.only_creates}: kept what that plan creates")
-    path = out_dir / CONFIG["file_name"]
+    path = cfg.environment(env) / IMPORTS
     path.write_text(render(result["import"]))
     print(f"wrote {path}")
-    audit = REPORTS / "imports.csv"
+    audit = ws.reports / "imports.csv"
     audit.parent.mkdir(parents=True, exist_ok=True)
     with audit.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)

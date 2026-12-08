@@ -11,10 +11,12 @@ they manage in their main.tf.
 """
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
 from sonar_iac.command import Command
+from sonar_iac.config import Config
 from sonar_iac.hcl import Json, Ref, block, ident, literal, modules
 
 PROVIDER = '''terraform {
@@ -35,7 +37,7 @@ DESCRIPTIONS = {
     "applications": "Application key => key of the created application (module.applications.all).",
 }
 VIEWS = {"applications": ("projects",), "portfolios": ("projects", "applications")}
-MAIN = "environments/main"
+KINDS = ("quality_gates", "quality_profiles", "applications", "portfolios")  # the data folders that are not team folders
 
 
 def variables(*names: str) -> str:
@@ -73,56 +75,56 @@ def folder_files(rel: str, mods: dict[str, Json]) -> dict[str, str]:
     return out
 
 
-def teams(names: list[str]) -> str:
-    """environments/main/teams.tf: one module per data/projects folder, and their projects merged."""
+def teams(names: list[str], projects: str = "../../data/projects") -> str:
+    """environments/main/teams.tf: one module per data/projects folder (projects: the path to it from the root module),
+    and their projects merged."""
     blocks = [block("module", [f"team_{ident(t)}"], [
-        ("source", f"../../data/projects/{t}"), ("depends_on", Ref("[module.platform]")),  # new projects get the template's grants first
+        ("source", f"{projects}/{t}"), ("depends_on", Ref("[module.platform]")),  # new projects get the template's grants first
         ("gates", Ref("module.gates.all")), ("profiles", Ref("module.profiles.all")), ("conventions", Ref("module.platform.conventions"))]) for t in names]
     merged = lambda out: "merge(" + ", ".join(f"module.team_{ident(t)}.{out}" for t in names) + ")" if names else "{}"  # noqa: E731
     locals_ = "locals {\n  projects = " + merged("projects") + "\n  resolved = " + merged("resolved") + "\n}\n"
     return GENERATED.replace("this folder's module blocks", "the folders in data/projects") + "\n".join([*blocks, locals_])
 
 
-def team_folders(root: Path) -> list[Path]:
-    return sorted(d for d in [*(root / "data/projects").glob("*/"), *(root / "environments").glob("*/projects/*/")] if d.is_dir())
+def team_folders(cfg: Config) -> list[Path]:
+    return sorted(d for d in [*cfg.projects.glob("*/"), *cfg.environments.glob("*/projects/*/")] if d.is_dir())
 
 
-def all_files(root: Path) -> dict[str, str]:
-    """Every generated file under root, from the object files on disk."""
+def all_files(cfg: Config) -> dict[str, str]:
+    """Every generated file of the repository (path from its root => text), from the object files on disk."""
     out: dict[str, str] = {}
-    for d in [*(root / "data" / k for k in ("quality_gates", "quality_profiles", "applications", "portfolios")), *team_folders(root)]:
+    for d in [*(cfg.data / k for k in KINDS), *team_folders(cfg)]:
         if d.is_dir():
-            out |= folder_files(d.relative_to(root).as_posix(), modules(d))
-    if (root / MAIN).is_dir():
-        out[f"{MAIN}/teams.tf"] = teams([d.name for d in team_folders(root) if d.parent == root / "data/projects"])
+            out |= folder_files(d.relative_to(cfg.root).as_posix(), modules(d))
+    if cfg.main.is_dir():
+        out[(cfg.main / "teams.tf").relative_to(cfg.root).as_posix()] = teams(
+            [d.name for d in team_folders(cfg) if d.parent == cfg.projects], Path(os.path.relpath(cfg.projects, cfg.main)).as_posix())
     return out
 
 
-def stale(root: Path) -> dict[str, str]:
+def stale(cfg: Config) -> dict[str, str]:
     """The generated files whose text differs from what is on disk => their new text."""
-    return {rel: text for rel, text in all_files(root).items() if not (root / rel).exists() or (root / rel).read_text() != text}
+    return {rel: text for rel, text in all_files(cfg).items() if not (cfg.root / rel).exists() or (cfg.root / rel).read_text() != text}
 
 
-def update(root: Path) -> list[str]:
+def update(cfg: Config) -> list[str]:
     """Write the stale files; the ones written. The tools that add, move or delete an object file call it."""
-    files = stale(root)
+    files = stale(cfg)
     for rel, text in files.items():
-        (root / rel).write_text(text)
+        (cfg.root / rel).write_text(text)
     return list(files)
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--check", action="store_true", help="do not write; exit 1 if any file is stale")
-    p.add_argument("--root", default=".", help="repository root (default: %(default)s)")
 
 
-def run(args: argparse.Namespace) -> None:
-    root = Path(args.root)
+def run(args: argparse.Namespace, cfg: Config) -> None:
     if args.check:
-        for rel in stale(root):
+        for rel in stale(cfg):
             print(f"stale: {rel} - run `mise run folders` and commit the result", file=sys.stderr)
-        sys.exit(1 if stale(root) else 0)
-    for rel in update(root):
+        sys.exit(1 if stale(cfg) else 0)
+    for rel in update(cfg):
         print(f"wrote {rel}")
 
 

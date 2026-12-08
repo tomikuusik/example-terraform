@@ -2,6 +2,13 @@
 
 from pathlib import Path
 
+from sonar_iac.config import Config
+
+
+def at(root: Path) -> Config:
+    """What the tools take for the repository at root: the default configuration."""
+    return Config(root=root)
+
 
 def write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)

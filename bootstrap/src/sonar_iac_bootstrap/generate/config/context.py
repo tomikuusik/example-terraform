@@ -2,31 +2,12 @@
 
 import re
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from sonar_iac.common import Json, load_yaml
+from sonar_iac.common import Json
+from sonar_iac_bootstrap.settings import Settings
 
-DEFAULTS = {
-    "cleanup_after_days": 180,
-    "project_key_pattern": r"^[A-Za-z0-9_.:-]+$",
-    "permission_set_names": {
-        "admin": ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"],
-        "developer": ["codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"],
-        "reader": ["codeviewer", "user"],
-        "scanner": ["codeviewer", "scan", "user"],
-    },
-    "ignore_groups": ["Anyone"],
-    "standard_tags": [],
-    "factor_team_defaults": True,
-    "min_projects_for_team_defaults": 2,
-    "manage_alm": False,
-    "add_matched_bindings": False,
-    "matched_binding_alm": None,
-    "follow_standard_permissions": False,
-    "skip_settings": ["sonar.core.id", "sonar.core.startTime"],
-}
 CLEANUP = "_cleanup"
 CONFLICT = "_conflict"
 UNOWNED = "_unowned"
@@ -55,14 +36,14 @@ def clean_folder(name: str) -> str:
 
 
 class Converter:
-    def __init__(self, snap: Json, cfg: Json, properties: Json | None = None):
+    def __init__(self, snap: Json, cfg: Settings, properties: Json | None = None):
         self.snap, self.cfg = snap, cfg
         self.properties = properties or {}
         fetched = snap["instance.json"].get("fetched_at")
         self.now = datetime.fromisoformat(fetched) if fetched else datetime.now(timezone.utc)
         self.files: dict[str, tuple[Any, str]] = {}
         self.report: dict[str, list[str]] = {}
-        self.perm_sets = {name: sorted(p) for name, p in cfg["permission_set_names"].items()}
+        self.perm_sets = {name: sorted(p) for name, p in cfg.permission_set_names.items()}
         self.creator_perms: set[str] = set()
         # the provider splits association IDs on "/": a gate / profile named with one cannot be associated
         self.needs_rename: dict[tuple[str, str, str], list[str]] = {}
@@ -98,9 +79,3 @@ class Converter:
         name = "set-" + "-".join(perms)
         self.perm_sets[name] = perms
         return name
-
-
-
-def load_settings(path: str | None) -> Json:
-    """DEFAULTS, overridden by the keys the settings file sets (its github: section is ignored here)."""
-    return DEFAULTS | (load_yaml(Path(path)) if path and Path(path).exists() else {})

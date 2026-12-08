@@ -26,23 +26,11 @@ import re
 from pathlib import Path
 
 from sonar_iac.command import Command
-from sonar_iac.common import Json, keep_history, load_yaml
+from sonar_iac.common import Json, keep_history
+from sonar_iac.config import Config
+from sonar_iac_bootstrap.settings import Match, settings_for
+from sonar_iac_bootstrap.workspace import Workspace
 
-CONFIG: Json = {
-    "settings": "bootstrap/bootstrap.yaml",
-    "sonarqube": ".bootstrap/raw/sonarqube/projects.json",
-    "github": ".bootstrap/derived/github_properties.json",
-    "out": ".bootstrap/derived/project_properties.json",
-    "report": ".bootstrap/reports/match.md",
-    "match": {
-        "ignore_case": True,
-        "key_patterns": [
-            r"^(?P<org>[^:]+):(?P<repo>[^:]+)$",
-            r"^[A-Za-z0-9]+[:_](?P<repo>.+)$",
-            r"^(?P<repo>.+)$",
-        ],
-    },
-}
 BINDING = "binding"
 MATCHED = "Matched by binding"
 SUGGESTED = "Matched by key pattern, no binding yet (suggested_binding)"
@@ -72,11 +60,11 @@ def candidates(key: str, repos_by_name: dict[str, list[str]], patterns: list[re.
     return [], None
 
 
-def match(projects: list[Json], repos: dict[str, Json], cfg: Json) -> tuple[dict[str, Json], dict[str, list[str]]]:
+def match(projects: list[Json], repos: dict[str, Json], cfg: Match) -> tuple[dict[str, Json], dict[str, list[str]]]:
     """Returns (project key => properties + match info, report sections)."""
-    ignore_case = cfg.get("ignore_case", True)
+    ignore_case = cfg.ignore_case
     norm = (lambda s: s.lower()) if ignore_case else (lambda s: s)
-    patterns = [re.compile(p) for p in cfg["key_patterns"]]
+    patterns = [re.compile(p) for p in cfg.key_patterns]
     repos_by_full = {norm(r): r for r in repos}
     repos_by_name: dict[str, list[str]] = {}
     for r in repos:
@@ -126,27 +114,33 @@ def match(projects: list[Json], repos: dict[str, Json], cfg: Json) -> tuple[dict
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    for name in ("settings", "sonarqube", "github", "out", "report"):
-        p.add_argument(f"--{name}", default=CONFIG[name], help="default: %(default)s")
+    p.add_argument("--settings", help="bootstrap settings (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
+    p.add_argument("--sonarqube", help="raw SonarQube projects (default: <bootstrap_dir>/raw/sonarqube/projects.json)")
+    p.add_argument("--github", help="the GitHub properties (default: <bootstrap_dir>/derived/github_properties.json)")
+    p.add_argument("--out", help="project key => properties (default: <bootstrap_dir>/derived/project_properties.json)")
+    p.add_argument("--report", help="report file (default: <bootstrap_dir>/reports/match.md)")
 
 
-def run(args: argparse.Namespace) -> None:
-    settings = load_yaml(Path(args.settings)) if Path(args.settings).exists() else {}
-    cfg = CONFIG["match"] | ((settings.get("github") or {}).get("match") or {})
-    matched, report = match(json.loads(Path(args.sonarqube).read_text()), json.loads(Path(args.github).read_text()), cfg)
+def run(args: argparse.Namespace, config: Config) -> None:
+    ws = Workspace.of(config)
+    cfg = settings_for(args.settings, config).github.match
+    out = Path(args.out) if args.out else ws.project_properties
+    report_file = Path(args.report) if args.report else ws.reports / "match.md"
+    matched, report = match(json.loads((Path(args.sonarqube) if args.sonarqube else ws.snapshot / "projects.json").read_text()),
+                            json.loads((Path(args.github) if args.github else ws.github_properties).read_text()), cfg)
     header = ["# GitHub -> SonarQube match", "", "1. A GitHub binding in SonarQube decides.",
               "2. Otherwise the key patterns, in order (bootstrap.yaml github.match):", "",
-              *[f"   - `{x}`" for x in cfg["key_patterns"]], "", f"ignore_case: {cfg.get('ignore_case', True)}", "",
+              *[f"   - `{x}`" for x in cfg.key_patterns], "", f"ignore_case: {cfg.ignore_case}", "",
               "Conflicts are generated into data/projects/_conflict/ - fix the key, the repository, the binding or the pattern, then re-run.",
               "Suggested bindings become real ones with add_matched_bindings: true in bootstrap.yaml.", ""]
-    for path, text in ((args.out, json.dumps(matched, indent=1, sort_keys=True) + "\n"),
-                       (args.report, "\n".join(header + [line for title, items in report.items()
+    for path, text in ((out, json.dumps(matched, indent=1, sort_keys=True) + "\n"),
+                       (report_file, "\n".join(header + [line for title, items in report.items()
                                                          for line in (f"## {title} ({len(items)})", "", *[f"- {i}" for i in items], "")]))):
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_text(text)
-    keep_history(Path(args.report))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    keep_history(report_file)
     print(", ".join(f"{len(v)} {k.split(' (')[0].lower()}" for k, v in report.items()))
-    print(f"-> {args.out}, {args.report}")
+    print(f"-> {out}, {report_file}")
 
 
 COMMAND = Command("transform-match", "Match GitHub repositories to SonarQube projects (binding, then key patterns)", arguments, run, __doc__)

@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-87 | One typed configuration instead of 16 `CONFIG` dicts and hard-coded paths | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-88 | Compose the day-to-day tools: a repository, project store and team folders; issue actions as handlers | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-89 | Compose the bootstrap: split `Converter`, and one resource-kind registry for imports | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-90 | Put every file in its home: one documented repository layout | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
@@ -58,16 +57,6 @@ Rules:
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
-
-### SQ-87: One typed configuration instead of 16 `CONFIG` dicts and hard-coded paths
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | A config dataclass loaded from one file (`sonar-iac.toml` or `[tool.sonar-iac]`), with environment overrides, for every path (`data/`, `environments/`, `.reports/`, `.bootstrap/`, the issue form) and default; the bootstrap settings load through the same mechanism. |
-| **Why** | Paths and defaults spread over every script make a move or a second layout a hunt. |
-| **Notes** | CLI flags still override the file. Validation errors name the key and the file. |
-| **Done when** | `grep -rn '^CONFIG' src` finds nothing; one test loads a config with every key overridden and runs a command against it. |
 
 ### SQ-88: Compose the day-to-day tools: a repository, project store and team folders; issue actions as handlers
 

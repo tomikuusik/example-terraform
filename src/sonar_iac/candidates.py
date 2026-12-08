@@ -29,16 +29,9 @@ from pathlib import Path
 
 from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
+from sonar_iac.config import Config
 from sonar_iac.hcl import Ref, blocks, literal
 from sonar_iac.projects import all_projects, resolved, team_values
-
-CONFIG: Json = {
-    "data_dir": "data",
-    "environments_dir": "environments",
-    "out": ".reports/candidates.json",
-    "usage": None,
-    "stale_after_days": 180,
-}
 
 
 class CandidatesError(Exception):
@@ -128,10 +121,10 @@ def find_projects(projects: dict[str, Json], usage: list[Json], now: datetime, d
     return out
 
 
-def project_dirs(data_dir: Path, environments_dir: Path) -> list[Path]:
+def project_dirs(cfg: Config) -> list[Path]:
     """data/projects and every environment's extra project folder."""
     # shortcut: extra_projects_dirs assumed at environments/<env>/projects (the README's example), read the HCL if others appear
-    return [data_dir / "projects", *sorted(d for d in environments_dir.glob("*/projects") if d.is_dir())]
+    return [cfg.projects, *sorted(d for d in cfg.environments.glob("*/projects") if d.is_dir())]
 
 
 def named(value: object, folder: str) -> str | None:
@@ -210,24 +203,22 @@ def find(data_dir: Path, projects: dict[str, Json]) -> list[Json]:
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--data-dir", default=CONFIG["data_dir"])
-    p.add_argument("--environments-dir", default=CONFIG["environments_dir"], help="extra <env>/projects/")
-    p.add_argument("--out", default=CONFIG["out"], help="(default: %(default)s)")
-    p.add_argument("--usage", default=CONFIG["usage"], help="SonarQube project list (JSON, see above); without it: gates / profiles only")
-    p.add_argument("--stale-after-days", type=int, default=CONFIG["stale_after_days"], help="(default: %(default)s)")
+    p.add_argument("--out", help="(default: <reports_dir>/candidates.json)")
+    p.add_argument("--usage", help="SonarQube project list (JSON, see above); without it: gates / profiles only")
+    p.add_argument("--stale-after-days", type=int, help="(default: stale_after_days of the configuration, 180)")
 
 
-def run(args: argparse.Namespace) -> None:
-    envs = Path(args.environments_dir)
+def run(args: argparse.Namespace, cfg: Config) -> None:
+    days = cfg.stale_after_days if args.stale_after_days is None else args.stale_after_days
     try:
-        projects = load_projects(project_dirs(Path(args.data_dir), envs))
-        found = find(Path(args.data_dir), projects)
+        projects = load_projects(project_dirs(cfg))
+        found = find(cfg.data, projects)
         if args.usage:
-            found += find_projects(projects, json.loads(Path(args.usage).read_text()), datetime.now().astimezone(), args.stale_after_days)
+            found += find_projects(projects, json.loads(Path(args.usage).read_text()), datetime.now().astimezone(), days)
         candidates, exempt = split_exempt(found, date.today())
     except CandidatesError as e:
         sys.exit(str(e))
-    out = Path(args.out)
+    out = Path(args.out) if args.out else cfg.reports / "candidates.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"candidates": candidates, "exempt": exempt}, indent=2) + "\n")
     keep_history(out)

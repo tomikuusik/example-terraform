@@ -18,11 +18,8 @@ from pathlib import Path
 
 from sonar_iac.command import Command
 from sonar_iac.common import Json
+from sonar_iac.config import Config
 
-CONFIG: Json = {
-    "candidates": ".reports/candidates.json",
-    "out": ".reports/cleanup_issues.json",
-}
 MARKER = re.compile(r"<!-- cleanup:(\S+) -->")
 KIND = {"gate": "Quality gate", "profile": "Quality profile", "project": "Project"}
 
@@ -76,15 +73,15 @@ def actions(candidates: list[Json], exempt: list[Json], existing: list[Json]) ->
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--candidates", default=CONFIG["candidates"], help="(default: %(default)s)")
+    p.add_argument("--candidates", help="(default: <reports_dir>/candidates.json)")
     p.add_argument("--existing", required=True, help="open cleanup-candidate issues: JSON list of {number, title, body}")
-    p.add_argument("--out", default=CONFIG["out"], help="(default: %(default)s)")
+    p.add_argument("--out", help="(default: <reports_dir>/cleanup_issues.json)")
 
 
-def run(args: argparse.Namespace) -> None:
-    found = json.loads(Path(args.candidates).read_text())
+def run(args: argparse.Namespace, cfg: Config) -> None:
+    found = json.loads((Path(args.candidates) if args.candidates else cfg.reports / "candidates.json").read_text())
     acts = actions(found["candidates"], found["exempt"], json.loads(Path(args.existing).read_text()))
-    out = Path(args.out)
+    out = Path(args.out) if args.out else cfg.reports / "cleanup_issues.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(acts, indent=2) + "\n")
     counts = {a: sum(x["action"] == a for x in acts) for a in ("create", "update", "close")}

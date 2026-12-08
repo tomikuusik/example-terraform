@@ -15,36 +15,32 @@ from pathlib import Path
 
 from sonar_iac import folders
 from sonar_iac.command import Command
-from sonar_iac.common import Json
+from sonar_iac.config import Config
 from sonar_iac.platform import KEY_PATTERN, environments, load_platform
 from sonar_iac.projects import MOVED, RENAME_PLAN, append, file_for, find_project, free_module, moved_block, view_edits
-
-CONFIG: Json = {
-    "root": ".",
-}
 
 
 class RenameError(Exception):
     pass
 
 
-def key_patterns(root: Path) -> dict[str, str]:
+def key_patterns(cfg: Config) -> dict[str, str]:
     """Each CI environment's project_key_pattern (base + its own file), as its root resolves it."""
-    return {e: load_platform(root / "environments" / e).get("project_key_pattern", KEY_PATTERN) for e in environments(root)}
+    return {e: load_platform(cfg, e).get("project_key_pattern", KEY_PATTERN) for e in environments(cfg)}
 
 
-def rename(root: Path, old: str, new: str, patterns: dict[str, str]) -> tuple[Path, list[Path], Path]:
+def rename(cfg: Config, old: str, new: str, patterns: dict[str, str]) -> tuple[Path, list[Path], Path]:
     """Returns (the project file, the view files changed, the moved file). Checks everything before writing
     anything, so a refused rename changes nothing; the folders' generated files follow (sonar-iac folders)."""
     for env, pattern in patterns.items():
         if not re.fullmatch(pattern, new):
-            raise RenameError(f"invalid project key {new!r} in environments/{env} (pattern {pattern})")
-    data = root / "data"
+            raise RenameError(f"invalid project key {new!r} in {cfg.environments_dir.as_posix()}/{env} (pattern {pattern})")
+    data = cfg.data
     try:
-        p = find_project(data / "projects", old)
+        p = find_project(cfg.projects, old)
         if p is None:
             raise RenameError(f"no project file has key {old!r}")
-        if other := find_project(data / "projects", new):
+        if other := find_project(cfg.projects, new):
             raise RenameError(f"{new} already exists in {other.path}")
         target = file_for(p.path.parent, new)
         if target.exists():
@@ -64,20 +60,18 @@ def rename(root: Path, old: str, new: str, patterns: dict[str, str]) -> tuple[Pa
     moved = target.parent / MOVED
     if module != old_module:
         append(moved, moved_block(f"module.{old_module}", f"module.{module}"))
-    folders.update(root)
+    folders.update(cfg)
     return target, list(views), moved
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("old")
     p.add_argument("new")
-    p.add_argument("--root", default=CONFIG["root"], help="repository root (default: %(default)s)")
 
 
-def run(args: argparse.Namespace) -> None:
-    root = Path(args.root)
+def run(args: argparse.Namespace, cfg: Config) -> None:
     try:
-        path, views, moved = rename(root, args.old, args.new, key_patterns(root))
+        path, views, moved = rename(cfg, args.old, args.new, key_patterns(cfg))
     except RenameError as e:
         sys.exit(f"not renamed: {e}")
     print(f"{args.old} -> {args.new}: {path}" + "".join(f", {v}" for v in views) + f", moved block in {moved}")

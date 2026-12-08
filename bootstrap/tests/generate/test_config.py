@@ -2,14 +2,17 @@ import json
 from pathlib import Path
 
 import pytest
-from sonar_iac_bootstrap.generate.config.context import Converter, load_settings
+from sonar_iac_bootstrap.generate.config.context import Converter
 from sonar_iac_bootstrap.generate.config.hcl import render
 from sonar_iac_bootstrap.generate.config.run import convert
-from sonar_iac_bootstrap.generate.config.write import WRITTEN, write, write_needs_rename
+from sonar_iac_bootstrap.generate.config.write import write, write_needs_rename
 from sonar_iac_bootstrap.generate.imports import planned
+from sonar_iac_bootstrap.settings import Settings
+from sonar_iac_bootstrap.workspace import Workspace
 
 from bootstrap.tests.fakes import generate, proj
 from sonar_iac.common import Json
+from sonar_iac.config import Config
 from sonar_iac.projects import all_projects
 
 ADMINS = [{"name": "Admins", "permissions": ["admin", "user"]}]
@@ -123,7 +126,8 @@ def test_what_stops_the_generation(snap: Json) -> None:
 
 def test_write_hcl(snap: Json, props: Json, tmp_path: Path) -> None:
     conv, tfvars, _ = generate(snap, props)
-    write(conv, tfvars, tmp_path, Path("environments/main"), tmp_path / "r.md", force=False)
+    cfg = Config(root=tmp_path)
+    write(conv, tfvars, cfg, Workspace.of(cfg), tmp_path / "r.md", force=False)
     read = lambda rel: (tmp_path / rel).read_text()  # noqa: E731
     assert json.loads(read("environments/base.tfvars.json")) == tfvars, "the platform data: all of it in the base"
     assert not list(tmp_path.rglob("*.yaml")), "SQ-75: HCL only"
@@ -151,9 +155,9 @@ def test_write_hcl(snap: Json, props: Json, tmp_path: Path) -> None:
     assert '  projects   = [var.projects["org:one"]]' in read("data/applications/app.tf").splitlines() and "applications = module.applications.all" in main
 
     with pytest.raises(SystemExit, match="would overwrite"):  # a project file on disk is never overwritten without --force
-        write(conv, tfvars, tmp_path, Path("environments/main"), tmp_path / "r.md", force=False)
+        write(conv, tfvars, cfg, Workspace.of(cfg), tmp_path / "r.md", force=False)
     (tmp_path / "data/projects/s42/gone.tf").write_text('module "gone" {\n  key = "gone"\n}\n')
-    write(conv, tfvars, tmp_path, Path("environments/main"), tmp_path / "r.md", force=True)
+    write(conv, tfvars, cfg, Workspace.of(cfg), tmp_path / "r.md", force=True)
     assert conv.report["Stale files (not written by this run - delete or keep by hand)"] == ["data/projects/s42/gone.tf"]
     assert (tmp_path / "data/projects/s42/gone.tf").exists() and "data/projects/s42/gone.tf" in read("r.md")
 
@@ -226,14 +230,15 @@ def test_a_grant_of_only_architectureadmin_is_no_grant(snap: Json) -> None:
 
 def test_staged_onboarding(snap: Json, props: Json, tmp_path: Path) -> None:
     """SQ-83: the platform first, then a project, then its team, then FORCE."""
-    root = tmp_path
+    root, cfg = tmp_path, Config(root=tmp_path)
+    ws = Workspace.of(cfg)
 
     def run(onboard: set[str] | None, force: bool = False) -> tuple[Converter, Json, list[str]]:
-        c = Converter(snap, load_settings(None), props)
+        c = Converter(snap, Settings(), props)
         c.onboarded = {p.key: (p.team, p.module) for p in all_projects(root / "data/projects")}
         c.onboard, c.force = onboard, force
-        write(c, convert(c), root, Path("environments/main"), root / "r.md", force)
-        w = json.loads((root / WRITTEN).read_text())
+        write(c, convert(c), cfg, ws, root / "r.md", force)
+        w = json.loads(ws.written.read_text())
         model = json.loads((root / ".bootstrap/derived/model.json").read_text())
         return c, w, [a for a, _, _ in planned(model, json.loads((root / "environments/base.tfvars.json").read_text()), w)]
 

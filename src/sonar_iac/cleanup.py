@@ -21,12 +21,9 @@ from pathlib import Path
 from sonar_iac import folders
 from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
-from sonar_iac.projects import PROJECTS, Project, all_projects, delete, file_for, move, root_moves, service_tag, set_tag, view_edits
+from sonar_iac.config import Config
+from sonar_iac.projects import Project, all_projects, delete, file_for, move, root_moves, service_tag, set_tag, view_edits
 
-CONFIG: Json = {
-    "root": ".",
-    "out": ".reports/delete_in_sonarqube.csv",
-}
 ACTIONS = ("keep", "move", "delete")
 
 
@@ -40,8 +37,8 @@ def read_rows(path: Path) -> list[Json]:
     return [{k: (v or "").strip() for k, v in r.items() if k} for r in csv.DictReader(text.splitlines(), dialect=dialect)]
 
 
-def check(rows: list[Json], files: dict[str, Project], projects_dir: Path) -> list[str]:
-    errors, seen = [], set()
+def check(rows: list[Json], files: dict[str, Project], cfg: Config) -> list[str]:
+    errors, seen, projects_dir = [], set(), cfg.projects
     for n, r in enumerate(rows, start=2):
         key, action, team = r.get("key", ""), r.get("action", "") or "keep", r.get("team", "")
         if action not in ACTIONS:
@@ -58,20 +55,20 @@ def check(rows: list[Json], files: dict[str, Project], projects_dir: Path) -> li
                 errors.append(f"line {n}: {key}: {file_for(projects_dir / team, key)} already exists")
         if action == "delete":
             try:
-                view_edits(projects_dir.parent, key, None)
+                view_edits(cfg.data, key, None)
             except ValueError as e:
                 errors.append(f"line {n}: {e}")
     return errors
 
 
-def apply(rows: list[Json], root: Path) -> tuple[list[str], list[Json]]:
+def apply(rows: list[Json], cfg: Config) -> tuple[list[str], list[Json]]:
     """Returns (what was done, one row per deleted project). CleanupError if any row is wrong (nothing written)."""
-    projects_dir = root / PROJECTS
+    projects_dir = cfg.projects
     try:
         files = {p.key: p for p in all_projects(projects_dir)}
     except ValueError as e:
         raise CleanupError(str(e)) from None
-    if errors := check(rows, files, projects_dir):
+    if errors := check(rows, files, cfg):
         raise CleanupError("\n".join(errors))
     done, deleted = [], []
     for r in rows:
@@ -85,31 +82,31 @@ def apply(rows: list[Json], root: Path) -> tuple[list[str], list[Json]]:
                 done.append(f"tagged {key}: {p.path}")
                 continue
             new = move(p, projects_dir / team)
-            folders.update(root)  # teams.tf calls the new folder before root_moves reads it
-            _, lost = root_moves(root, p, new)
-            done.append(f"moved {key}: {p.path} -> {new.path}" + "".join(f"; environments/{e} calls only {p.team}: move it there by hand" for e in lost))
+            folders.update(cfg)  # teams.tf calls the new folder before root_moves reads it
+            _, lost = root_moves(cfg, p, new)
+            done.append(f"moved {key}: {p.path} -> {new.path}"
+                        + "".join(f"; {cfg.environments_dir.as_posix()}/{e} calls only {p.team}: move it there by hand" for e in lost))
         elif action == "delete":
-            cmd = delete(root / "data", p)  # its view edits passed check()
+            cmd = delete(cfg, p)  # its view edits passed check()
             deleted.append({"key": key, "name": p.attrs.get("name", ""), "state_rm": cmd})
             done.append(f"deleted {p.path}")
-    folders.update(root)
+    folders.update(cfg)
     return done, deleted
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("csv", help="decisions CSV: key, action, team[, sof_code]")
-    p.add_argument("--root", default=CONFIG["root"], help="repository root (default: %(default)s)")
-    p.add_argument("--out", default=CONFIG["out"], help="deleted projects (default: %(default)s)")
+    p.add_argument("--out", help="deleted projects (default: <reports_dir>/delete_in_sonarqube.csv)")
 
 
-def run(args: argparse.Namespace) -> None:
+def run(args: argparse.Namespace, cfg: Config) -> None:
     try:
-        done, deleted = apply(read_rows(Path(args.csv)), Path(args.root))
+        done, deleted = apply(read_rows(Path(args.csv)), cfg)
     except CleanupError as e:
         sys.exit(str(e))
     print("\n".join(done) or "nothing to do")
     if deleted:
-        out = Path(args.out)
+        out = Path(args.out) if args.out else cfg.reports / "delete_in_sonarqube.csv"
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w", newline="", encoding="utf-8-sig") as f:
             w = csv.DictWriter(f, fieldnames=["key", "name", "state_rm"])

@@ -6,6 +6,7 @@ from sonar_iac.folders import stale
 from sonar_iac.hcl import modules
 from sonar_iac.projects import append, moved_block
 from sonar_iac.rename_project import RenameError, key_patterns, rename
+from tests.helpers import at
 
 ANY = {"main": r"^\S+$"}
 
@@ -25,18 +26,18 @@ def root(repo: Path) -> Path:
 
 def test_rename(root: Path) -> None:
     data, s1 = root / "data", root / "data/projects/s1"
-    path, views, moved = rename(root, "acme:pay", "acme:payments", ANY)
+    path, views, moved = rename(at(root), "acme:pay", "acme:payments", ANY)
     assert path == s1 / "acme_payments.tf" and not (s1 / "acme_pay.tf").exists()
     assert modules(s1)["acme_payments"] == {"key": "acme:payments", "name": "Pay", "tags": "${local.team.tags}"}, "references kept"
     assert views == [data / "applications/app.tf"], views
     assert moved == s1 / "moved.tf" and moved.read_text() == moved_block("module.acme_pay", "module.acme_payments")
-    assert not stale(root), "outputs.tf follows the new key"
+    assert not stale(at(root)), "outputs.tf follows the new key"
 
-    rename(root, "acme:shop", "acme:shop-v2", ANY)
+    rename(at(root), "acme:shop", "acme:shop-v2", ANY)
     assert modules(data / "applications")["app"]["projects"] == ['${var.projects["acme:payments"]}', '${var.projects["acme:shop-v2"]}']
     assert modules(data / "portfolios")["pf"]["projects"] == ['${var.projects["acme:shop-v2"]}']
 
-    rename(root, "acme:payments", "acme:pay", ANY)
+    rename(at(root), "acme:payments", "acme:pay", ANY)
     assert moved.read_text() == moved_block("module.acme_shop", "module.acme_shop_v2") + "\n" + moved_block("module.acme_payments", "module.acme_pay"), \
         "a rename back drops the earlier block: module.acme_pay is in the configuration again"
 
@@ -48,7 +49,7 @@ def test_a_refused_rename_changes_nothing(root: Path, old: str, new: str, patter
     s1 = root / "data/projects/s1"
     before = sorted(p.name for p in s1.iterdir())
     with pytest.raises(RenameError):
-        rename(root, old, new, patterns)
+        rename(at(root), old, new, patterns)
     assert sorted(p.name for p in s1.iterdir()) == before, "a refused rename changes nothing"
 
 
@@ -59,9 +60,9 @@ def test_key_patterns(tmp_path: Path) -> None:
     (tmp_path / "environments/base.tfvars.json").write_text('{"project_key_pattern": "^b$"}')
     (tmp_path / "environments/prod/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^p$"}')
     (tmp_path / "environments/example/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^e$"}')
-    assert key_patterns(tmp_path) == {"main": "^b$", "prod": "^p$"}, "base, an environment's own over it, example skipped"
+    assert key_patterns(at(tmp_path)) == {"main": "^b$", "prod": "^p$"}, "base, an environment's own over it, example skipped"
     (tmp_path / "environments/base.tfvars.json").unlink()
-    assert key_patterns(tmp_path)["main"] == "^[A-Za-z0-9_.:-]+$", "the roots' default"
+    assert key_patterns(at(tmp_path))["main"] == "^[A-Za-z0-9_.:-]+$", "the roots' default"
 
 
 def test_append_chains_moved_blocks(tmp_path: Path) -> None:

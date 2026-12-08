@@ -14,14 +14,10 @@ import json
 from pathlib import Path
 
 from sonar_iac.command import Command
-from sonar_iac.common import Json, load_yaml
-
-CONFIG: Json = {
-    "settings": "bootstrap/bootstrap.yaml",
-    "raw": ".bootstrap/raw/github",
-    "out": ".bootstrap/derived/github_properties.json",
-    "properties": {"sof_code": "sof_code", "service_id": "service_id"},
-}
+from sonar_iac.common import Json
+from sonar_iac.config import Config
+from sonar_iac_bootstrap.settings import settings_for
+from sonar_iac_bootstrap.workspace import Workspace
 
 
 def parse(repos: list[Json], properties: dict[str, str]) -> tuple[dict[str, Json], list[str]]:
@@ -42,16 +38,17 @@ def parse(repos: list[Json], properties: dict[str, str]) -> tuple[dict[str, Json
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--settings", default=CONFIG["settings"], help="settings with github.properties (default: %(default)s)")
-    p.add_argument("--raw", default=CONFIG["raw"], help="raw GitHub files (default: %(default)s)")
-    p.add_argument("--out", default=CONFIG["out"], help="output JSON (default: %(default)s)")
+    p.add_argument("--settings", help="bootstrap settings (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
+    p.add_argument("--raw", help="raw GitHub files (default: <bootstrap_dir>/raw/github)")
+    p.add_argument("--out", help="output JSON (default: <bootstrap_dir>/derived/github_properties.json)")
 
 
-def run(args: argparse.Namespace) -> None:
-    properties = load_yaml(Path(args.settings)).get("github", {}).get("properties") or CONFIG["properties"]
-    repos = [r for f in sorted(Path(args.raw).glob("*.json")) for r in json.loads(f.read_text())]
+def run(args: argparse.Namespace, cfg: Config) -> None:
+    ws = Workspace.of(cfg)
+    properties = settings_for(args.settings, cfg).github.properties
+    repos = [r for f in sorted((Path(args.raw) if args.raw else ws.github).glob("*.json")) for r in json.loads(f.read_text())]
     result, problems = parse(repos, properties)
-    out = Path(args.out)
+    out = Path(args.out) if args.out else ws.github_properties
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")
     print(f"{len(repos)} repositories, {sum(1 for v in result.values() if 'service_id' in v)} with service_id -> {out}")

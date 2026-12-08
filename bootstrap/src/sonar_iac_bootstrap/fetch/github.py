@@ -21,15 +21,11 @@ import subprocess
 from pathlib import Path
 
 from sonar_iac.command import Command
-from sonar_iac.common import Json, load_yaml
+from sonar_iac.common import Json
+from sonar_iac.config import Config
 from sonar_iac_bootstrap.lib.sonar import log
-
-CONFIG: Json = {
-    "settings": "bootstrap/bootstrap.yaml",
-    "out": ".bootstrap/raw/github",
-    "repos_out": ".bootstrap/raw/github_repos",
-    "host": "github.com",
-}
+from sonar_iac_bootstrap.settings import settings_for
+from sonar_iac_bootstrap.workspace import Workspace
 
 
 def gh_command(org: str, host: str, path: str = "properties/values") -> list[str]:
@@ -49,30 +45,31 @@ def fetch_org(org: str, host: str, path: str = "properties/values") -> list[Json
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--settings", default=CONFIG["settings"], help="settings file with github.orgs (default: %(default)s)")
+    p.add_argument("--settings", help="bootstrap settings (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
     p.add_argument("--org", action="append", help="org to fetch (repeatable; default: github.orgs from the settings)")
-    p.add_argument("--out", default=CONFIG["out"], help="output directory (default: %(default)s)")
-    p.add_argument("--repos-out", default=CONFIG["repos_out"], help="repository lists (default: %(default)s)")
+    p.add_argument("--out", help="output directory (default: <bootstrap_dir>/raw/github)")
+    p.add_argument("--repos-out", help="repository lists (default: <bootstrap_dir>/raw/github_repos)")
 
 
-def run(args: argparse.Namespace) -> None:
-    gh = load_yaml(Path(args.settings)).get("github", {})
-    orgs = args.org or gh.get("orgs") or []
+def run(args: argparse.Namespace, cfg: Config) -> None:
+    ws = Workspace.of(cfg)
+    gh = settings_for(args.settings, cfg).github
+    orgs = args.org or gh.orgs
     if not orgs:
-        raise SystemExit(f"no orgs: set github.orgs in {args.settings} or pass --org")
-    out = Path(args.out)
+        raise SystemExit(f"no orgs: set github.orgs in {args.settings or cfg.bootstrap_settings_file} or pass --org")
+    out = Path(args.out) if args.out else ws.github
     out.mkdir(parents=True, exist_ok=True)
     for i, org in enumerate(orgs, 1):
         log(f"github org {org} ({i}/{len(orgs)}) ...")
-        repos = fetch_org(org, gh.get("host") or CONFIG["host"])
+        repos = fetch_org(org, gh.host)
         (out / f"{org}.json").write_text(json.dumps(repos, indent=1, sort_keys=True) + "\n")
         print(f"{org}: {len(repos)} repositories -> {out / f'{org}.json'}")
         try:
-            listed = fetch_org(org, gh.get("host") or CONFIG["host"], "repos")
+            listed = fetch_org(org, gh.host, "repos")
         except SystemExit as e:
             log(f"warning: repository list not fetched ({e}) - archived / pushed_at stay empty in the cleanup CSV")
             continue
-        repos_out = Path(args.repos_out)
+        repos_out = Path(args.repos_out) if args.repos_out else ws.github_repos
         repos_out.mkdir(parents=True, exist_ok=True)
         (repos_out / f"{org}.json").write_text(json.dumps(listed, indent=1, sort_keys=True) + "\n")
 

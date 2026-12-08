@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from sonar_iac.candidates import CandidatesError, find, find_projects, gate_actions, load_projects, project_rule, split_exempt
+from sonar_iac.candidates import CandidatesError, find, find_projects, gate_actions, load_projects, project_dirs, project_rule, split_exempt
 from sonar_iac.common import Json
-from tests.helpers import gate, profile, project, write
+from tests.helpers import at, gate, profile, project, write
 
 NOW = datetime(2026, 7, 1, tzinfo=timezone.utc)
 BASE: Json = {"id": "gate:x", "file": "x.yaml", "evidence": "no project uses it"}
@@ -57,6 +57,7 @@ def root(repo: Path) -> Path:
 def test_find_gates_and_profiles(root: Path) -> None:
     config, projects, envs = root / "data", root / "data/projects", root / "environments"
     loaded = load_projects([projects, envs / "test/projects"])
+    assert project_dirs(at(root)) == [projects, envs / "test/projects"]
     assert loaded["a"]["quality_gate"] == "team" and loaded["a"]["quality_profiles"] == {"java": "java_teamp"}, "through local.team"
     got = {c["id"]: c for c in find(config, loaded)}
     assert sorted(got) == ["gate:strict", "gate:unused", "profile:java_lone", "profile:py_lone"], sorted(got)

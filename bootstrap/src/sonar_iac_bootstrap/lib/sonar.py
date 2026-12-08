@@ -3,7 +3,6 @@
 import os
 import sys
 from collections.abc import Iterable, Iterator, Sized
-from pathlib import Path
 from typing import Any, TypeVar
 
 import requests
@@ -13,7 +12,6 @@ from urllib3.util.retry import Retry
 from sonar_iac.common import Json
 
 T = TypeVar("T")
-REPORTS = Path(".bootstrap/reports")
 
 
 def log(msg: str) -> None:

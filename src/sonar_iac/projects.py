@@ -6,15 +6,15 @@ writing goes through src/sonar_iac/hcl.py's writer, so issue text only ever reac
 Comments in a rewritten file are lost.
 """
 
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from sonar_iac.config import Config
 from sonar_iac.hcl import Json, Ref, Team, block, blocks, decode, encode, ident, string, value
 
-PROJECTS = Path("data/projects")
-SOURCE = "../../../modules/project"
 VIEWS = ("applications", "portfolios")
 # SonarQube types a link by its lower-cased name and refuses to delete built-in types
 BUILT_IN_LINK_TYPES = ("homepage", "ci", "issue", "scm", "scm_dev")
@@ -27,6 +27,11 @@ FIELDS = ["visibility", "quality_gate", "quality_profiles", "tags", "group_roles
           "settings", "multi_settings", "field_settings", "links", "main_branch", "new_code_period", "binding"]
 ORDER = ["source", "key", "name", "conventions", *FIELDS]
 ROOT_MOVED = "moved_projects.tf"  # in each environment root: moves between team folders
+
+
+def module_source(cfg: Config, folder: Path) -> str:
+    """The `source` of a project file in folder: the relative path to modules/project."""
+    return os.path.relpath(cfg.modules / "project", folder)
 
 
 @dataclass
@@ -193,21 +198,21 @@ def move(p: Project, folder: Path) -> Project:
     return new
 
 
-def callers(root: Path, folder: Path) -> dict[Path, str]:
+def callers(cfg: Config, folder: Path) -> dict[Path, str]:
     """Environment root => the name of its module block whose source is folder (teams.tf in main, main.tf elsewhere)."""
     out = {}
-    for f in sorted((root / "environments").glob("*/*.tf")):
+    for f in sorted(cfg.environments.glob("*/*.tf")):
         for name, attrs in blocks(f, "module"):
             if isinstance(src := attrs.get("source"), str) and (f.parent / src).resolve() == folder.resolve():
                 out[f.parent] = name
     return out
 
 
-def root_moves(root: Path, old: Project, new: Project) -> tuple[list[Path], list[str]]:
+def root_moves(cfg: Config, old: Project, new: Project) -> tuple[list[Path], list[str]]:
     """After move(old -> new): a moved block in ROOT_MOVED of each environment that calls both team folders (a move
     between modules works only in the root). Returns (the files written, the environments that call only the old folder:
     their plan would delete the project)."""
-    old_c, new_c = callers(root, old.path.parent), callers(root, new.path.parent)
+    old_c, new_c = callers(cfg, old.path.parent), callers(cfg, new.path.parent)
     written, lost = [], []
     for env, m in sorted(old_c.items()):
         if env not in new_c:
@@ -247,18 +252,18 @@ def team_address(team: str) -> str:
     return f"module.team_{ident(team)}"
 
 
-def state_rm(p: Project) -> str:
+def state_rm(cfg: Config, p: Project) -> str:
     """A deleted project file: prevent_destroy refuses the delete, so the state forgets it first (it stays in SonarQube)."""
-    return f"tofu -chdir=environments/<env> state rm '{team_address(p.team)}.module.{p.module}'"
+    return f"tofu -chdir={cfg.environments_dir.as_posix()}/<env> state rm '{team_address(p.team)}.module.{p.module}'"
 
 
-def delete(data: Path, p: Project) -> str:
+def delete(cfg: Config, p: Project) -> str:
     """Delete a project file and its key in applications / portfolios; returns the `state rm` the environments need."""
-    views = view_edits(data, p.key, None)
+    views = view_edits(cfg.data, p.key, None)
     p.path.unlink()
     for f, text in views.items():
         f.write_text(text)
-    return state_rm(p)
+    return state_rm(cfg, p)
 
 
 def append(path: Path, block_: str) -> None:

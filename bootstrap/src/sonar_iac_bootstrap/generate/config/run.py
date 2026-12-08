@@ -52,8 +52,8 @@ def convert(c: Converter) -> Json:
                     n += 1
                     p["module"] = f"{ident(p['key'])}_{n}"
                 taken.add(p["module"])
-        factor = (c.cfg["factor_team_defaults"] and not name.startswith("_") and not joins
-                  and len(members) >= c.cfg["min_projects_for_team_defaults"])
+        factor = (c.cfg.factor_team_defaults and not name.startswith("_") and not joins
+                  and len(members) >= c.cfg.min_projects_for_team_defaults)
         c.emit(f"data/projects/{name}/_team.yml", projects.team_defaults(c, members) if factor else {}, "team")
         for p in members:
             base = f"data/projects/{name}/{p['key'].replace(':', '_')}"
@@ -71,8 +71,8 @@ def convert(c: Converter) -> Json:
         "permission_template_name": template,
         "permission_sets": dict(sorted(c.perm_sets.items())),
         "standard_groups": standard,
-        "standard_tags": c.cfg["standard_tags"],
-        "project_key_pattern": c.cfg["project_key_pattern"],
+        "standard_tags": c.cfg.standard_tags,
+        "project_key_pattern": c.cfg.project_key_pattern,
     } | c.tfvars
 
 

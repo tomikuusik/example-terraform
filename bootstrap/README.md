@@ -456,8 +456,8 @@ When the first apply is done and the state manages everything:
 
 The code is the package `bootstrap/src/sonar_iac_bootstrap`, run as `sonar-iac-bootstrap` from the repository root
 (`uv run sonar-iac-bootstrap --help` lists the steps and their parts). A step (`fetch`, `transform`, `generate`,
-`all`) runs its parts in order; a part is one module with a `CONFIG` block for its defaults (its own flags override
-them: `uv run sonar-iac-bootstrap <part> --help`) and its tests in `tests/<group>/test_<name>.py`. Parts talk to
+`all`) runs its parts in order; a part is one module whose paths come from the configuration (`sonar-iac.toml`: `bootstrap_dir`,
+`bootstrap_settings`; its own flags override them: `uv run sonar-iac-bootstrap <part> --help`) and its tests in `tests/<group>/test_<name>.py`. Parts talk to
 each other only through files.
 
 | Group | Rule |
@@ -487,7 +487,9 @@ each other only through files.
 
 ### Settings
 
-`bootstrap/bootstrap.yaml` (or the file in `SETTINGS`). Every key is optional; the file shows the defaults.
+`bootstrap/bootstrap.yaml` (or the file in `SETTINGS`, or `bootstrap_settings` in `sonar-iac.toml`). Every key is
+optional; the file shows the defaults. A key the tools don't know, or a value of the wrong type, stops the step
+with the key and the file named.
 
 | Key | Default | Effect |
 |---|---|---|
@@ -513,13 +515,14 @@ Environment variables of the steps (each also a flag: `--settings`, `--onboard`,
 
 | Variable | Effect |
 |---|---|
-| `SETTINGS` | Settings file. Default: `bootstrap/bootstrap.yaml`. |
+| `SETTINGS` | Settings file. Default: `bootstrap_settings` of `sonar-iac.toml`, `bootstrap/bootstrap.yaml`. |
 | `ONBOARD` | What `generate` adds: team folders and project keys, or `none` (the platform, gates and profiles). Default: every project. [Onboard step by step](#onboard-step-by-step). |
 | `FORCE=1` | Lets `generate` overwrite existing data files. It never deletes any. |
 | `NO_GITHUB=1` | Skips the GitHub fetch and match: no `sof_code` or `service_id`. |
 
-Each script's `CONFIG` block and flags set input and output paths, and `--workers` (parallel SonarQube
-requests, default 8).
+The parts' flags set input and output paths (default: under `bootstrap_dir` of `sonar-iac.toml`, `.bootstrap/`),
+the environment whose root is written (`generate-imports --env`, `moved --env`; default `main_environment`), the
+move rules (`moved --rules`) and `--workers` (parallel SonarQube requests, default 8).
 
 ### Project folders
 

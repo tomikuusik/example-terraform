@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from sonar_iac.folders import all_files
+from tests.helpers import at
 
 
 @pytest.fixture
@@ -18,7 +19,7 @@ def root(repo: Path) -> Path:
 
 
 def test_data_folders(root: Path) -> None:
-    f = all_files(root)
+    f = all_files(at(root))
     assert "  value = {\n    strict = module.strict\n  }\n" in f["data/quality_gates/outputs.tf"], f["data/quality_gates/outputs.tf"]
     assert "value       = {}" in f["data/quality_profiles/outputs.tf"], "an empty folder still has its outputs"
     assert '"app:1" = module.app_1.key' in f["data/applications/outputs.tf"] and 'variable "projects"' in f["data/applications/variables.tf"]
@@ -26,7 +27,7 @@ def test_data_folders(root: Path) -> None:
 
 
 def test_team_folders(root: Path) -> None:
-    f = all_files(root)
+    f = all_files(at(root))
     s1 = f["data/projects/s1/outputs.tf"]
     assert '"acme:a" = module.acme_a.key' in s1 and '"acme:a" = module.acme_a.resolved' in s1, s1
     assert 'variable "conventions"' in f["data/projects/s1/variables.tf"] and "jdamata/sonarqube" in f["data/projects/s1/terraform.tf"]
@@ -34,7 +35,7 @@ def test_team_folders(root: Path) -> None:
 
 
 def test_teams_tf(root: Path) -> None:
-    f = all_files(root)
+    f = all_files(at(root))
     teams = f["environments/main/teams.tf"]
     assert 'module "team__cleanup"' in teams and 'module "team_s1" {\n  source      = "../../data/projects/s1"\n  depends_on  = [module.platform]\n' in teams
     assert "  projects = merge(module.team__cleanup.projects, module.team_s1.projects)\n" in teams, teams
@@ -44,4 +45,4 @@ def test_teams_tf(root: Path) -> None:
 def test_project_module_without_key_is_refused(root: Path) -> None:
     (root / "data/projects/s1/bad.tf").write_text('module "bad" {\n  name = "x"\n}\n')
     with pytest.raises(ValueError, match="module bad has no key"):
-        all_files(root)
+        all_files(at(root))

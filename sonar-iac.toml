@@ -1,0 +1,18 @@
+# Configuration of the tools (sonar-iac, sonar-iac-bootstrap): every path and default, each shown with its default.
+# Every key is optional. Paths are relative to the repository root. Precedence, highest first: a command's flag,
+# the environment variable SONAR_IAC_<KEY> (SONAR_IAC_DATA_DIR ...), this file, the default.
+# Another file: --config FILE or SONAR_IAC_CONFIG; another root: --root DIR or SONAR_IAC_ROOT.
+# The bin/ scripts and the OpenTofu roots do not read this file: they use the default layout.
+
+data_dir = "data"                  # the data files: quality_gates/, quality_profiles/, applications/, portfolios/, projects/<team>/
+modules_dir = "modules"            # the OpenTofu modules the data files call
+environments_dir = "environments"  # one root module per SonarQube instance, and base.tfvars.json
+main_environment = "main"          # the root that calls every data/projects folder (teams.tf); its platform data feeds the issue form
+sample_environments = ["example"]  # roots CI never applies
+reports_dir = ".reports"           # local output of the tools and bin/tofu-plan (git-ignored)
+issue_form = ".github/ISSUE_TEMPLATE/sonarqube-project.yml"  # generated: mise run issue-form
+stale_after_days = 180             # cleanup:candidates: a project without analysis for longer is stale
+issue_env_var = "ISSUE_JSON"       # sonar-iac issue: the variable holding the parsed issue form
+cleanup_env_var = "ISSUE_BODY"     # sonar-iac approve-cleanup: the variable holding the issue body
+bootstrap_dir = ".bootstrap"       # the bootstrap's raw data, derived data and reports (git-ignored)
+bootstrap_settings = "bootstrap/bootstrap.yaml"

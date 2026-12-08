@@ -21,12 +21,8 @@ from pathlib import Path
 
 from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
+from sonar_iac.config import Config
 
-CONFIG: Json = {
-    "env": "main",
-    "plan": "environments/{env}/plan.json",  # bin/tofu-plan writes it
-    "out": ".reports/{env}/plan.csv",  # next to bin/tofu-plan's plan.txt and summary.md
-}
 ORDER = ["delete", "replace", "forget", "create", "update", "import", "move", "read", "no-op"]
 COLUMNS = ["change", "address", "module", "type", "provider", "key", "project", "import_id", "moved_from", "changed", "replace_because", "reason"]
 
@@ -93,18 +89,20 @@ def environment_name(value: str) -> str:
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("env", nargs="?", default=CONFIG["env"], type=environment_name, help="environment (default: %(default)s)")
-    p.add_argument("--plan", default=CONFIG["plan"], help="plan JSON (default: %(default)s)")
-    p.add_argument("--out", default=CONFIG["out"], help="CSV file (default: %(default)s)")
+    p.add_argument("env", nargs="?", type=environment_name, help="environment (default: main_environment of the configuration)")
+    p.add_argument("--plan", help="plan JSON (default: <environments_dir>/<env>/plan.json, which bin/tofu-plan writes)")
+    p.add_argument("--out", help="CSV file (default: <reports_dir>/<env>/plan.csv, next to bin/tofu-plan's plan.txt and summary.md)")
 
 
-def run(args: argparse.Namespace) -> None:
-    args.plan, args.out = (a.format(env=args.env) for a in (args.plan, args.out))
-    data = rows(json.loads(Path(args.plan).read_text()))
-    write_csv(data, Path(args.out))
-    keep_history(Path(args.out))
+def run(args: argparse.Namespace, cfg: Config) -> None:
+    env = args.env or cfg.main_environment
+    plan = Path(args.plan.format(env=env)) if args.plan else cfg.environment(env) / "plan.json"
+    out = Path(args.out.format(env=env)) if args.out else cfg.reports / env / "plan.csv"
+    data = rows(json.loads(plan.read_text()))
+    write_csv(data, out)
+    keep_history(out)
     print(f"{len(data)} resources: {summary(data)}")
-    print(f"-> {args.out}")
+    print(f"-> {out}")
 
 
 COMMAND = Command("plan-csv", "Plan JSON -> CSV, one row per resource: imported, moved, created, updated, replaced, deleted", arguments, run, __doc__)

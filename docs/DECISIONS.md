@@ -2,6 +2,18 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: one typed configuration (SQ-87, branch `refactor`)
+
+| Decision | Why |
+|---|---|
+| The file is `sonar-iac.toml` at the repository root, flat keys, committed with every key at its default. Not `[tool.sonar-iac]` in `pyproject.toml`. | It configures the repository, not the Python package, and is found without knowing the package exists. A test keeps the committed file equal to the defaults. |
+| Overrides: `SONAR_IAC_<KEY>` per key, `--root` / `SONAR_IAC_ROOT`, `--config` / `SONAR_IAC_CONFIG`. `--root` and `--config` are flags of `sonar-iac` itself, before the command. | One rule for every key. The per-command `--root` flags are gone; `moved` has its own `--rules` and `--env` (they were `--config` and `--root`). |
+| A command's path flags stay (`--out`, `--issue-form`, `--snapshot` …) with the configuration as default; flags that only named a folder the configuration now holds are gone (`issue-form --env-dir`, `--data-dir`; `candidates --data-dir`, `--environments-dir`; `generate-config --out`, `--env-dir`; `generate-imports --out-dir`, now `--env`). | A flag overrides the file where one run differs; a second layout is a second file. |
+| `sonar_iac.config.build` makes any dataclass from a mapping and refuses an unknown key or a wrong type, naming the key and the file. The bootstrap's `Settings` (`bootstrap.yaml`) load through it; `.bootstrap/`'s layout is `Workspace`. | One mechanism. `bootstrap.yaml` was read as a dictionary: a misspelt key was ignored silently, and is an error now. |
+| A YAML key without a value keeps its default. | `matched_binding_alm:` is written that way in `bootstrap.yaml`. |
+| `modules_dir` is a key although the item does not list it. | The `source` of a project file and of `teams.tf` is now computed from the configured folders, so a moved `data/` still finds `modules/`. |
+| `generate-config` refuses a `data_dir` or `modules_dir` that is not the default, until SQ-89. | Its renderer writes `source` paths for the default layout; SQ-89 rebuilds the renderer. |
+
 ## 2026-12-08: one package, two commands (SQ-86, branch `refactor`)
 
 | Decision | Why |

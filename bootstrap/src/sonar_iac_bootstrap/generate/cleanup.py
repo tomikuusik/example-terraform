@@ -23,16 +23,12 @@ from pathlib import Path
 from sonar_iac.candidates import gate_actions, profile_deletable
 from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
-from sonar_iac_bootstrap.generate.config.context import Converter, clean_folder, load_settings
+from sonar_iac.config import Config
+from sonar_iac_bootstrap.generate.config.context import Converter, clean_folder
 from sonar_iac_bootstrap.generate.config.projects import placement
+from sonar_iac_bootstrap.settings import settings_for
+from sonar_iac_bootstrap.workspace import Workspace
 
-CONFIG: Json = {
-    "snapshot": ".bootstrap/raw/sonarqube",
-    "properties": ".bootstrap/derived/project_properties.json",
-    "settings": "bootstrap/bootstrap.yaml",
-    "repos": ".bootstrap/raw/github_repos",
-    "reports": ".bootstrap/reports",
-}
 PROJECT_COLUMNS = ["key", "name", "folder", "reason", "last_analysis", "days_since", "branches", "quality_gate",
                    "quality_profiles", "tags", "in_views", "sof_code", "service_id", "matched_repo", "conflict", "binding",
                    "ncloc", "issues", "repo_archived", "repo_pushed_at", "action", "team"]
@@ -143,20 +139,21 @@ def write_csv(path: Path, columns: list[str], rows: list[Json]) -> None:
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--snapshot", default=CONFIG["snapshot"], help="raw SonarQube data (default: %(default)s)")
-    p.add_argument("--properties", default=CONFIG["properties"], help="GitHub match; skipped if missing (default: %(default)s)")
-    p.add_argument("--settings", default=CONFIG["settings"], help="cleanup_after_days (default: %(default)s)")
-    p.add_argument("--repos", default=CONFIG["repos"], help="GitHub repository lists; skipped if missing (default: %(default)s)")
-    p.add_argument("--reports", default=CONFIG["reports"], help="output folder (default: %(default)s)")
+    p.add_argument("--snapshot", help="raw SonarQube data (default: <bootstrap_dir>/raw/sonarqube)")
+    p.add_argument("--properties", help="GitHub match; skipped if missing (default: <bootstrap_dir>/derived/project_properties.json)")
+    p.add_argument("--settings", help="bootstrap settings (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
+    p.add_argument("--repos", help="GitHub repository lists; skipped if missing (default: <bootstrap_dir>/raw/github_repos)")
+    p.add_argument("--reports", help="output folder (default: <bootstrap_dir>/reports)")
 
 
-def run(args: argparse.Namespace) -> None:
-    snap = {f.name: json.loads(f.read_text()) for f in Path(args.snapshot).glob("*.json")}
-    props = Path(args.properties)
-    c = Converter(snap, load_settings(args.settings), json.loads(props.read_text()) if props.exists() else {})
-    repo_files = sorted(Path(args.repos).glob("*.json"))
+def run(args: argparse.Namespace, cfg: Config) -> None:
+    ws = Workspace.of(cfg)
+    snap = {f.name: json.loads(f.read_text()) for f in (Path(args.snapshot) if args.snapshot else ws.snapshot).glob("*.json")}
+    props = Path(args.properties) if args.properties else ws.project_properties
+    c = Converter(snap, settings_for(args.settings, cfg), json.loads(props.read_text()) if props.exists() else {})
+    repo_files = sorted((Path(args.repos) if args.repos else ws.github_repos).glob("*.json"))
     repos = {r["full_name"].lower(): r for f in repo_files for r in json.loads(f.read_text())} if repo_files else None
-    out = Path(args.reports)
+    out = Path(args.reports) if args.reports else ws.reports
     for name, columns, rows in (("projects.csv", PROJECT_COLUMNS, project_rows(c, repos)),
                                 ("quality_gates.csv", GATE_COLUMNS, gate_rows(snap)),
                                 ("quality_profiles.csv", PROFILE_COLUMNS, profile_rows(snap))):

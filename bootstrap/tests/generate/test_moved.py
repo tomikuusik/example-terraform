@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from sonar_iac_bootstrap.generate.moved import (
     BEGIN,
-    CONFIG,
+    RULES_FILE,
     Moves,
     config_address,
     import_id,
@@ -17,7 +17,7 @@ from sonar_iac_bootstrap.lib import sonar_ids
 
 from sonar_iac.common import Json
 
-RULES, FORGET = load_rules(CONFIG["config"])
+RULES, FORGET = load_rules(RULES_FILE)
 TPL = {"mode": "managed", "type": "sonarqube_permission_template", "address": "sonarqube_permission_template.t", "values": {"id": "T1", "name": "Tpl"}}
 ASSOCIATION = "sonarqube_qualityprofile_usergroup_association"
 

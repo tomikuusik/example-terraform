@@ -5,7 +5,7 @@ import pytest
 from sonar_iac.approve_cleanup import ApproveError, approve
 from sonar_iac.folders import stale
 from sonar_iac.hcl import modules
-from tests.helpers import gate, profile, project, write
+from tests.helpers import at, gate, profile, project, write
 
 
 @pytest.fixture
@@ -33,12 +33,12 @@ def root(repo: Path) -> Path:
     ("gate:default", "no longer a cleanup candidate"), ("project:A:nofile", "unmanaged"), ("user:x", "unknown candidate")])
 def test_refused(root: Path, cid: str, why: str) -> None:
     with pytest.raises(ApproveError, match=why):
-        approve(root, cid)
+        approve(at(root), cid)
 
 
 def test_merge_a_duplicate_gate(root: Path) -> None:
     q, pr = root / "data/quality_gates", root / "data/projects"
-    title, notes = approve(root, "gate:strict")
+    title, notes = approve(at(root), "gate:strict")
     assert title == "Cleanup: merge quality gate Strict into default", title
     assert "quality_gate = var.gates.default.name # team gate" in (pr / "s1/_team.tf").read_text(), "comment kept"
     assert modules(pr / "s2")["A_y"]["quality_gate"] == "${var.gates.default.name}" and not (q / "strict.tf").exists()
@@ -47,12 +47,12 @@ def test_merge_a_duplicate_gate(root: Path) -> None:
 
 
 def test_delete_an_unused_gate(root: Path) -> None:
-    title, notes = approve(root, "gate:unused")
+    title, notes = approve(at(root), "gate:unused")
     assert not (root / "data/quality_gates/unused.tf").exists() and "the apply deletes the gate" in notes
 
 
 def test_delete_a_profile(root: Path) -> None:
-    title, notes = approve(root, "profile:java_lone")
+    title, notes = approve(at(root), "profile:java_lone")
     assert title == "Cleanup: delete quality profile Lone (java_lone)" and not (root / "data/quality_profiles/java_lone.tf").exists()
     assert "tofu -chdir=environments/main state rm 'module.profiles.module.java_lone'" in notes, notes
     assert "environments/test state rm" in notes
@@ -60,8 +60,8 @@ def test_delete_a_profile(root: Path) -> None:
 
 
 def test_delete_a_project(root: Path) -> None:
-    title, notes = approve(root, "project:A:x")
+    title, notes = approve(at(root), "project:A:x")
     assert title == "Cleanup: delete project A:x" and not (root / "data/projects/s1/a.tf").exists()
     assert modules(root / "data/applications")["app"]["projects"] == ['${var.projects["A:y"]}']
     assert "tofu -chdir=environments/test state rm 'module.team_s1.module.A_x'" in notes, notes
-    assert not stale(root), "generated files follow"
+    assert not stale(at(root)), "generated files follow"
