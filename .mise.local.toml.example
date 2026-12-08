@@ -1,28 +1,4 @@
-# Local settings and secrets for mise. Copy to .mise.local.toml (git-ignored), fill in,
-# then `mise trust`. mise loads it automatically for every `mise run ...` in this repository.
-# Never commit .mise.local.toml.
-
 [env]
-# --- SonarQube (required) --------------------------------------------------------------
-# Instance to bootstrap and manage.
 SONAR_HOST = "https://sonarqube.example.com"
-# Admin token: 'Administer System' + Browse on every project (to read all of them). OpenTofu's provider reads it too.
 SONAR_TOKEN = "replace-me"
-
-# A second instance (environments/test): its own pair wins over the plain one in every command that takes the
-# environment (bin/tofu-* test, mise run bootstrap -- all test, bin/sonar-usage test).
-# SONAR_HOST_TEST = "https://sonarqube-test.example.com"
-# SONAR_TOKEN_TEST = "replace-me"
-
-# --- GitHub (optional) -----------------------------------------------------------------
-# sonar-iac-bootstrap fetch-github calls `gh api`, which uses your `gh auth login` by default. Set a token
-# only to override it: read access to the org custom properties. Not needed with NO_GITHUB=1.
-# GH_TOKEN = "replace-me"              # github.com
-# GH_ENTERPRISE_TOKEN = "replace-me"   # GitHub Enterprise Server (github.host in bootstrap.yaml)
-
-# --- secrets OpenTofu writes to SonarQube (required once the tfvars list them) ----------
-# The SonarQube API never returns secret values: take them from your vault.
-# One entry per key in `secured_setting_keys` in environments/base.tfvars.json (.bootstrap/main/reports/config.md lists them).
 TF_VAR_secured_settings = '{"sonar.auth.github.clientSecret.secured": "replace-me"}'
-# Only with manage_alm: true - one entry per managed `alm` key in environments/base.tfvars.json.
-# TF_VAR_alm_secrets = '{"my-github": {"client_secret": "replace-me", "private_key": "replace-me", "webhook_secret": "replace-me"}}'

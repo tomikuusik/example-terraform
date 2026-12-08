@@ -519,7 +519,7 @@ Where a file goes. Every tracked top-level entry is in this table (`tests/test_l
 | `sonar-iac.toml` | The tools' configuration: every path and default ([docs/TOOLS.md](docs/TOOLS.md#configuration)). | One key per path; the code holds no path of its own. |
 | `.pre-commit-config.yaml`, `.shellcheckrc`, `.hadolint.yaml` | The checks as hooks for `pre-commit install`, and the settings of shellcheck and hadolint (`DL3008` off: the image takes Debian's current packages, unpinned). | A hook is one check of `bin/check` with the files that trigger it; a new check is a function there. |
 | `.env.example`, `.mise.local.toml.example` | Templates for local secrets and connection settings. | The real files are git-ignored; a template holds no value. |
-| `.gitignore`, `.gitattributes` | What git ignores (secrets, state, plans, local output), and line endings. | A new kind of local output is ignored before it is written. |
+| `.gitignore`, `.gitattributes` | What git ignores (secrets, state, plans, local output), and line endings. | A new kind of local output is ignored before it is written. `terraform.tfvars` and `*.local.tfvars` are ignored: they may hold secrets, and OpenTofu loads `terraform.tfvars` on its own. A module is not a root, so only `environments/*/.terraform.lock.hcl` is committed. |
 | `AGENTS.md`, `CLAUDE.md`, `README.md` | The rules for agents, and this guide. | — |
 
 Generated files are committed where their reader needs them, and change only through their generator. They carry
@@ -606,7 +606,8 @@ project file are kept, but a tool that has to change that attribute refuses (edi
 ### Environment variables
 
 Connection details and secrets are environment variables in `.mise.local.toml`. That file is git-ignored,
-and mise loads it for every `mise run` and `mise exec`. The template is `.mise.local.toml.example`.
+and mise loads it for every `mise run` and `mise exec`. The template is `.mise.local.toml.example`, with the
+required variables; add the optional ones from this table where you need them.
 
 | Variable | Required | Value |
 |---|---|---|

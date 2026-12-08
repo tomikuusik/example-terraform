@@ -1,5 +1,3 @@
-# --- secrets and local settings ------------------------------------------------------
-# mise local config: SONAR_TOKEN, GITHUB_TOKEN, TF_VAR_* secrets (.mise.local.toml.example is committed)
 .mise.local.toml
 mise.local.toml
 .mise.*.local.toml
@@ -8,11 +6,9 @@ mise.*.local.toml
 .env.*
 !.env.example
 
-# --- bootstrap: raw SonarQube / GitHub data (setting values may be sensitive), derived data, reports
 .bootstrap/
 .reports/
 
-# --- OpenTofu ------------------------------------------------------------------------
 .terraform/
 *.tfstate
 *.tfstate.*
@@ -21,7 +17,6 @@ mise.*.local.toml
 plan.json
 secrets.auto.tfvars.json
 *.agekey
-# tfvars may hold secrets (OpenTofu loads terraform.tfvars on its own)
 terraform.tfvars
 *.local.tfvars
 plan.csv
@@ -31,12 +26,8 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
-# Modules are not roots: only environments/*/.terraform.lock.hcl is committed.
 modules/*/.terraform.lock.hcl
-# Committed on purpose: environments/base.tfvars.json and environments/*/terraform.auto.tfvars.json (no secrets) and,
-# for the first apply only, environments/main/imports.tf.
 
-# --- Python --------------------------------------------------------------------------
 .venv/
 __pycache__/
 *.py[cod]
@@ -44,7 +35,6 @@ __pycache__/
 .mypy_cache/
 .pytest_cache/
 
-# --- editors and OS ---------------------------------------------------------------
 .idea/
 .vscode/
 .DS_Store
