@@ -1,5 +1,3 @@
-# The platform variables override environments/base.tfvars.json (merge in base.tf): maps by key, null removes a key;
-# others replace. Unset (null, {}): the base's value.
 
 variable "sonar_host" {
   description = "URL OpenTofu connects to."

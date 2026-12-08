@@ -297,7 +297,8 @@ take none: `data/` is the same for every environment. A rename checks the key pa
 An environment keeps only what differs: its `terraform.auto.tfvars.json` over `environments/base.tfvars.json`
 (`base.tf` merges them: maps by key, the environment wins, `null` removes a base key; any other variable, lists
 included, replaced whole), its own `projects/<team>/`, its backend, secrets and state. A change to the base reaches
-every environment: try it in `test`'s file first, then move it.
+every environment: try it in `test`'s file first, then move it. `base.tf` rebuilds the base's `new_code_period`
+object, because it may lack `value` and both branches of a conditional need one type.
 
 The connection is per environment. In CI the GitHub Environment `<env>` holds `SONAR_TOKEN`. On a machine,
 `SONAR_TOKEN_<ENV>` and `SONAR_HOST_<ENV>` (the name in upper case, `-` as `_`: `SONAR_TOKEN_TEST`) win over
@@ -545,7 +546,7 @@ Local output is git-ignored and never committed:
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, its differences from the platform data in `terraform.auto.tfvars.json` ([environments/main](environments/main/README.md), [environments/test](environments/test/README.md); [environments/example](environments/example/README.md) shows every option). |
 | `modules/platform` | One input per platform value: the checks of each, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys` and `conventions` (what every `modules/project` follows). |
 | `modules/profile` | One quality profile: the profile (`prevent_destroy`; `parent` and `is_default` at creation only), its editor grants, its rule activations and deactivations, keyed by rule. |
-| `modules/project` | One project (`prevent_destroy`), one input per field: key, name, visibility, tags, roles, settings, gate, profiles, links, main branch, new code period, GitHub binding, and `conventions`. Applies them (standard groups and tags, permission sets into permissions) and checks the key pattern, set and standard group names, `binding.alm`. Outputs `key` and `resolved`. |
+| `modules/project` | One project (`prevent_destroy`), one input per field: key, name, visibility, tags, roles, settings, gate, profiles, links, main branch, new code period, GitHub binding, and `conventions`. Project settings are inline `setting` blocks, because `sonarqube_setting` is global only. Applies them (standard groups and tags, permission sets into permissions) and checks the key pattern, set and standard group names, `binding.alm`. Outputs `key` and `resolved`. |
 | `modules/gate`, `modules/application`, `modules/portfolio` | One gate (outputs `name`), application or portfolio (output `key`); views take the keys of their projects and applications. |
 
 The platform data is JSON with literal values: `src/sonar_iac/platform.py` reads the base and an environment's own
@@ -636,8 +637,8 @@ CI runs both on every pull request (`checks.yml`). `mise run check -- <name>` ru
 - **Project names.** A project's `name` is set at creation only. Provider 0.16.30 would replace the
   project, which `prevent_destroy` refuses, so later changes in its file are ignored. Rename it in the UI.
 - **Quality profiles.** A profile is never replaced. Provider 0.16.30 replaces on a `name`, `language` or
-  `is_default` change, and a replace deletes its UI-tuned rules and every profile inheriting from it. So
-  `parent` and `is_default` are set at creation only (move the default in the UI), and a changed `name` stops
+  `is_default` change, and a replace deletes its UI-tuned rules and every profile inheriting from it. The importer
+  doesn't read `parent` back either. So `parent` and `is_default` are set at creation only (move the default in the UI), and a changed `name` stops
   the plan (rename in the UI first, then in its file). To stop managing a profile, `tofu state rm` it before
   you delete its file.
 - **An environment's own team folders.** The tools look for them only in `environments/<env>/projects/`,
@@ -689,6 +690,10 @@ A project's configuration is what its file says; the team's values count only wh
   characters SonarQube rejects become `-`. The `sof-…` and `service-…` tags are ordinary tags.
 - **Standard groups** from `standard_groups` (platform data) are on every project, unless the project lists them in
   `exclude_standard_groups`.
+- **Permissions SonarQube never lists on a project** are left out of its grants: `architectureadmin`, and on a
+  public project `codeviewer` and `user`. Granting them would show as a change in every plan. A grant left empty
+  is not managed.
+- **A `null`** for a module input means its default (`nullable = false`), as an `optional()` attribute did.
 
 `environments/main` outputs `projects_resolved` (`local.resolved`, from the team modules): what the conventions
 made of each project.

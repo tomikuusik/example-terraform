@@ -3,7 +3,6 @@ variable "permission_sets" {
   type        = map(list(string))
 
   validation {
-    # SonarQube 26.11 lists architectureadmin too, but its permissions API never grants it
     condition     = alltrue([for p in flatten(values(var.permission_sets)) : contains(["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"], p)])
     error_message = "permission_sets may only use admin, codeviewer, issueadmin, scan, securityhotspotadmin, user."
   }

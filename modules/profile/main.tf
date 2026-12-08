@@ -6,8 +6,7 @@ resource "sonarqube_qualityprofile" "this" {
 
   lifecycle {
     prevent_destroy = true
-    # parent: not read back by the importer; is_default: moved in the UI
-    ignore_changes = [parent, is_default]
+    ignore_changes  = [parent, is_default]
   }
 }
 

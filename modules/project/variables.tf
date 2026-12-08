@@ -1,4 +1,3 @@
-# Defaults use nullable = false: a null from the data files means the default, as optional() did.
 
 variable "key" {
   description = "Project key."

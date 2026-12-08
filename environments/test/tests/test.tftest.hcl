@@ -1,5 +1,4 @@
 # The test instance: the same data/ as environments/main, the committed base.tfvars.json with this root's
-# terraform.auto.tfvars.json over it, against a mock provider.
 mock_provider "sonarqube" {}
 
 run "plan" {

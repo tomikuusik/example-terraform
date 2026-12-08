@@ -2,10 +2,8 @@ locals {
   group_roles = { for group, set in merge(var.conventions.standard_groups, var.group_roles) : group => set if !contains(var.exclude_standard_groups, group) }
   tags        = sort(distinct([for tag in concat(var.conventions.standard_tags, var.tags) : replace(lower(tag), "/[^a-z0-9._+#-]/", "-")]))
 
-  # never listed on the project, so granting them would show as a change in every plan
   unlisted = concat(var.visibility == "public" ? ["codeviewer", "user"] : [], ["architectureadmin"])
 
-  # an empty grant is not managed
   group_permissions = { for group, set in local.group_roles : group => sort(setsubtract(var.conventions.permission_sets[set], local.unlisted)) if length(setsubtract(var.conventions.permission_sets[set], local.unlisted)) > 0 }
   user_permissions  = { for user, set in var.user_roles : user => sort(setsubtract(var.conventions.permission_sets[set], local.unlisted)) if length(setsubtract(var.conventions.permission_sets[set], local.unlisted)) > 0 }
 }
@@ -17,7 +15,6 @@ resource "sonarqube_project" "this" {
   tags                 = local.tags
   retrieve_badge_token = false
 
-  # sonarqube_setting is global only: project settings are inline blocks
   dynamic "setting" {
     for_each = var.settings
     content {
@@ -42,8 +39,7 @@ resource "sonarqube_project" "this" {
 
   lifecycle {
     prevent_destroy = true
-    # a name change replaces the project, which prevent_destroy refuses
-    ignore_changes = [name]
+    ignore_changes  = [name]
   }
 }
 
@@ -75,7 +71,6 @@ resource "sonarqube_permissions" "users" {
 
   lifecycle {
     precondition {
-      # provider 0.16.30 cannot read such a grant back
       condition     = lower(each.key) == each.key
       error_message = "Project ${var.key}: user '${each.key}': logins with upper-case letters cannot be managed (provider bug); grant it through a group."
     }
@@ -90,7 +85,6 @@ resource "sonarqube_project_links" "this" {
 
   lifecycle {
     precondition {
-      # SonarQube types a link by its lower-cased name and refuses to delete built-in types
       condition     = !contains(["homepage", "ci", "issue", "scm", "scm_dev"], lower(each.key))
       error_message = "Project ${var.key}: link '${each.key}' is a built-in link type, set by the scanner (sonar.links.*); remove it from the file (README \"Stop managing built-in project links\")."
     }

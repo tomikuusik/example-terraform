@@ -1,6 +1,3 @@
-# The platform data: environments/base.tfvars.json with this root's variables (terraform.auto.tfvars.json) over it.
-# Maps merge by key (this root wins, null removes the key); any other variable: this root's value when set.
-# The same file in every root (a pre-commit hook checks it); src/sonar_iac/platform.py merges the same way.
 locals {
   base = jsondecode(file("${path.root}/../base.tfvars.json"))
 
@@ -16,6 +13,5 @@ locals {
   standard_tags            = var.standard_tags != null ? var.standard_tags : try(local.base.standard_tags, [])
   project_key_pattern      = var.project_key_pattern != null ? var.project_key_pattern : try(local.base.project_key_pattern, "^[A-Za-z0-9_.:-]+$")
   secured_setting_keys     = var.secured_setting_keys != null ? var.secured_setting_keys : try(local.base.secured_setting_keys, [])
-  # Rebuilt: the base's object may lack value, and a conditional needs one type.
-  new_code_period = var.new_code_period != null ? var.new_code_period : try({ type = local.base.new_code_period.type, value = try(local.base.new_code_period.value, null) }, null)
+  new_code_period          = var.new_code_period != null ? var.new_code_period : try({ type = local.base.new_code_period.type, value = try(local.base.new_code_period.value, null) }, null)
 }
