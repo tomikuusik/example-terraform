@@ -2,6 +2,49 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: the refactor on the testbed (SQ-93, branch `refactor`)
+
+A throwaway worktree of `refactor`, a local backend override, the testbed's restored backup (2244 projects), a
+fresh fetch. Every plan matched what `generate` printed, with 0 to destroy, and `bin/project-guard` passed each.
+
+| Run | `generate` printed | Plan |
+|---|---|---|
+| `ONBOARD=none` | 196 import, 622 add | 196 import, 622 add, 1 change, 0 destroy; applied. |
+| `ONBOARD="s10 acme:ledger-393"` | 82 import, 22 add | 82 import, 22 add, 6 change (project `setting`), 0 destroy; applied. |
+| `ONBOARD=s1` | 51 import, 15 add | 51 import, 15 add, 3 change (project `setting`), 0 destroy; applied. |
+| `FORCE=1 ONBOARD=none` | 329 import, 659 add | No changes. |
+| Issue `team` (`s9001`, through `bin/issue-request`) | — | No changes. |
+| Issue `create`, from an issue body (`ISSUE_BODY`) | — | 4 to add, 0 destroy; applied (see below); then no changes. |
+| Issue `move` of `Acme-Labs:search-913` from `s1` to `s10` | — | 19 moves, 1 update (the tag `service-1` to `service-10`), 0 destroy, as in SQ-82; applied; then no changes. The `moved` block was written to `main` and to `test`. |
+| `bootstrap:reset` with the state in place | — | Refused: `bin/tofu-state main` counted 383 resources. |
+| `bootstrap:reset` with an empty state | — | Every tracked file as committed (`git status`: only the worktree's own plan files and the two `moved_projects.tf`). |
+| Clean bootstrap, `ONBOARD=none` | 196 import, 622 add | 196 import, 622 add, 0 change, 0 destroy; applied. |
+| A medium set: 168 projects (7 teams, `_conflict`, 45 each of `_cleanup` and `_unowned`) | 1106 import, 116 add | 1106 import, 116 add, 81 change (`setting`, `tags`), 0 destroy, in 23 s; applied; then no changes. |
+| `bootstrap -- all test`, against the same instance in its own state | 1302 import, 738 add | 1302 import, 738 add, 81 change, 0 destroy: `main`'s two stages added up. It wrote `.bootstrap/test/` and `environments/test/imports.tf`, and no other file. Only `SONAR_HOST_TEST` and `SONAR_TOKEN_TEST` pointed at the instance. |
+| Everything else on `main` (2077 projects) | 12686 import, 3329 add | 12686 import, 3329 add, 1153 change, 0 destroy, in 4 min 47 s. Not applied. |
+
+The clean bootstrap adds up to SQ-82's first plan: 13988 import and 4067 add are its 13987 and 4062 plus the project
+the issue created (1 import, 5 grants), and 1234 project updates are its 1233 plus the tag of the moved project.
+`bin/tofu-check main` and `bin/tofu-check test` pass in that worktree.
+
+Where the numbers differ from SQ-83's, the instance differs, not the code: the snapshot SQ-83 fetched had the
+template description already updated and `Acme-Labs:search-913` tagged `service-10` (its 0 and 4 changes against 1
+and 3 here). The old and the new code, run offline on today's snapshot through the same five stages, write the same
+`imports.tf` and `written.json` at every stage (196, 82, 51, 329 and 13987 import blocks) and the same data files,
+but for the first line of the generated files (SQ-86).
+
+| Decision | Why |
+|---|---|
+| The checks before this one used no live plan: old against new code offline on a raw snapshot (`bootstrap/try.sh`, and the stages with `generate-config` / `generate-imports`), fake snapshots in the tests. | The owner, 2026-12-08: no long testbed waits while working. A generator that writes the same bytes plans the same. |
+| Here, staged onboarding keeps the live plans small: the platform, then a chosen set of 168 projects that covers every folder kind and the oddities (links, settings, public, user grants, other main branch, own new code period, keys without `:` and with upper case). One plan of everything at the end. | The instance stays the big backup, which the final verification needs. The testbed's tasks offer no smaller dataset and one snapshot file, so a medium instance made by deleting projects would have cost a restore before and after. The key list and its script stayed in the scratchpad. |
+| The full plan was not applied. | The item asks that each plan matches; the medium set was applied and planned again. |
+
+Found on the way, neither from the refactor: the apply of a project created by an issue failed on the testbed
+(`Insufficient privileges` when the provider read it back), because the token's user gets *Browse* there through a
+group granted per project, not through the default template (README, `SONAR_TOKEN`); after that grant and a
+`tofu untaint`, it applied. And a move planned while `imports.tf` was still there fails on the old address: delete
+`imports.tf` once applied, as the guide says.
+
 ## 2026-12-08: CI as scripts in one image (SQ-92, branch `refactor`)
 
 Built on the owner's decision (below: CI without mise, in one image).

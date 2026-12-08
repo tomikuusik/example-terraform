@@ -204,7 +204,9 @@ mise run bootstrap:reset -- test          # another environment
 | `main` also | Every team folder of `data/projects` and every object file of the other data folders. The generated files are written again for the empty data (the folders' files, each `teams.tf`, the issue form), and `environments/base.tfvars.json` is put back as it was before the first `generate` (`generate` keeps that copy in `.bootstrap/main/starter/`; without the copy the file is kept and the command says so). |
 
 It prints each thing it deleted or restored. It deletes local files only: never a state, never anything in
-SonarQube. Hand-written data files go too, so commit or copy what you want to keep.
+SonarQube. Hand-written data files go too, so commit or copy what you want to keep. It leaves `main.tf`,
+`outputs.tf` and the `moved*.tf` files of the root: delete `moved_projects.tf` yourself if its blocks name folders
+that are gone.
 
 It refuses when the environment's state holds resources, because their data files would be gone and the next plan
 would destroy them: `bin/tofu-state <env>` reads the count (the backend's token must be set). `--force` skips the
