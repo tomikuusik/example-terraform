@@ -5,7 +5,7 @@ import pytest
 from sonar_iac.folders import stale
 from sonar_iac.hcl import modules
 from sonar_iac.projects import append, moved_block
-from sonar_iac.rename_project import RenameError, key_patterns, rename
+from sonar_iac.rename_project import RenameError, rename
 from tests.helpers import at
 
 ANY = {"main": r"^\S+$"}
@@ -60,9 +60,9 @@ def test_key_patterns(tmp_path: Path) -> None:
     (tmp_path / "environments/base.tfvars.json").write_text('{"project_key_pattern": "^b$"}')
     (tmp_path / "environments/prod/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^p$"}')
     (tmp_path / "environments/example/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^e$"}')
-    assert key_patterns(at(tmp_path)) == {"main": "^b$", "prod": "^p$"}, "base, an environment's own over it, example skipped"
+    assert at(tmp_path).key_patterns() == {"main": "^b$", "prod": "^p$"}, "base, an environment's own over it, example skipped"
     (tmp_path / "environments/base.tfvars.json").unlink()
-    assert key_patterns(at(tmp_path))["main"] == "^[A-Za-z0-9_.:-]+$", "the roots' default"
+    assert at(tmp_path).key_patterns()["main"] == "^[A-Za-z0-9_.:-]+$", "the roots' default"
 
 
 def test_append_chains_moved_blocks(tmp_path: Path) -> None:

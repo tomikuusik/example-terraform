@@ -1,18 +1,17 @@
-"""Project files (data/projects/<team>/<KEY>.tf, one module block each): read one for editing and write it back
-whole, find one by key, edit the applications / portfolios that list it, moved blocks and state commands.
+"""A project file (data/projects/<team>/<KEY>.tf, one module block): read one for editing and write it back whole,
+edit its maps, lists and tags over its team's values, the text of a team's _team.tf, of the applications / portfolios
+that list a project, and of moved blocks. Where the files are and what moves or deletes one: repository.py.
 
 A read file keeps its expressions as references (Ref) and the generator's merge / concat with local.team as Team;
 writing goes through src/sonar_iac/hcl.py's writer, so issue text only ever reaches HCL as an escaped string.
 Comments in a rewritten file are lost.
 """
 
-import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from sonar_iac.config import Config
 from sonar_iac.hcl import Json, Ref, Team, block, blocks, decode, encode, ident, string, value
 
 VIEWS = ("applications", "portfolios")
@@ -27,11 +26,6 @@ FIELDS = ["visibility", "quality_gate", "quality_profiles", "tags", "group_roles
           "settings", "multi_settings", "field_settings", "links", "main_branch", "new_code_period", "binding"]
 ORDER = ["source", "key", "name", "conventions", *FIELDS]
 ROOT_MOVED = "moved_projects.tf"  # in each environment root: moves between team folders
-
-
-def module_source(cfg: Config, folder: Path) -> str:
-    """The `source` of a project file in folder: the relative path to modules/project."""
-    return os.path.relpath(cfg.modules / "project", folder)
 
 
 @dataclass
@@ -62,48 +56,10 @@ def read(path: Path) -> Project:
     return Project(path, name, {k: decode(v, f"{path}: {k}") for k, v in attrs.items() if k != "__is_block__"})
 
 
-def project_files(folder: Path) -> list[Path]:
-    """The object files of a team folder: every .tf but the generated and the team files."""
-    return sorted(f for f in folder.glob("*.tf") if f.name not in ("variables.tf", "outputs.tf", "terraform.tf", "_team.tf", MOVED))
-
-
-def all_projects(projects_dir: Path) -> list[Project]:
-    return [read(f) for d in sorted(projects_dir.glob("*/")) for f in project_files(d)]
-
-
-def find_project(projects_dir: Path, key: str) -> Project | None:
-    return next((p for p in all_projects(projects_dir) if p.key == key), None)
-
-
-def team_values(folder: Path) -> Json:
-    """local.team of the folder's _team.tf (decoded), {} without one."""
-    f = folder / "_team.tf"
-    return decode(dict(blocks(f, "locals")).get("team", {}), str(f)) if f.exists() else {}  # locals: no label, (name, value)
-
-
 def team_file(team: Json) -> str:
     """The text of a folder's _team.tf."""
     return ("# Values every project of the team shares; each project file names the ones it uses.\n"
             "locals {\n  team = " + value({k: encode(v) for k, v in team.items()}, 1) + "\n}\n")
-
-
-def free_module(folder: Path, key: str, but: Path | None = None) -> str:
-    """ident(key), else with _2, _3 …: a module name no other file of the folder uses."""
-    taken = {read(f).module for f in project_files(folder) if f != but}
-    base, n = ident(key), 1
-    name = base
-    while name in taken:
-        n += 1
-        name = f"{base}_{n}"
-    return name
-
-
-def file_for(folder: Path, key: str) -> Path:
-    """The file name of a key: ':' -> '_'; ValueError if it leaves the folder."""
-    path = folder / f"{key.replace(':', '_')}.tf"
-    if path.resolve().parent != folder.resolve():
-        raise ValueError(f"project key {key!r} would write outside {folder}")
-    return path
 
 
 def put(attrs: Json, field: str, entries: dict[str, Any]) -> None:
@@ -184,45 +140,6 @@ def service_tag(attrs: Json, team: str) -> None:
         set_tag(attrs, "service-", m[1])
 
 
-def move(p: Project, folder: Path) -> Project:
-    """p into another team folder (written; the old file deleted): its values with its team's taken in, composed with the
-    new team's. ValueError if the key's file exists there. The environments' moved blocks: root_moves."""
-    target = file_for(folder, p.key)
-    if target.exists():
-        raise ValueError(f"{target} already exists")
-    attrs = resolved(p.attrs, team_values(p.path.parent))
-    team = team_values(folder)
-    new = Project(target, free_module(folder, p.key), attrs | {f: compose(f, attrs.get(f), team) for f in FIELDS if f in team or f in attrs})
-    new.write()
-    p.path.unlink()
-    return new
-
-
-def callers(cfg: Config, folder: Path) -> dict[Path, str]:
-    """Environment root => the name of its module block whose source is folder (teams.tf in main, main.tf elsewhere)."""
-    out = {}
-    for f in sorted(cfg.environments.glob("*/*.tf")):
-        for name, attrs in blocks(f, "module"):
-            if isinstance(src := attrs.get("source"), str) and (f.parent / src).resolve() == folder.resolve():
-                out[f.parent] = name
-    return out
-
-
-def root_moves(cfg: Config, old: Project, new: Project) -> tuple[list[Path], list[str]]:
-    """After move(old -> new): a moved block in ROOT_MOVED of each environment that calls both team folders (a move
-    between modules works only in the root). Returns (the files written, the environments that call only the old folder:
-    their plan would delete the project)."""
-    old_c, new_c = callers(cfg, old.path.parent), callers(cfg, new.path.parent)
-    written, lost = [], []
-    for env, m in sorted(old_c.items()):
-        if env not in new_c:
-            lost.append(env.name)
-            continue
-        append(env / ROOT_MOVED, moved_block(f"module.{m}.module.{old.module}", f"module.{new_c[env]}.module.{new.module}"))
-        written.append(env / ROOT_MOVED)
-    return written, lost
-
-
 def project_ref(key: str) -> Ref:
     return Ref(f"var.projects[{string(key)}]")
 
@@ -250,20 +167,6 @@ def moved_block(old: str, new: str) -> str:
 def team_address(team: str) -> str:
     """The module environments call a data/projects folder as (environments/main/teams.tf)."""
     return f"module.team_{ident(team)}"
-
-
-def state_rm(cfg: Config, p: Project) -> str:
-    """A deleted project file: prevent_destroy refuses the delete, so the state forgets it first (it stays in SonarQube)."""
-    return f"tofu -chdir={cfg.environments_dir.as_posix()}/<env> state rm '{team_address(p.team)}.module.{p.module}'"
-
-
-def delete(cfg: Config, p: Project) -> str:
-    """Delete a project file and its key in applications / portfolios; returns the `state rm` the environments need."""
-    views = view_edits(cfg.data, p.key, None)
-    p.path.unlink()
-    for f, text in views.items():
-        f.write_text(text)
-    return state_rm(cfg, p)
 
 
 def append(path: Path, block_: str) -> None:

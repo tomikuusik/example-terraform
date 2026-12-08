@@ -101,7 +101,9 @@ Open `.reports/main/plan.csv` and filter the `change` column. For another enviro
 | `approve-cleanup` | GitHub Actions (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `data/`, `environments/` | See [`approve-cleanup`](#approve-cleanup). |
 | `plan-csv` | `mise run plan:csv [-- ENV]` | Your `environments/<env>/plan.json` (default `main`) | `.reports/<env>/plan.csv` |
 | `common.py` | — | — | `Json`, YAML in, report history |
-| `projects.py` | — | — | Read and write a project file, find one by key, edit its maps, lists and tags over its team's values (`local.team`), move it to another team, edit applications and portfolios, delete a project, `moved` and `state rm` text |
+| `repository.py` | — | — | The objects every tool works through: `Repository` (the configured paths, the environments and their platform data, the environments' `moved` blocks), `ProjectStore` (find, read, write, new, move, delete a project file) and `TeamFolder` (`_team.tf`, the folder's files and names) |
+| `issue_actions.py` | — | — | The issue form's actions, one handler class each, in a registry: the form lists them and `issue` runs them |
+| `projects.py` | — | — | A project file as a value: read and write its block, edit its maps, lists and tags over its team's values (`local.team`), the text of `_team.tf`, of applications and portfolios that list a project, of `moved` blocks |
 | `platform.py` | — | — | Read an environment's platform data: `environments/base.tfvars.json` with its `terraform.auto.tfvars.json` over it, merged as `base.tf` does. List the environments CI applies (every root but `example`). |
 | `hcl.py` | — | — | Read HCL (python-hcl2): literal values with template escapes undone; for editing, references kept as `Ref` and `merge` / `concat` with `local.team` as `Team`. Write strings, values and blocks in `tofu fmt` form. |
 
@@ -125,6 +127,11 @@ Runs in GitHub Actions when a maintainer adds the `approved-request` label to an
 | move | To `new_team`, as a `project:cleanup` `move` row; the pull request names any environment that calls only the old team folder (its plan would delete the project). |
 | delete | Deletes the file and the key in applications and portfolios. |
 | team | Writes `data/projects/<team_name>/_team.tf`: the form's gate, profiles, tags, `sof_code` / `service_id` and group permissions as `local.team`, which every project created there uses; a folder `s<N>` also gets the tag `service-<N>`. The folder must not exist. |
+
+Each action is one handler class in `src/sonar_iac/issue_actions.py`, registered with `@action`; the form's
+*Action* dropdown lists the registered names. To add one, write the class (`name`, and `run` for any request or
+`handle` of `ProjectAction` for one about a project of a team), give it a test in `tests/test_issue_actions.py`,
+and run `mise run issue-form`.
 
 The tool checks the key against `main`'s `project_key_pattern`, the team against the folders (not `_<name>`; a new
 team name: lower-case letters, digits and `_`), and the

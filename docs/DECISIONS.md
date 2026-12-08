@@ -2,6 +2,16 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: the tools composed from a repository, a project store and team folders (SQ-88, branch `refactor`)
+
+| Decision | Why |
+|---|---|
+| `Repository(cfg)` holds a `ProjectStore` for `data/projects` and gives one per environment's own `projects/` (`stores()`); a `TeamFolder` is made from a path. | `candidates` and `approve-cleanup` read every projects folder, the other tools only `data/projects`; a team folder exists before the store knows it (`team`). |
+| `projects.py` keeps the project file as a value and the pure edits (`put`, `set_tag`, `compose` …); what touches the disk beyond one file is in `repository.py`. | Short modules with one job; the bootstrap's renderer uses the pure part only. |
+| An issue action is a class registered with `@action` (`issue_actions.py`); the form's dropdown and the command read the same registry. `ProjectAction` does the checks five of the six share. | A new action is one class and one test, and the form can't offer an action the command lacks. |
+| `folders.update(repo)` stays a function the handlers call, not a method of `Repository`. | `folders` builds on the repository; a method would make the two modules import each other. |
+| The tests of SQ-85 pass with changed imports and one helper (`tests/helpers.at`, which builds what the tools take: a `Repository`). Two calls changed with their function: `key_patterns` is `Repository.key_patterns`, `project_dirs` is `Repository.stores`. | The entry functions take the repository instead of a root path. |
+
 ## 2026-12-08: one typed configuration (SQ-87, branch `refactor`)
 
 | Decision | Why |

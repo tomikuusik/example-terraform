@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from sonar_iac.candidates import CandidatesError, find, find_projects, gate_actions, load_projects, project_dirs, project_rule, split_exempt
+from sonar_iac.candidates import CandidatesError, find, find_projects, gate_actions, load_projects, project_rule, split_exempt
 from sonar_iac.common import Json
 from tests.helpers import at, gate, profile, project, write
 
@@ -56,8 +56,8 @@ def root(repo: Path) -> Path:
 
 def test_find_gates_and_profiles(root: Path) -> None:
     config, projects, envs = root / "data", root / "data/projects", root / "environments"
-    loaded = load_projects([projects, envs / "test/projects"])
-    assert project_dirs(at(root)) == [projects, envs / "test/projects"]
+    assert [s.dir for s in at(root).stores()] == [projects, envs / "test/projects"]
+    loaded = load_projects(at(root).stores())
     assert loaded["a"]["quality_gate"] == "team" and loaded["a"]["quality_profiles"] == {"java": "java_teamp"}, "through local.team"
     got = {c["id"]: c for c in find(config, loaded)}
     assert sorted(got) == ["gate:strict", "gate:unused", "profile:java_lone", "profile:py_lone"], sorted(got)
@@ -69,7 +69,7 @@ def test_find_gates_and_profiles(root: Path) -> None:
 def test_a_string_template_in_a_project_file_is_refused(root: Path) -> None:
     write(root / "data/projects/s2/bad.tf", 'module "bad" {\n  key = "bad"\n  name = "${var.x}y"\n}\n')
     with pytest.raises(CandidatesError):
-        load_projects([root / "data/projects"])
+        load_projects([at(root).projects])
 
 
 def test_split_exempt() -> None:

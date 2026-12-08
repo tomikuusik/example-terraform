@@ -22,13 +22,12 @@ from datetime import date
 from pathlib import Path
 
 from sonar_iac import folders
-from sonar_iac.candidates import CandidatesError, find, load_projects, project_dirs, split_exempt
+from sonar_iac.candidates import CandidatesError, find, load_projects, split_exempt
 from sonar_iac.cleanup_issues import MARKER
 from sonar_iac.command import Command
 from sonar_iac.common import Json
 from sonar_iac.config import Config
-from sonar_iac.platform import environments
-from sonar_iac.projects import delete, find_project
+from sonar_iac.repository import Repository
 
 PROFILE = "module.profiles.module.{}"  # the profile, its editor grants and rules
 
@@ -37,10 +36,10 @@ class ApproveError(Exception):
     pass
 
 
-def current(cfg: Config, cid: str) -> Json:
+def current(repo: Repository, cid: str) -> Json:
     """The candidate as it is now, from the data files; ApproveError if it no longer is one."""
     try:
-        found = find(cfg.data, load_projects(project_dirs(cfg)))
+        found = find(repo.cfg.data, load_projects(repo.stores()))
         keep, _ = split_exempt(found, date.today())
     except CandidatesError as e:
         raise ApproveError(str(e)) from None
@@ -49,31 +48,31 @@ def current(cfg: Config, cid: str) -> Json:
     return c
 
 
-def repoint(cfg: Config, old: str, new: str) -> list[Path]:
+def repoint(repo: Repository, old: str, new: str) -> list[Path]:
     """Point every var.gates.<old>.name in the project files and _team.tf at <new>."""
     ref = re.compile(rf"\bvar\.gates\.{re.escape(old)}\.name\b")
     changed = []
-    for d in project_dirs(cfg):
-        for f in sorted(d.glob("*/*.tf")):
+    for store in repo.stores():
+        for f in sorted(store.dir.glob("*/*.tf")):
             if ref.search(text := f.read_text()):
                 f.write_text(ref.sub(f"var.gates.{new}.name", text))
                 changed.append(f)
     return changed
 
 
-def approve(cfg: Config, cid: str) -> tuple[str, str]:
+def approve(repo: Repository, cid: str) -> tuple[str, str]:
     """(PR title, PR body notes) after the change; ApproveError (nothing written) if it can't be done."""
     kind, _, ref = cid.partition(":")
-    root, envs, envs_dir = cfg.root, environments(cfg), cfg.environments_dir.as_posix()
+    root, envs, envs_dir = repo.root, repo.environments(), repo.cfg.environments_dir.as_posix()
     if kind == "project":
         try:
-            p = next((p for d in project_dirs(cfg) if (p := find_project(d, ref))), None)
-            if p is None:
+            store, p = next(((s, p) for s in repo.stores() if (p := s.find(ref))), (None, None))
+            if store is None or p is None:
                 raise ApproveError(f"{ref} has no project file (unmanaged): delete it in SonarQube by hand")
-            path, cmd = p.path, delete(cfg, p)
+            path, cmd = p.path, store.delete(p)
         except ValueError as e:
             raise ApproveError(str(e)) from None
-        folders.update(cfg)
+        folders.update(repo)
         rms = "\n".join(cmd.replace("<env>", e) for e in envs)
         return f"Cleanup: delete project {ref}", (
             f"Deletes `{path.relative_to(root)}` and the key in applications and portfolios.\n\n"
@@ -81,11 +80,11 @@ def approve(cfg: Config, cid: str) -> tuple[str, str]:
             f"```bash\n{rms}\n```")
     if kind not in ("gate", "profile"):
         raise ApproveError(f"unknown candidate {cid!r}")
-    c = current(cfg, cid)
+    c = current(repo, cid)
     file = Path(c["file"])
     if kind == "profile":
         file.unlink()
-        folders.update(cfg)
+        folders.update(repo)
         rms = "\n".join(f"tofu -chdir={envs_dir}/{e} state rm '{PROFILE.format(ref)}'" for e in envs)
         return f"Cleanup: delete quality profile {c['name']} ({ref})", (
             f"Deletes `{file.relative_to(root)}`. The profile has `prevent_destroy`: before the apply, forget it in "
@@ -93,12 +92,12 @@ def approve(cfg: Config, cid: str) -> tuple[str, str]:
             f"```bash\n{rms}\n```")
     if c["rule"] != "duplicate":
         file.unlink()
-        folders.update(cfg)
+        folders.update(repo)
         return f"Cleanup: delete quality gate {c['name']}", f"Deletes `{file.relative_to(root)}`: the apply deletes the gate."
     target = c["merge_into"]
-    changed = repoint(cfg, ref, target)
+    changed = repoint(repo, ref, target)
     file.unlink()
-    folders.update(cfg)
+    folders.update(repo)
     notes = (f"Merges quality gate `{ref}` into `{target}` (same conditions): {len(changed)} file(s) now name `{target}`, "
              f"`{file.relative_to(root)}` is deleted, and the apply deletes the gate.")
     return f"Cleanup: merge quality gate {c['name']} into {target}", notes
@@ -114,7 +113,7 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     if not (m := MARKER.search(os.environ.get(env_var, ""))):
         sys.exit(f"no <!-- cleanup:... --> marker in ${env_var}")
     try:
-        title, body = approve(cfg, m[1])
+        title, body = approve(Repository(cfg), m[1])
     except ApproveError as e:
         sys.exit(str(e))
     print(f"{title}\n\n{body}")

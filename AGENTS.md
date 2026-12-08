@@ -19,7 +19,8 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
   `mise run tools:test` (pytest: `tests/`, `bootstrap/tests/`). Both run without SonarQube or GitHub.
 - Python: every function typed (`mypy`, in `check`), short modules with one job, the tests of `src/sonar_iac/x.py` in
   `tests/test_x.py`, the bootstrap's in `bootstrap/tests/` (pytest; shared fixtures in `conftest.py`). A tool is a
-  command of `sonar-iac` (`sonar-iac-bootstrap` for the bootstrap): a module with a `COMMAND`, listed in `cli.py`.
+  command of `sonar-iac` (`sonar-iac-bootstrap` for the bootstrap): a module with a `COMMAND`, listed in `cli.py`. It
+  takes its paths from `Config` (`sonar-iac.toml`) and works on files through `Repository`, never a path of its own.
 - Every behaviour change gets a check: a case in the touched module's `test_<module>.py`, or a validation with its `tofu test` run.
 - Never break (properties of the code, not agent limits):
   - `src/sonar_iac` (day to day) never imports `sonar_iac_bootstrap` (`bootstrap/`: one-time, deletable as one

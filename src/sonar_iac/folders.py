@@ -18,6 +18,7 @@ from pathlib import Path
 from sonar_iac.command import Command
 from sonar_iac.config import Config
 from sonar_iac.hcl import Json, Ref, block, ident, literal, modules
+from sonar_iac.repository import Repository
 
 PROVIDER = '''terraform {
   required_providers {
@@ -86,32 +87,29 @@ def teams(names: list[str], projects: str = "../../data/projects") -> str:
     return GENERATED.replace("this folder's module blocks", "the folders in data/projects") + "\n".join([*blocks, locals_])
 
 
-def team_folders(cfg: Config) -> list[Path]:
-    return sorted(d for d in [*cfg.projects.glob("*/"), *cfg.environments.glob("*/projects/*/")] if d.is_dir())
-
-
-def all_files(cfg: Config) -> dict[str, str]:
+def all_files(repo: Repository) -> dict[str, str]:
     """Every generated file of the repository (path from its root => text), from the object files on disk."""
+    cfg = repo.cfg
     out: dict[str, str] = {}
-    for d in [*(cfg.data / k for k in KINDS), *team_folders(cfg)]:
+    for d in [*(cfg.data / k for k in KINDS), *(t.path for t in repo.team_folders())]:
         if d.is_dir():
             out |= folder_files(d.relative_to(cfg.root).as_posix(), modules(d))
     if cfg.main.is_dir():
         out[(cfg.main / "teams.tf").relative_to(cfg.root).as_posix()] = teams(
-            [d.name for d in team_folders(cfg) if d.parent == cfg.projects], Path(os.path.relpath(cfg.projects, cfg.main)).as_posix())
+            [t.name for t in repo.projects.teams()], Path(os.path.relpath(cfg.projects, cfg.main)).as_posix())
     return out
 
 
-def stale(cfg: Config) -> dict[str, str]:
+def stale(repo: Repository) -> dict[str, str]:
     """The generated files whose text differs from what is on disk => their new text."""
-    return {rel: text for rel, text in all_files(cfg).items() if not (cfg.root / rel).exists() or (cfg.root / rel).read_text() != text}
+    return {rel: text for rel, text in all_files(repo).items() if not (repo.root / rel).exists() or (repo.root / rel).read_text() != text}
 
 
-def update(cfg: Config) -> list[str]:
+def update(repo: Repository) -> list[str]:
     """Write the stale files; the ones written. The tools that add, move or delete an object file call it."""
-    files = stale(cfg)
+    files = stale(repo)
     for rel, text in files.items():
-        (cfg.root / rel).write_text(text)
+        (repo.root / rel).write_text(text)
     return list(files)
 
 
@@ -120,11 +118,12 @@ def arguments(p: argparse.ArgumentParser) -> None:
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
+    repo = Repository(cfg)
     if args.check:
-        for rel in stale(cfg):
+        for rel in stale(repo):
             print(f"stale: {rel} - run `mise run folders` and commit the result", file=sys.stderr)
-        sys.exit(1 if stale(cfg) else 0)
-    for rel in update(cfg):
+        sys.exit(1 if stale(repo) else 0)
+    for rel in update(repo):
         print(f"wrote {rel}")
 
 

@@ -31,7 +31,8 @@ from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config
 from sonar_iac.hcl import Ref, blocks, literal
-from sonar_iac.projects import all_projects, resolved, team_values
+from sonar_iac.projects import resolved
+from sonar_iac.repository import ProjectStore, Repository, TeamFolder
 
 
 class CandidatesError(Exception):
@@ -121,26 +122,19 @@ def find_projects(projects: dict[str, Json], usage: list[Json], now: datetime, d
     return out
 
 
-def project_dirs(cfg: Config) -> list[Path]:
-    """data/projects and every environment's extra project folder."""
-    # shortcut: extra_projects_dirs assumed at environments/<env>/projects (the README's example), read the HCL if others appear
-    return [cfg.projects, *sorted(d for d in cfg.environments.glob("*/projects") if d.is_dir())]
-
-
 def named(value: object, folder: str) -> str | None:
     """The module a reference var.<folder>.<module>.name names; None for anything else."""
     m = re.fullmatch(rf"var\.{folder}\.(\w+)\.name", value) if isinstance(value, Ref) else None
     return m[1] if m else None
 
 
-def load_projects(projects_dirs: list[Path]) -> dict[str, Json]:
+def load_projects(stores: list[ProjectStore]) -> dict[str, Json]:
     """key => {file, folder, quality_gate, quality_profiles (language => module), cleanup_exempt}, local.team taken in."""
     out = {}
-    for d in projects_dirs:
+    for store in stores:
         try:
-            projects = all_projects(d)
-            for p in projects:
-                a = resolved(p.attrs, team_values(p.path.parent))
+            for p in store.all():
+                a = resolved(p.attrs, TeamFolder(p.path.parent).values())
                 out[p.key] = {
                     "file": str(p.path),
                     "folder": p.team,
@@ -211,7 +205,7 @@ def arguments(p: argparse.ArgumentParser) -> None:
 def run(args: argparse.Namespace, cfg: Config) -> None:
     days = cfg.stale_after_days if args.stale_after_days is None else args.stale_after_days
     try:
-        projects = load_projects(project_dirs(cfg))
+        projects = load_projects(Repository(cfg).stores())
         found = find(cfg.data, projects)
         if args.usage:
             found += find_projects(projects, json.loads(Path(args.usage).read_text()), datetime.now().astimezone(), days)

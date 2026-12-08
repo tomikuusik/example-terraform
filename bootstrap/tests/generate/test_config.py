@@ -13,7 +13,7 @@ from sonar_iac_bootstrap.workspace import Workspace
 from bootstrap.tests.fakes import generate, proj
 from sonar_iac.common import Json
 from sonar_iac.config import Config
-from sonar_iac.projects import all_projects
+from sonar_iac.repository import ProjectStore
 
 ADMINS = [{"name": "Admins", "permissions": ["admin", "user"]}]
 
@@ -232,6 +232,7 @@ def test_staged_onboarding(snap: Json, props: Json, tmp_path: Path) -> None:
     """SQ-83: the platform first, then a project, then its team, then FORCE."""
     root, cfg = tmp_path, Config(root=tmp_path)
     ws = Workspace.of(cfg)
+    all_projects = lambda _: ProjectStore(cfg).all()  # noqa: E731
 
     def run(onboard: set[str] | None, force: bool = False) -> tuple[Converter, Json, list[str]]:
         c = Converter(snap, Settings(), props)

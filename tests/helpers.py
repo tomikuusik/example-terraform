@@ -3,11 +3,12 @@
 from pathlib import Path
 
 from sonar_iac.config import Config
+from sonar_iac.repository import Repository
 
 
-def at(root: Path) -> Config:
-    """What the tools take for the repository at root: the default configuration."""
-    return Config(root=root)
+def at(root: Path) -> Repository:
+    """What the tools take for the repository at root, in the default layout."""
+    return Repository(Config(root=root))
 
 
 def write(path: Path, text: str) -> None:

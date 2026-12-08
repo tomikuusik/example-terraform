@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-88 | Compose the day-to-day tools: a repository, project store and team folders; issue actions as handlers | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-89 | Compose the bootstrap: split `Converter`, and one resource-kind registry for imports | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-90 | Put every file in its home: one documented repository layout | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-94 | Environments `main` and `test` on shared data: every script, command, task and CI job takes the environment | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -57,16 +56,6 @@ Rules:
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
-
-### SQ-88: Compose the day-to-day tools: a repository, project store and team folders; issue actions as handlers
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
-| **What** | Objects for the repository (paths from SQ-87), the project store (find, read, write, move, delete) and a team folder (`_team.tf`, generated files); issue, cleanup, rename and folders use them. Each issue action is one handler in a registry. |
-| **Why** | Free functions that pass `root` and paths around make each new action touch many places. |
-| **Notes** | Behaviour stays the same: the tests of SQ-85 pass unchanged, apart from imports. |
-| **Done when** | A new issue action needs one handler class and one test; `uv run pytest` passes. |
 
 ### SQ-89: Compose the bootstrap: split `Converter`, and one resource-kind registry for imports
 

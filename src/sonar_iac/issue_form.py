@@ -1,6 +1,6 @@
 """Generate the GitHub issue form (.github/ISSUE_TEMPLATE/sonarqube-project.yml) from the platform data
 (environments/base.tfvars.json + environments/main) and the module names in data/, so its dropdowns offer only
-what exists. sonar-iac issue checks a request against the same values.
+what exists, and the actions issue_actions.py registers. sonar-iac issue checks a request against the same values.
 
   uv run sonar-iac issue-form           # (re)write the form
   uv run sonar-iac issue-form --check   # exit 1 if it is stale, or a file under data/ is not read (pre-commit)
@@ -16,16 +16,18 @@ from sonar_iac.command import Command
 from sonar_iac.common import Json
 from sonar_iac.config import Config
 from sonar_iac.hcl import literal, modules
-from sonar_iac.platform import KEY_PATTERN, load_platform
+from sonar_iac.issue_actions import ACTIONS, KEEP
+from sonar_iac.platform import KEY_PATTERN
+from sonar_iac.repository import Repository
 
-KEEP = "(keep / team default)"
+__all__ = ["KEEP", "build_issue_form", "collect", "unread"]
 
 
-def collect(cfg: Config) -> Json:
+def collect(repo: Repository) -> Json:
     """What a request may name: the key pattern and permission sets of the main environment, gate and profile module
     names (profiles by language), team folders (not _<name>), application keys."""
-    data_dir = cfg.data
-    conv = load_platform(cfg, cfg.main_environment)
+    data_dir = repo.cfg.data
+    conv = repo.platform()
     profiles: dict[str, list[str]] = {}
     for m, a in sorted(modules(data_dir / "quality_profiles").items()):
         profiles.setdefault(literal(a["language"], f"quality_profiles/{m}.language"), []).append(m)
@@ -35,7 +37,7 @@ def collect(cfg: Config) -> Json:
         "standard_groups": sorted(conv.get("standard_groups", {})),
         "gates": sorted(modules(data_dir / "quality_gates")),
         "profiles": profiles,
-        "teams": sorted(d.name for d in (data_dir / "projects").iterdir() if d.is_dir() and not d.name.startswith("_")),
+        "teams": [t.name for t in repo.projects.teams() if not t.name.startswith("_")],
         "alm": sorted(conv.get("alm", {})),
         "applications": sorted(literal(a["key"], f"applications/{m}.key") for m, a in modules(data_dir / "applications").items()),
     }
@@ -73,7 +75,7 @@ def build_issue_form(d: Json) -> str:
         "title": "[SonarQube] <KEY>",
         "labels": ["sonarqube-request"],
         "body": [
-            dropdown("action", "Action", ["create", "update", "rename", "move", "delete", "team"], True,
+            dropdown("action", "Action", list(ACTIONS), True,
                      "delete stops managing the project (it stays in SonarQube); rename and move keep its history; "
                      "team creates a team folder with the values below as its projects' shared values"),
             dropdown("team", "Team folder", d["teams"], description="Every action but team; rename / move / delete: the team the project is in now"),
@@ -109,7 +111,7 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
         for f in ignored:
             print(f"ignored by OpenTofu: {f} - data/<kind>/*.tf, data/projects/<team>/*.tf", file=sys.stderr)
         sys.exit(1)
-    path, text = Path(args.issue_form) if args.issue_form else cfg.issue_form_file, build_issue_form(collect(cfg))
+    path, text = Path(args.issue_form) if args.issue_form else cfg.issue_form_file, build_issue_form(collect(Repository(cfg)))
     if path.exists() and path.read_text() == text:
         print("issue form up to date")
         return

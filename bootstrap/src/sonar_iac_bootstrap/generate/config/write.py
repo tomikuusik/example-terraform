@@ -10,6 +10,7 @@ from pathlib import Path
 from sonar_iac import folders
 from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config
+from sonar_iac.repository import Repository
 from sonar_iac_bootstrap.generate.config.context import Converter
 from sonar_iac_bootstrap.generate.config.hcl import module_names, out_file, render
 from sonar_iac_bootstrap.workspace import Workspace
@@ -33,7 +34,7 @@ def write(conv: Converter, tfvars: Json, cfg: Config, ws: Workspace, report: Pat
             (out / rel).write_text(text)
     for kind in ("quality_gates", "quality_profiles", "applications", "portfolios"):
         (cfg.data / kind).mkdir(parents=True, exist_ok=True)  # main.tf calls them, objects or not
-    generated = folders.all_files(cfg)  # from the files just written, as `mise run folders` does
+    generated = folders.all_files(Repository(cfg))  # from the files just written, as `mise run folders` does
     for rel, text in generated.items():
         (out / rel).write_text(text)
     for f in sorted({p.relative_to(out).as_posix() for p in existing} - set(files) - set(generated)) if force else []:  # else: on disk = onboarded

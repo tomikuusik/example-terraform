@@ -24,7 +24,7 @@ from pathlib import Path
 
 from sonar_iac.command import Command
 from sonar_iac.config import Config
-from sonar_iac.projects import all_projects
+from sonar_iac.repository import ProjectStore
 from sonar_iac_bootstrap.generate.config.context import Converter
 from sonar_iac_bootstrap.generate.config.run import convert
 from sonar_iac_bootstrap.generate.config.write import write
@@ -53,7 +53,7 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     if not props_file.exists():
         print(f"note: {props_file} not found - no sof_code / service_id (run the GitHub fetch + transform steps first)")
     conv = Converter(snap, settings_for(args.settings, cfg), properties)
-    conv.onboarded = {p.key: (p.team, p.module) for p in all_projects(cfg.projects)}
+    conv.onboarded = {p.key: (p.team, p.module) for p in ProjectStore(cfg).all()}
     conv.force = args.force
     if args.onboard is not None:
         conv.onboard = set() if args.onboard.strip() == "none" else set(args.onboard.replace(",", " ").split())

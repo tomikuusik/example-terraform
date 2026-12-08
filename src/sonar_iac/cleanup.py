@@ -2,7 +2,7 @@
 
 Columns used (others are ignored): key, action, team, and optionally sof_code.
   keep (or empty)  nothing
-  move             moves the project to data/projects/<team>/ (src/sonar_iac/projects.py move: its old team's values
+  move             moves the project to data/projects/<team>/ (ProjectStore.move: its old team's values
                    taken in, the new team's local.team composed in), with a moved block in the
                    moved_projects.tf of each environment that calls both folders; a team folder s<N> sets the tag service-<N>, a sof_code
                    cell the tag sof-<code>
@@ -22,7 +22,8 @@ from sonar_iac import folders
 from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config
-from sonar_iac.projects import Project, all_projects, delete, file_for, move, root_moves, service_tag, set_tag, view_edits
+from sonar_iac.projects import Project, service_tag, set_tag
+from sonar_iac.repository import Repository
 
 ACTIONS = ("keep", "move", "delete")
 
@@ -37,8 +38,8 @@ def read_rows(path: Path) -> list[Json]:
     return [{k: (v or "").strip() for k, v in r.items() if k} for r in csv.DictReader(text.splitlines(), dialect=dialect)]
 
 
-def check(rows: list[Json], files: dict[str, Project], cfg: Config) -> list[str]:
-    errors, seen, projects_dir = [], set(), cfg.projects
+def check(rows: list[Json], files: dict[str, Project], repo: Repository) -> list[str]:
+    errors, seen, projects_dir = [], set(), repo.projects.dir
     for n, r in enumerate(rows, start=2):
         key, action, team = r.get("key", ""), r.get("action", "") or "keep", r.get("team", "")
         if action not in ACTIONS:
@@ -49,26 +50,26 @@ def check(rows: list[Json], files: dict[str, Project], cfg: Config) -> list[str]
             errors.append(f"line {n}: {key} is in more than one row")
         seen.add(key)
         if action == "move":
-            if not team or "/" in team or team.startswith(".") or not (projects_dir / team).is_dir():
+            if not team or "/" in team or team.startswith(".") or not repo.projects.team(team).exists():
                 errors.append(f"line {n}: {key}: unknown team {team!r} (a folder in {projects_dir}/)")
-            elif key in files and files[key].team != team and file_for(projects_dir / team, key).exists():
-                errors.append(f"line {n}: {key}: {file_for(projects_dir / team, key)} already exists")
+            elif key in files and files[key].team != team and (target := repo.projects.team(team).file_for(key)).exists():
+                errors.append(f"line {n}: {key}: {target} already exists")
         if action == "delete":
             try:
-                view_edits(cfg.data, key, None)
+                repo.view_edits(key, None)
             except ValueError as e:
                 errors.append(f"line {n}: {e}")
     return errors
 
 
-def apply(rows: list[Json], cfg: Config) -> tuple[list[str], list[Json]]:
+def apply(rows: list[Json], repo: Repository) -> tuple[list[str], list[Json]]:
     """Returns (what was done, one row per deleted project). CleanupError if any row is wrong (nothing written)."""
-    projects_dir = cfg.projects
+    store = repo.projects
     try:
-        files = {p.key: p for p in all_projects(projects_dir)}
+        files = {p.key: p for p in store.all()}
     except ValueError as e:
         raise CleanupError(str(e)) from None
-    if errors := check(rows, files, cfg):
+    if errors := check(rows, files, repo):
         raise CleanupError("\n".join(errors))
     done, deleted = [], []
     for r in rows:
@@ -78,19 +79,19 @@ def apply(rows: list[Json], cfg: Config) -> tuple[list[str], list[Json]]:
             if r.get("sof_code"):
                 set_tag(p.attrs, "sof-", r["sof_code"].lower())
             if p.team == team:
-                p.write()
+                store.write(p)
                 done.append(f"tagged {key}: {p.path}")
                 continue
-            new = move(p, projects_dir / team)
-            folders.update(cfg)  # teams.tf calls the new folder before root_moves reads it
-            _, lost = root_moves(cfg, p, new)
+            new = store.move(p, store.team(team))
+            folders.update(repo)  # teams.tf calls the new folder before root_moves reads it
+            _, lost = repo.root_moves(p, new)
             done.append(f"moved {key}: {p.path} -> {new.path}"
-                        + "".join(f"; {cfg.environments_dir.as_posix()}/{e} calls only {p.team}: move it there by hand" for e in lost))
+                        + "".join(f"; {repo.cfg.environments_dir.as_posix()}/{e} calls only {p.team}: move it there by hand" for e in lost))
         elif action == "delete":
-            cmd = delete(cfg, p)  # its view edits passed check()
+            cmd = store.delete(p)  # its view edits passed check()
             deleted.append({"key": key, "name": p.attrs.get("name", ""), "state_rm": cmd})
             done.append(f"deleted {p.path}")
-    folders.update(cfg)
+    folders.update(repo)
     return done, deleted
 
 
@@ -101,7 +102,7 @@ def arguments(p: argparse.ArgumentParser) -> None:
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
     try:
-        done, deleted = apply(read_rows(Path(args.csv)), cfg)
+        done, deleted = apply(read_rows(Path(args.csv)), Repository(cfg))
     except CleanupError as e:
         sys.exit(str(e))
     print("\n".join(done) or "nothing to do")
