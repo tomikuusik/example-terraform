@@ -3,7 +3,7 @@ terraform.tf, and each sharing environment's teams.tf (one module per data/proje
 or deleting an object file or a team folder; the bootstrap writes the same files.
 
   uv run sonar-iac folders           # (re)write the files
-  uv run sonar-iac folders --check   # exit 1 if any is stale (pre-commit, CI)
+  uv run sonar-iac folders --check   # exit 1 if any is stale (bin/check)
 
 Folders: data/quality_gates, data/quality_profiles, data/applications, data/portfolios, data/projects/<team>,
 environments/<env>/projects/<team>. teams.tf is kept in the main environment and in every environment that has one

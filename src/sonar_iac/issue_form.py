@@ -3,7 +3,7 @@
 what exists, and the actions issue_actions.py registers. sonar-iac issue checks a request against the same values.
 
   uv run sonar-iac issue-form           # (re)write the form
-  uv run sonar-iac issue-form --check   # exit 1 if it is stale, or a file under data/ is not read (pre-commit)
+  uv run sonar-iac issue-form --check   # exit 1 if it is stale, or a file under data/ is not read (bin/check)
 """
 
 import argparse
