@@ -1,10 +1,17 @@
 name: ci
 
+# Per environment (environments/<env>/ with a terraform.tf, `example` excluded): build the image with buildah,
+# then bin/tofu-check, bin/tofu-plan and, on a push to main, bin/tofu-apply in it.
 on:
   pull_request:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to check and plan (empty - every environment)
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -19,7 +26,9 @@ jobs:
         with:
           persist-credentials: false
       - id: list
-        run: echo "list=$(find environments -mindepth 1 -maxdepth 1 -type d ! -name example -printf '%f\n' | sort | jq -Rsc 'split("\n") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+        env:
+          ONLY: ${{ inputs.environment }}
+        run: .github/scripts/environments.sh "$ONLY" >> "$GITHUB_OUTPUT"
 
   tofu:
     needs: environments
@@ -44,14 +53,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: build image
+      - name: build image (buildah)
         run: buildah build --layers --format docker -t localhost/sonarqube-iac .
+      - name: tofu check
+        run: .github/scripts/in-image.sh bin/tofu-check "$ENV_NAME"
       - name: tofu plan
-        run: >-
-          podman run --rm -v "$PWD:/repo"
-          -e CI -e SONAR_TOKEN -e TF_VAR_secured_settings -e TF_VAR_alm_secrets
-          -e TF_TOKEN_artifactory_example_com -e SOPS_AGE_KEY
-          localhost/sonarqube-iac bin/plan "$ENV_NAME"
+        run: .github/scripts/in-image.sh bin/tofu-plan "$ENV_NAME"
       - name: summary
         if: always()
         run: |
@@ -61,8 +68,4 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: tofu apply
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: >-
-          podman run --rm -v "$PWD:/repo"
-          -e CI -e SONAR_TOKEN -e TF_VAR_secured_settings -e TF_VAR_alm_secrets
-          -e TF_TOKEN_artifactory_example_com
-          localhost/sonarqube-iac bin/apply "$ENV_NAME"
+        run: .github/scripts/in-image.sh bin/tofu-apply "$ENV_NAME"

@@ -23,8 +23,8 @@ from tools.lib.common import Json, keep_history
 
 CONFIG: Json = {
     "env": "main",
-    "plan": "environments/{env}/plan.json",  # bin/plan writes it
-    "out": ".reports/{env}/plan.csv",  # next to bin/plan's plan.txt and summary.md
+    "plan": "environments/{env}/plan.json",  # bin/tofu-plan writes it
+    "out": ".reports/{env}/plan.csv",  # next to bin/tofu-plan's plan.txt and summary.md
 }
 ORDER = ["delete", "replace", "forget", "create", "update", "import", "move", "read", "no-op"]
 COLUMNS = ["change", "address", "module", "type", "provider", "key", "project", "import_id", "moved_from", "changed", "replace_because", "reason"]

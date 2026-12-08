@@ -42,23 +42,12 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-70 | `bin/tofu-init`, `-check`, `-plan`, `-apply` for every environment, in mise and CI (buildah), with input and environment checks | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
-
-### SQ-70: `bin/tofu-init`, `-check`, `-plan`, `-apply` for every environment, in mise and CI (buildah), with input and environment checks
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | Replace `bin/plan`, `bin/apply`, `bin/functions.sh` with `bin/tofu-*` and `bin/tofu-functions.sh`; mise tasks per script; `ci.yaml` builds with buildah and runs check, plan, apply per environment. |
-| **Why** | The user asked (2026-12-08): one set of scripts for mise and CI that refuses a missing argument, environment variable or secret before OpenTofu runs. |
-| **Notes** | Secrets are checked against the merged platform data (`secured_setting_keys`, managed `alm` keys). |
-| **Done when** | `mise run check` and `mise run tools:test` pass; `bin/test_bin.py` covers bad arguments, missing variables and missing secrets; actionlint passes the workflows. |
 
 ### SQ-54: Schema-check environment project files against their own environment's platform data
 

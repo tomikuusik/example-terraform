@@ -297,11 +297,17 @@ Do this once, if an environment's state already manages links of a built-in type
 
 ### Run OpenTofu in CI
 
-`.github/workflows/ci.yaml` runs one job per `environments/<env>`
-(`example` excluded): it builds the image with buildah and runs `bin/plan <env>` in it with podman. Only on
-a push to `main`, a separate step then runs `bin/apply <env>`, which applies that saved plan, without approval. The
-job summary shows a table of changes per resource type and every delete, replace and forget; the job log has the full
-plan. One run per environment at a time.
+`.github/workflows/ci.yaml` runs one job per environment (`environments/<env>/` with a `terraform.tf`,
+`example` excluded; a manual run can name one in its `environment` input, which must exist). It builds the image
+with buildah and runs `bin/tofu-check <env>`, then `bin/tofu-plan <env>` in it with podman
+(`.github/scripts/in-image.sh`, which passes the variables into the container by name, never by value). Only on
+a push to `main`, a separate step then runs `bin/tofu-apply <env>`, which applies that saved plan, without approval.
+The job summary shows a table of changes per resource type and every delete, replace and forget; the job log has
+the full plan. One run per environment at a time.
+
+The `bin/tofu-*` scripts are the same in CI, Docker and mise ([Scripts](#scripts)). Each takes exactly one
+environment and stops before OpenTofu runs when an argument, an environment variable or a secret is missing,
+naming each one and never a value.
 
 `.github/workflows/ci-mise.yaml` does the same without an image, for runners that may use only `actions/checkout`:
 it downloads mise (pinned version and SHA-256) and installs only `opentofu`, `sops` and `jq` from `mise.toml`, all
@@ -320,12 +326,13 @@ Set up once per environment:
    (the JSON of `TF_VAR_secured_settings`, `TF_VAR_alm_secrets`), or `SOPS_AGE_KEY` for a committed
    `secrets.enc.json` ([Keep secrets encrypted in the repository](#keep-secrets-encrypted-in-the-repository)).
    Create a second one, `<env>-plan`, with the same secrets: pull requests and manual runs plan in it,
-   pushes to `main` in `<env>`. A pull request runs its own code (`bin/plan`, any `.tf`) with these secrets,
+   pushes to `main` in `<env>`. A pull request runs its own code (`bin/tofu-plan`, any `.tf`) with these secrets,
    so give `<env>-plan` *Required reviewers*: a maintainer reads the diff, then approves the run. Limit
    `<env>` to the branch `main` (*Deployment branches*). Without both, anyone who can push a branch can
    read the admin token and every secret.
-3. In `.github/workflows/ci.yaml`, rename `TF_TOKEN_artifactory_example_com` to `TF_TOKEN_` plus your
-   host with `.` and `-` replaced by `_`, here and in `.env.example`.
+3. In `.github/workflows/ci.yaml` and `.env.example`, rename `TF_TOKEN_artifactory_example_com` to `TF_TOKEN_`
+   plus your host, with `.` replaced by `_` and `-` by `__`. `bin/tofu-check` names the variable it expects;
+   `in-image.sh` passes every `TF_TOKEN_*` into the container.
 
 Once per repository: a pull request opened with the workflow's own `GITHUB_TOKEN` starts no workflow, so CI
 would not plan the pull requests of `issue-to-pr` and `cleanup-to-pr`. Give them the repository secret
@@ -338,7 +345,7 @@ After the first apply after a bootstrap, delete `environments/main/imports.tf` i
 
 Instead of `TF_VAR_secured_settings` and `TF_VAR_alm_secrets`, an environment can commit its secrets in
 `environments/<env>/secrets.enc.json`, encrypted with [SOPS](https://getsops.io) and an
-[age](https://age-encryption.org) key. `bin/plan` decrypts it to `secrets.auto.tfvars.json` (git-ignored),
+[age](https://age-encryption.org) key. `bin/tofu-check` and `bin/tofu-plan` decrypt it to `secrets.auto.tfvars.json` (git-ignored),
 which OpenTofu reads like any `*.auto.tfvars.json`, and deletes it when it ends. The values in it win over
 the `TF_VAR_*` variables. `terraform.auto.tfvars.json` stays plain: OpenTofu can't read encrypted values,
 and the bootstrap rewrites that file.
@@ -380,16 +387,26 @@ the image also works on Windows with Docker Desktop. Copy `.env.example` to `.en
 
 ```bash
 docker build -t sonarqube-iac .
-docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/plan main
-docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/apply main
+docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/tofu-check main
+docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/tofu-plan main
+docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/tofu-apply main
 ```
 
-`bin/apply` applies the plan `bin/plan` saved (`environments/<env>/plan.tfplan`); without one it stops.
 Podman and buildah take the same commands (`buildah build -t sonarqube-iac .`, `podman run …`).
+Without Docker: `mise run tofu:check -- main`, `mise run tofu:plan -- main`, `mise run tofu:apply -- main`.
 
-Without Docker: `mise run tofu:plan -- main`, `mise run tofu:apply -- main`. `bin/plan` writes
-`.reports/<env>/plan.txt`, `.reports/<env>/summary.md` and, outside CI, `environments/<env>/plan.json` for
-`mise run plan:csv -- <env>`.
+### Scripts
+
+| Script (mise task) | Does | Needs |
+|---|---|---|
+| `bin/tofu-init <env>` (`tofu:init`) | `tofu init` against the environment's backend. | `SONAR_TOKEN`; `TF_TOKEN_<backend host>` for a remote backend, unless `tofu login` stored it. |
+| `bin/tofu-check <env>` (`tofu:check`) | Without the backend or SonarQube: the variables, the secrets against the platform data, `tofu fmt -check` (modules and the environment), `tofu validate`. | As `tofu-init`; `SOPS_AGE_KEY` or `SOPS_AGE_KEY_FILE` with a `secrets.enc.json`; a value for every `secured_setting_keys` entry and `client_secret`, `private_key` for every managed `alm` key, from `secrets.enc.json` or `TF_VAR_secured_settings`, `TF_VAR_alm_secrets`. |
+| `bin/tofu-plan <env>` (`tofu:plan`) | The checks of `tofu-check` but formatting, init, plan. Writes `environments/<env>/plan.tfplan`, `.reports/<env>/plan.txt`, `.reports/<env>/summary.md` and, outside CI, `environments/<env>/plan.json` for `mise run plan:csv -- <env>`. | As `tofu-check`. |
+| `bin/tofu-apply <env>` (`tofu:apply`) | Applies the plan `tofu-plan` saved; without one it stops. The plan holds the variables. | As `tofu-init`. |
+| `bin/tofu-functions.sh` | Shared by the scripts, sourced. | — |
+
+An environment is a folder `environments/<env>/` with a `terraform.tf`; any other argument, or more than one,
+exits 2 and lists the environments.
 
 ### Review a plan
 
@@ -422,7 +439,7 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `modules/project` | One project, one input per field of its resolved config: key, name, visibility, tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
-| `bin/` | `plan` (decrypts `secrets.enc.json` first), `apply` (OpenTofu per environment, used by CI and Docker), `summary` (plan JSON to Markdown), `functions.sh` (shared by them). |
+| `bin/` | `tofu-init`, `tofu-check`, `tofu-plan`, `tofu-apply` and `tofu-functions.sh` (OpenTofu per environment, used by mise, CI and Docker: [Scripts](#scripts)), `summary` (plan JSON to Markdown), `functions.sh` (shared by them). |
 | `Dockerfile` | The image CI and Docker users run `bin/` in: OpenTofu, SOPS, `bash`, `jq`. |
 | `.github/` | Issue form, issue-to-PR workflow, CI: plan and apply per environment. |
 

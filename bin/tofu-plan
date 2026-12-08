@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# bin/tofu-plan <env>: plan one environment and save it for bin/tofu-apply. Writes environments/<env>/plan.tfplan,
+# .reports/<env>/plan.txt and summary.md, and outside CI environments/<env>/plan.json for `mise run plan:csv`.
+source "$(dirname "$0")/tofu-functions.sh"
+
+dir=$(environment_dir "$@")
+out=$root/.reports/$1
+trap 'rm -f "$dir/secrets.auto.tfvars.json" ${CI:+"$dir/plan.json"}' EXIT
+require_connection "$dir"
+decrypt_secrets "$dir"
+require_secrets "$dir"
+
+mkdir -p "$out"
+tofu_init "$dir"
+tofu -chdir="$dir" plan -input=false -no-color -out=plan.tfplan
+tofu -chdir="$dir" show -no-color plan.tfplan > "$out/plan.txt"
+tofu -chdir="$dir" show -json plan.tfplan > "$dir/plan.json"
+"$root/bin/summary" < "$dir/plan.json" > "$out/summary.md"
+cat "$out/summary.md"

@@ -36,13 +36,21 @@ run = "uv run python -m tools.candidates"
 description = "Plan JSON -> CSV for Excel: what is imported, moved, created, updated, replaced, deleted. Usage: mise run plan:csv [-- ENV] [--plan x.json --out x.csv] (default main: environments/main/plan.json -> .reports/main/plan.csv)"
 run = "uv run python -m tools.plan_csv"
 
+[tasks."tofu:init"]
+description = "tofu init one environment against its backend. Usage: mise run tofu:init -- ENV"
+run = "bin/tofu-init"
+
+[tasks."tofu:check"]
+description = "Check one environment without its backend or SonarQube: environment variables, secrets against the platform data, fmt, validate. Usage: mise run tofu:check -- ENV"
+run = "bin/tofu-check"
+
 [tasks."tofu:plan"]
 description = "Plan one environment: .reports/<env>/plan.txt and summary.md, environments/<env>/plan.json for plan:csv. Usage: mise run tofu:plan -- ENV"
-run = "bin/plan"
+run = "bin/tofu-plan"
 
 [tasks."tofu:apply"]
 description = "Apply the plan tofu:plan saved for one environment. Usage: mise run tofu:apply -- ENV"
-run = "bin/apply"
+run = "bin/tofu-apply"
 
 [tasks.check]
 description = "Run all pre-commit hooks on all files"

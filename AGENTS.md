@@ -22,7 +22,7 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
 - Never break (properties of the code, not agent limits):
   - `tools/` (day to day) never imports `bootstrap/` (one-time, deletable; ruff enforces it).
   - No tool in `tools/` or `bootstrap/` runs OpenTofu or writes to SonarQube; `bootstrap/` sends GET requests only
-    (enforced). Local files only. Only `bin/plan` and `bin/apply` run OpenTofu (CI, Docker).
+    (enforced). Local files only. Only `bin/tofu-*` run OpenTofu (mise, CI, Docker).
   - Generated files (`schemas/`, `environments/base.tfvars.json`, `imports.tf`) change only through
     their generator.
 - Secrets: reading and using the testbed's credentials is fine; never commit a value, except SOPS-encrypted in

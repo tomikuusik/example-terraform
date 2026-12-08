@@ -10,7 +10,7 @@ per value (their checks and the instance-wide resources), `modules/data` with th
 ## Run OpenTofu
 
 CI plans this environment on a pull request and applies it on `main`. To run it yourself:
-`mise run tofu:plan -- main` and `mise run tofu:apply -- main`, or the same `bin/` commands in Docker
+`mise run tofu:check -- main`, `mise run tofu:plan -- main` and `mise run tofu:apply -- main`, or the same `bin/tofu-*` commands in Docker
 ([Run OpenTofu in Docker](../../README.md#run-opentofu-in-docker)).
 
 The state is in Artifactory (`backend "remote"` in `terraform.tf`). Before the first apply, replace its

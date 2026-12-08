@@ -2,6 +2,19 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: bin/tofu-* for every environment, in mise and CI (SQ-70, branch `stack-inputs`)
+
+Scope: asked for: `tofu-init`, `-check`, `-plan`, `-apply` and `tofu-functions.sh`, the same in CI (buildah) and mise,
+refusing a missing argument or environment variable. Replaces `bin/plan`, `bin/apply`, `bin/functions.sh`.
+
+| Decision | Why |
+|---|---|
+| `tofu-check` is everything that can fail before the backend or SonarQube: variables, secrets against the platform data, `fmt -check`, `validate`. CI runs it before `tofu-plan`. | A missing secret or a typo fails in seconds, with a message naming it, before an init against the backend. |
+| The secrets check merges `secured_setting_keys` and `alm` as `base.tf` does, in `jq` (third copy after HCL and `tools/lib/platform.py`, for these two only). | The image has no Python; the plan itself only fails at the resource. |
+| The backend token's name comes from `hostname` in the environment's `terraform.tf`; a `tofu login` entry counts. | Each environment may use another backend host. |
+| CI builds with buildah and runs with podman (`in-image.sh`), as before. | `podman run --env NAME` passes a value by name; `buildah run` would need it in the command line. Both are on `ubuntu-latest`. |
+| A manual run's `environment` input must name an existing environment (`environments.sh`). | A typo fails the run instead of planning nothing. |
+
 ## 2026-12-08: one module instance per quality profile (SQ-69, branch `stack-inputs`)
 
 Scope: asked for. Supersedes below: the `rule_activations`, `rule_deactivations` and `profile_editors` outputs

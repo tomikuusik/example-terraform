@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to check and plan (empty - every environment)
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -30,7 +35,9 @@ jobs:
         with:
           persist-credentials: false
       - id: list
-        run: echo "list=$(find environments -mindepth 1 -maxdepth 1 -type d ! -name example -printf '%f\n' | sort | jq -Rsc 'split("\n") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+        env:
+          ONLY: ${{ inputs.environment }}
+        run: .github/scripts/environments.sh "$ONLY" >> "$GITHUB_OUTPUT"
 
   tofu:
     needs: environments
@@ -69,8 +76,10 @@ jobs:
           chmod +x ~/.local/bin/mise
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           ~/.local/bin/mise install opentofu sops jq
+      - name: tofu check
+        run: mise exec -- bin/tofu-check "$ENV_NAME"
       - name: tofu plan
-        run: mise exec -- bin/plan "$ENV_NAME"
+        run: mise exec -- bin/tofu-plan "$ENV_NAME"
       - name: summary
         if: always()
         run: |
@@ -80,4 +89,4 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: tofu apply
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: mise exec -- bin/apply "$ENV_NAME"
+        run: mise exec -- bin/tofu-apply "$ENV_NAME"
