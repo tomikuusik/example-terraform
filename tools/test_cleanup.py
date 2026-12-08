@@ -1,53 +1,51 @@
 import tempfile
 from pathlib import Path
 
-import yaml
-
 from tools.cleanup import CleanupError, apply, read_rows
+from tools.folders import stale
+from tools.lib.hcl import modules
+from tools.lib.projects import ROOT_MOVED, moved_block
 
 
 def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
-        data = Path(tmp)
-        projects = data / "projects"
-        for team in ("_unowned", "s7"):
-            (projects / team).mkdir(parents=True)
-        (data / "applications").mkdir(parents=True)
+        root = Path(tmp)
+        projects = root / "data/projects"
+        for d in ("data/projects/_unowned", "data/projects/s7", "data/applications", "environments/main"):
+            (root / d).mkdir(parents=True)
+        (projects / "_unowned/_team.tf").write_text('locals {\n  team = {\n    tags = ["old"]\n  }\n}\n')
+        (projects / "s7/_team.tf").write_text('locals {\n  team = {\n    tags        = ["s7"]\n    group_roles = { "Team 7" = "dev" }\n  }\n}\n')
         for key in ("acme:a", "acme:b", "acme:c"):
-            (projects / "_unowned" / f"{key.replace(':', '_')}.yaml").write_text(f"key: {key}\nname: {key[-1].upper()}\n")
-        app = data / "applications/app.yaml"
-        app.write_text("name: App\nprojects:\n  - acme:b\n  - acme:b-api\n")
-        decisions = data / "d.csv"
+            (projects / "_unowned" / f"{key.replace(':', '_')}.tf").write_text(
+                f'module "{key.replace(":", "_")}" {{\n  key  = "{key}"\n  name = "{key[-1].upper()}"\n  tags = concat(local.team.tags, ["x"])\n}}\n')
+        app = root / "data/applications/app.tf"
+        app.write_text('module "app" {\n  key      = "app"\n  projects = [var.projects["acme:b"], var.projects["acme:b-api"]]\n}\n')
+        decisions = root / "d.csv"
         decisions.write_text("﻿key;action;team;sof_code;reason\nacme:a;move;s7;SOF-9;x\nacme:b;delete;;;\nacme:c;;;;\n", encoding="utf-8")
         rows = read_rows(decisions)
 
+        before = sorted(str(p) for p in root.rglob("*"))
         for bad in ({"key": "acme:nope", "action": "keep"}, {"key": "acme:a", "action": "move", "team": "s9"},
                     {"key": "acme:a", "action": "move", "team": "../x"}, {"key": "acme:a", "action": "decide"}):
             try:
-                apply([*rows, bad], projects)
+                apply([*rows, bad], root)
             except CleanupError:
                 continue
             raise AssertionError(f"should have failed: {bad}")
-        assert len(list(projects.glob("*/*.yaml"))) == 3, "a refused CSV changes nothing"
-        flow = data / "applications/flow.yaml"
-        flow.write_text("name: Flow\nprojects: [acme:c]\n")
-        try:
-            apply([rows[1], {"key": "acme:c", "action": "delete"}], projects)  # acme:b first, then acme:c in a flow list
-        except CleanupError as e:
-            assert "flow style" in str(e), e
-        else:
-            raise AssertionError("a view that cannot be edited refuses the CSV")
-        assert len(list(projects.glob("*/*.yaml"))) == 3 and "acme:b" in app.read_text(), "nothing written, not even the rows before"
-        flow.unlink()
+        assert sorted(str(p) for p in root.rglob("*")) == before, "a refused CSV changes nothing"
 
-        done, deleted = apply(rows, projects)
-        moved = projects / "s7/acme_a.yaml"
-        assert yaml.safe_load(moved.read_text()) == {"key": "acme:a", "name": "A", "service_id": "7", "sof_code": "SOF-9"}, moved.read_text()
-        assert not (projects / "_unowned/acme_a.yaml").exists() and not (projects / "_unowned/acme_b.yaml").exists()
-        assert (projects / "_unowned/acme_c.yaml").exists(), "empty action = keep"
-        assert yaml.safe_load(app.read_text())["projects"] == ["acme:b-api"], "views edited, a longer sibling stays"
-        assert [d["key"] for d in deleted] == ["acme:b"] and deleted[0]["name"] == "B" and "state rm" in deleted[0]["state_rm"], deleted
+        done, deleted = apply(rows, root)
+        m = modules(projects / "s7")["acme_a"]
+        assert m["tags"] == '${concat(local.team.tags, ["old", "x", "service-7", "sof-sof-9"])}', "old team's taken in, the new team's composed: " + m["tags"]
+        assert m["group_roles"] == "${local.team.group_roles}" and m["name"] == "A"
+        assert (root / ROOT_MOVED).read_text() == moved_block("module.team__unowned.module.acme_a", "module.team_s7.module.acme_a")
+        assert not (projects / "_unowned/acme_a.tf").exists() and not (projects / "_unowned/acme_b.tf").exists()
+        assert (projects / "_unowned/acme_c.tf").exists(), "empty action = keep"
+        assert modules(root / "data/applications")["app"]["projects"] == ['${var.projects["acme:b-api"]}'], "views edited, a longer sibling stays"
+        assert [d["key"] for d in deleted] == ["acme:b"] and deleted[0]["name"] == "B", deleted
+        assert deleted[0]["state_rm"].endswith("state rm 'module.team__unowned.module.acme_b'"), deleted
         assert len(done) == 2, done
+        assert not stale(root), "generated files follow"
 
 
 if __name__ == "__main__":

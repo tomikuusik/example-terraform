@@ -1,40 +1,12 @@
 repos:
-  - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: 0.39.0
-    hooks:
-      - id: check-jsonschema
-        name: schema - data/projects/<team>/<KEY>.yaml, environments/<env>/projects/…
-        files: ^(data|environments/[^/]+)/projects/[^/]+/[^/]+\.yaml$
-        args: [--schemafile, schemas/project.schema.json]
-      - id: check-jsonschema
-        name: schema - data/projects/<team>/_team.yml, environments/<env>/projects/…
-        files: ^(data|environments/[^/]+)/projects/[^/]+/_team\.yml$
-        args: [--schemafile, schemas/team.schema.json]
-      - id: check-jsonschema
-        name: schema - data/quality_gates
-        files: ^data/quality_gates/[^/]+\.yaml$
-        args: [--schemafile, schemas/quality_gate.schema.json]
-      - id: check-jsonschema
-        name: schema - data/quality_profiles
-        files: ^data/quality_profiles/[^/]+/[^/]+\.yaml$
-        args: [--schemafile, schemas/quality_profile.schema.json]
-      - id: check-jsonschema
-        name: schema - data/applications/*.yaml
-        files: ^data/applications/[^/]+\.yaml$
-        args: [--schemafile, schemas/application.schema.json]
-      - id: check-jsonschema
-        name: schema - data/portfolios/*.yaml
-        files: ^data/portfolios/[^/]+\.yaml$
-        args: [--schemafile, schemas/portfolio.schema.json]
-
   - repo: local
     hooks:
-      - id: gen-schema-check
-        name: schemas + issue form up to date (tools/schemas.py --check)
+      - id: issue-form-check
+        name: issue form up to date, nothing under data/ OpenTofu ignores (tools/issue_form.py --check)
         language: system
-        entry: uv run python -m tools.schemas --check
+        entry: uv run python -m tools.issue_form --check
         pass_filenames: false
-        files: ^(data/|environments/base\.tfvars\.json|environments/main/terraform\.auto\.tfvars\.json|schemas/|tools/schemas\.py|tools/lib/platform\.py|\.github/ISSUE_TEMPLATE/)
+        files: ^(data/|environments/base\.tfvars\.json|environments/main/terraform\.auto\.tfvars\.json|tools/issue_form\.py|tools/lib/platform\.py|\.github/ISSUE_TEMPLATE/)
       - id: folders-check
         name: data folders' variables.tf, outputs.tf, teams.tf up to date (tools/folders.py --check)
         language: system

@@ -2,8 +2,8 @@
 --usage (SonarQube's project list) stale projects and projects without a file.
 
 Rules (a suggestion; a human decides):
-  gate     unused: no project's resolved quality_gate (_team.yml -> project file, plus any
-           environment's project_overrides), not is_default (projects without a gate use the default)
+  gate     unused: no project's quality_gate (var.gates.<module>.name, its own or its team's local.team)
+           names it, not is_default (projects without a gate use the default)
            duplicate: same conditions as another gate -> merge_into (default, most used, first slug)
   profile  unused: no project's resolved quality_profiles, not is_default, no profile has it as parent
   project  never_analyzed / stale (no analysis for stale_after_days) / empty (0 lines of code);
@@ -12,8 +12,9 @@ Rules (a suggestion; a human decides):
 --usage: a JSON list of {key, lastAnalysisDate?, ncloc?} - api/projects/search (Administer System: it lists
 every project, a Browse-only token only the ones it can browse) joined with api/measures/search ncloc.
 
-Usage is only complete if every SonarQube project has a file. A name with '/' is never a candidate (see SLASH).
-A file with `cleanup_exempt: "<reason> until <YYYY-MM-DD>"` is listed as exempt until that date, then again as a candidate.
+Gates and profiles are named by their module name (data/quality_gates/<module>.tf …). Usage is only complete if every
+SonarQube project has a file and names gates and profiles by reference. A name with '/' is never a candidate (see SLASH).
+A module with `cleanup_exempt = "<reason> until <YYYY-MM-DD>"` is listed as exempt until that date, then again as a candidate.
 
   mise run cleanup:candidates
 """
@@ -26,10 +27,9 @@ from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 from pathlib import Path
 
-import hcl2
-
-from tools.lib.common import Json, keep_history, load_yaml
-from tools.lib.hcl import OPTIONS, literal
+from tools.lib.common import Json, keep_history
+from tools.lib.hcl import Ref, blocks, literal
+from tools.lib.projects import all_projects, resolved, team_values
 
 CONFIG: Json = {
     "data_dir": "data",
@@ -133,99 +133,85 @@ def project_dirs(data_dir: Path, environments_dir: Path) -> list[Path]:
     return [data_dir / "projects", *sorted(d for d in environments_dir.glob("*/projects") if d.is_dir())]
 
 
+def named(value: object, folder: str) -> str | None:
+    """The module a reference var.<folder>.<module>.name names; None for anything else."""
+    m = re.fullmatch(rf"var\.{folder}\.(\w+)\.name", value) if isinstance(value, Ref) else None
+    return m[1] if m else None
+
+
 def load_projects(projects_dirs: list[Path]) -> dict[str, Json]:
-    """key => {file, folder, quality_gate, quality_profiles, cleanup_exempt}, _team.yml under the project file."""
+    """key => {file, folder, quality_gate, quality_profiles (language => module), cleanup_exempt}, local.team taken in."""
     out = {}
     for d in projects_dirs:
-        for f in sorted(d.glob("*/*.yaml")):
-            p, team = load_yaml(f), load_yaml(f.parent / "_team.yml") if (f.parent / "_team.yml").exists() else {}
-            out[p["key"]] = {
-                "file": str(f),
-                "folder": f.parent.name,
-                "quality_gate": p.get("quality_gate", team.get("quality_gate")),
-                "quality_profiles": team.get("quality_profiles", {}) | p.get("quality_profiles", {}),
-                "cleanup_exempt": p.get("cleanup_exempt"),
-            }
+        try:
+            projects = all_projects(d)
+            for p in projects:
+                a = resolved(p.attrs, team_values(p.path.parent))
+                out[p.key] = {
+                    "file": str(p.path),
+                    "folder": p.team,
+                    "quality_gate": named(a.get("quality_gate"), "gates"),
+                    "quality_profiles": {lang: m for lang, v in (a.get("quality_profiles") or {}).items() if (m := named(v, "profiles"))},
+                    "cleanup_exempt": a.get("cleanup_exempt"),
+                }
+        except ValueError as e:
+            raise CandidatesError(str(e)) from None
     return out
 
 
-def load_overrides(environments_dir: Path) -> list[Json]:
-    """Every environment's project_overrides values (of any module block, literal HCL only)."""
-    out = []
-    for f in sorted(environments_dir.glob("*/main.tf")):
-        with f.open() as fh:
-            modules = hcl2.load(fh, serialization_options=OPTIONS).get("module", [])
-        for block in modules:
-            for name, body in block.items():
-                try:
-                    out += literal(body.get("project_overrides", {}), f"{f}: module.{name}.project_overrides").values()
-                except ValueError as e:
-                    raise CandidatesError(str(e)) from None
+def objects(folder: Path) -> dict[str, tuple[Path, Json]]:
+    """Module name => (its file, its literal attributes; a reference as its "${…}" text)."""
+    out = {}
+    for f in sorted(folder.glob("*.tf")):
+        for name, attrs in blocks(f, "module"):
+            out[name] = (f, {k: (v if isinstance(v, str) and v.startswith("${") else literal(v, f"{f}: {k}")) for k, v in attrs.items()})
     return out
 
 
-def find(data_dir: Path, projects: dict[str, Json], overrides: list[Json]) -> list[Json]:
-    gates = {f.stem: load_yaml(f) for f in sorted((data_dir / "quality_gates").glob("*.yaml"))}
-    profiles = {f"{f.parent.name}/{f.stem}": load_yaml(f) for f in sorted((data_dir / "quality_profiles").glob("*/*.yaml"))}
-    default_gate = next((g for g, v in gates.items() if v.get("is_default")), None)
+def find(data_dir: Path, projects: dict[str, Json]) -> list[Json]:
+    gates = objects(data_dir / "quality_gates")
+    profiles = objects(data_dir / "quality_profiles")
+    default_gate = next((g for g, (_, v) in gates.items() if v.get("is_default")), None)
     gate_users: dict[str, int] = {}
     profile_users: dict[str, int] = {}
-    for p in [*projects.values(), *overrides]:
-        if gate := p.get("quality_gate") or (default_gate if "file" in p else None):
+    for p in projects.values():
+        if gate := p.get("quality_gate") or default_gate:
             gate_users[gate] = gate_users.get(gate, 0) + 1
-        for lang, slug in p.get("quality_profiles", {}).items():
-            profile_users[f"{lang}/{slug}"] = profile_users.get(f"{lang}/{slug}", 0) + 1
+        for m in p.get("quality_profiles", {}).values():
+            profile_users[m] = profile_users.get(m, 0) + 1
 
     out = []
     actions = gate_actions(
-        {g: [(c["metric"], c["op"], str(c["threshold"])) for c in v.get("conditions", [])] for g, v in gates.items()},
-        {g: bool(v.get("is_default")) for g, v in gates.items()},
+        {g: [(c["metric"], c["op"], str(c["threshold"])) for c in v.get("conditions", [])] for g, (_, v) in gates.items()},
+        {g: bool(v.get("is_default")) for g, (_, v) in gates.items()},
         {},
         gate_users,
     )
     for g, (action, target) in actions.items():
-        if action == "keep" or "/" in gates[g]["name"]:  # the provider splits association IDs on "/": its use is unknown
+        f, v = gates[g]
+        if action == "keep" or "/" in v["name"]:  # the provider splits association IDs on "/": its use is unknown
             continue
         rule = "unused" if action == "delete" else "duplicate"
         evidence = "no project uses it" if rule == "unused" else f"same conditions as {target} ({gate_users[g]} projects)"
-        out.append(
-            {
-                "id": f"gate:{g}",
-                "kind": "gate",
-                "name": gates[g]["name"],
-                "rule": rule,
-                "evidence": evidence,
-                "file": str(data_dir / "quality_gates" / f"{g}.yaml"),
-                "folder": "",
-                "merge_into": target,
-                "cleanup_exempt": gates[g].get("cleanup_exempt"),
-            }
-        )
-    parents = {(v.get("language"), v.get("parent")) for v in profiles.values()}
-    for pid, v in profiles.items():
+        out.append({"id": f"gate:{g}", "kind": "gate", "name": v["name"], "rule": rule, "evidence": evidence,
+                    "file": str(f), "folder": "", "merge_into": target, "cleanup_exempt": v.get("cleanup_exempt")})
+    # a parent is a managed profile (module.<x>.name) or a profile's name
+    parents = {m[1] if (m := re.fullmatch(r"\$\{module\.(\w+)\.name\}", str(v.get("parent")))) else (v.get("language"), v.get("parent"))
+               for _, v in profiles.values()}
+    for pid, (f, v) in profiles.items():
         if "/" not in v["name"] and profile_deletable(
-            bool(v.get("is_default")), False, profile_users.get(pid, 0), (v.get("language"), v.get("name")) in parents
+            bool(v.get("is_default")), False, profile_users.get(pid, 0), pid in parents or (v.get("language"), v.get("name")) in parents
         ):
-            out.append(
-                {
-                    "id": f"profile:{pid}",
-                    "kind": "profile",
-                    "name": v["name"],
-                    "rule": "unused",
-                    "evidence": "no project uses it, not a parent",
-                    "file": str(data_dir / "quality_profiles" / f"{pid}.yaml"),
-                    "folder": "",
-                    "merge_into": "",
-                    "cleanup_exempt": v.get("cleanup_exempt"),
-                }
-            )
+            out.append({"id": f"profile:{pid}", "kind": "profile", "name": v["name"], "rule": "unused",
+                        "evidence": "no project uses it, not a parent", "file": str(f), "folder": "", "merge_into": "",
+                        "cleanup_exempt": v.get("cleanup_exempt")})
     return out
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--data-dir", default=CONFIG["data_dir"])
-    p.add_argument("--environments-dir", default=CONFIG["environments_dir"], help="project_overrides, extra <env>/projects/")
+    p.add_argument("--environments-dir", default=CONFIG["environments_dir"], help="extra <env>/projects/")
     p.add_argument("--out", default=CONFIG["out"], help="(default: %(default)s)")
     p.add_argument("--usage", default=CONFIG["usage"], help="SonarQube project list (JSON, see above); without it: gates / profiles only")
     p.add_argument("--stale-after-days", type=int, default=CONFIG["stale_after_days"], help="(default: %(default)s)")
@@ -233,7 +219,7 @@ def main() -> None:
     envs = Path(args.environments_dir)
     try:
         projects = load_projects(project_dirs(Path(args.data_dir), envs))
-        found = find(Path(args.data_dir), projects, load_overrides(envs))
+        found = find(Path(args.data_dir), projects)
         if args.usage:
             found += find_projects(projects, json.loads(Path(args.usage).read_text()), datetime.now().astimezone(), args.stale_after_days)
         candidates, exempt = split_exempt(found, date.today())

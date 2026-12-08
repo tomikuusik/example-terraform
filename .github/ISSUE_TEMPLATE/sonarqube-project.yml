@@ -49,14 +49,14 @@ body:
   id: sof_code
   attributes:
     label: SOF code
-    description: Empty = keep on update
+    description: Tag sof-<code>; empty = keep on update
   validations:
     required: false
 - type: input
   id: service_id
   attributes:
     label: Service ID
-    description: Empty = keep on update
+    description: Tag service-<id>; empty = keep on update
   validations:
     required: false
 - type: dropdown

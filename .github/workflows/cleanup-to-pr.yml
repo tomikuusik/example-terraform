@@ -27,7 +27,8 @@ jobs:
 
       - name: validate the result
         run: |
-          uv run python -m tools.schemas
+          uv run python -m tools.folders
+          uv run python -m tools.issue_form
           pre-commit run --all-files
 
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3

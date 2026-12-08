@@ -3,7 +3,6 @@ per area. Read-only - nothing is changed on the server. No interpretation happen
 the tools/transform and tools/generate scripts work on these files.
 
   uv run python -m bootstrap.fetch.sonarqube          # SONAR_HOST / SONAR_TOKEN from the environment (.mise.local.toml)
-  uv run python -m bootstrap.fetch.sonarqube --profiles-only   # quality_profiles.json alone (with active rules)
 
 The token needs 'Administer System' and Browse on every project (projects it cannot read
 are listed in unreadable.json, bindings it cannot read in unreadable_bindings.json). Secret values are never readable via the
@@ -194,12 +193,11 @@ def main() -> None:
     p.add_argument("--out", default=CONFIG["out"], help="snapshot directory (default: %(default)s)")
     p.add_argument("--host", help="SonarQube URL (default: SONAR_HOST)")
     p.add_argument("--workers", type=int, default=CONFIG["workers"], help="parallel requests (default: %(default)s)")
-    p.add_argument("--profiles-only", action="store_true", help="refresh quality_profiles.json alone, e.g. to add profile rules to an existing setup")
     args = p.parse_args()
     api = Sonar.from_env(args.host)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    snapshot = {"quality_profiles.json": export_profiles(api)} if args.profiles_only else export_all(api, args.workers)
+    snapshot = export_all(api, args.workers)
     for name, data in snapshot.items():
         (out / name).write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
     print(f"wrote snapshot of {api.host} to {out}/")

@@ -35,6 +35,11 @@ variable "activate" {
   type        = map(object({ severity = optional(string), params = optional(map(string), {}) }))
   default     = {}
   nullable    = false
+
+  validation {
+    condition     = alltrue([for k, r in var.activate : can(regex("^[A-Za-z0-9_-]+:\\S+$", k)) && (r.severity == null ? true : contains(["INFO", "MINOR", "MAJOR", "CRITICAL", "BLOCKER"], r.severity))])
+    error_message = "${var.language}/${var.name}: activate takes <repository>:<rule> keys and a severity of INFO, MINOR, MAJOR, CRITICAL or BLOCKER."
+  }
 }
 
 variable "deactivate" {
@@ -44,7 +49,22 @@ variable "deactivate" {
   nullable    = false
 
   validation {
+    condition     = alltrue([for k in var.deactivate : can(regex("^[A-Za-z0-9_-]+:\\S+$", k))])
+    error_message = "${var.language}/${var.name}: deactivate takes <repository>:<rule> keys."
+  }
+  validation {
     condition     = length(setintersection(var.deactivate, keys(var.activate))) == 0
     error_message = "${var.language}/${var.name}: rules both activated and deactivated: ${join(", ", setintersection(var.deactivate, keys(var.activate)))}."
+  }
+}
+
+variable "cleanup_exempt" {
+  description = "Not a cleanup candidate until then (tools/candidates.py): \"<reason> until <YYYY-MM-DD>\". No effect on SonarQube."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.cleanup_exempt == null || can(regex("^\\S.* until \\d{4}-\\d{2}-\\d{2}$", var.cleanup_exempt))
+    error_message = "cleanup_exempt must be \"<reason> until <YYYY-MM-DD>\"."
   }
 }

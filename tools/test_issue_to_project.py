@@ -2,69 +2,87 @@ import json
 import tempfile
 from pathlib import Path
 
-import yaml
-
-from tools.issue_to_project import KEEP, RequestError, apply_request
+from tools.folders import stale
+from tools.issue_form import KEEP
+from tools.issue_to_project import RequestError, apply_request
 from tools.lib.common import Json
+from tools.lib.hcl import modules
 
 
-def refused(req: Json, projects: Path, schema: Json) -> None:
+def refused(req: Json, root: Path) -> None:
     try:
-        apply_request(req, projects, schema)
+        apply_request(req, root)
     except RequestError:
         return
     raise AssertionError(f"should have failed: {req}")
 
 
 def main() -> None:
-    schema = json.loads(Path("schemas/project.schema.json").read_text())
-    schema["definitions"]["team"]["enum"] = ["team_x", "team_y"]
-    schema["properties"]["group_roles"]["additionalProperties"]["enum"] = ["reader"]
     with tempfile.TemporaryDirectory() as tmp:
-        projects = Path(tmp, "projects")
-        (projects / "team_x").mkdir(parents=True)
-        (projects / "team_y").mkdir()
-        (Path(tmp) / "applications").mkdir(parents=True)
-        req = {"action": "create", "team": "team_x", "key": "my-org:demo", "name": "Demo", "tags": "B, a, b",
-               "sof_code": "SOF-1", "service_id": "42", "group_roles": "Team Search: reader", "quality_gate": KEEP}
-        _, _, path, extra = apply_request(req, projects, schema)
-        written = yaml.safe_load(path.read_text())
-        refused(req | {"key": "my-org:demo@v2"}, projects, schema)  # SonarQube refuses the key: not at apply on main
-        assert written == {"key": "my-org:demo", "name": "Demo", "sof_code": "SOF-1", "service_id": "42", "tags": ["a", "b"],
-                           "group_roles": {"Team Search": "reader"}}, written
-        assert extra == ""
+        root = Path(tmp)
+        for d in ("environments/main", "data/quality_gates", "data/quality_profiles", "data/applications", "data/portfolios",
+                  "data/projects/team_x", "data/projects/team_y"):
+            (root / d).mkdir(parents=True)
+        (root / "environments/main/main.tf").write_text("")
+        (root / "environments/base.tfvars.json").write_text(json.dumps({
+            "permission_sets": {"reader": ["user"], "dev": ["user", "scan"]}, "project_key_pattern": r"^my-org:[a-z0-9-]+$"}))
+        (root / "data/quality_gates/strict.tf").write_text('module "strict" {\n  name = "Strict"\n}\n')
+        (root / "data/quality_profiles/java_p.tf").write_text('module "java_p" {\n  name     = "P"\n  language = "java"\n}\n')
+        (root / "data/projects/team_y/_team.tf").write_text('locals {\n  team = {\n    tags = ["y"]\n    group_roles = { "Team Y" = "dev" }\n  }\n}\n')
+        x = root / "data/projects/team_x"
 
-        path.write_text(path.read_text() + "# keep me?\nsettings:\n  sonar.x: '1'\n")
-        schema["properties"]["group_roles"]["additionalProperties"]["enum"] = ["reader", "dev"]
-        upd = {"action": "update", "team": "team_x", "key": "my-org:demo", "tags": "c", "group_roles": "Team Dev: dev", "quality_gate": KEEP}
-        assert "comments are not kept" in apply_request(upd, projects, schema)[3]
-        assert apply_request(upd, projects, schema)[3] == "", "no comments left: no note"
-        assert yaml.safe_load(path.read_text()) == written | {"tags": ["c"], "group_roles": {"Team Search": "reader", "Team Dev": "dev"},
-                                                             "settings": {"sonar.x": "1"}}, path.read_text()
-        assert "# keep me?" not in path.read_text()
-        schema["properties"]["group_roles"]["additionalProperties"]["enum"] = ["reader"]
-        for bad in ({**req, "action": "create"}, {**req, "action": "update", "key": "my-org:nope"},
-                    {**req, "action": "update", "group_roles": "x: superuser"},
-                    {**req, "action": "update", "name": "Other"},
-                    {**req, "key": "../../config/x"}, {**req, "key": "my-org/x:y"},
-                    {**req, "key": "my-org_demo"},
-                    {**req, "action": "drop"}):
-            refused(bad, projects, schema)
+        req = {"action": "create", "team": "team_x", "key": "my-org:demo", "name": 'Demo "${x}"\nline', "tags": "B, a, b",
+               "sof_code": "SOF-1", "service_id": "42", "group_roles": "Team Search: reader", "quality_gate": "strict",
+               "profile_java": "java_p"}
+        _, _, path, note = apply_request(req, root)
+        assert path == x / "my-org_demo.tf" and note == ""
+        text = path.read_text()
+        assert '  name         = "Demo \\"$${x}\\"\\nline"\n' in text, "issue text is an escaped string: " + text
+        m = modules(x)["my_org_demo"]
+        assert m["source"] == "../../../modules/project" and m["conventions"] == "${var.conventions}"
+        assert m["tags"] == ["a", "b", "sof-sof-1", "service-42"], m["tags"]
+        assert m["quality_gate"] == "${var.gates.strict.name}" and m["quality_profiles"] == {"java": "${var.profiles.java_p.name}"}
+        assert m["group_roles"] == {"Team Search": "reader"}
+        assert not stale(root), "the folder's generated files follow"
+        for bad in ({**req, "key": "my-org:demo2", "name": ""}, {**req, "key": "my-org:x", "quality_gate": "nope"},
+                    {**req, "key": "my-org:x", "profile_java": "nope"}, {**req, "key": "my-org:x", "profile_go": "java_p"},
+                    {**req, "key": "my-org:x", "group_roles": "x: superuser"}, {**req, "key": "my-org:x", "group_roles": "reader"},
+                    {**req, "key": "my-org:x", "tags": "a b"}, {**req, "team": "_x"}, {**req, "action": "drop"},
+                    {**req, "key": "../../x"}, {**req, "key": "my-org:x", "team": "nope"}):
+            refused(bad, root)
+        assert sorted(f.name for f in x.glob("my-org_*.tf")) == ["my-org_demo.tf"], "a refused request writes nothing"
 
-        app = Path(tmp) / "applications/app.yaml"
-        app.write_text("name: App\nprojects:\n  - my-org:demo\n  - my-org:demo-api\n  - other:x\n")
+        path.write_text("# keep me?\n" + path.read_text())
+        upd = {"action": "update", "team": "team_x", "key": "my-org:demo", "tags": "c", "group_roles": "Team Dev: dev",
+               "quality_gate": KEEP, "service_id": "43"}
+        assert "comments are not kept" in apply_request(upd, root)[3]
+        assert apply_request(upd, root)[3] == "", "no comments left: no note"
+        m = modules(x)["my_org_demo"]
+        assert m["tags"] == ["c", "sof-sof-1", "service-43"], m["tags"]
+        assert m["group_roles"] == {"Team Search": "reader", "Team Dev": "dev"} and m["quality_gate"] == "${var.gates.strict.name}"
+        for bad in ({**upd, "key": "my-org:nope"}, {**upd, "name": "Other"}, {**upd, "team": "team_y"}, {**req, "action": "create"}):
+            refused(bad, root)
+
+        y = {"action": "create", "team": "team_y", "key": "my-org:why", "name": "Why", "group_roles": "Team Z: reader"}
+        apply_request(y, root)
+        ty = (root / "data/projects/team_y/my-org_why.tf").read_text()
+        assert "tags        = local.team.tags\n" in ty and 'group_roles = merge(local.team.group_roles, { "Team Z" = "reader" })' in ty, ty
+
+        (root / "data/applications/app.tf").write_text(
+            'module "app" {\n  key      = "app"\n  name     = "App"\n  projects = [var.projects["my-org:demo"], var.projects["my-org:why"]]\n}\n')
         ren = {"action": "rename", "team": "team_x", "key": "my-org:demo", "new_key": "my-org:demo2"}
         for bad in ({**ren, "team": "team_y"}, {**ren, "new_key": ""}, {**ren, "key": "my-org:nope"}, {**ren, "new_key": "bad key"}):
-            refused(bad, projects, schema)
-        _, _, path, block = apply_request(ren, projects, schema)
-        assert path == projects / "team_x/my-org_demo2.yaml" and yaml.safe_load(path.read_text())["key"] == "my-org:demo2"
-        assert 'from = module.project["my-org:demo"]' in block
-        assert yaml.safe_load(app.read_text())["projects"] == ["my-org:demo2", "my-org:demo-api", "other:x"]
+            refused(bad, root)
+        _, _, path, note = apply_request(ren, root)
+        assert path == x / "my-org_demo2.tf" and "moved block in" in note
+        assert 'from = module.my_org_demo\n  to   = module.my_org_demo2' in (x / "moved.tf").read_text()
+        assert modules(root / "data/applications")["app"]["projects"] == ['${var.projects["my-org:demo2"]}', '${var.projects["my-org:why"]}']
 
-        refused({"action": "delete", "team": "team_y", "key": "my-org:demo2"}, projects, schema)
-        _, _, path, cmd = apply_request({"action": "delete", "team": "team_x", "key": "my-org:demo2"}, projects, schema)
-        assert not path.exists() and yaml.safe_load(app.read_text())["projects"] == ["my-org:demo-api", "other:x"]
-        assert cmd == "tofu -chdir=environments/<env> state rm 'module.stack.module.project[\"my-org:demo2\"]'", cmd
+        refused({"action": "delete", "team": "team_y", "key": "my-org:demo2"}, root)
+        _, _, path, note = apply_request({"action": "delete", "team": "team_x", "key": "my-org:demo2"}, root)
+        assert not path.exists() and modules(root / "data/applications")["app"]["projects"] == ['${var.projects["my-org:why"]}']
+        assert note.endswith("state rm 'module.team_team_x.module.my_org_demo2'"), note
+        assert not stale(root)
 
 
 if __name__ == "__main__":

@@ -42,10 +42,8 @@ __pycache__/
 *.py[cod]
 .ruff_cache/
 
-# --- editors and OS: keep the shared schema mappings, ignore the rest -----------------
-.idea/*
-!.idea/jsonSchemas.xml
-.vscode/*
-!.vscode/settings.json
+# --- editors and OS ---------------------------------------------------------------
+.idea/
+.vscode/
 .DS_Store
 moved_report.md

@@ -42,7 +42,7 @@ def body(c: Json) -> str:
     else:
         verb = f"merge it into `{c['merge_into']}`" if c["merge_into"] else "delete it"
         decide = (f"- To {verb}: add the `approved-cleanup` label. A pull request follows.\n"
-                  f"- To keep it: add `cleanup_exempt: \"<reason> until <YYYY-MM-DD>\"` to `{c['file']}`. "
+                  f"- To keep it: add `cleanup_exempt = \"<reason> until <YYYY-MM-DD>\"` to its module block in `{c['file']}`. "
                   "The next scan closes this issue.")
     return (f"{marker(c['id'])}\n{what} is a cleanup candidate: **{c['rule'].replace('_', ' ')}**.\n\n"
             f"Evidence: {c['evidence']}\n\n{decide}\n\n"

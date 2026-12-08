@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # Bootstrap this repository from an existing SonarQube (+ GitHub custom properties).
 # STRICTLY READ-ONLY: SonarQube and GitHub are only read (GET), OpenTofu is never run.
-# The scripts write local files only (.bootstrap/, data/, schemas/,
+# The scripts write local files only (.bootstrap/, data/, the issue form,
 # environments/base.tfvars.json + imports.tf). Plans and applies are yours.
 #
 #   bootstrap/bootstrap.sh all         # fetch + transform + generate, then prints the manual steps
 #   bootstrap/bootstrap.sh <step>      # one step: fetch transform generate
-#   bootstrap/bootstrap.sh profile-rules   # existing setup: fetch the profiles again, write only their rules: blocks
 #
 # generate writes the import blocks too - from the data files + raw SonarQube data, no plan
 # needed. Review your plan as a spreadsheet afterwards: mise run plan:csv.
@@ -49,19 +48,13 @@ transform() {
 
 generate() {
   py generate.config --settings "$SETTINGS" ${FORCE:+--force}
-  echo "==> tools.schemas" >&2; uv run python -m tools.schemas >/dev/null
+  echo "==> tools.issue_form" >&2; uv run python -m tools.issue_form >/dev/null
   py generate.imports
   py generate.cleanup --settings "$SETTINGS"
 }
 
-profile_rules() {
-  py fetch.sonarqube --profiles-only
-  py generate.profile_rules
-}
-
 case "${1:-}" in
   fetch | transform | generate) "$1" ;;
-  profile-rules) profile_rules; manual_plan ;;
   all) fetch; transform; generate; manual_plan ;;
-  *) sed -n '2,19p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,18p' "$0" >&2; exit 2 ;;
 esac

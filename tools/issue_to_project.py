@@ -2,12 +2,14 @@
 
 Reads the JSON produced by stefanbuck/github-issue-parser from an environment variable
 (default ISSUE_JSON) and, by its action:
-  create / update  data/projects/<team>/<KEY with ':' -> '_'>.yaml, validated against schemas/project.schema.json
+  create / update  data/projects/<team>/<KEY with ':' -> '_'>.tf, one module block; checked against the platform
+                   data and the module names in data/ (tools/issue_form.py collect); values the team's _team.tf
+                   has are local.team references
   rename           tools/rename_project.py: the file, applications / portfolios, a moved block
   delete           removes the file and the key from applications / portfolios; the state must
                    forget the project before the apply (`note`, in the PR body) - it stays in SonarQube
-Issue content is treated as data only: it is never executed. Writes only data/
-applications/ and portfolios/, and the moved file.
+Issue content is treated as data only: it reaches HCL only as escaped strings, never as an expression.
+Then the folders' generated files (tools/folders.py).
 
   ISSUE_JSON='{"action":"create","team":"team_x","key":"my-org:my-repo","name":"My Repo"}' \\
     uv run python -m tools.issue_to_project
@@ -20,21 +22,37 @@ import re
 import sys
 from pathlib import Path
 
-import jsonschema
-import yaml
-
+from tools import folders
+from tools.issue_form import KEEP, collect
 from tools.lib.common import Json
-from tools.lib.projects import RENAME_PLAN, append, delete, find_project
-from tools.rename_project import RenameError, rename
+from tools.lib.hcl import Ref
+from tools.lib.platform import ENV_DIR
+from tools.lib.projects import (
+    FIELDS,
+    PROJECTS,
+    RENAME_PLAN,
+    SOURCE,
+    Project,
+    delete,
+    file_for,
+    find_project,
+    free_module,
+    own_list,
+    put,
+    read,
+    set_list,
+    set_tag,
+    team_values,
+)
+from tools.rename_project import RenameError, key_patterns, rename
 
 CONFIG: Json = {
     "env_var": "ISSUE_JSON",
-    "projects_dir": "data/projects",
-    "schema": "schemas/project.schema.json",
-    "moved": "modules/stack/moved.tf",
+    "root": ".",
 }
 ACTIONS = ("create", "update", "rename", "delete")
-KEEP = "(keep / team default)"
+TAG = re.compile(r"^[a-zA-Z0-9._+#-]+$")
+TAG_FIELDS = {"sof_code": "sof-", "service_id": "service-"}
 
 
 class RequestError(Exception):
@@ -47,116 +65,118 @@ def answer(issue: Json, field: str) -> str:
     return "" if value in ("_No response_", "None", KEEP) else value
 
 
-def apply_request(issue: Json, projects_dir: Path, schema: Json) -> tuple[str, str, Path, str]:
-    """Returns (action, key, the file written or deleted, extra): the moved block of a rename,
-    the state command of a delete, the dropped-comments note of an update, else ""."""
+def apply_request(issue: Json, root: Path) -> tuple[str, str, Path, str]:
+    """Returns (action, key, the file written or deleted, note): the moved file of a rename, the state command of a
+    delete, the dropped-comments note of an update, else ""."""
+    d = collect(root / ENV_DIR, root / "data")
     action, team, key = answer(issue, "action"), answer(issue, "team"), answer(issue, "key")
     if action not in ACTIONS:
         raise RequestError(f"action must be one of {', '.join(ACTIONS)}, got {action!r}")
-    if not re.fullmatch(schema["properties"]["key"]["pattern"], key):
-        raise RequestError(f"invalid project key {key!r} (expected <org>:<repo_name>)")
-    teams = schema["definitions"]["team"]["enum"]
-    if team not in teams:
-        raise RequestError(f"unknown team {team!r}; known: {', '.join(teams)}")
+    if not re.fullmatch(d["key_pattern"], key):
+        raise RequestError(f"invalid project key {key!r} (pattern {d['key_pattern']})")
+    if team not in d["teams"]:
+        raise RequestError(f"unknown team {team!r}; known: {', '.join(d['teams'])}")
+    projects, folder = root / PROJECTS, root / PROJECTS / team
+    try:
+        existing = find_project(projects, key)
+        if action in ("rename", "delete"):
+            return rename_or_delete(action, key, answer(issue, "new_key"), root, folder, existing)
+        if action == "create":
+            if existing:
+                raise RequestError(f"{key} already exists in {existing.path} - use action 'update'")
+            target = file_for(folder, key)
+            if target.exists():
+                raise RequestError(f"{target} already exists for another project key - pick another key or a manual PR")
+            p = Project(target, free_module(folder, key), {"source": SOURCE, "key": key, "conventions": Ref("var.conventions")}
+                        | {f: Ref(f"local.team.{f}") for f in FIELDS if f in team_values(folder)})
+            if not (name := answer(issue, "name")):
+                raise RequestError("create needs a project name")
+            p.attrs["name"] = name
+            old_text = ""
+        else:
+            if not existing:
+                raise RequestError(f"{key} does not exist - use action 'create'")
+            if existing.path.parent.resolve() != folder.resolve():
+                raise RequestError(f"{key} lives in {existing.path}; moving between teams is a manual PR (see README)")
+            p, old_text = existing, existing.path.read_text()
+            if (name := answer(issue, "name")) and name != p.attrs.get("name"):
+                raise RequestError(f"{key}: the name is set at creation only; rename the project in the SonarQube UI")
+        edit(p, issue, d)
+    except ValueError as e:
+        raise RequestError(str(e)) from None
 
-    if action in ("rename", "delete"):
-        return rename_or_delete(action, team, key, answer(issue, "new_key"), projects_dir, schema)
+    p.write()
+    folders.update(root)
+    dropped = re.search(r"^\s*(#|//)", old_text, re.M)
+    return action, key, p.path, f"The file's comments are not kept: restore any that matter in {p.path}." if dropped else ""
 
-    target = projects_dir / team / f"{key.replace(':', '_')}.yaml"
-    if target.resolve().parent != (projects_dir / team).resolve():
-        raise RequestError(f"project key {key!r} would write outside {projects_dir / team}")
-    existing = find_project(projects_dir, key)
-    if action == "create" and existing:
-        raise RequestError(f"{key} already exists in {existing} - use action 'update'")
-    if action == "create" and target.exists():
-        raise RequestError(f"{target} already exists for another project key - pick another key or a manual PR")
-    if action == "update":
-        if not existing:
-            raise RequestError(f"{key} does not exist - use action 'create'")
-        if existing.resolve() != target.resolve():
-            raise RequestError(f"{key} lives in {existing}; moving between teams is a manual PR (see README)")
 
-    data: Json = yaml.safe_load(existing.read_text()) if existing else {"key": key}
-    if name := answer(issue, "name"):
-        if existing and name != data.get("name"):
-            raise RequestError(f"{key}: the name is set at creation only; rename the project in the SonarQube UI")
-        data["name"] = name
-    for field in ("sof_code", "service_id"):
-        if value := answer(issue, field):
-            data[field] = value
-    if gate := answer(issue, "quality_gate"):
-        data["quality_gate"] = gate
-    for field in issue:
-        if field.startswith("profile_") and (slug := answer(issue, field)):
-            data.setdefault("quality_profiles", {})[field.removeprefix("profile_")] = slug
+def edit(p: Project, issue: Json, d: Json) -> None:
+    """The request's fields into the project's attributes; RequestError for a value the platform does not offer."""
     if tags := answer(issue, "tags"):
-        data["tags"] = sorted({t.strip().lower() for t in tags.split(",") if t.strip()})
+        new = sorted({t.strip().lower() for t in tags.split(",") if t.strip()})
+        if bad := [t for t in new if not TAG.match(t)]:
+            raise RequestError(f"invalid tags {', '.join(bad)} (letters, digits, . _ + # -)")
+        kept = [t for t in own_list(p.attrs, "tags") if str(t).startswith(tuple(TAG_FIELDS.values()))]
+        set_list(p.attrs, "tags", new + kept)
+    for field, prefix in TAG_FIELDS.items():
+        if value := answer(issue, field):
+            if not TAG.match(prefix + value):
+                raise RequestError(f"invalid {field} {value!r}")
+            set_tag(p.attrs, prefix, value.lower())
+    if gate := answer(issue, "quality_gate"):
+        if gate not in d["gates"]:
+            raise RequestError(f"unknown quality gate {gate!r}; known: {', '.join(d['gates'])}")
+        p.attrs["quality_gate"] = Ref(f"var.gates.{gate}.name")
+    for field in issue:
+        if field.startswith("profile_") and (profile := answer(issue, field)):
+            lang = field.removeprefix("profile_")
+            if profile not in d["profiles"].get(lang, []):
+                raise RequestError(f"unknown {lang} quality profile {profile!r}")
+            put(p.attrs, "quality_profiles", {lang: Ref(f"var.profiles.{profile}.name")})
     if roles := answer(issue, "group_roles"):
-        for line in filter(None, (l.strip() for l in roles.splitlines())):
+        entries = {}
+        for line in filter(None, (line.strip() for line in roles.splitlines())):
             group, sep, perm_set = line.rpartition(":")
             if not sep or not group.strip():
                 raise RequestError(f"group permission line {line!r} must look like '<group>: <permission set>'")
-            data.setdefault("group_roles", {})[group.strip()] = perm_set.strip()
-
-    errors = sorted(jsonschema.Draft7Validator(schema).iter_errors(data), key=str)
-    if errors:
-        raise RequestError("; ".join(f"{'/'.join(map(str, e.path)) or '(root)'}: {e.message}" for e in errors))
-
-    target.parent.mkdir(parents=True, exist_ok=True)
-    depth = "../" * (len(target.relative_to(projects_dir).parts) + 1)
-    header = f"# yaml-language-server: $schema={depth}schemas/project.schema.json\n"
-    old_text = existing.read_text() if existing else ""
-    target.write_text(header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
-    # a YAML comment starts at # after a space or a line start; inside a quoted value it is a false alarm
-    dropped = action == "update" and re.search(r"(^|\s)#(?! yaml-language-server)", old_text, re.M)
-    return action, key, target, f"The file's comments are not kept: restore any that matter in {target}." if dropped else ""
+            if perm_set.strip() not in d["permission_sets"]:
+                raise RequestError(f"unknown permission set {perm_set.strip()!r}; known: {', '.join(d['permission_sets'])}")
+            entries[group.strip()] = perm_set.strip()
+        put(p.attrs, "group_roles", entries)
 
 
-def rename_or_delete(action: str, team: str, key: str, new_key: str, projects_dir: Path, schema: Json) -> tuple[str, str, Path, str]:
-    existing = find_project(projects_dir, key)
+def rename_or_delete(action: str, key: str, new_key: str, root: Path, folder: Path, existing: Project | None) -> tuple[str, str, Path, str]:
     if existing is None:
         raise RequestError(f"{key} does not exist")
-    if existing.parent.resolve() != (projects_dir / team).resolve():
-        raise RequestError(f"{key} lives in {existing}, not in team {team!r}")
+    if existing.path.parent.resolve() != folder.resolve():
+        raise RequestError(f"{key} lives in {existing.path}, not in team {folder.name!r}")
     if action == "rename":
         if not new_key:
             raise RequestError("rename needs a new project key")
         try:
-            path, _, block = rename(projects_dir.parent, key, new_key, {"main": schema["properties"]["key"]["pattern"]})  # the schema is main's (SQ-54)
+            path, _, moved = rename(root, key, new_key, key_patterns(root))
         except RenameError as e:
             raise RequestError(str(e)) from None
-        return action, key, path, block
-    try:
-        return action, key, existing, delete(projects_dir.parent, existing, key)
-    except ValueError as e:
-        raise RequestError(str(e)) from None
+        return action, key, path, f"Renamed in place: moved block in {moved}; the plan must show {RENAME_PLAN}."
+    cmd = delete(root / "data", read(existing.path))
+    folders.update(root)
+    return action, key, existing.path, f"Before the apply, forget the project (it stays in SonarQube; delete it there if wanted): {cmd}"
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--env-var", default=CONFIG["env_var"], help="variable holding the issue JSON (default: %(default)s)")
-    p.add_argument("--projects-dir", default=CONFIG["projects_dir"])
-    p.add_argument("--schema", default=CONFIG["schema"])
-    p.add_argument("--moved", default=CONFIG["moved"], help="moved blocks of renames go here (default: %(default)s)")
-    p.add_argument("--github-output", help="append action=/key= to this file (GitHub Actions $GITHUB_OUTPUT)")
+    p.add_argument("--root", default=CONFIG["root"], help="repository root (default: %(default)s)")
+    p.add_argument("--github-output", help="append action=/key=/note= to this file (GitHub Actions $GITHUB_OUTPUT)")
     args = p.parse_args()
-
-    schema = json.loads(Path(args.schema).read_text())
     try:
         issue = json.loads(os.environ[args.env_var])
-        action, key, path, extra = apply_request(issue, Path(args.projects_dir), schema)
+        action, key, path, note = apply_request(issue, Path(args.root))
     except KeyError:
         sys.exit(f"environment variable {args.env_var} is not set")
     except (json.JSONDecodeError, RequestError) as e:
         sys.exit(f"invalid request: {e}")
-    note = ""
-    if action == "rename":
-        append(Path(args.moved), extra)
-        note = f"Renamed in place: moved block in {args.moved}; the plan must show {RENAME_PLAN}."
-    elif action == "update":
-        note = extra
-    elif action == "delete":
-        note = f"Before the apply, forget the project (it stays in SonarQube; delete it there if wanted): {extra}"
     print(f"{action}d {path}" + (f"\n{note}" if note else ""))
     if args.github_output:
         with open(args.github_output, "a") as f:

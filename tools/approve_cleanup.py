@@ -3,12 +3,11 @@
 
   project           delete its file and its key in applications / portfolios (as an issue `delete`)
   gate, unused      delete its file: the apply deletes the gate
-  gate, duplicate   point every quality_gate that names it (project files, _team.yml) at merge_into, then
-                    delete its file; project_overrides that name it are listed, to edit by hand
+  gate, duplicate   point every var.gates.<gate>.name (project files, _team.tf) at merge_into, then delete its file
   profile           delete its file; the profile has prevent_destroy, so each environment needs a
                     `state rm` before the apply, and the profile is then deleted in SonarQube by hand
 
-A gate or profile is checked again first: one that is no longer a candidate (used again, exempt) is refused.
+Then the folders' generated files (tools/folders.py). A gate or profile is checked again first: one that is no longer a candidate (used again, exempt) is refused.
 So is a project without a file (unmanaged).
 
   ISSUE_BODY=... uv run python -m tools.approve_cleanup --github-output "$GITHUB_OUTPUT"
@@ -22,19 +21,18 @@ import uuid
 from datetime import date
 from pathlib import Path
 
-import yaml
-
-from tools.candidates import CandidatesError, find, load_overrides, load_projects, project_dirs, split_exempt
+from tools import folders
+from tools.candidates import CandidatesError, find, load_projects, project_dirs, split_exempt
 from tools.cleanup_issues import MARKER
-from tools.lib.common import Json, load_yaml
+from tools.lib.common import Json
 from tools.lib.platform import environments
-from tools.lib.projects import delete, find_project, scalar
+from tools.lib.projects import delete, find_project
 
 CONFIG: Json = {
     "env_var": "ISSUE_BODY",
     "root": ".",
 }
-PROFILE = 'module.stack.module.profile["{}"]'  # the profile, its editor grants and rules
+PROFILE = "module.profiles.module.{}"  # the profile, its editor grants and rules
 
 
 class ApproveError(Exception):
@@ -44,7 +42,7 @@ class ApproveError(Exception):
 def current(root: Path, cid: str) -> Json:
     """The candidate as it is now, from the data files; ApproveError if it no longer is one."""
     try:
-        found = find(root / "data", load_projects(project_dirs(root / "data", root / "environments")), load_overrides(root / "environments"))
+        found = find(root / "data", load_projects(project_dirs(root / "data", root / "environments")))
         keep, _ = split_exempt(found, date.today())
     except CandidatesError as e:
         raise ApproveError(str(e)) from None
@@ -54,20 +52,15 @@ def current(root: Path, cid: str) -> Json:
 
 
 def repoint(root: Path, old: str, new: str) -> list[Path]:
-    """Point every project file / _team.yml whose quality_gate is `old` at `new`; nothing written on error."""
-    line = re.compile(rf"^(quality_gate:[ \t]*)(['\"]?){re.escape(old)}\2([ \t]*(?:#.*)?)$", re.M)
-    edits = {}
+    """Point every var.gates.<old>.name in the project files and _team.tf at <new>."""
+    ref = re.compile(rf"\bvar\.gates\.{re.escape(old)}\.name\b")
+    changed = []
     for d in project_dirs(root / "data", root / "environments"):
-        for f in sorted([*d.glob("*/*.yaml"), *d.glob("*/_team.yml")]):
-            if (load_yaml(f) or {}).get("quality_gate") != old:
-                continue
-            text = line.sub(lambda m: m[1] + scalar(new) + m[3], f.read_text())
-            if (yaml.safe_load(text) or {}).get("quality_gate") != new:
-                raise ApproveError(f"{f}: could not change quality_gate {old} (flow style?) - edit it by hand")
-            edits[f] = text
-    for f, text in edits.items():
-        f.write_text(text)
-    return list(edits)
+        for f in sorted(d.glob("*/*.tf")):
+            if ref.search(text := f.read_text()):
+                f.write_text(ref.sub(f"var.gates.{new}.name", text))
+                changed.append(f)
+    return changed
 
 
 def approve(root: Path, cid: str) -> tuple[str, str]:
@@ -75,13 +68,14 @@ def approve(root: Path, cid: str) -> tuple[str, str]:
     kind, _, ref = cid.partition(":")
     envs = environments(root)
     if kind == "project":
-        path = next((p for d in project_dirs(root / "data", root / "environments") if (p := find_project(d, ref))), None)
-        if path is None:
-            raise ApproveError(f"{ref} has no project file (unmanaged): delete it in SonarQube by hand")
         try:
-            cmd = delete(root / "data", path, ref)
+            p = next((p for d in project_dirs(root / "data", root / "environments") if (p := find_project(d, ref))), None)
+            if p is None:
+                raise ApproveError(f"{ref} has no project file (unmanaged): delete it in SonarQube by hand")
+            path, cmd = p.path, delete(root / "data", p)
         except ValueError as e:
             raise ApproveError(str(e)) from None
+        folders.update(root)
         rms = "\n".join(cmd.replace("<env>", e) for e in envs)
         return f"Cleanup: delete project {ref}", (
             f"Deletes `{path.relative_to(root)}` and the key in applications and portfolios.\n\n"
@@ -93,23 +87,22 @@ def approve(root: Path, cid: str) -> tuple[str, str]:
     file = Path(c["file"])
     if kind == "profile":
         file.unlink()
+        folders.update(root)
         rms = "\n".join(f"tofu -chdir=environments/{e} state rm '{PROFILE.format(ref)}'" for e in envs)
-        return f"Cleanup: delete quality profile {c['name']} ({ref.split('/')[0]})", (
+        return f"Cleanup: delete quality profile {c['name']} ({ref})", (
             f"Deletes `{file.relative_to(root)}`. The profile has `prevent_destroy`: before the apply, forget it in "
             f"each environment, then delete it in SonarQube by hand (with its rules tuned in the UI):\n\n"
             f"```bash\n{rms}\n```")
     if c["rule"] != "duplicate":
         file.unlink()
+        folders.update(root)
         return f"Cleanup: delete quality gate {c['name']}", f"Deletes `{file.relative_to(root)}`: the apply deletes the gate."
     target = c["merge_into"]
     changed = repoint(root, ref, target)
     file.unlink()
-    pattern = re.compile(rf"quality_gate\s*=\s*\"{re.escape(ref)}\"")
-    overrides = [str(f.relative_to(root)) for f in sorted((root / "environments").glob("*/main.tf")) if pattern.search(f.read_text())]
+    folders.update(root)
     notes = (f"Merges quality gate `{ref}` into `{target}` (same conditions): {len(changed)} file(s) now name `{target}`, "
              f"`{file.relative_to(root)}` is deleted, and the apply deletes the gate.")
-    if overrides:
-        notes += f"\n\n**Edit before merging:** `project_overrides` name `{ref}` in " + ", ".join(f"`{o}`" for o in overrides) + "."
     return f"Cleanup: merge quality gate {c['name']} into {target}", notes
 
 

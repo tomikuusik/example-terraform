@@ -150,3 +150,27 @@ run "new_code_period_type" {
   }
   expect_failures = [var.new_code_period]
 }
+
+run "upper_case_login" {
+  command = plan
+  variables {
+    user_roles = { Alice = "reader" }
+  }
+  expect_failures = [var.user_roles]
+}
+
+run "binding_repository" {
+  command = plan
+  variables {
+    binding = { alm = "gh", repository = "acme" }
+  }
+  expect_failures = [var.binding]
+}
+
+run "cleanup_exempt" {
+  command = plan
+  variables {
+    cleanup_exempt = "audit"
+  }
+  expect_failures = [var.cleanup_exempt]
+}

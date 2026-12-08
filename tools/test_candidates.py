@@ -2,20 +2,27 @@ import tempfile
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from tools.candidates import CandidatesError, find, find_projects, gate_actions, load_overrides, load_projects, project_rule, split_exempt
+from tools.candidates import CandidatesError, find, find_projects, gate_actions, load_projects, project_rule, split_exempt
 from tools.lib.common import Json
-
-
-def cond(threshold: str) -> str:
-    return f"conditions:\n  - {{metric: new_coverage, op: LT, threshold: '{threshold}'}}\n"
-
-
-COND = cond("80")
 
 
 def write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
+
+
+def gate(m: str, name: str, default: bool = False, threshold: str | None = None, exempt: str = "") -> str:
+    cond = f'  conditions = [{{ metric = "new_coverage", op = "LT", threshold = "{threshold}" }}]\n' if threshold else ""
+    return f'module "{m}" {{\n  name = "{name}"\n  is_default = {str(default).lower()}\n{cond}' + (f'  cleanup_exempt = "{exempt}"\n' if exempt else "") + "}\n"
+
+
+def profile(m: str, name: str, language: str = "java", parent: str = "", default: bool = False) -> str:
+    return f'module "{m}" {{\n  name = "{name}"\n  language = "{language}"\n  is_default = {str(default).lower()}\n' + (f"  parent = {parent}\n" if parent else "") + "}\n"
+
+
+def project(key: str, gate: str = "", profiles: str = "") -> str:
+    m = key.replace(":", "_")
+    return f'module "{m}" {{\n  key = "{key}"\n' + (f"  quality_gate = {gate}\n" if gate else "") + (f"  quality_profiles = {profiles}\n" if profiles else "") + "}\n"
 
 
 def main() -> None:
@@ -29,48 +36,50 @@ def main() -> None:
         root = Path(tmp)
         config, projects, envs = root / "data", root / "data/projects", root / "environments"
         for g, text in {
-            "default": "name: Default\nis_default: true\n",
-            "strict": f"name: Strict\nis_default: false\n{COND}",
-            "strict-copy": f"name: Strict copy\nis_default: false\n{COND}",
-            "team": f"name: Team\nis_default: false\n{cond('1')}",
-            "env": f"name: Env\nis_default: false\n{cond('2')}",
-            "extra": f"name: Extra\nis_default: false\n{cond('3')}",
-            "unused": "name: Unused\nis_default: false\ncleanup_exempt: audit until 2026-03-01\n",
+            "default": gate("default", "Default", default=True),
+            "strict": gate("strict", "Strict", threshold="80"),
+            "strict_copy": gate("strict_copy", "Strict copy", threshold="80"),
+            "team": gate("team", "Team", threshold="1"),
+            "extra": gate("extra", "Extra", threshold="3"),
+            "unused": gate("unused", "Unused", exempt="audit until 2026-03-01"),
+            "slash": gate("slash", "Gate 1/A"),
         }.items():
-            write(config / f"quality_gates/{g}.yaml", text)
-        write(config / "quality_gates/slash.yaml", "name: Gate 1/A\nis_default: false\n")
-        write(config / "quality_profiles/java/slash.yaml", "language: java\nname: Java/Strict\nis_default: false\n")
-        for p, text in {
-            "base": "name: Base\nis_default: false\n",
-            "child": "name: Child\nis_default: false\nparent: Base\n",
-            "lone": "name: Lone\nis_default: false\n",
-            "dflt": "name: Dflt\nis_default: true\n",
-            "teamp": "name: TeamP\nis_default: false\n",
+            write(config / f"quality_gates/{g}.tf", text)
+        write(config / "quality_gates/outputs.tf", 'output "all" {\n  value = {}\n}\n')
+        for m, text in {
+            "java_slash": profile("java_slash", "Java/Strict"),
+            "java_base": profile("java_base", "Base"),
+            "java_child": profile("java_child", "Child", parent="module.java_base.name"),
+            "java_builtin_child": profile("java_builtin_child", "Child2", parent='"Sonar way"'),
+            "java_lone": profile("java_lone", "Lone"),
+            "java_dflt": profile("java_dflt", "Dflt", default=True),
+            "java_teamp": profile("java_teamp", "TeamP"),
+            "py_lone": profile("py_lone", "Lone", language="py"),
         }.items():
-            write(config / f"quality_profiles/java/{p}.yaml", f"language: java\n{text}")
-        write(config / "quality_profiles/py/lone.yaml", "language: py\nname: Lone\nis_default: false\n")
-        write(projects / "s1/_team.yml", "quality_gate: team\nquality_profiles: {java: teamp}\n")
-        write(projects / "s1/a.yaml", "key: a\nname: A\n")
-        write(projects / "s2/b.yaml", "key: b\nname: B\nquality_gate: strict\nquality_profiles: {java: child}\n")
-        write(projects / "s2/c.yaml", "key: c\nname: C\nquality_gate: strict-copy\n")
-        write(projects / "s2/d.yaml", "key: d\nname: D\nquality_gate: strict-copy\n")
-        write(envs / "test/projects/s3/e.yaml", "key: e\nname: E\nquality_gate: extra\n")
-        write(envs / "test/main.tf", 'module "data" {\n  data_dir = "${path.root}/../.."\n  project_overrides = { "a" = { quality_gate = "env" } }\n}\n')
+            write(config / f"quality_profiles/{m}.tf", text)
+        write(projects / "s1/_team.tf", 'locals {\n  team = {\n    quality_gate = var.gates.team.name\n    quality_profiles = { java = var.profiles.java_teamp.name }\n  }\n}\n')
+        write(projects / "s1/a.tf", project("a", "local.team.quality_gate", "local.team.quality_profiles"))
+        write(projects / "s2/b.tf", project("b", "var.gates.strict.name", "{ java = var.profiles.java_child.name, go = var.profiles.java_builtin_child.name }"))
+        write(projects / "s2/c.tf", project("c", "var.gates.strict_copy.name"))
+        write(projects / "s2/d.tf", project("d", "var.gates.strict_copy.name"))
+        write(projects / "s2/outputs.tf", 'output "projects" {\n  value = {}\n}\n')
+        write(envs / "test/projects/s3/e.tf", project("e", "var.gates.extra.name"))
 
-        dirs = [projects, envs / "test/projects"]
-        got = {c["id"]: c for c in find(config, load_projects(dirs), load_overrides(envs))}
-        assert sorted(got) == ["gate:strict", "gate:unused", "profile:java/lone", "profile:py/lone"], sorted(got)
-        assert got["gate:strict"]["rule"] == "duplicate" and got["gate:strict"]["merge_into"] == "strict-copy", "most used wins"
+        loaded = load_projects([projects, envs / "test/projects"])
+        assert loaded["a"]["quality_gate"] == "team" and loaded["a"]["quality_profiles"] == {"java": "java_teamp"}, "through local.team"
+        got = {c["id"]: c for c in find(config, loaded)}
+        assert sorted(got) == ["gate:strict", "gate:unused", "profile:java_lone", "profile:py_lone"], sorted(got)
+        assert got["gate:strict"]["rule"] == "duplicate" and got["gate:strict"]["merge_into"] == "strict_copy", "most used wins"
         assert got["gate:unused"]["cleanup_exempt"] == "audit until 2026-03-01", "carried for split_exempt"
-        assert got["gate:unused"]["rule"] == "unused" and got["gate:unused"]["file"] == str(config / "quality_gates/unused.yaml")
+        assert got["gate:unused"]["rule"] == "unused" and got["gate:unused"]["file"] == str(config / "quality_gates/unused.tf")
 
-        write(envs / "bad/main.tf", 'module "data" {\n  project_overrides = { "a" = { quality_gate = "${var.x}" } }\n}\n')
+        write(projects / "s2/bad.tf", 'module "bad" {\n  key = "bad"\n  name = "${var.x}y"\n}\n')
         try:
-            load_overrides(envs)
+            load_projects([projects])
         except CandidatesError:
             pass
         else:
-            raise AssertionError("an expression in project_overrides is refused")
+            raise AssertionError("a string template in a project file is refused")
 
     base = {"id": "gate:x", "file": "x.yaml", "evidence": "no project uses it"}
     keep, exempt = split_exempt([base | {"cleanup_exempt": "audit until 2026-03-01"}, dict(base)], date(2026, 3, 1))

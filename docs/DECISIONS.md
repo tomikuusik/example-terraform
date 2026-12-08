@@ -2,6 +2,20 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: day-to-day tools on HCL (SQ-78, branch `hcl-data`)
+
+| Decision | Why |
+|---|---|
+| The tools read a project file into `tools/lib/projects.Project` (references as `Ref`, `merge` / `concat` with `local.team` as `Team`) and rewrite the whole block in a fixed attribute order (`FIELDS`, shared with the generator). | One writer: issue text only ever reaches HCL as an escaped string; comments in a rewritten file are lost, as with YAML. |
+| `compose` (own, team's or both) lives in `tools/lib/projects.py`; the generator and `cleanup`'s move both use it. | A moved project gets the new team's values the way a generated one does. |
+| `cleanup`'s `move` writes the old team's values into the file and a root `moved` block in `environments/main/moved_projects.tf`. | A move between modules works only in the root; the old `_team.tf` no longer applies. |
+| The issue form moved to `tools/issue_form.py`; `schemas/`, `tools/schemas.py`, the JSON Schema hooks, the `.vscode` / `.idea` mappings and `jsonschema` are gone. | The HCL data is checked by `tofu validate`; the tools check a request against `collect()`. |
+| Checks only the schemas made moved into module validations: lower-case `user_roles` logins, `binding.repository` as `<org>/<repo>`, profile rule keys `<repository>:<rule>` and severities. Tags are not pattern-checked in the module (it normalises them); the issue tool checks them. | Every check runs at `validate` on every environment. |
+| `cleanup_exempt` is a variable of `modules/project`, `gate` and `profile`, with no effect but its format check. | A module block can't carry an attribute its module doesn't declare. |
+| `candidates` names gates and profiles by module name and resolves a project's gate and profiles only through `var.gates.<m>.name` / `var.profiles.<m>.name` (its own or `local.team`); `project_overrides` is gone. | What the references say is what OpenTofu uses. |
+| `approve_cleanup` repoints a gate by replacing `var.gates.<old>.name` in the text of project files and `_team.tf`. | Comments stay; a word-bounded match leaves other gates alone. |
+| `bootstrap/generate/profile_rules.py`, `bootstrap.sh profile-rules` and `fetch --profiles-only` are gone. | They only updated YAML setups; HCL setups are bootstrapped from scratch. |
+
 ## 2026-12-08: generated folder files kept in step (SQ-77, branch `hcl-data`)
 
 The user chose: generated, with one way for the first generation and a simpler one for later additions.

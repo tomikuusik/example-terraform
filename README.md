@@ -96,10 +96,10 @@ Before your first `tofu apply`, replace the Artifactory placeholders of the back
        java:S1192: {}                                           # the rule's default severity and params
      deactivate: [java:S1186]                                   # a parent rule turned off
    ```
-2. Regenerate the schemas and the issue form dropdowns:
+2. Regenerate the issue form dropdowns:
 
    ```bash
-   mise run schemas
+   mise run issue-form
    ```
 
 ### Bind a project to a GitHub repository
@@ -147,7 +147,7 @@ GitHub App registration that bindings point to. See
    TF_VAR_alm_secrets = '{"my-github": {"client_secret": "...", "private_key": "...", "webhook_secret": "..."}}'
    ```
 
-3. Run `mise run schemas`, then plan and apply.
+3. Run `mise run issue-form`, then plan and apply.
 
 The provider can't import an integration. If the integration already exists in SonarQube, creating it fails:
 delete it in SonarQube before the apply, or adopt it from an existing state with a `moved` block.
@@ -228,8 +228,8 @@ mise run cleanup:candidates -- --usage FILE    # also stale projects and project
 ```
 
 The tool writes `.reports/candidates.json`. It only suggests: check each candidate, then delete it by hand.
-To keep a project, gate or profile off the list, add `cleanup_exempt: "<reason> until <YYYY-MM-DD>"` to its
-file. For the rules and the `--usage` format, see [tools/README.md](tools/README.md#cleanupcandidates).
+To keep a project, gate or profile off the list, add `cleanup_exempt = "<reason> until <YYYY-MM-DD>"` to its
+module block. For the rules and the `--usage` format, see [tools/README.md](tools/README.md#cleanupcandidates).
 
 On GitHub, the `cleanup-scan` workflow runs this every Monday with `--usage`, and keeps one issue labelled
 `cleanup-candidate` per candidate. It needs the repository variable `SONAR_HOST` and the secret
@@ -430,7 +430,6 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `data/projects/_unowned/` | No GitHub repository matches the key, or the repository has no `service_id`. |
 | `data/projects/_<name>/` | Folders starting with `_` are not offered as teams in the issue form. |
 | `data/projects/<folder>/<KEY>.tf` | One project, one `module` block. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name. `variables.tf`, `outputs.tf` and `terraform.tf` of each folder, and `environments/main/teams.tf`, are generated: `mise run folders` after adding or deleting a file or a team folder (`--check` in pre-commit). |
-| `schemas/` | Generated JSON Schemas and issue form dropdowns (`mise run schemas`). |
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, its differences from the platform data in `terraform.auto.tfvars.json` ([environments/main](environments/main/README.md); [environments/example](environments/example/README.md) shows every option). |
 | `modules/platform` | One input per platform value: the checks of each, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys` and `conventions` (what every `modules/project` follows). |
 | `modules/profile` | One quality profile: the profile (`prevent_destroy`; `parent` and `is_default` at creation only), its editor grants, its rule activations and deactivations, keyed by rule. |
@@ -442,9 +441,9 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `Dockerfile` | The image CI and Docker users run `bin/` in: OpenTofu, SOPS, `bash`, `jq`. |
 | `.github/` | Issue form, issue-to-PR workflow, CI: plan and apply per environment. |
 
-The platform data is the `default` of a typed variable, HCL with literal values only: `tools/schemas.py`
+The platform data is the `default` of a typed variable, HCL with literal values only: `tools/lib/platform.py`
 reads it, and an expression fails. Keep `default` the variable's last attribute: the bootstrap rewrites it
-there. Until the first `generate`, the defaults and `data/` hold an empty skeleton, so the checks pass. Gates, profiles, views and projects are YAML, for the issue form.
+there. Until the first `generate`, the defaults and `data/` hold an empty skeleton, so the checks pass.
 
 ### Project file
 
@@ -472,7 +471,7 @@ cleanup_exempt: "kept for the audit until 2027-06-30"     # ignored by OpenTofu
 ```
 
 `_team.yml` takes the same fields except `key`, `name`, `sof_code`, `service_id` and `cleanup_exempt`. The
-schemas in `schemas/` are the complete definition.
+variables of `modules/project` (and their validations) are the complete definition.
 
 ### Environment variables
 
@@ -501,13 +500,13 @@ Options of `module "data"` in `environments/<env>/main.tf`. The platform data is
 | `exclude_projects` | Keys not managed in this environment. They also leave its applications and portfolios. Excluding a project the environment already manages needs the `state rm` from [Delete a project](#delete-a-project). |
 | `project_overrides` | Per key, fields that win over the project file. An unknown key, or a field a project file can't have, fails the plan. |
 
-`mise run check` validates every `environments/*/`, and the project schemas also check `environments/<env>/projects/`.
+`mise run check` validates every `environments/*/`, with the project folders it calls.
 
 ### Checks
 
 | Command | What it runs |
 |---|---|
-| `mise run check` | pre-commit: schemas, generated files up to date, ruff, mypy, shellcheck (`bin/`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
+| `mise run check` | pre-commit: generated files up to date, ruff, mypy, shellcheck (`bin/`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
 | `mise run tools:test` | Every `test_*.py`. |
 
 CI does not run them: run them before you push. `pre-commit install` runs the same hooks on every commit.
@@ -520,13 +519,13 @@ CI does not run them: run them before you push. `pre-commit install` runs the sa
   [manage it](bootstrap/README.md#manage-the-github-integration-and-bindings).
 - **Permission templates.** Only the default project permission template is modelled. The bootstrap's
   `config.md` lists everything else that stays unmanaged.
-- **Web API v2.** The provider uses the v1 Web API, so what only v2 can set can't be managed, and the schemas
-  refuse it: the permission `architectureadmin` (listed, never granted) and the setting
-  `sonar.multi-quality-mode.enabled` (MQR mode).
+- **Web API v2.** The provider uses the v1 Web API, so what only v2 can set can't be managed: the permission `architectureadmin`
+  (listed, never granted) is left out of grants, and the setting `sonar.multi-quality-mode.enabled` (MQR
+  mode) fails the plan.
 - **Upper-case logins.** Project grants to logins with upper-case letters (`user_roles`) are refused.
   Provider 0.16.30 creates them but can't read them back, so every apply would fail. Grant through a group.
 - **Built-in link types.** Project links named like a built-in type (`homepage`, `ci`, `issue`, `scm`,
-  `scm_dev`, any case) are refused by the schema and the plan. SonarQube types a link by its lower-cased
+  `scm_dev`, any case) are refused by the plan. SonarQube types a link by its lower-cased
   name and refuses to delete these types (`Provided link cannot be deleted`), so deleting the project or the
   link would fail the apply. The scanner sets them (`sonar.links.*`). See
   [Stop managing built-in project links](#stop-managing-built-in-project-links).

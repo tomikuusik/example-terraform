@@ -12,3 +12,11 @@ run "gate" {
     error_message = "the gate with its condition, not the default"
   }
 }
+
+run "cleanup_exempt" {
+  command = plan
+  variables {
+    cleanup_exempt = "audit"
+  }
+  expect_failures = [var.cleanup_exempt]
+}

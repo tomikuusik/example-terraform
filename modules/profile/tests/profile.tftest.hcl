@@ -33,3 +33,35 @@ run "rule_both_ways" {
   }
   expect_failures = [var.deactivate]
 }
+
+run "rule_key" {
+  command = plan
+  variables {
+    activate = { S100 = {} }
+  }
+  expect_failures = [var.activate]
+}
+
+run "severity" {
+  command = plan
+  variables {
+    activate = { "java:S100" = { severity = "HIGH" } }
+  }
+  expect_failures = [var.activate]
+}
+
+run "deactivate_key" {
+  command = plan
+  variables {
+    deactivate = ["S1"]
+  }
+  expect_failures = [var.deactivate]
+}
+
+run "cleanup_exempt" {
+  command = plan
+  variables {
+    cleanup_exempt = "audit"
+  }
+  expect_failures = [var.cleanup_exempt]
+}

@@ -15,15 +15,16 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
   testbed is made on `main` and then merged from `main` into `experiment`.
 
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
-- Checks: `mise run check` (schemas, generated files up to date, ruff, mypy, `tofu fmt`, `tofu validate`, `tofu test`) and
+- Checks: `mise run check` (generated files up to date, ruff, mypy, `tofu fmt`, `tofu validate`, `tofu test`) and
   `mise run tools:test` (every `test_*.py`). Both run without SonarQube or GitHub.
 - Python: every function typed (`mypy`, in `check`), short modules with one job, the tests in `test_<module>.py`.
-- Every behaviour change gets a check: a case in the touched module's `test_*.py`, or a schema / validate rule.
+- Every behaviour change gets a check: a case in the touched module's `test_*.py`, or a validation with its `tofu test` run.
 - Never break (properties of the code, not agent limits):
   - `tools/` (day to day) never imports `bootstrap/` (one-time, deletable; ruff enforces it).
   - No tool in `tools/` or `bootstrap/` runs OpenTofu or writes to SonarQube; `bootstrap/` sends GET requests only
     (enforced). Local files only. Only `bin/tofu-*` run OpenTofu (mise, CI, Docker).
-  - Generated files (`schemas/`, `environments/base.tfvars.json`, `imports.tf`) change only through
+  - Generated files (the issue form, the data folders' `variables.tf` / `outputs.tf` / `terraform.tf`, `teams.tf`,
+    `environments/base.tfvars.json`, `imports.tf`) change only through
     their generator.
 - Secrets: reading and using the testbed's credentials is fine; never commit a value, except SOPS-encrypted in
   `environments/<env>/secrets.enc.json` (`.mise.local.toml`, `.env*`, `*.agekey`, `secrets.auto.tfvars.json`,
@@ -42,7 +43,7 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
 
 More detail, read as needed:
 - [README.md](README.md): layout, project file format, precedence, day-to-day operations
-- [tools/README.md](tools/README.md): day-to-day tools (schemas, issue form, rename, plan CSV)
+- [tools/README.md](tools/README.md): day-to-day tools (issue form, rename, cleanup, plan CSV)
 - [bootstrap/README.md](bootstrap/README.md): bootstrap tutorial, takeover, GitHub integration, reports, move rules, decommission
 - [docs/BACKLOG.md](docs/BACKLOG.md): open work. Check it first, file what you find
 - [docs/DECISIONS.md](docs/DECISIONS.md): decisions agents made without asking; add yours when working autonomously

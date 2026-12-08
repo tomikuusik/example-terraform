@@ -16,7 +16,8 @@ from typing import Any
 
 from bootstrap.generate.config.context import PROPERTY_TAG_PREFIXES
 from tools.lib.common import Json
-from tools.lib.hcl import Ref, block, ident, string, value
+from tools.lib.hcl import Ref, block, encode, ident, string, value
+from tools.lib.projects import FIELDS, compose
 
 MODULES = "modules"
 
@@ -77,33 +78,6 @@ def refs(d: Json, gate_mods: dict[str, str], profile_mods: dict[tuple[str, str],
     return out
 
 
-FIELDS = ["visibility", "quality_gate", "quality_profiles", "tags", "group_roles", "user_roles", "exclude_standard_groups",
-          "settings", "multi_settings", "field_settings", "links", "main_branch", "new_code_period", "binding"]
-
-
-def composed(field: str, own: Any, team: Json) -> Any:
-    """The project's value: its own, the team's (local.team.<field>), or both merged."""
-    if field not in team:
-        return own
-    shared = Ref(f"local.team.{field}")
-    if own in (None, {}, []):
-        return shared
-    if isinstance(own, dict):
-        return Ref(f"merge({shared}, {inline(own)})")
-    if isinstance(own, list):
-        return Ref(f"concat({shared}, {inline(own)})")
-    return own
-
-
-def inline(v: Any) -> str:
-    """A one-line map or list (inside merge / concat)."""
-    if isinstance(v, dict):
-        return "{ " + ", ".join(f"{string(k)} = {inline(x)}" for k, x in v.items()) + " }"
-    if isinstance(v, list):
-        return "[" + ", ".join(inline(x) for x in v) + "]"
-    return v if isinstance(v, Ref) else string(v) if isinstance(v, str) else str(v).lower() if isinstance(v, bool) else str(v)
-
-
 def team(folder: str, members: dict[str, str], model: dict[str, Json], team_data: Json,
          gate_mods: dict[str, str], profile_mods: dict[tuple[str, str], str]) -> dict[str, str]:
     base = f"data/projects/{folder}"
@@ -119,7 +93,7 @@ def team(folder: str, members: dict[str, str], model: dict[str, Json], team_data
         out[f"{base}/{PurePosixPath(path).stem}.tf"] = block("module", [m], [
             ("source", source(f"projects/{folder}", "project")), ("key", d["key"]), ("name", d["name"]),
             ("conventions", Ref("var.conventions")),
-            *[(f, composed(f, d.get(f) or None, shared)) for f in FIELDS]])
+            *[(f, encode(compose(f, d.get(f) or None, shared))) for f in FIELDS]])
     return out
 
 

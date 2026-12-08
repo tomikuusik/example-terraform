@@ -16,7 +16,7 @@ from bootstrap.generate.config.context import (
 )
 from bootstrap.lib.snapshot import main_branch, project_period, split_settings
 from tools.lib.common import Json
-from tools.schemas import BUILT_IN_LINK_TYPES
+from tools.lib.projects import BUILT_IN_LINK_TYPES
 
 
 def folder(c: Converter, p: Json) -> str:

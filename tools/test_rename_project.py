@@ -1,76 +1,66 @@
 import tempfile
 from pathlib import Path
 
-import yaml
-
+from tools.folders import stale
+from tools.lib.hcl import modules
 from tools.lib.projects import append, moved_block
 from tools.rename_project import RenameError, key_patterns, rename
+
+ANY = {"main": r"^\S+$"}
 
 
 def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
-        data = Path(tmp)
-        (data / "projects/s1").mkdir(parents=True)
-        (data / "applications").mkdir(parents=True)
-        (data / "portfolios").mkdir(parents=True)
-        (data / "projects/s1/acme_pay.yaml").write_text("# keep me\nkey: acme:pay\nname: Pay  # and me\n")
-        (data / "projects/s1/acme_shop.yaml").write_text("key: acme:shop\nname: Shop\n")
-        (data / "applications/app.yaml").write_text("name: App\nprojects:\n  - acme:pay\n  - 'acme:shop'\n")
-        (data / "portfolios/pf.yaml").write_text("name: Pf\nprojects:\n- acme:shop\n")
+        root = Path(tmp)
+        data = root / "data"
+        for d in ("projects/s1", "applications", "portfolios"):
+            (data / d).mkdir(parents=True)
+        s1 = data / "projects/s1"
+        (s1 / "acme_pay.tf").write_text('module "acme_pay" {\n  key  = "acme:pay"\n  name = "Pay"\n  tags = local.team.tags\n}\n')
+        (s1 / "acme_shop.tf").write_text('module "acme_shop" {\n  key  = "acme:shop"\n  name = "Shop"\n}\n')
+        (data / "applications/app.tf").write_text(
+            'module "app" {\n  key      = "app"\n  projects = [var.projects["acme:pay"], var.projects["acme:shop"]]\n}\n')
+        (data / "portfolios/pf.tf").write_text('module "pf" {\n  key      = "pf"\n  projects = [var.projects["acme:shop"]]\n}\n')
 
-        path, views, block = rename(data, "acme:pay", "acme:payments", {"main": r"^\S+$"})
-        assert path == data / "projects/s1/acme_payments.yaml" and not (data / "projects/s1/acme_pay.yaml").exists()
-        assert path.read_text() == "# keep me\nkey: acme:payments\nname: Pay  # and me\n", path.read_text()
-        assert views == [data / "applications/app.yaml"], views
-        assert yaml.safe_load(views[0].read_text())["projects"] == ["acme:payments", "acme:shop"]
-        assert block == 'moved {\n  from = module.project["acme:pay"]\n  to   = module.project["acme:payments"]\n}\n'
+        path, views, moved = rename(root, "acme:pay", "acme:payments", ANY)
+        assert path == s1 / "acme_payments.tf" and not (s1 / "acme_pay.tf").exists()
+        assert modules(s1)["acme_payments"] == {"key": "acme:payments", "name": "Pay", "tags": "${local.team.tags}"}, "references kept"
+        assert views == [data / "applications/app.tf"], views
+        assert moved == s1 / "moved.tf" and moved.read_text() == moved_block("module.acme_pay", "module.acme_payments")
+        assert not stale(root), "outputs.tf follows the new key"
 
-        rename(data, "acme:shop", "acme:shop-v2", {"main": r"^\S+$"})
-        assert yaml.safe_load((data / "applications/app.yaml").read_text())["projects"] == ["acme:payments", "acme:shop-v2"]
-        assert yaml.safe_load((data / "portfolios/pf.yaml").read_text())["projects"] == ["acme:shop-v2"]
-        for old, new in (("acme:nope", "x"),
-                         ("acme:payments", "acme:shop-v2"),
-                         ("acme:payments", "acme_shop-v2"),
-                         ("acme:payments", "../x"),
-                         ("acme:payments", "bad key")):
+        rename(root, "acme:shop", "acme:shop-v2", ANY)
+        assert modules(data / "applications")["app"]["projects"] == ['${var.projects["acme:payments"]}', '${var.projects["acme:shop-v2"]}']
+        assert modules(data / "portfolios")["pf"]["projects"] == ['${var.projects["acme:shop-v2"]}']
+        before = sorted(p.name for p in s1.iterdir())
+        for old, new, patterns in (("acme:nope", "x", ANY),
+                                   ("acme:payments", "acme:shop-v2", ANY),
+                                   ("acme:payments", "../x", ANY),
+                                   ("acme:payments", "bad key", ANY),
+                                   ("acme:payments", "acme:pay4", ANY | {"prod": r"^acme:[a-z]+$"})):
             try:
-                rename(data, old, new, {"main": r"^\S+$"})
+                rename(root, old, new, patterns)
             except RenameError:
                 continue
             raise AssertionError(f"should have failed: {old} -> {new}")
-        assert (data / "projects/s1/acme_payments.yaml").exists(), "a refused rename changes nothing"
-        (data / "portfolios/flow.yaml").write_text("name: F\nprojects: [acme:payments]\n")
-        try:
-            rename(data, "acme:payments", "acme:pay3", {"main": r"^\S+$"})
-            raise AssertionError("a flow-style list must refuse the rename")
-        except RenameError:
-            pass
-        assert (data / "projects/s1/acme_payments.yaml").exists() and not (data / "projects/s1/acme_pay3.yaml").exists(), "nothing half-done"
+        assert sorted(p.name for p in s1.iterdir()) == before, "a refused rename changes nothing"
 
-        try:
-            rename(data, "acme:payments", "acme:pay4", {"main": r"^\S+$", "prod": r"^acme:[a-z]+$"})
-            raise AssertionError("a key one environment's pattern refuses must refuse the rename")
-        except RenameError as e:
-            assert "environments/prod" in str(e), e
+        rename(root, "acme:payments", "acme:pay", ANY)
+        assert moved.read_text() == moved_block("module.acme_shop", "module.acme_shop_v2") + "\n" + moved_block("module.acme_payments", "module.acme_pay"), \
+            "a rename back drops the earlier block: module.acme_pay is in the configuration again"
 
-        root = data / "repo"
+        repo = root / "repo"
         for env in ("main", "prod", "example"):
-            (root / f"environments/{env}").mkdir(parents=True)
-            (root / f"environments/{env}/main.tf").write_text("")
-        (root / "environments/base.tfvars.json").write_text('{"project_key_pattern": "^b$"}')
-        (root / "environments/prod/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^p$"}')
-        (root / "environments/example/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^e$"}')
-        assert key_patterns(root) == {"main": "^b$", "prod": "^p$"}, "base, an environment's own over it, example skipped"
-        (root / "environments/base.tfvars.json").unlink()
-        assert key_patterns(root)["main"] == "^[A-Za-z0-9_.:-]+$", "the roots' default"
+            (repo / f"environments/{env}").mkdir(parents=True)
+            (repo / f"environments/{env}/main.tf").write_text("")
+        (repo / "environments/base.tfvars.json").write_text('{"project_key_pattern": "^b$"}')
+        (repo / "environments/prod/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^p$"}')
+        (repo / "environments/example/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^e$"}')
+        assert key_patterns(repo) == {"main": "^b$", "prod": "^p$"}, "base, an environment's own over it, example skipped"
+        (repo / "environments/base.tfvars.json").unlink()
+        assert key_patterns(repo)["main"] == "^[A-Za-z0-9_.:-]+$", "the roots' default"
 
-        moved = data / "moved.tf"
-        append(moved, moved_block("a", "b"))
-        append(moved, moved_block("c", "d"))
-        append(moved, moved_block("b", "a"))
-        assert moved.read_text() == moved_block("c", "d") + "\n" + moved_block("b", "a"), moved.read_text()
-
-        chain = data / "chain.tf"
+        chain = root / "chain.tf"
         for old, new in (("a", "b"), ("b", "c"), ("c", "b")):
             append(chain, moved_block(old, new))
         assert chain.read_text() == moved_block("a", "c") + "\n" + moved_block("c", "b"), chain.read_text()

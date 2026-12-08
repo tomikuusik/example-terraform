@@ -2,10 +2,12 @@
 
 Columns used (others are ignored): key, action, team, and optionally sof_code.
   keep (or empty)  nothing
-  move             moves the file to data/projects/<team>/; a team folder s<N> sets service_id N,
-                   a sof_code cell sets sof_code
+  move             moves the project to data/projects/<team>/ (tools/lib/projects.py move: its old team's values
+                   taken in, the new team's local.team composed in), with a moved block in
+                   environments/main/moved_projects.tf; a team folder s<N> sets the tag service-<N>, a sof_code
+                   cell the tag sof-<code>
   delete           deletes the file and the key in applications / portfolios (as an issue `delete`)
-Every row is checked before anything is written. Deleted keys go to a CSV for the deletion in
+Every row is checked before anything is written; then the folders' generated files (tools/folders.py). Deleted keys go to a CSV for the deletion in
 SonarQube (OpenTofu never deletes a project) with the `state rm` each environment needs.
 
   mise run project:cleanup -- decisions.csv
@@ -17,11 +19,12 @@ import re
 import sys
 from pathlib import Path
 
-from tools.lib.common import Json, dump_yaml, keep_history, load_yaml
-from tools.lib.projects import delete, view_edits
+from tools import folders
+from tools.lib.common import Json, keep_history
+from tools.lib.projects import PROJECTS, ROOT_MOVED, Project, all_projects, append, delete, file_for, move, set_tag, view_edits
 
 CONFIG: Json = {
-    "projects_dir": "data/projects",
+    "root": ".",
     "out": ".reports/delete_in_sonarqube.csv",
 }
 ACTIONS = ("keep", "move", "delete")
@@ -37,7 +40,7 @@ def read_rows(path: Path) -> list[Json]:
     return [{k: (v or "").strip() for k, v in r.items() if k} for r in csv.DictReader(text.splitlines(), dialect=dialect)]
 
 
-def check(rows: list[Json], files: dict[str, Path], projects_dir: Path) -> list[str]:
+def check(rows: list[Json], files: dict[str, Project], projects_dir: Path) -> list[str]:
     errors, seen = [], set()
     for n, r in enumerate(rows, start=2):
         key, action, team = r.get("key", ""), r.get("action", "") or "keep", r.get("team", "")
@@ -51,8 +54,8 @@ def check(rows: list[Json], files: dict[str, Path], projects_dir: Path) -> list[
         if action == "move":
             if not team or "/" in team or team.startswith(".") or not (projects_dir / team).is_dir():
                 errors.append(f"line {n}: {key}: unknown team {team!r} (a folder in {projects_dir}/)")
-            elif key in files and files[key].parent.name != team and (projects_dir / team / files[key].name).exists():
-                errors.append(f"line {n}: {key}: {projects_dir / team / files[key].name} already exists")
+            elif key in files and files[key].team != team and file_for(projects_dir / team, key).exists():
+                errors.append(f"line {n}: {key}: {file_for(projects_dir / team, key)} already exists")
         if action == "delete":
             try:
                 view_edits(projects_dir.parent, key, None)
@@ -61,41 +64,46 @@ def check(rows: list[Json], files: dict[str, Path], projects_dir: Path) -> list[
     return errors
 
 
-def apply(rows: list[Json], projects_dir: Path) -> tuple[list[str], list[Json]]:
+def apply(rows: list[Json], root: Path) -> tuple[list[str], list[Json]]:
     """Returns (what was done, one row per deleted project). CleanupError if any row is wrong (nothing written)."""
-    files = {load_yaml(p).get("key"): p for p in projects_dir.glob("*/*.yaml")}
+    projects_dir = root / PROJECTS
+    try:
+        files = {p.key: p for p in all_projects(projects_dir)}
+    except ValueError as e:
+        raise CleanupError(str(e)) from None
     if errors := check(rows, files, projects_dir):
         raise CleanupError("\n".join(errors))
     done, deleted = [], []
     for r in rows:
-        key, action, team, path = r["key"], r.get("action") or "keep", r.get("team", ""), files[r["key"]]
+        key, action, team, p = r["key"], r.get("action") or "keep", r.get("team", ""), files[r["key"]]
         if action == "move":
-            data = load_yaml(path)
             if m := re.fullmatch(r"s(\d+)", team):
-                data["service_id"] = m[1]
+                set_tag(p.attrs, "service-", m[1])
             if r.get("sof_code"):
-                data["sof_code"] = r["sof_code"]
-            target = projects_dir / team / path.name
-            target.write_text(dump_yaml(data, "../../schemas/project.schema.json"))
-            if target != path:
-                path.unlink()
-            done.append(f"moved {key}: {path} -> {target}")
+                set_tag(p.attrs, "sof-", r["sof_code"].lower())
+            if p.team == team:
+                p.write()
+                done.append(f"tagged {key}: {p.path}")
+                continue
+            new, block = move(p, projects_dir / team)
+            append(root / ROOT_MOVED, block)
+            done.append(f"moved {key}: {p.path} -> {new.path}")
         elif action == "delete":
-            name = load_yaml(path).get("name", "")
-            cmd = delete(projects_dir.parent, path, key)  # its view edits passed check()
-            deleted.append({"key": key, "name": name, "state_rm": cmd})
-            done.append(f"deleted {path}")
+            cmd = delete(root / "data", p)  # its view edits passed check()
+            deleted.append({"key": key, "name": p.attrs.get("name", ""), "state_rm": cmd})
+            done.append(f"deleted {p.path}")
+    folders.update(root)
     return done, deleted
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("csv", help="decisions CSV: key, action, team[, sof_code]")
-    p.add_argument("--projects-dir", default=CONFIG["projects_dir"])
+    p.add_argument("--root", default=CONFIG["root"], help="repository root (default: %(default)s)")
     p.add_argument("--out", default=CONFIG["out"], help="deleted projects (default: %(default)s)")
     args = p.parse_args()
     try:
-        done, deleted = apply(read_rows(Path(args.csv)), Path(args.projects_dir))
+        done, deleted = apply(read_rows(Path(args.csv)), Path(args.root))
     except CleanupError as e:
         sys.exit(str(e))
     print("\n".join(done) or "nothing to do")

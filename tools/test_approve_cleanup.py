@@ -2,9 +2,9 @@ import tempfile
 from pathlib import Path
 
 from tools.approve_cleanup import ApproveError, approve
-from tools.lib.common import load_yaml
-
-COND = "conditions:\n  - {metric: new_coverage, op: LT, threshold: '80'}\n"
+from tools.folders import stale
+from tools.lib.hcl import modules
+from tools.test_candidates import gate, profile, project
 
 
 def write(path: Path, text: str) -> None:
@@ -25,20 +25,20 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         q, pr = root / "data/quality_gates", root / "data/projects"
-        write(q / "default.yaml", f"name: Default\nis_default: true\n{COND}")
-        write(q / "strict.yaml", f"name: Strict\nis_default: false\n{COND}")
-        write(q / "used.yaml", "name: Used\nis_default: false\n")
-        write(q / "unused.yaml", "name: Unused\nis_default: false\n")
-        write(q / "kept.yaml", "name: Kept\nis_default: false\ncleanup_exempt: audit until 2999-01-01\n")
-        write(root / "data/quality_profiles/java/lone.yaml", "language: java\nname: Lone\nis_default: false\n")
-        write(root / "data/applications/app.yaml", "name: App\nprojects:\n  - A:x\n  - A:y\n")
-        write(pr / "s1/_team.yml", "quality_gate: strict # team gate\n")
-        write(pr / "s1/a.yaml", "key: A:x\nname: X\n")
-        write(pr / "s2/b.yaml", "key: A:y\nname: Y\nquality_gate: 'strict'\n")
-        write(pr / "s2/c.yaml", "key: A:z\nname: Z\nquality_gate: used\n")
+        write(q / "default.tf", gate("default", "Default", default=True, threshold="80"))
+        write(q / "strict.tf", gate("strict", "Strict", threshold="80"))
+        write(q / "used.tf", gate("used", "Used"))
+        write(q / "unused.tf", gate("unused", "Unused"))
+        write(q / "kept.tf", gate("kept", "Kept", exempt="audit until 2999-01-01"))
+        write(root / "data/quality_profiles/java_lone.tf", profile("java_lone", "Lone"))
+        write(root / "data/applications/app.tf", 'module "app" {\n  key      = "app"\n  projects = [var.projects["A:x"], var.projects["A:y"]]\n}\n')
+        write(pr / "s1/_team.tf", "locals {\n  team = {\n    quality_gate = var.gates.strict.name # team gate\n  }\n}\n")
+        write(pr / "s1/a.tf", project("A:x", "local.team.quality_gate"))
+        write(pr / "s2/b.tf", project("A:y", "var.gates.strict.name"))
+        write(pr / "s2/c.tf", project("A:z", "var.gates.used.name"))
+        write(pr / "s2/d.tf", project("A:w", "var.gates.strict_old.name"))
         for env in ("main", "test", "example"):
-            write(root / f"environments/{env}/main.tf", 'module "data" {\n  project_overrides = {}\n}\n')
-        write(root / "environments/test/main.tf", 'module "data" {\n  project_overrides = { "A:z" = { quality_gate = "strict" } }\n}\n')
+            write(root / f"environments/{env}/main.tf", "")
 
         refused(root, "gate:used", "no longer a cleanup candidate")
         refused(root, "gate:kept", "no longer a cleanup candidate")
@@ -48,23 +48,25 @@ def main() -> None:
 
         title, notes = approve(root, "gate:strict")
         assert title == "Cleanup: merge quality gate Strict into default", title
-        assert (pr / "s1/_team.yml").read_text() == "quality_gate: default # team gate\n", "comment kept"
-        assert load_yaml(pr / "s2/b.yaml")["quality_gate"] == "default" and not (q / "strict.yaml").exists()
-        assert "2 file(s)" in notes and "`environments/test/main.tf`" in notes and "main/main.tf" not in notes, notes
+        assert "quality_gate = var.gates.default.name # team gate" in (pr / "s1/_team.tf").read_text(), "comment kept"
+        assert modules(pr / "s2")["A_y"]["quality_gate"] == "${var.gates.default.name}" and not (q / "strict.tf").exists()
+        assert modules(pr / "s2")["A_w"]["quality_gate"] == "${var.gates.strict_old.name}", "another gate whose name starts the same"
+        assert "2 file(s)" in notes, notes
 
         title, notes = approve(root, "gate:unused")
-        assert not (q / "unused.yaml").exists() and "the apply deletes the gate" in notes
+        assert not (q / "unused.tf").exists() and "the apply deletes the gate" in notes
 
-        title, notes = approve(root, "profile:java/lone")
-        assert title == "Cleanup: delete quality profile Lone (java)" and not (root / "data/quality_profiles/java/lone.yaml").exists()
-        assert "tofu -chdir=environments/main state rm 'module.stack.module.profile[\"java/lone\"]'" in notes, notes
+        title, notes = approve(root, "profile:java_lone")
+        assert title == "Cleanup: delete quality profile Lone (java_lone)" and not (root / "data/quality_profiles/java_lone.tf").exists()
+        assert "tofu -chdir=environments/main state rm 'module.profiles.module.java_lone'" in notes, notes
         assert "environments/test state rm" in notes
         assert "environments/example" not in notes, "CI never applies example: no state rm there"
 
         title, notes = approve(root, "project:A:x")
-        assert title == "Cleanup: delete project A:x" and not (pr / "s1/a.yaml").exists()
-        assert load_yaml(root / "data/applications/app.yaml")["projects"] == ["A:y"]
-        assert "tofu -chdir=environments/test state rm 'module.stack.module.project[\"A:x\"]'" in notes, notes
+        assert title == "Cleanup: delete project A:x" and not (pr / "s1/a.tf").exists()
+        assert modules(root / "data/applications")["app"]["projects"] == ['${var.projects["A:y"]}']
+        assert "tofu -chdir=environments/test state rm 'module.team_s1.module.A_x'" in notes, notes
+        assert not stale(root), "generated files follow"
 
 
 if __name__ == "__main__":

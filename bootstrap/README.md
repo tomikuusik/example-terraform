@@ -74,7 +74,7 @@ conflicts, and the projects without a match. If too few projects match, adjust
 mise run bootstrap -- generate
 ```
 
-The step writes `data/`, `schemas/`, `environments/base.tfvars.json` (the platform data)
+The step writes `data/`, the issue form, `environments/base.tfvars.json` (the platform data)
 and `environments/main/imports.tf`. It prints what the first plan must show, for example
 `2262 import, 4006 idempotent, 0 new`.
 
@@ -198,7 +198,6 @@ Each step reads only files, so you can rerun any step on its own:
 | You changed | Rerun |
 |---|---|
 | SonarQube or GitHub (new projects, bindings, properties), the token, `github.host`, `github.orgs` | `fetch`, `transform`, `FORCE=1 … generate` |
-| Only the rules in quality profiles, after the data files are yours | `profile-rules` ([Add profile rules to an existing setup](#add-profile-rules-to-an-existing-setup)) |
 | `github.properties`, `github.match` | `transform`, `FORCE=1 … generate` |
 | Any other setting, including `manage_alm` and `add_matched_bindings` | `FORCE=1 … generate` |
 
@@ -218,31 +217,6 @@ mise run bootstrap:try -- SNAPSHOT_DIR [SETTINGS_FILE]
 `SNAPSHOT_DIR` holds `sonarqube/` and, optionally, `github/`, as `fetch` writes them. The run fails if any
 project of the snapshot doesn't get exactly one file. After a refactor, compare two runs' `OUT=` folders with
 `diff -r`.
-
-### Add profile rules to an existing setup
-
-For a setup bootstrapped before SQ-68: its raw data has no active rules, and its data files are yours now, so
-`generate` must not run again. This reads the profiles once more (GET only) and writes only the `rules:` block
-of each file under `data/quality_profiles/`:
-
-1. Merge or rebase this change into the setup's repository. Check that `.mise.local.toml` still connects
-   (`SONAR_HOST`, `SONAR_TOKEN` with *Administer Quality Profiles* or *Administer System*).
-2. Fetch and write the rules:
-
-   ```bash
-   mise run bootstrap -- profile-rules
-   ```
-
-   A warning names a file whose profile is not in SonarQube (renamed or deleted in the UI); fix it by hand.
-3. `mise run check`, then review `git diff data/quality_profiles`. A profile without a parent lists every
-   active rule (hundreds); one with a parent lists only what differs.
-4. Plan each environment, then `mise run plan:csv -- <env>`. Expect only `create` of
-   `sonarqube_qualityprofile_activate_rule` and `_deactivate_rule`, 0 to destroy, nothing else changed. A
-   create only reapplies what SonarQube has (see [Import classes](#import-classes)).
-5. Apply, plan again: it must show no changes. Commit the profile files.
-
-Profiles in SonarQube that have no file stay unmanaged; `profile-rules` doesn't add files. The other
-environments read the same files: their profiles get the same rules at their next apply.
 
 ### Move profiles into `module.profile`
 
@@ -287,7 +261,7 @@ managed". The bindings are managed anyway: every project bound to GitHub gets a 
 
 3. Expect `generate` to exit with `CONFLICT - exist in SonarQube but cannot be imported`, naming
    `sonarqube_alm_github`. The integration exists and the provider can't import it. The data files,
-   schemas and `imports.tf` are already written; only the cleanup CSVs of `generate.cleanup` are skipped.
+   issue form and `imports.tf` are already written; only the cleanup CSVs of `generate.cleanup` are skipped.
    Any other address in that list is a real problem.
 
 4. Set the secrets, one entry per key in `alm` in `environments/base.tfvars.json`. The key is case-sensitive. To list the keys, run
@@ -472,18 +446,17 @@ it. Scripts talk to each other only through files.
 
 | Script | Reads | Writes |
 |---|---|---|
-| `fetch/sonarqube.py` | SonarQube Web API (GET only); `--profiles-only` reads the profiles alone | `.bootstrap/raw/sonarqube/*.json` (`quality_profiles.json` holds each managed profile's and parent's `active_rules`) |
+| `fetch/sonarqube.py` | SonarQube Web API (GET only) | `.bootstrap/raw/sonarqube/*.json` (`quality_profiles.json` holds each managed profile's and parent's `active_rules`) |
 | `fetch/github.py` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`. A repository list the token can't read only warns. | `.bootstrap/raw/github/<org>.json`, `.bootstrap/raw/github_repos/<org>.json` |
 | `transform/github_properties.py` | `.bootstrap/raw/github/` | `.bootstrap/derived/github_properties.json` (`<org>:<repo>` to `sof_code`, `service_id`) |
 | `transform/match_projects.py` | Raw SonarQube projects, GitHub properties | `.bootstrap/derived/project_properties.json`, `.bootstrap/reports/match.md` |
 | `generate/config/` | Raw SonarQube data, project properties, settings | `data/`, `environments/base.tfvars.json` (the platform data, one variable each: `sonar_host` from `SONAR_HOST`, `permission_template_name`, `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `settings`, `multi_settings`, `field_settings`, `secured_setting_keys`, `new_code_period`, `alm`), `environments/main/main.tf` and `outputs.tf`, and the files `tools/folders.py` generates (each folder's `variables.tf`, `outputs.tf`, `terraform.tf`, `environments/main/teams.tf`), `.bootstrap/derived/model.json` (what the data files were written from), `.bootstrap/reports/config.md` |
 | `generate/imports.py` | `.bootstrap/derived/model.json`, the platform data and raw SonarQube data. No plan. | `environments/main/imports.tf`, `.bootstrap/reports/imports.csv` |
 | `generate/cleanup.py` | Raw SonarQube data (including `measures.json`), project properties, GitHub repository lists, settings | `.bootstrap/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` |
-| `generate/profile_rules.py` | `.bootstrap/raw/sonarqube/quality_profiles.json`, the profile files | The top-level `rules:` block of each profile file; the rest of the file stays |
 | `generate/moved.py` | Your `environments/main/plan.json`, `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf`, plus `moved_imports.tf` |
 | `lib/sonar.py` | — | Read-only SonarQube API client, progress output |
 | `lib/sonar_ids.py` | — | Provider import ID formats, what can safely be created instead |
-| `bootstrap.sh` | — | Wrapper: `fetch`, `transform`, `generate` (including schemas and imports), `all`, `profile-rules`. Prints the `tofu` commands, never runs them. |
+| `bootstrap.sh` | — | Wrapper: `fetch`, `transform`, `generate` (including the issue form and imports), `all`. Prints the `tofu` commands, never runs them. |
 | `try.sh` | A raw snapshot folder | A temp directory (`mise run bootstrap:try`) |
 | `tasks.toml` | — | The mise tasks `bootstrap`, `bootstrap:try` and `moved:generate`, included by the root `mise.toml` |
 
@@ -713,7 +686,7 @@ every HTTP method except GET and HEAD (`lib/test_sonar.py` checks it). GitHub is
 `gh api --method GET` and no request body (`fetch/test_github.py` checks the command). No script runs `tofu`;
 `generate/moved.py` only reads a plan JSON you produced. The only writes are local files: `.bootstrap/`,
 `data/`, `environments/base.tfvars.json`, `imports.tf`, `moved.tf`,
-`moved_imports.tf`, and, through `tools.schemas`, `schemas/` and the issue form.
+`moved_imports.tf`, and, through `tools.issue_form`, the issue form.
 
 ### How projects are matched to repositories
 

@@ -97,20 +97,30 @@ def all_files(root: Path) -> dict[str, str]:
     return out
 
 
+def stale(root: Path) -> dict[str, str]:
+    """The generated files whose text differs from what is on disk => their new text."""
+    return {rel: text for rel, text in all_files(root).items() if not (root / rel).exists() or (root / rel).read_text() != text}
+
+
+def update(root: Path) -> list[str]:
+    """Write the stale files; the ones written. The tools that add, move or delete an object file call it."""
+    files = stale(root)
+    for rel, text in files.items():
+        (root / rel).write_text(text)
+    return list(files)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--check", action="store_true", help="do not write; exit 1 if any file is stale")
     p.add_argument("--root", default=".", help="repository root (default: %(default)s)")
     args = p.parse_args()
     root = Path(args.root)
-    files = all_files(root)
-    stale = [rel for rel, text in files.items() if not (root / rel).exists() or (root / rel).read_text() != text]
     if args.check:
-        for rel in stale:
+        for rel in stale(root):
             print(f"stale: {rel} - run `mise run folders` and commit the result", file=sys.stderr)
-        sys.exit(1 if stale else 0)
-    for rel in stale:
-        (root / rel).write_text(files[rel])
+        sys.exit(1 if stale(root) else 0)
+    for rel in update(root):
         print(f"wrote {rel}")
 
 

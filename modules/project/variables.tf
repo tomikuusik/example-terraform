@@ -80,6 +80,10 @@ variable "user_roles" {
     condition     = length(setsubtract(values(var.user_roles), keys(var.conventions.permission_sets))) == 0
     error_message = "Project ${var.key}: unknown permission sets in user_roles (known: ${join(", ", keys(var.conventions.permission_sets))}): ${join(", ", setsubtract(values(var.user_roles), keys(var.conventions.permission_sets)))}."
   }
+  validation {
+    condition     = alltrue([for u in keys(var.user_roles) : u == lower(u)])
+    error_message = "Project ${var.key}: user_roles logins must be lower-case (the provider cannot read others back)."
+  }
 }
 
 variable "exclude_standard_groups" {
@@ -161,5 +165,20 @@ variable "binding" {
   validation {
     condition     = var.binding == null || contains(var.conventions.alm_keys, try(var.binding.alm, ""))
     error_message = "Project ${var.key}: unknown binding.alm ${try(var.binding.alm, "")} (known: ${join(", ", var.conventions.alm_keys)})."
+  }
+  validation {
+    condition     = var.binding == null || can(regex("^[^/]+/[^/]+$", try(var.binding.repository, "")))
+    error_message = "Project ${var.key}: binding.repository must be <org>/<repo>."
+  }
+}
+
+variable "cleanup_exempt" {
+  description = "Not a cleanup candidate until then (tools/candidates.py): \"<reason> until <YYYY-MM-DD>\". No effect on SonarQube."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.cleanup_exempt == null || can(regex("^\\S.* until \\d{4}-\\d{2}-\\d{2}$", var.cleanup_exempt))
+    error_message = "cleanup_exempt must be \"<reason> until <YYYY-MM-DD>\"."
   }
 }
