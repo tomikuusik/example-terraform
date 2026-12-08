@@ -48,8 +48,8 @@ Rules:
 | SQ-88 | Compose the day-to-day tools: a repository, project store and team folders; issue actions as handlers | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-89 | Compose the bootstrap: split `Converter`, and one resource-kind registry for imports | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-90 | Put every file in its home: one documented repository layout | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
-| SQ-91 | One source for tool versions: mise.toml drives the image and CI | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
-| SQ-92 | Decouple CI: checks, plan, apply, issue and cleanup workflows built from reusable parts | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
+| SQ-91 | Tool versions match in mise.toml and the Dockerfile: a check without mise fails on drift | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
+| SQ-92 | Decouple CI: every step a `bin/` script in one image built with buildah, no mise, standard actions only | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-93 | Regression on the testbed after the refactor | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-71 | `bin.test_bin` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -119,25 +119,25 @@ Rules:
 | **Notes** | Keep the OpenTofu layout (`data/`, `modules/`, `environments/`) unless a change is clearly better; record each move in docs/DECISIONS.md. |
 | **Done when** | The README layout section matches `git ls-files`; `mise run check` passes. |
 
-### SQ-91: One source for tool versions: mise.toml drives the image and CI
+### SQ-91: Tool versions match in mise.toml and the Dockerfile: a check without mise fails on drift
 
 | | |
 |---|---|
 | **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | OpenTofu, sops and the other versions are set once (mise.toml); the Dockerfile build args and the CI mirror install read them or a check fails on drift. |
-| **Why** | Today a version lives in mise.toml, the Dockerfile and ci-mise.yaml; they drift. |
-| **Notes** | — |
-| **Done when** | Changing the OpenTofu version in one place changes the image and CI, or a check fails and names the other places. |
+| **What** | Each tool CI uses (OpenTofu, sops, uv, Python, the linters) is pinned in `mise.toml` (development on a machine) and in the Dockerfile (CI); a check that needs no mise compares the two and names every difference. |
+| **Why** | The versions live in two files and drift; CI must find it without mise. |
+| **Notes** | Owner, 2026-12-08: mise does not drive the image and is never used in CI (docs/DECISIONS.md). |
+| **Done when** | Changing a version in only one of the two files fails the check, which names the tool and both values; the check runs in the image. |
 
-### SQ-92: Decouple CI: checks, plan, apply, issue and cleanup workflows built from reusable parts
+### SQ-92: Decouple CI: every step a `bin/` script in one image built with buildah, no mise, standard actions only
 
 | | |
 |---|---|
 | **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
-| **What** | A `checks` workflow (lint, types, pytest, tofu fmt / validate / test) on every pull request, which runs nowhere today; one reusable workflow per environment for check, plan and apply; one composite setup action with two toolchains (image, mise mirror) instead of the near-copies ci.yaml and ci-mise.yaml; apply applies the planned file it reviewed; the issue and cleanup workflows use the same setup. |
-| **Why** | Duplicated workflows drift, and nothing in CI runs the tests. |
-| **Notes** | Best practices: least `permissions`, pinned actions by SHA, `concurrency`, no secrets to pull requests from forks, issue content only through env. actionlint passes. No GitHub operation: the owner runs any. |
-| **Done when** | actionlint passes; each workflow is described in a README CI section; the plan job uploads the plan that the apply job uses. |
+| **What** | CI builds one simple Dockerfile with buildah (OpenTofu, sops, Python + uv with the locked dependencies, the linters) and runs every step in it through `bin/` scripts: checks (lint, types, pytest, tofu fmt / validate / test) on every pull request, tofu check / plan / apply through one reusable workflow per environment, the issue and cleanup steps. One `bin/` entry builds the image (buildah; podman or docker locally) and runs any step in a container. Apply applies the planned file it reviewed. |
+| **Why** | Duplicated workflows drift, nothing in CI runs the tests, and a developer can't reproduce a CI step. |
+| **Notes** | Owner, 2026-12-08 (docs/DECISIONS.md): no mise in CI (delete `ci-mise.yaml`, `jdx/mise-action`); only standard `actions/*`, third-party ones replaced by small scripts (issue form parsed in Python from the event payload; the PR opened with git and the runner's `gh`), or kept pinned with the reason recorded; mise tasks call the same `bin/` scripts. Best practices: least `permissions`, actions pinned by SHA, `concurrency`, no secrets to pull requests from forks, issue content only through env. No GitHub operation: the owner runs any. |
+| **Done when** | actionlint passes; no workflow names mise or a third-party action without a recorded reason; the plan job uploads the plan that the apply job uses; a README CI section describes each workflow and how to run CI locally. |
 
 ### SQ-93: Regression on the testbed after the refactor
 

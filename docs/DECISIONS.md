@@ -2,6 +2,20 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: CI without mise, in one image (owner; SQ-91, SQ-92, branch `refactor`)
+
+An owner decision, recorded here because it replaces the first text of both items: "Mise should not be used in CI.
+CI needs to be simple with buildah and no big outside actions aside from standard. It should use bin/ scripts that
+could run in a container etc, could start up a container and run the steps etc for local development etc. Mise
+remains to on machine development. There should be a dockerfile used as well, simple for ci. Tools remain on mise."
+
+| Decision | Consequence |
+|---|---|
+| CI never installs or calls mise. | `ci-mise.yaml` and `jdx/mise-action` go; one Dockerfile, built with buildah, is the CI toolchain. |
+| Only standard `actions/*` actions. | The issue form is parsed in Python from the event payload and the pull request is opened with git and the runner's `gh`, instead of third-party actions. |
+| Every CI step is a `bin/` script. | It runs the same way on a machine (mise tasks call it) and in the image; one `bin/` entry builds the image and runs a step in a container. |
+| mise stays for development on a machine. | `mise.toml` keeps its tools and tasks. SQ-91 is a check, run without mise, that its versions and the Dockerfile's match. |
+
 ## 2026-12-08: staged onboarding (SQ-83, branch `hcl-data`)
 
 | Decision | Why |
