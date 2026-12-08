@@ -404,7 +404,7 @@ Without Docker: `mise run tofu:check -- main`, `mise run tofu:plan -- main`, `mi
 |---|---|---|
 | `bin/tofu-init <env>` (`tofu:init`) | `tofu init` against the environment's backend. | `SONAR_TOKEN`; `TF_TOKEN_<backend host>` for a remote backend, unless `tofu login` stored it. |
 | `bin/tofu-check <env>` (`tofu:check`) | Without the backend or SonarQube: the variables, the secrets against the platform data, `tofu fmt -check` (modules and the environment), `tofu validate`. | As `tofu-init`; `SOPS_AGE_KEY` or `SOPS_AGE_KEY_FILE` with a `secrets.enc.json`; a value for every `secured_setting_keys` entry and `client_secret`, `private_key` for every managed `alm` key, from `secrets.enc.json` or `TF_VAR_secured_settings`, `TF_VAR_alm_secrets`. |
-| `bin/tofu-plan <env>` (`tofu:plan`) | The checks of `tofu-check` but formatting, init, plan. Writes `environments/<env>/plan.tfplan`, `.reports/<env>/plan.txt`, `.reports/<env>/summary.md` and, outside CI, `environments/<env>/plan.json` for `mise run plan:csv -- <env>`. | As `tofu-check`. |
+| `bin/tofu-plan <env>` (`tofu:plan`) | The checks of `tofu-check` but formatting, init, plan. Writes `environments/<env>/plan.tfplan`, `.reports/<env>/plan.txt`, `.reports/<env>/summary.md` and, outside CI, `environments/<env>/plan.json` for `mise run plan:csv -- <env>`. Fails if the plan deletes or replaces a project (`bin/project-guard`): a rename or move without its `moved` block. | As `tofu-check`. |
 | `bin/tofu-apply <env>` (`tofu:apply`) | Applies the plan `tofu-plan` saved; without one it stops. The plan holds the variables. | As `tofu-init`. |
 | `bin/tofu-functions.sh` | Shared by the scripts, sourced. | — |
 
@@ -440,7 +440,7 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `modules/gate`, `modules/application`, `modules/portfolio` | One gate (outputs `name`), application or portfolio (output `key`); views take the keys of their projects and applications. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
-| `bin/` | `tofu-init`, `tofu-check`, `tofu-plan`, `tofu-apply` and `tofu-functions.sh` (OpenTofu per environment, used by mise, CI and Docker: [Scripts](#scripts)), `summary` (plan JSON to Markdown), `functions.sh` (shared by them). |
+| `bin/` | `tofu-init`, `tofu-check`, `tofu-plan`, `tofu-apply` and `tofu-functions.sh` (OpenTofu per environment, used by mise, CI and Docker: [Scripts](#scripts)), `summary` (plan JSON to Markdown), `project-guard` (fails a plan that deletes or replaces a project), `functions.sh` (shared by them). |
 | `Dockerfile` | The image CI and Docker users run `bin/` in: OpenTofu, SOPS, `bash`, `jq`. |
 | `.github/` | Issue form, issue-to-PR workflow, CI: plan and apply per environment. |
 

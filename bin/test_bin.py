@@ -164,6 +164,23 @@ def main() -> None:
     assert run("summary", stdin=json.dumps({"resource_changes": [change("gate.h", ["no-op"])]})).stdout == "No changes.\n"
     assert run("summary", stdin="{}").stdout == "No changes.\n"
 
+    def project(address: str, actions: list[str]) -> dict[str, object]:
+        return {**change(address, actions), "type": "sonarqube_project"}
+
+    ok = run("project-guard", stdin=json.dumps({"resource_changes": [
+        project("module.team_a.module.p.sonarqube_project.this", ["update"]),
+        project("module.team_b.module.p.sonarqube_project.this", ["no-op"]),
+        change("sonarqube_project_link.x", ["delete"])]}))
+    assert ok.returncode == 0 and ok.stderr == "", ok
+    assert run("project-guard", stdin="{}").returncode == 0, "no changes"
+    guarded = run("project-guard", stdin=json.dumps({"resource_changes": [
+        project("module.team_a.module.p.sonarqube_project.this", ["delete"]),
+        project("module.team_a.module.q.sonarqube_project.this", ["delete", "create"]),
+        project("module.team_a.module.r.sonarqube_project.this", ["create"])]}))
+    assert guarded.returncode == 1 and guarded.stderr.splitlines()[:2] == [
+        "refused: the plan would delete module.team_a.module.p.sonarqube_project.this",
+        "refused: the plan would replace module.team_a.module.q.sonarqube_project.this"], guarded.stderr
+
     with tempfile.TemporaryDirectory() as tmp:
         key = Path(tmp, "key.agekey")
         subprocess.run(["age-keygen", "-o", str(key)], check=True, capture_output=True)

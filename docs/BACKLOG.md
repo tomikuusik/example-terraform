@@ -48,8 +48,7 @@ Rules:
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-72 | HCL data layout: one module block per object, references between modules (branch `hcl-data`) | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
-| SQ-80 | CI: fail a plan that deletes or replaces a project | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-81 | Docs for the HCL layout | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-81 | Docs for the HCL layout | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 
 ## Items
 
@@ -110,25 +109,15 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![L](badges/size-l.svg) |
 | **What** | Replace the YAML data files with `.tf` files: each data folder is a module, each object one `module` block, values passed by reference (`var.gates.strict.name`, `module.java_base.name`); environment roots wire the folders. |
 | **Why** | The user asked (2026-12-08): every dependency explicit and checked by `tofu validate`; a managed parent profile is a reference, so SQ-53 goes away. |
-| **Notes** | Go-ahead 2026-12-08. Branch `hcl-data` from `stack-inputs`. Bootstrapped from scratch: no migration from YAML setups. `.bootstrap/raw/` and `fetch/`, `transform/` stay as they are. Sub-items SQ-80, SQ-81 (SQ-74 … SQ-79 done); environments differ by whole folders (SQ-73, decided). |
+| **Notes** | Go-ahead 2026-12-08. Branch `hcl-data` from `stack-inputs`. Bootstrapped from scratch: no migration from YAML setups. `.bootstrap/raw/` and `fetch/`, `transform/` stay as they are. Sub-item SQ-81 (SQ-74 … SQ-80 done); environments differ by whole folders (SQ-73, decided). |
 | **Done when** | On `hcl-data`, `mise run check` and `mise run tools:test` pass; `mise run bootstrap:try` on a raw snapshot writes data that `tofu validate`s; a testbed bootstrap's first plan shows 0 to destroy and only the expected updates. |
-
-### SQ-80: CI: fail a plan that deletes or replaces a project
-
-| | |
-|---|---|
-| **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `bin/tofu-plan` (or a step after it) exits non-zero when `plan.json` deletes or replaces a `sonarqube_project`, naming each. |
-| **Why** | A missing or wrong `moved` block from a rename or move must stop the run, not reach apply. |
-| **Notes** | Independent of HCL: could also go on `stack-inputs`. A deliberate delete needs `state rm` first (README), so it never plans a delete. Blocked by SQ-72. |
-| **Done when** | `bin/test_bin.py` covers a plan with a project delete, a replace, and none. |
 
 ### SQ-81: Docs for the HCL layout
 
 | | |
 |---|---|
-| **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | README (layout, add a project / gate / profile, precedence), bootstrap README, tools README, `docs/DECISIONS.md`, `AGENTS.md` (generated files, checks) describe `.tf` data. |
 | **Why** | The YAML docs would be wrong on `hcl-data`. |
-| **Notes** | Left by SQ-75: README `state rm` addresses (`module.stack…`), the project options of `module "data"`, the content and precedence sections, the YAML file format. Blocked by SQ-80. |
+| **Notes** | Left by SQ-75: README `state rm` addresses (`module.stack…`), the project options of `module "data"`, the content and precedence sections, the YAML file format. |
 | **Done when** | No doc on `hcl-data` mentions YAML data files; every command in the docs runs. |

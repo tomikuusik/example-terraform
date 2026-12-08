@@ -2,6 +2,13 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: a plan that deletes or replaces a project fails (SQ-80, branch `hcl-data`)
+
+| Decision | Why |
+|---|---|
+| `bin/project-guard` reads `plan.json` and exits 1, naming each `sonarqube_project` the plan deletes or replaces; `bin/tofu-plan` runs it after writing the summary. | The summary and plan files are still written for review; the failed step stops CI before apply. |
+| No override flag. | A deliberate delete forgets the project first (`state rm`), so it never plans one; a replace has no legitimate cause here. |
+
 ## 2026-12-08: move a project between teams (SQ-79, branch `hcl-data`)
 
 | Decision | Why |
