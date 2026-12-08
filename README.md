@@ -509,7 +509,7 @@ take them from each environment's GitHub Environments ([Run OpenTofu in CI](#run
 | Command | What it runs |
 |---|---|
 | `mise run check` | pre-commit: generated files up to date, ruff, mypy, shellcheck (`bin/`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
-| `mise run tools:test` | Every `test_*.py`. |
+| `mise run tools:test` | pytest: `tests/` (the tools and `bin/`) and `bootstrap/tests/`. One case: `mise run tools:test -- -k <name>`. |
 
 CI does not run them: run them before you push. `pre-commit install` runs the same hooks on every commit.
 

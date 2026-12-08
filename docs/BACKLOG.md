@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-85 | Tests on pytest: a `tests/` tree with shared fixtures instead of assert scripts | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-86 | An installable package with one CLI: `sonar-iac <command>` instead of `python -m tools.x` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-87 | One typed configuration instead of 16 `CONFIG` dicts and hard-coded paths | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-88 | Compose the day-to-day tools: a repository, project store and team folders; issue actions as handlers | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -51,23 +50,13 @@ Rules:
 | SQ-91 | Tool versions match in mise.toml and the Dockerfile: a check without mise fails on drift | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-92 | Decouple CI: every step a `bin/` script in one image built with buildah, no mise, standard actions only | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-93 | Regression on the testbed after the refactor | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
-| SQ-71 | `bin.test_bin` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-71 | `tests/bin/test_bin.py` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
-
-### SQ-85: Tests on pytest: a `tests/` tree with shared fixtures instead of assert scripts
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | Move every `test_*.py` (tools, bootstrap, bin) to pytest under `tests/`, mirroring the packages; shared fixtures for a temp repository, a fake snapshot and the testbed-free platform data. `tools:test` runs `pytest`. |
-| **Why** | The refactor needs a safety net that reports each failing case, not the first assert of a script. |
-| **Notes** | First item: every later one relies on it. Keep every existing case. SQ-71's flake may show up here: record what you learn in SQ-71. |
-| **Done when** | `uv run pytest` runs all cases (as many as the scripts had, or more); `mise run check` and `mise run tools:test` pass. |
 
 ### SQ-86: An installable package with one CLI: `sonar-iac <command>` instead of `python -m tools.x`
 
@@ -149,7 +138,7 @@ Rules:
 | **Notes** | Rules for the testbed: AGENTS.md (blind to the testbed; throwaway worktree). Compare with the SQ-83 numbers in docs/DECISIONS.md. |
 | **Done when** | Each plan matches what `generate` predicted, 0 destroy; the results are in docs/DECISIONS.md. |
 
-### SQ-71: `bin.test_bin` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set
+### SQ-71: `tests/bin/test_bin.py` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set
 
 | | |
 |---|---|
@@ -157,7 +146,7 @@ Rules:
 | **What** | The first `require_secrets` case listed `secured_settings["a.secured"]` as missing although `TF_VAR_secured_settings` set it; `alm_secrets` in the same call was read right. |
 | **Why** | A flaky check hides real failures, and the same code guards CI. |
 | **Notes** | Seen 2026-12-08, each time on the first test run after an edit or `mise run check`; never with `bash -x`, nor in 40+ runs in a loop. Ruled out: the system `jq` (1.8.1, same result), `secret_value`, the env passed. |
-| **Done when** | The cause is found and fixed, or 200 runs of `uv run python -m bin.test_bin` pass in a row. |
+| **Done when** | The cause is found and fixed, or 200 runs of `uv run pytest tests/bin -k require_secrets` pass in a row. |
 
 ### SQ-54: Schema-check environment project files against their own environment's platform data
 

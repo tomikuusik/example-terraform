@@ -16,15 +16,15 @@ repos:
       - id: ruff
         name: ruff (unused names, import order, tools/ never imports bootstrap/)
         language: system
-        entry: uv run ruff check tools bootstrap bin
+        entry: uv run ruff check tools bootstrap tests
         pass_filenames: false
-        files: ^(tools|bootstrap|bin)/.*\.py$
+        files: ^(tools|bootstrap|tests)/.*\.py$
       - id: mypy
         name: mypy (every function typed)
         language: system
         entry: uv run mypy
         pass_filenames: false
-        files: ^((tools|bootstrap|bin)/.*\.py|pyproject\.toml)$
+        files: ^((tools|bootstrap|tests)/.*\.py|pyproject\.toml)$
       - id: shellcheck
         name: shellcheck bin/, .github/scripts/
         language: system

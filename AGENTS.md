@@ -16,9 +16,10 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
 
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
 - Checks: `mise run check` (generated files up to date, ruff, mypy, `tofu fmt`, `tofu validate`, `tofu test`) and
-  `mise run tools:test` (every `test_*.py`). Both run without SonarQube or GitHub.
-- Python: every function typed (`mypy`, in `check`), short modules with one job, the tests in `test_<module>.py`.
-- Every behaviour change gets a check: a case in the touched module's `test_*.py`, or a validation with its `tofu test` run.
+  `mise run tools:test` (pytest: `tests/`, `bootstrap/tests/`). Both run without SonarQube or GitHub.
+- Python: every function typed (`mypy`, in `check`), short modules with one job, the tests of `tools/x.py` in `tests/tools/test_x.py`, the
+  bootstrap's in `bootstrap/tests/` (pytest; shared fixtures in `conftest.py`).
+- Every behaviour change gets a check: a case in the touched module's `test_<module>.py`, or a validation with its `tofu test` run.
 - Never break (properties of the code, not agent limits):
   - `tools/` (day to day) never imports `bootstrap/` (one-time, deletable; ruff enforces it).
   - No tool in `tools/` or `bootstrap/` runs OpenTofu or writes to SonarQube; `bootstrap/` sends GET requests only

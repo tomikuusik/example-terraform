@@ -14,8 +14,8 @@ Run a tool through its mise task, or as a module from the repository root:
 uv run python -m tools.<name> --help
 ```
 
-Each tool has a `CONFIG` block with its defaults (command-line flags override them) and a `test_<name>.py`
-beside it.
+Each tool has a `CONFIG` block with its defaults (command-line flags override them) and its tests in
+`tests/tools/test_<name>.py`.
 
 ## How-to guides
 

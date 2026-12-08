@@ -1,12 +1,14 @@
 from bootstrap.transform.match_projects import BOUND_ELSEWHERE, CONFIG, match
 from tools.lib.common import Json
 
+CFG = CONFIG["match"]
+PROPS: dict[str, Json] = {"acme:pay": {"sof_code": "S1"}, "acme:Search": {"service_id": "7"}, "acme:gone": {"sof_code": "S2"},
+                           "acme:shop": {"service_id": "1"}, "other:shop": {"service_id": "2"},
+                           "acme:ledger": {"service_id": "3"}, "acme:my_lib": {"service_id": "4"}, "acme:mono": {"service_id": "5"}, "acme:gl": {"service_id": "6"}}
 
-def main() -> None:
-    cfg = CONFIG["match"]
-    props: dict[str, Json] = {"acme:pay": {"sof_code": "S1"}, "acme:Search": {"service_id": "7"}, "acme:gone": {"sof_code": "S2"},
-             "acme:shop": {"service_id": "1"}, "other:shop": {"service_id": "2"},
-             "acme:ledger": {"service_id": "3"}, "acme:my_lib": {"service_id": "4"}, "acme:mono": {"service_id": "5"}, "acme:gl": {"service_id": "6"}}
+
+def test_match() -> None:
+    cfg, props = CFG, PROPS
     gh = lambda repo: {"binding": {"alm": "github", "key": "gh", "repository": repo}}  # noqa: E731
     projects: list[Json] = [{"key": k} for k in ["acme:pay", "acme:search", "legacy", "FOO_shop", "FOO:ledger", "BAR_ledger", "FOO_my_lib", "acme:other"]]
     projects += [{"key": "X_weird_name"} | gh("other/shop"),
@@ -26,9 +28,8 @@ def main() -> None:
     assert "suggested_binding" not in out["FOO:ledger"], "no suggestion for conflicts"
     assert report["GitHub repositories without a SonarQube project"] == ["acme:gone"], report
     assert report["SonarQube projects without a GitHub repository"] == ["acme:other", "ext", "legacy"], report
-    strict, _ = match([{"key": "acme:search"}], props, {**cfg, "ignore_case": False})
+
+
+def test_ignore_case_false_matches_exactly() -> None:
+    strict, _ = match([{"key": "acme:search"}], PROPS, {**CFG, "ignore_case": False})
     assert strict == {}, "ignore_case: false matches exactly"
-
-
-if __name__ == "__main__":
-    main()

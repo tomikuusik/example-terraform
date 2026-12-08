@@ -2,6 +2,17 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: tests on pytest (SQ-85, branch `refactor`)
+
+| Decision | Why |
+|---|---|
+| The tools' and `bin/`'s tests are in `tests/`; the bootstrap's are in `bootstrap/tests/`, not under `tests/`. | The bootstrap is deleted as one folder, its tests with it. |
+| No `__init__.py` in the test folders: pytest's `importlib` import mode, mypy's `explicit_package_bases`. | Two test folders named `tests` can't both be a top-level package; a test file name must then be unique (`test_cleanup_report.py`). |
+| A scenario whose steps build on each other stays one test; its refused inputs are subtests (`subtests`, pytest 9). Independent inputs are `parametrize` cases. | Each failing case is reported, and a step is not repeated as setup for the next. |
+| Shared fixtures: `repo` and `platform` (`tests/conftest.py`), `snap` and `props` (`bootstrap/tests/conftest.py`, from `fakes.py`). `fakes.generate` is the one place the generator's tests build a converter. | SQ-89 changes the converter: its tests then change in one function. |
+
+31 scripts with one `main()` each became 170 tests (27 subtests); every assertion was kept.
+
 ## 2026-12-08: CI without mise, in one image (owner; SQ-91, SQ-92, branch `refactor`)
 
 An owner decision, recorded here because it replaces the first text of both items: "Mise should not be used in CI.

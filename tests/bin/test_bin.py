@@ -1,0 +1,228 @@
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).parents[2]
+BIN = ROOT / "bin"
+SCRIPTS = ROOT / ".github" / "scripts"
+USAGE = SCRIPTS / "sonar-usage.sh"
+# Stands in for curl: N projects (FAKE_TOTAL), each with 10 lines of code; projects/search page FAKE_FAIL fails.
+FAKE_CURL = """#!/usr/bin/env python3
+import json, os, sys
+args = sys.argv[1:]
+data = dict(a.split("=", 1) for a in args if "=" in a and not a.startswith("http"))
+keys = [f"k{i}" for i in range(int(os.environ["FAKE_TOTAL"]))]
+if any(a.endswith("/api/projects/search") for a in args):
+    if data["p"] == os.environ.get("FAKE_FAIL"):
+        sys.exit(22)
+    page = keys[(int(data["p"]) - 1) * 500:int(data["p"]) * 500]
+    print(json.dumps({"components": [{"key": k, "name": k.upper()} for k in page]}))
+else:
+    print(json.dumps({"measures": [{"component": k, "value": "10"} for k in data["projectKeys"].split(",")]}))
+"""
+
+
+def run(*args: str, stdin: str = "") -> subprocess.CompletedProcess[str]:
+    return subprocess.run([str(BIN / args[0]), *args[1:]], input=stdin, capture_output=True, text=True)
+
+
+def project(address: str, actions: list[str]) -> dict[str, object]:
+    return {**change(address, actions), "type": "sonarqube_project"}
+
+
+def change(address: str, actions: list[str], importing: bool = False, previous: str | None = None) -> dict[str, object]:
+    return {
+        "address": address,
+        "type": address.split(".")[0],
+        "previous_address": previous,
+        "change": {"actions": actions, "importing": {"id": address} if importing else None},
+    }
+
+
+def fake_repo(tmp: Path, backend: str = "art.example-x.com") -> Path:
+    """A repository with the tofu-* scripts and one environment `prod`, whose remote backend is on `backend`."""
+    root = tmp / "repo"
+    (root / "bin").mkdir(parents=True)
+    for f in ("tofu-functions.sh", "tofu-init", "tofu-check", "tofu-plan", "tofu-apply"):
+        shutil.copy2(BIN / f, root / "bin" / f)
+    (root / "environments/prod").mkdir(parents=True)
+    (root / "environments/prod/terraform.tf").write_text(f'terraform {{\n  backend "remote" {{\n    hostname = "{backend}"\n  }}\n}}\n')
+    return root
+
+
+# mise shims need the real HOME, which the tests replace: the binaries themselves go first on PATH
+REAL_BINS = ":".join(str(Path(subprocess.run(["mise", "which", t], check=True, capture_output=True, text=True).stdout.strip()).parent) for t in ("jq", "sops"))
+
+
+def sourced(root: Path, call: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    """Run one tofu-functions.sh call on environments/prod with exactly the variables in env (plus PATH)."""
+    script = f'source "{root}/bin/tofu-functions.sh" && {call} "{root}/environments/prod"'
+    return subprocess.run(["bash", "-c", script], capture_output=True, text=True, env={"PATH": f"{REAL_BINS}:{os.environ['PATH']}"} | env)
+
+
+def usage(tmp: Path, total: int, fail: str = "") -> subprocess.CompletedProcess[str]:
+    curl = tmp / "curl"
+    curl.write_text(FAKE_CURL)
+    curl.chmod(0o755)
+    env = os.environ | {"PATH": f"{tmp}:{os.environ['PATH']}", "SONAR_HOST": "https://sq/", "SONAR_TOKEN": "t",
+                        "FAKE_TOTAL": str(total), "FAKE_FAIL": fail}
+    return subprocess.run([str(USAGE)], capture_output=True, text=True, env=env)
+
+
+def test_sonar_usage(tmp_path: Path) -> None:
+    r = usage(tmp_path, 1001)
+    assert r.returncode == 0, r.stderr
+    projects = json.loads(r.stdout)
+    assert len(projects) == 1001 and projects[1000] == {"key": "k1000", "name": "K1000", "ncloc": "10"}, projects[1000]
+    assert json.loads(usage(tmp_path, 0).stdout) == []
+    assert usage(tmp_path, 1001, fail="2").returncode != 0, "a failed page fails the script, never a partial list"
+
+
+@pytest.mark.parametrize("script", ["tofu-init", "tofu-check", "tofu-plan", "tofu-apply"])
+def test_tofu_scripts_take_one_environment(script: str) -> None:
+    for args in ((), ("main", "example")):
+        r = run(script, *args)
+        assert r.returncode == 2 and "usage: bin/" in r.stderr and "main" in r.stderr, (script, args, r.stderr)
+    for env in ("nope", "../modules/stack", "main/../../modules", ""):
+        r = run(script, env)
+        assert r.returncode == 2 and "not an environment" in r.stderr, (script, env, r.stderr)
+
+
+def test_require_connection(tmp_path: Path) -> None:
+    tmp = str(tmp_path)
+    root = fake_repo(tmp_path)
+    r = sourced(root, "require_connection", {"HOME": tmp})
+    assert r.returncode == 2 and "SONAR_TOKEN TF_TOKEN_art_example__x_com" in r.stderr, r.stderr
+    assert sourced(root, "require_connection", {"HOME": tmp, "SONAR_TOKEN": "t", "TF_TOKEN_art_example__x_com": "b"}).returncode == 0
+    (tmp_path / ".terraform.d").mkdir()
+    (tmp_path / ".terraform.d/credentials.tfrc.json").write_text('{"credentials": {"art.example-x.com": {"token": "x"}}}')
+    assert sourced(root, "require_connection", {"HOME": tmp, "SONAR_TOKEN": "t"}).returncode == 0, "a token from `tofu login` counts"
+
+    local = fake_repo(tmp_path / "local", backend="")
+    (local / "environments/prod/terraform.tf").write_text('terraform {\n  backend "local" {}\n}\n')
+    r = sourced(local, "require_connection", {"HOME": tmp})
+    assert r.returncode == 2 and r.stderr.endswith("not set: SONAR_TOKEN (.mise.local.toml locally, the GitHub environment's secrets in CI)\n"), r.stderr
+
+
+def test_apply_needs_a_saved_plan(tmp_path: Path) -> None:
+    root = fake_repo(tmp_path)
+    r = subprocess.run([str(root / "bin/tofu-apply"), "prod"], capture_output=True, text=True)
+    assert r.returncode == 2 and "no saved plan: run bin/tofu-plan prod first" in r.stderr, r.stderr
+
+
+def test_require_secrets(tmp_path: Path) -> None:
+    root = fake_repo(tmp_path)
+    envs = root / "environments"
+    (envs / "base.tfvars.json").write_text(json.dumps({
+        "secured_setting_keys": ["a.secured", "b.secured"],
+        "alm": {"gh": {"url": "u"}, "keyonly": {"managed": False}, "gone": {"url": "u"}}}))
+    (envs / "prod/terraform.auto.tfvars.json").write_text(json.dumps({"alm": {"gh2": {"url": "u"}, "gone": None}}))
+    secured = json.dumps({"a.secured": "SECRET-A"})
+    r = sourced(root, "require_secrets", {"TF_VAR_secured_settings": secured, "TF_VAR_alm_secrets": json.dumps({"gh": {"client_secret": "SECRET-C"}})})
+    assert r.returncode == 2 and r.stderr.endswith(
+        'secrets missing (TF_VAR_secured_settings, TF_VAR_alm_secrets or secrets.enc.json): secured_settings["b.secured"] '
+        'alm_secrets["gh"].private_key alm_secrets["gh2"].client_secret alm_secrets["gh2"].private_key\n'), r.stderr
+    assert "SECRET" not in r.stderr, "never a value"
+    complete = {"TF_VAR_secured_settings": json.dumps({"a.secured": "1", "b.secured": "2"}),
+                "TF_VAR_alm_secrets": json.dumps({k: {"client_secret": "c", "private_key": "p"} for k in ("gh", "gh2")})}
+    assert sourced(root, "require_secrets", complete).returncode == 0, "key-only and removed integrations need none"
+    r = sourced(root, "require_secrets", complete | {"TF_VAR_secured_settings": "not json"})
+    assert r.returncode == 2 and "secured_settings is not a JSON object" in r.stderr, r.stderr
+    (envs / "prod/secrets.auto.tfvars.json").write_text(json.dumps({"secured_settings": {"a.secured": "1"}}))
+    r = sourced(root, "require_secrets", complete)
+    assert r.returncode == 2 and 'secured_settings["b.secured"]' in r.stderr, "the decrypted file wins over TF_VAR_*"
+    (envs / "prod/secrets.auto.tfvars.json").unlink()
+    (envs / "prod/terraform.auto.tfvars.json").write_text(json.dumps({"secured_setting_keys": [], "alm": {"gh": None, "gone": None}}))
+    assert sourced(root, "require_secrets", {}).returncode == 0, "the environment's own list replaces the base's"
+
+
+def test_decrypt_needs_an_age_key(tmp_path: Path) -> None:
+    root = fake_repo(tmp_path)
+    (root / "environments/prod/secrets.enc.json").write_text("{}")
+    r = sourced(root, "decrypt_secrets", {"HOME": str(tmp_path)})
+    assert r.returncode == 2 and "needs an age key: SOPS_AGE_KEY or SOPS_AGE_KEY_FILE" in r.stderr, r.stderr
+
+
+def test_environments_list() -> None:
+    listing = subprocess.run([str(SCRIPTS / "environments.sh")], capture_output=True, text=True)
+    assert listing.returncode == 0 and "example" not in listing.stdout and '"main"' in listing.stdout, listing
+    assert subprocess.run([str(SCRIPTS / "environments.sh"), "main"], capture_output=True, text=True).stdout == 'list=["main"]\n'
+
+
+@pytest.mark.parametrize("bad", ["example", "nope", "../main"])
+def test_environments_list_refuses(bad: str) -> None:
+    r = subprocess.run([str(SCRIPTS / "environments.sh"), bad], capture_output=True, text=True)
+    assert r.returncode == 1 and "not an environment" in r.stderr, (bad, r.stderr)
+
+
+def test_in_image_passes_variables_by_name(tmp_path: Path) -> None:
+    (tmp_path / "podman").write_text('#!/usr/bin/env bash\nprintf "%s\\n" "$@"\n')
+    (tmp_path / "podman").chmod(0o755)
+    podman_env = {"PATH": f"{tmp_path}:{os.environ['PATH']}", "SONAR_TOKEN": "SECRET-1", "TF_TOKEN_art_example_com": "SECRET-2"}
+    argv = subprocess.run([str(SCRIPTS / "in-image.sh"), "bin/tofu-plan", "main"], capture_output=True, text=True, env=podman_env, check=True).stdout.split("\n")
+    assert "SECRET" not in "".join(argv), "values never on the command line"
+    assert {"SONAR_TOKEN", "TF_VAR_secured_settings", "SOPS_AGE_KEY", "TF_TOKEN_art_example_com"} <= set(argv) and argv[-3:-1] == ["bin/tofu-plan", "main"], argv
+
+
+def test_summary() -> None:
+    plan = {"resource_changes": [
+        change("project.a", ["create"]),
+        change("project.b", ["create"]),
+        change("project.c", ["update"], previous="old.c"),
+        change("project.d", ["delete", "create"]),
+        change("link.e", ["delete"]),
+        change("link.f", ["forget"]),
+        change("gate.g", ["no-op"], importing=True),
+        change("gate.h", ["no-op"]),
+        change("setting.i", ["no-op"]),
+    ]}
+    assert run("summary", stdin=json.dumps(plan)).stdout == (
+        "| resource type | create | update | replace | delete | forget | import | move |\n"
+        "|---|---:|---:|---:|---:|---:|---:|---:|\n"
+        "| gate | 0 | 0 | 0 | 0 | 0 | 1 | 0 |\n"
+        "| link | 0 | 0 | 0 | 1 | 1 | 0 | 0 |\n"
+        "| project | 2 | 1 | 1 | 0 | 0 | 0 | 1 |\n"
+        "| **total** | 2 | 1 | 1 | 1 | 1 | 1 | 1 |\n"
+        "\n- replace `project.d`\n- delete `link.e`\n- forget `link.f`\n"
+    ), run("summary", stdin=json.dumps(plan)).stdout
+    assert run("summary", stdin=json.dumps({"resource_changes": [change("gate.h", ["no-op"])]})).stdout == "No changes.\n"
+    assert run("summary", stdin="{}").stdout == "No changes.\n"
+
+
+def test_project_guard() -> None:
+    ok = run("project-guard", stdin=json.dumps({"resource_changes": [
+        project("module.team_a.module.p.sonarqube_project.this", ["update"]),
+        project("module.team_b.module.p.sonarqube_project.this", ["no-op"]),
+        change("sonarqube_project_link.x", ["delete"])]}))
+    assert ok.returncode == 0 and ok.stderr == "", ok
+    assert run("project-guard", stdin="{}").returncode == 0, "no changes"
+    guarded = run("project-guard", stdin=json.dumps({"resource_changes": [
+        project("module.team_a.module.p.sonarqube_project.this", ["delete"]),
+        project("module.team_a.module.q.sonarqube_project.this", ["delete", "create"]),
+        project("module.team_a.module.r.sonarqube_project.this", ["create"])]}))
+    assert guarded.returncode == 1 and guarded.stderr.splitlines()[:2] == [
+        "refused: the plan would delete module.team_a.module.p.sonarqube_project.this",
+        "refused: the plan would replace module.team_a.module.q.sonarqube_project.this"], guarded.stderr
+
+
+def test_decrypt_secrets(tmp_path: Path) -> None:
+    tmp = str(tmp_path)
+    key = tmp_path / "key.agekey"
+    subprocess.run(["age-keygen", "-o", str(key)], check=True, capture_output=True)
+    recipient = subprocess.run(["age-keygen", "-y", str(key)], check=True, capture_output=True, text=True).stdout.strip()
+    secrets = {"alm_secrets": {"GitHub": {"client_secret": "s", "private_key": "k"}}}
+    (tmp_path / "plain.json").write_text(json.dumps(secrets))
+    encrypted = subprocess.run(["sops", "encrypt", "--age", recipient, str(tmp_path / "plain.json")], check=True, capture_output=True, text=True).stdout
+    assert "ENC[" in encrypted and '"k"' not in encrypted
+    (tmp_path / "secrets.enc.json").write_text(encrypted)
+    decrypt = ["bash", "-c", f'source "{BIN}/tofu-functions.sh" && decrypt_secrets "$1"', "_", tmp]
+    subprocess.run(decrypt, check=True, env=os.environ | {"SOPS_AGE_KEY_FILE": str(key)})
+    assert json.loads((tmp_path / "secrets.auto.tfvars.json").read_text()) == secrets
+    (tmp_path / "secrets.enc.json").unlink()
+    (tmp_path / "secrets.auto.tfvars.json").unlink()
+    subprocess.run(decrypt, check=True)
+    assert not (tmp_path / "secrets.auto.tfvars.json").exists(), "no encrypted file, nothing written"

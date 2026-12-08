@@ -85,12 +85,5 @@ done
 """
 
 [tasks."tools:test"]
-description = "Run every test_*.py in tools/, bootstrap/ and bin/ (no SonarQube or GitHub needed)"
-run = """
-#!/usr/bin/env bash
-set -euo pipefail
-for f in $(find $(ls -d tools bootstrap bin 2>/dev/null) -name 'test_*.py' | sort); do
-  m=$(echo "${f%.py}" | tr / .)
-  printf '%-40s ' "$m"; uv run python -m "$m" >/dev/null; echo ok
-done
-"""
+description = "pytest: the tests of tools/ and bin/ (tests/) and of the bootstrap (bootstrap/tests/); no SonarQube or GitHub needed. Usage: mise run tools:test [-- PYTEST_ARGS]"
+run = "uv run pytest"

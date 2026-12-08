@@ -454,8 +454,8 @@ When the first apply is done and the state manages everything:
 ### Steps and scripts
 
 Each script runs as a module from the repository root (`uv run python -m bootstrap.<group>.<name> --help`),
-has a `CONFIG` block with its defaults (command-line flags override them), and has a `test_<name>.py` beside
-it. Scripts talk to each other only through files.
+has a `CONFIG` block with its defaults (command-line flags override them), and has its tests in
+`tests/<group>/test_<name>.py`. Scripts talk to each other only through files.
 
 | Group | Rule |
 |---|---|
@@ -717,8 +717,8 @@ Other IDs are safe: main branches (`release/1.0`), bindings (`org/repo`) and lin
 ### Read-only by design
 
 SonarQube and GitHub are only read. The SonarQube client (`lib/sonar.py`) uses `ReadOnlySession`, which refuses
-every HTTP method except GET and HEAD (`lib/test_sonar.py` checks it). GitHub is read with
-`gh api --method GET` and no request body (`fetch/test_github.py` checks the command). No script runs `tofu`;
+every HTTP method except GET and HEAD (`tests/lib/test_sonar.py` checks it). GitHub is read with
+`gh api --method GET` and no request body (`tests/fetch/test_github.py` checks the command). No script runs `tofu`;
 `generate/moved.py` only reads a plan JSON you produced. The only writes are local files: `.bootstrap/`,
 `data/`, `environments/base.tfvars.json`, `imports.tf`, `moved.tf`,
 `moved_imports.tf`, and, through `tools.issue_form`, the issue form.
