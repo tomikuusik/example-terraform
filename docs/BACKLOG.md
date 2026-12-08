@@ -42,6 +42,17 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| SQ-129 | A second `generate` run loses the imports of the first | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
+| SQ-130 | Reserved names: a key or name that equals a generated file or a data kind is lost | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-131 | The generated issue form has an empty dropdown and a YAML anchor | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| SQ-132 | A form label inside an answer overrides the earlier answer | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| SQ-133 | Rename and delete drop the other blocks of an application or portfolio file | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-134 | A plan the guard refuses stays applicable locally | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| SQ-135 | Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-136 | `moved` blocks pile up and break a later create of an old key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-137 | `hcl.key` writes a key with a trailing newline bare | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
+| SQ-138 | Tests that assert too little or depend on the real repository | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-139 | Bootstrap details to verify: `moved.py` default, tag case, duplicated import IDs | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-109 | One definition of an environment and one base-plus-environment merge | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-110 | Trim `sonar-iac.toml` to the keys the whole repository honours | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-111 | Make the image reproducible and cheaper to build | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
@@ -80,6 +91,116 @@ Rules:
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
+
+### SQ-129: A second `generate` run loses the imports of the first
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![M](badges/size-m.svg) |
+| **What** | `write.py` records in `written.json` and `model.json` only what this run wrote, and `imports.py` builds `imports.tf` from them. A rerun without `--force` writes nothing, so `imports.tf` is rewritten empty; `--onboard a` then `--onboard b` loses a's imports, and a non-main environment gets imports for the last run only. Merge with the previous `written.json` / `model.json` unless `--force`; `reset` already clears them. |
+| **Why** | The next plan wants to create objects that exist: the apply fails or overwrites them. |
+| **Notes** | Ponytail audit 2026-12-08 (#2, #6), reproduced by the audit; confirmed in `write.py`: `written.json` holds only this run's paths. Related: SQ-96 (import addresses from the data files) would remove the dependency on the model. |
+| **Done when** | Tests: generate twice, and onboard two folders in turn; `imports.tf` of `main` and `test` keeps every import. |
+
+### SQ-130: Reserved names: a key or name that equals a generated file or a data kind is lost
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | A project key or gate name `terraform`, `outputs`, `variables`, `_team` or `moved` is written over by, or into, a generated file (`TeamFolder.file_for`, the bootstrap's name picker); a team folder named `applications`, `portfolios` or `quality_*` gets that kind's `variables.tf` / `outputs.tf` (`folders.py`: kind from the last path part). One set of reserved names, refused by the tools and avoided by the bootstrap. |
+| **Why** | The object is silently dropped or becomes invisible to rename and delete; `teams.tf` passes inputs the folder does not declare. |
+| **Notes** | Ponytail audit 2026-12-08 (#3: key `moved` reproduced), Clean maintainability review 2026-12-08 (L1: team `applications` reproduced). |
+| **Done when** | Tests: create with each reserved key is refused; the bootstrap renames such a file; a team named `applications` is refused. |
+
+### SQ-131: The generated issue form has an empty dropdown and a YAML anchor
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
+| **What** | `.github/ISSUE_TEMPLATE/sonarqube-project.yml` has `options: &id001 []` and `options: *id001`: PyYAML writes the shared list as an anchor, and with no team folder the list is empty. GitHub requires at least one option. Dump a copy of the list for each dropdown, and leave out the team dropdowns while there are no teams. |
+| **Why** | GitHub likely refuses the form, so the first team cannot be requested through it. |
+| **Notes** | Ponytail audit 2026-12-08 (#4); the anchor and the empty list are confirmed in the committed file. GitHub's behaviour is not checked (SQ-97 runs the flow). |
+| **Done when** | The generated form has no `&` / `*` anchor and no empty `options`; a test checks both. |
+
+### SQ-132: A form label inside an answer overrides the earlier answer
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
+| **What** | `issue_form.parse` starts a new field at every `### <label>` line, so a "Why?" text with `### Action` / `delete` / `### Project key` / `acme:victim` turns a create into a delete of another project. Refuse a body in which a form label appears twice. |
+| **Why** | The PR does something other than the issue's visible answers say; only PR review catches it. |
+| **Notes** | Ponytail audit 2026-12-08 (#7), reproduced by the audit; confirmed by reading `issue_form.py`. |
+| **Done when** | A test with a repeated label is refused with a clear message. |
+
+### SQ-133: Rename and delete drop the other blocks of an application or portfolio file
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | `projects.view_edits` replaces a file that lists the project with the one block it edited, so a file with modules `one` and `two` keeps only `one`. Refuse a view file with more than one block (as `projects.read` does for project files), or edit the block in place. |
+| **Why** | The next apply deletes the dropped application or portfolio in SonarQube. |
+| **Notes** | Ponytail audit 2026-12-08 (#8), reproduced by the audit; confirmed in `projects.py`. |
+| **Done when** | A test renames a project listed in a two-block view file: both blocks survive, or the tool refuses. |
+
+### SQ-134: A plan the guard refuses stays applicable locally
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
+| **What** | `bin/tofu-plan` writes `plan.tfplan` before `bin/project-guard` runs, and `bin/tofu-apply` applies any plan file. Delete the plan when the guard refuses. |
+| **Why** | `bin/tofu-apply main` after an ignored refusal deletes a project. CI is safe (`needs: plan`). |
+| **Notes** | Ponytail audit 2026-12-08 (#10), Clean sceptical review 2026-12-08 (F8); confirmed by reading `bin/tofu-plan`. |
+| **Done when** | A `tests/bin` case: a refused plan leaves no `plan.tfplan`. |
+
+### SQ-135: Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | `issue_actions` drops `service-` tags before resolving the old team's values, so a move from `s12` to `s13` keeps `service-12` next to `service-13`; the Tags field keeps the existing `sof-` / `service-` tags and accepts new ones with those prefixes. Refuse the prefixes in the Tags field and drop the old team's tags after resolving them. |
+| **Why** | Reports grouped by service or SOF code count the project twice. |
+| **Notes** | Clean sceptical review 2026-12-08 (F7), Ponytail audit 2026-12-08 (#15), both reproduced by the reviewers, not re-run. The prefixes' single home is in SQ-118. |
+| **Done when** | Tests: a move leaves only the new team's service tag; `sof-2` in the Tags field is refused. |
+
+### SQ-136: `moved` blocks pile up and break a later create of an old key
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
+| **What** | Rename `a` to `b`, back to `a`, then move it to another team: creating a new `b` fails with `Moved object still exists`. Drop the `moved` blocks a create conflicts with, and prune those whose source no environment's state holds (the bootstrap can check state; the day-to-day tool cannot, so at least the create case). |
+| **Why** | The check refuses the PR, so nothing is misapplied, but the issue flow is stuck until someone edits `moved.tf` by hand. |
+| **Notes** | Clean sceptical review 2026-12-08 (F9), reproduced by the reviewer. |
+| **Done when** | A test of that sequence creates `b` and passes `tofu validate`. |
+
+### SQ-137: `hcl.key` writes a key with a trailing newline bare
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![XS](badges/size-xs.svg) |
+| **What** | `KEY.match` with `$` accepts `"a\n"`, so the file does not parse. Use `KEY.fullmatch`. |
+| **Why** | A SonarQube group or link name ending in a newline breaks the bootstrap output. |
+| **Notes** | Ponytail audit 2026-12-08 (#16); confirmed in `hcl.py`. |
+| **Done when** | A test: `key("a\n")` is quoted. |
+
+### SQ-138: Tests that assert too little or depend on the real repository
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
+| **What** | `refused()` in `tests/test_issue_to_project.py` checks only the exception type; `environments/test/tests/test.tftest.hcl` compares two empty maps; the `setting_key` run in `modules/project/tests/project.tftest.hcl` triggers two validations at once; `test_environments_list` pins `["main", "test"]` from the real repo; `modules/application` and `modules/portfolio` have one test each and no validation of `visibility` / `selection_mode`. |
+| **Why** | A refusal for the wrong reason passes; adding an environment breaks an unrelated test. |
+| **Notes** | Clean maintainability review 2026-12-08 (Tests), Clean sceptical review 2026-12-08 (F15). |
+| **Done when** | Each case asserts the message or the value it is about; the environment test uses a fixture repo; the two modules validate and test their enums. |
+
+### SQ-139: Bootstrap details to verify: `moved.py` default, tag case, duplicated import IDs
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
+| **What** | Check and fix if real: `moved.py:93` uses `setdefault`, which does not replace a null attribute, so the rule may never fire on real plan JSON; derived tags are written with their raw case (`hcl.py:103`) but compared lower-cased (`projects.py:29`); `moved_rules.toml` repeats the import IDs of `resources.py`. |
+| **Why** | A move rule that never fires leaves a destroy-and-create in the plan. |
+| **Notes** | Clean maintainability review 2026-12-08 (L7), from a helper's read-through that the reviewer did not re-check. Unverified. |
+| **Done when** | Each claim is reproduced in a test and fixed, or noted here as not a defect. |
 
 ### SQ-109: One definition of an environment and one base-plus-environment merge
 
@@ -178,7 +299,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
 | **What** | One `Json` type (`common.py` and `hcl.py`); one home for the `sof-` / `service-` prefixes (4 places); drop the pass-through `ProjectStore.read/write`, the `Result`-to-tuple unpacking in `apply_request` and the double `stale()` in `folders.run`; select ruff `B`, `UP`, `E` and fix or ignore in config; respect the line length. |
 | **Why** | Duplicates drift; `B` and `UP` catch real bugs at no cost today. |
-| **Notes** | Maintainability review 2026-12-08 (Low). Taste where noted in the review. |
+| **Notes** | Maintainability review 2026-12-08 (Low). Taste where noted in the review. Also: `resources.import_id` is called only by tests; `FORCE=0` / `NO_GITHUB=false` count as set (`bootstrap/.../cli.py`); `VIEWS` names two different constants (Clean maintainability review 2026-12-08 L2, Taste; Ponytail audit 2026-12-08 #18). |
 | **Done when** | `uv run ruff check` with the new rules passes; no duplicate definitions left. |
 
 ### SQ-119: Tests depend on the developer's mise and on import-time state
@@ -308,7 +429,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
 | **What** | Put the concurrency group on the apply job only (`apply-<env>`), PR plans per ref with cancel-in-progress; raise the plan artifact retention to the approval window (`.github/workflows/ci.yml`, `environment.yml`). |
 | **Why** | GitHub keeps one pending run per group: a queued PR plan cancels a pending main apply, which then never runs. |
-| **Notes** | Both reviews 2026-12-08 (from GitHub's documented semantics; not run, see SQ-97). |
+| **Notes** | Both reviews 2026-12-08 (from GitHub's documented semantics; not run, see SQ-97). Also `-lock-timeout` on the plan (Ponytail audit 2026-12-08 #5). Repeated by Clean maintainability review 2026-12-08 (H1), Clean sceptical review 2026-12-08 (F3), Ponytail audit 2026-12-08 (#5). |
 | **Done when** | `actionlint` passes; the README CI section states the groups and the approval window; checked on GitHub with SQ-97. |
 
 ### SQ-103: CI order: apply only after the checks pass, and `test` before `main`
@@ -338,7 +459,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | One error base class caught in `command.py` dispatch with `OSError`, `json.JSONDecodeError`, `csv.Error`; library code raises instead of `sys.exit`; drop the `.format(env=…)` on `plan-csv --plan`. |
 | **Why** | A missing plan, unknown environment or bad CSV should give one line, not a stack trace. |
-| **Notes** | Maintainability review 2026-12-08; confirmed: `sonar-iac plan-csv nope` raises FileNotFoundError. |
+| **Notes** | Maintainability review 2026-12-08; confirmed: `sonar-iac plan-csv nope` raises FileNotFoundError. Also: `plan-csv --out` runs `str.format` on the path; `folders` on a templated key; `issue` with a missing form file; `match_projects.py` on a missing input or bad pattern; domain code calls `sys.exit` (Clean maintainability review 2026-12-08 M5, Ponytail audit 2026-12-08). |
 | **Done when** | Tests: `plan-csv` with no plan, `cleanup` with a missing and an empty CSV each exit 1 with one message and no traceback. |
 
 ### SQ-106: Module tests run provider 0.16.31 while the environments apply 0.16.30
