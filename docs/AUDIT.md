@@ -15,8 +15,8 @@ Writes `.reports/candidates.json` (`candidates`, `exempt`). A suggestion, never 
 
 | Kind | Rule | Source |
 |---|---|---|
-| gate | `unused`: no project uses it (after `_team.yml`, `project_overrides`), not `is_default` | data files |
-| gate | `duplicate`: same conditions as another gate, `merge_into` = the default, else most used, else first slug | data files |
+| gate | `unused`: no project's `quality_gate` (its own or its team's `local.team`) refers to it, not `is_default` | data files |
+| gate | `duplicate`: same conditions as another gate, `merge_into` = the default, else most used, else first module name | data files |
 | profile | `unused`: no project uses it, not a default, no profile's `parent` | data files |
 | project | `never_analyzed`, `stale` (no analysis for 180 days), `empty` (0 lines of code) | `--usage` |
 | project | `unmanaged`: in SonarQube, no project file | `--usage` |
@@ -25,17 +25,18 @@ Writes `.reports/candidates.json` (`candidates`, `exempt`). A suggestion, never 
   counted: give it a file, or delete it, before deleting a gate or profile.
 - **`/` in a gate / profile name:** never a candidate. The provider cannot associate it, so the files do not show
   who uses it. Rename it in SonarQube first.
-- **Exemption:** `cleanup_exempt: "<reason> until <YYYY-MM-DD>"` in a project, gate or profile file keeps it in
+- **Exemption:** `cleanup_exempt = "<reason> until <YYYY-MM-DD>"` in a project, gate or profile module block keeps it in
   `exempt` through that date, then it is a candidate again with the reason in its evidence.
 - **`never_analyzed`** is listed at once: the API gives no creation date, so a project created through a PR shows
   up until its first analysis.
 - **Extra project folders** are found only at `environments/<env>/projects/`. Projects kept elsewhere are not
-  counted, which can list a gate as unused wrongly.
+  counted, which can list a gate as unused wrongly. So are projects that name a gate or profile by anything but
+  `var.gates.<module>.name` / `var.profiles.<module>.name`.
 
 ### The usage file
 
 A JSON list of `{key, name?, lastAnalysisDate?, ncloc?}`: `api/projects/search` (paged, `ps=500`) joined with
-`api/measures/search?metricKeys=ncloc` (100 keys per call). No script in this repository builds it yet (SQ-44).
+`api/measures/search?metricKeys=ncloc` (100 keys per call): `.github/scripts/sonar-usage.sh`.
 
 **The token needs *Administer System*.** `api/projects/search` refuses anything less. A Browse-only token can call
 `api/components/search_projects`, but that lists only the projects the token can browse, so stale and unmanaged
@@ -55,7 +56,8 @@ jq -r '["key","action"], (.candidates[] | select(.kind=="project" and .rule!="un
 mise run project:cleanup -- decisions.csv
 ```
 
-`project:cleanup` deletes the files and the keys in applications / portfolios, and writes
+`project:cleanup` deletes the files and the keys in applications / portfolios, rewrites the folders' generated
+files, and writes
 `.reports/delete_in_sonarqube.csv` with each project's `state rm`. Run those in every environment, apply, then
 delete the projects in SonarQube by hand: `sonarqube_project` has `prevent_destroy`, OpenTofu never deletes one.
 An `unmanaged` project has no file: delete it in SonarQube, or give it a file.
@@ -64,7 +66,8 @@ An `unmanaged` project has no file: delete it in SonarQube, or give it a file.
 
 ```bash
 jq -r '.candidates[] | select(.kind=="gate" and .rule=="unused") | .file' .reports/candidates.json | xargs rm
-mise run schemas
+mise run folders
+mise run issue-form
 ```
 
 The only kind removed end to end: gates have no `prevent_destroy`, so the apply deletes them in SonarQube.
@@ -73,19 +76,18 @@ The only kind removed end to end: gates have no `prevent_destroy`, so the apply 
 
 Two passes:
 
-1. Point every use at `merge_into`: project files, `_team.yml`, and `project_overrides` in `environments/*/main.tf`
-   (by hand). For the YAML files:
+1. Point every use at `merge_into`: `var.gates.<gate>.name` in project files and `_team.tf`. The
+   `approved-cleanup` label does it for one gate (`tools/approve_cleanup.py`, tested); for all of them:
 
    ```bash
    jq -r '.candidates[] | select(.rule=="duplicate") | "\(.id|ltrimstr("gate:")) \(.merge_into)"' .reports/candidates.json |
    while read -r g t; do
-     grep -rlE "^quality_gate: *\"?$g\"? *$" projects environments --include='*.yaml' --include='_team.yml' |
-       xargs -r sed -i -E "s/^quality_gate: *\"?$g\"? *$/quality_gate: $t/"
+     grep -rlE "\bvar\.gates\.$g\.name\b" data/projects environments --include='*.tf' |
+       xargs -r sed -i -E "s/\bvar\.gates\.$g\.name\b/var.gates.$t.name/g"
    done
-   grep -n 'quality_gate *=' environments/*/main.tf
    ```
 
-   Check `git diff` before committing (this loop is not tested).
+   Check `git diff` before committing (the loop was tried once on sample files, not tested in CI).
 2. Run `cleanup:candidates` again: the merged gates are now `unused`; delete them as above. One apply moves the
    projects to the kept gate and deletes the duplicates.
 
@@ -97,9 +99,9 @@ identical profiles (that needs `api/qualityprofiles/compare`).
 
 One at a time, in this order:
 
-1. `tofu -chdir=environments/<env> state rm 'module.stack.module.profile["<lang>/<slug>"]'`
+1. `tofu -chdir=environments/<env> state rm 'module.profiles.module.<module>'`
    in every environment (`prevent_destroy`): the profile, its editor grants and rules leave the state.
-2. Delete its file, `mise run schemas`.
+2. Delete its file, then `mise run folders` and `mise run issue-form`.
 3. Apply: nothing changes for the profile.
 4. Delete the profile in SonarQube by hand.
 

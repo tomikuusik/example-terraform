@@ -1,4 +1,4 @@
-"""Project files and their folders (modules/data main.tf, modules/project)."""
+"""Project files and their folders (data/projects/<team>, modules/project)."""
 
 import re
 from datetime import datetime

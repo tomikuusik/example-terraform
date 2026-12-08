@@ -218,31 +218,12 @@ mise run bootstrap:try -- SNAPSHOT_DIR [SETTINGS_FILE]
 project of the snapshot doesn't get exactly one file. After a refactor, compare two runs' `OUT=` folders with
 `diff -r`.
 
-### Move profiles into `module.profile`
-
-For a state applied before SQ-69, where profiles and their editor grants (and rules, if applied) sit directly
-in `module.stack`. Without moves, the plan would destroy them, which `prevent_destroy` stops.
-
-1. Plan the environment and save `plan.json` (`mise run tofu:plan -- <env>`).
-2. Write the moves, then check them:
-
-   ```bash
-   mise run moved:generate -- --dry-run
-   mise run moved:generate
-   ```
-
-   It pairs each delete with its create by name and language (profiles), profile and group or user (editor
-   grants), profile key and rule (rules), and writes `moved` blocks into `environments/main/moved.tf`.
-3. Plan again: only moves, 0 to destroy. Apply, then the generated blocks may be deleted.
-
-For an environment other than `main`, pass `--plan environments/<env>/plan.json --root environments/<env>`.
-
 ### Manage the GitHub integration and bindings
 
 With `manage_alm: false` (the default), `alm` in `environments/base.tfvars.json` holds each GitHub integration key-only
 (`managed = false`): OpenTofu never creates, changes or deletes it, and `config.md` lists it under "Not
 managed". The bindings are managed anyway: every project bound to GitHub gets a `binding` in its own file
-(never in `_team.yml`), imported by `imports.tf`. To manage the integration too:
+(never in `_team.tf`), imported by `imports.tf`. To manage the integration too:
 
 1. In the settings file (`bootstrap/bootstrap.yaml`, or the file `SETTINGS` points to), set:
 
@@ -478,8 +459,8 @@ it. Scripts talk to each other only through files.
 | `permission_set_names` | `admin`, `developer`, `reader`, `scanner` | Name for a set of permissions. Other combinations get `set-<permissions>`. |
 | `ignore_groups` | `[Anyone]` | Groups never managed. |
 | `standard_tags` | `[]` | Tags every project must carry. |
-| `factor_team_defaults` | `true` | Values shared by every project of an `s<service_id>` folder go to its `_team.yml`. |
-| `min_projects_for_team_defaults` | `2` | Fewest projects a folder needs for a `_team.yml`. |
+| `factor_team_defaults` | `true` | Values shared by every project of an `s<service_id>` folder go to its `_team.tf` (`local.team`), and each project names them. |
+| `min_projects_for_team_defaults` | `2` | Fewest projects a folder needs for a `_team.tf`. |
 | `manage_alm` | `false` | `false` writes the GitHub integrations key-only (`managed = false`) to `alm` in `environments/base.tfvars.json`; `true` writes each key with its `url`, `app_id`, `client_id`, to be managed. GitHub bindings are written to project files either way. |
 | `add_matched_bindings` | `false` | `true` writes each `suggested_binding` as a real binding. |
 | `matched_binding_alm` | empty | Integration key for those bindings. Empty: the only GitHub integration in SonarQube. |
@@ -506,17 +487,19 @@ requests, default 8).
 | `data/projects/_cleanup/` | Never analyzed, or the last analysis is more than `cleanup_after_days` before the fetch. |
 | `data/projects/_conflict/` | The GitHub match is ambiguous. The project is generated with the values it has. Fix the key, the repository or the pattern, then run `transform` and `generate` again. |
 | `data/projects/_unowned/` | No GitHub repository for the key, or the repository has no `service_id`. |
-| `data/projects/s<service_id>/` | Otherwise. Values shared by all its projects go to its `_team.yml`. |
+| `data/projects/s<service_id>/` | Otherwise. Values shared by all its projects go to its `_team.tf`. |
 
-`_cleanup/`, `_conflict/` and `_unowned/` get no shared defaults, so you can move a file out of them without
-changing the project.
+`_cleanup/`, `_conflict/` and `_unowned/` get no shared values. To move a project out of one, use a `move` row in
+`mise run project:cleanup` or the issue form's `move`: the address includes the team folder, so the move needs a
+root `moved` block, which they write.
 
 What `generate` writes for gates and profiles:
 
-- `data/quality_gates/<slug>.yaml`: every gate except built-in ones such as "Sonar way". Name, default flag,
+- `data/quality_gates/<slug>.tf`: every gate except built-in ones such as "Sonar way". Name, default flag,
   conditions.
-- `data/quality_profiles/<language>/<slug>.yaml`: every profile except built-in ones. Name, language,
-  parent, default flag, editors. Not the rules.
+- `data/quality_profiles/<language>_<slug>.tf`: every profile except built-in ones. Name, language,
+  parent (a managed parent as `module.<x>.name`), default flag, editors, the rules that differ from the parent
+  (`activate`, `deactivate`).
 
 ### Import classes
 
@@ -673,9 +656,14 @@ Other IDs are safe: main branches (`release/1.0`), bindings (`org/repo`) and lin
 ### Limits
 
 - **Built-in project links.** `generate` leaves links of built-in types (`homepage`, `ci`, `issue`, `scm`,
-  `scm_dev`) out, because SonarQube can't delete them. A state that already manages such links needs the
-  [root README migration](../README.md#stop-managing-built-in-project-links); `moved:generate` can't forget
-  them, because `removed {}` takes the whole `sonarqube_project_links.this`.
+  `scm_dev`) out, because SonarQube can't delete them. A taken-over state that manages such links plans their
+  delete; `moved:generate` can't forget them, because `removed {}` takes the whole `sonarqube_project_links.this`.
+  Remove the planned link deletes from the state instead (the links stay in SonarQube), in a change of their own:
+
+  ```bash
+  jq -r '.resource_changes[] | select(.type=="sonarqube_project_links" and .change.actions==["delete"]) | .address' \
+    environments/<env>/plan.json | xargs -d '\n' tofu -chdir=environments/<env> state rm
+  ```
 
 ## Explanation
 

@@ -3,8 +3,9 @@
 The root module for the instance the data describes. It sets up the provider, the backend and the secrets,
 takes the platform data as its variables (`../base.tfvars.json`, with its own `terraform.auto.tfvars.json` over it:
 `base.tf`), and calls `modules/platform` with one input
-per value (their checks and the instance-wide resources), `modules/data` with the data folder (`data/`), and
-`modules/stack` with the conventions and the data. To add another instance, see
+per value (their checks and the instance-wide resources), then the data folders as modules: `data/quality_gates`,
+`data/quality_profiles`, one module per `data/projects/<team>` (`teams.tf`), `data/applications` and
+`data/portfolios`. To add another instance, see
 [Add another environment](../../README.md#add-another-environment).
 
 ## Run OpenTofu

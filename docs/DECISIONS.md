@@ -2,6 +2,13 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: docs for the HCL layout (SQ-81, branch `hcl-data`)
+
+| Decision | Why |
+|---|---|
+| Deleted the migrations for states applied before this layout: "Stop managing built-in project links" (its `state rm` loop moved to the bootstrap's takeover limit) and "Move profiles into `module.profile`". "Environment options" is gone with `modules/data`. | HCL setups are bootstrapped from scratch; a takeover still needs the link step. |
+| `docs/AUDIT.md` follows the tools: module names, `var.gates.<m>.name`, `mise run folders`, the profiles' `state rm` address. | Its commands must run. |
+
 ## 2026-12-08: a plan that deletes or replaces a project fails (SQ-80, branch `hcl-data`)
 
 | Decision | Why |

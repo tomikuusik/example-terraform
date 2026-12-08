@@ -1,9 +1,10 @@
 # SonarQube configuration as code
 
 This repository manages a SonarQube instance with OpenTofu and the
-[`jdamata/sonarqube`](https://registry.terraform.io/providers/jdamata/sonarqube) provider. YAML and HCL
-data files describe the instance: one file per project, defaults per team folder, instance-wide conventions,
-quality gates and quality profiles.
+[`jdamata/sonarqube`](https://registry.terraform.io/providers/jdamata/sonarqube) provider. HCL data files
+describe the instance: one `module` block per project, gate, profile, application and portfolio, shared values
+per team folder, and the instance-wide platform data. Objects refer to each other by reference
+(`var.gates.strict.name`, `module.java_base.name`), so `tofu validate` checks every dependency.
 
 The data files are the source of truth. You create, change, rename and delete projects by editing them, by
 hand or through the GitHub issue form, which opens a pull request. The helpers in [`tools/`](tools/README.md)
@@ -80,25 +81,38 @@ Before your first `tofu apply`, replace the Artifactory placeholders of the back
 
 ### Add a project
 
-1. Create `data/projects/<team>/<KEY>.yaml`. For the fields, see [Project file](#project-file). Alternatively,
-   open the GitHub issue form; a maintainer's `approved-request` label turns it into a pull request.
+1. Open the GitHub issue form; a maintainer's `approved-request` label turns it into a pull request. Or, by
+   hand, create `data/projects/<team>/<KEY>.tf` (`:` becomes `_`) with one `module` block (see
+   [Project file](#project-file)) and run `mise run folders`, which adds the key to the folder's `outputs.tf`.
 2. Open a pull request: CI plans it in every environment. Merging it to `main` applies it.
 
 ### Add a quality gate, quality profile or team folder
 
-1. Add the file (`data/quality_gates/<slug>.yaml`, `data/quality_profiles/<language>/<slug>.yaml`) or
-   the folder (`data/projects/<team>/`). A profile's rules are relative to its parent:
+1. Add the file or the folder, one `module` block per file:
 
-   ```yaml
-   rules:
-     activate:
-       java:S138: { severity: MAJOR, params: { max: "100" } }   # activate, or override an inherited rule
-       java:S1192: {}                                           # the rule's default severity and params
-     deactivate: [java:S1186]                                   # a parent rule turned off
-   ```
-2. Regenerate the issue form dropdowns:
+   - a gate: `data/quality_gates/<slug>.tf`, `module "<slug>"` with `source = "../../modules/gate"`, `name`,
+     `conditions`;
+   - a profile: `data/quality_profiles/<language>_<slug>.tf`, `module "<language>_<slug>"` with
+     `source = "../../modules/profile"`. Its rules are relative to its parent; a managed parent is a reference:
+
+     ```hcl
+     module "java_strict" {
+       source     = "../../modules/profile"
+       name       = "Strict Java"
+       language   = "java"
+       parent     = module.java_base.name # or a built-in profile's name, "Sonar way"
+       activate   = { "java:S138" = { severity = "MAJOR", params = { max = "100" } }, "java:S1192" = {} }
+       deactivate = ["java:S1186"] # parent rules turned off
+     }
+     ```
+
+   - a team: the folder `data/projects/<team>/`, optionally with a `_team.tf` (see [Project file](#project-file)).
+
+2. Regenerate the folders' generated files (`outputs.tf`, `variables.tf`, `terraform.tf`, `environments/main/teams.tf`)
+   and the issue form dropdowns:
 
    ```bash
+   mise run folders
    mise run issue-form
    ```
 
@@ -109,14 +123,15 @@ Developer edition or higher. Nothing checks the edition: on Community Build, a b
 
 1. Make sure the GitHub integration is in `alm` in `environments/base.tfvars.json` (or the environment's file), managed or key-only. See
    [Add the GitHub integration](#add-the-github-integration).
-2. Add a `binding` to the project file, or to `_team.yml` for every project of the folder:
+2. Add a `binding` to the project's module block:
 
-   ```yaml
-   binding:
-     alm: my-github                  # key in alm (platform data)
-     repository: my-org/billing      # <org>/<repo>
-     monorepo: false                 # true: several projects share the repository
-     summary_comment_enabled: true   # optional
+   ```hcl
+   binding = {
+     alm                     = "my-github"      # key in alm (platform data)
+     repository              = "my-org/billing" # <org>/<repo>
+     monorepo                = false            # true: several projects share the repository
+     summary_comment_enabled = true             # optional
+   }
    ```
 
 3. Plan and apply. The plan creates `sonarqube_github_binding.this[0]` in the project's module.
@@ -178,7 +193,9 @@ integration, deletes it in SonarQube unless you first run
 After the bootstrap, these folders hold the projects that need a decision. `.bootstrap/reports/config.md`
 says why each project landed there.
 
-- To keep a project, move its file into its `s<service_id>/` folder.
+- To keep a project, move it into its `s<service_id>/` folder with a `move` row in the CSV below, or the issue
+  form's `move` ([Move a project to another team](#move-a-project-to-another-team)). Moving the file by hand
+  plans a delete.
 - To remove a project, follow [Delete a project](#delete-a-project).
 - To decide many at once, fill in `.bootstrap/reports/projects.csv` and run
   `mise run project:cleanup -- .bootstrap/reports/projects.csv`.
@@ -209,12 +226,14 @@ associations attached to the project are recreated. For details, see
 `sonarqube_project` has `prevent_destroy`, and OpenTofu can't `removed {}` a single module instance. So you
 remove the project from the state, and it stays in SonarQube.
 
-1. Delete the project file and its key in applications and portfolios. Alternatively, use the issue form
-   with action `delete`.
-2. Before the apply, in each environment, remove the project from the state:
+1. Use the issue form with action `delete`: it deletes the file and the key in applications and portfolios,
+   and the pull request gives the `state rm`. By hand: delete the file and its `var.projects["KEY"]` entries,
+   then run `mise run folders`.
+2. Before the apply, in each environment, remove the project from the state. The address is the team's module
+   and the project's module name, as in its file:
 
    ```bash
-   tofu -chdir=environments/<env> state rm 'module.stack.module.project["KEY"]'
+   tofu -chdir=environments/<env> state rm 'module.team_<team>.module.<module>'
    ```
 
 3. Plan and apply.
@@ -251,7 +270,7 @@ not found`.
 
 An environment is one root module per SonarQube instance, for example a test instance.
 [environments/example](environments/example/README.md) shows every option once: its differences from the
-shared platform data in `terraform.auto.tfvars.json`, extra projects, an override, and resources only that environment has.
+shared platform data in `terraform.auto.tfvars.json`, its own team folder, and resources only that environment has.
 
 1. Copy `environments/example` (or `environments/main`; after a bootstrap, only `environments/main` is left) to `environments/<env>`.
 2. Give it its own backend workspace in `terraform.tf`, and the GitHub Environments `<env>` and
@@ -262,11 +281,11 @@ shared platform data in `terraform.auto.tfvars.json`, extra projects, an overrid
    (the environment wins, `null` removes a base key), any other variable (lists included) replaced whole.
    A change to the base reaches every environment; try it in one environment's file first, then move it.
    Keep `base.tf` and `variables.tf` as copied: every root has the same two files (`mise run check` compares them).
-4. In its `main.tf`, keep only what differs: `extra_projects_dirs`, `exclude_projects`, `project_overrides`
-   on `module "data"`. Put resources only it has in their own
-   `.tf` files next to `main.tf`; they may use the modules' outputs.
-
-For what each option accepts, see [Environment options](#environment-options).
+4. In its `main.tf`, call the folders it manages, whole: the shared `data/quality_gates`, `data/quality_profiles`,
+   the `data/projects/<team>` folders it has, or its own `environments/<env>/projects/<team>` (one `module` each,
+   as `environments/example/main.tf` does), and give the views the merged `projects` of those team modules. Only
+   `environments/main` gets a generated `teams.tf`. Put resources only it has in their own `.tf` files next to
+   `main.tf`; they may use the modules' outputs. Run `mise run folders` for its own team folders.
 
 ### Fix a plan that fails after a change in the UI
 
@@ -275,28 +294,9 @@ For some objects changed outside OpenTofu, the provider fails instead of plannin
 | Error | Cause | Fix |
 |---|---|---|
 | `No quality gate has been found for name X` | The gate was renamed in the UI. Gates are read by name. | Rename it back in the UI. |
-| `Project 'X' not found` (reading an association) | The project was deleted in the UI. | `tofu state rm 'module.stack.module.project["X"]'`. The plan recreates the project, without its history. |
+| `Project 'X' not found` (reading an association) | The project was deleted in the UI. | `tofu state rm 'module.team_<team>.module.<module>'`. The plan recreates the project, without its history. |
 | `User with login 'X' is not found` | The user was deactivated. | Remove their `user_roles` entries. |
 | `Insufficient privileges` reading a project just created | The token's user has no *Browse* on it. | Grant it, then `tofu untaint` the project. It exists, and a replace would hit `prevent_destroy`. |
-
-### Stop managing built-in project links
-
-Do this once, if an environment's state already manages links of a built-in type (`homepage`, `ci`,
-`issue`, `scm`, `scm_dev`). SonarQube refuses to delete those links, so they must leave the state.
-
-1. Remove them from the project files. `mise run check` names each one.
-2. In each environment, plan to a file and remove the planned link deletes from the state. The links stay in
-   SonarQube:
-
-   ```bash
-   tofu -chdir=environments/<env> plan -out=plan.tfplan
-   tofu -chdir=environments/<env> show -json plan.tfplan > plan.json
-   jq -r '.resource_changes[] | select(.type=="sonarqube_project_links" and .change.actions==["delete"]) | .address' plan.json \
-     | xargs -d '\n' tofu -chdir=environments/<env> state rm
-   ```
-
-   This also stops managing custom links you removed in the same change, so make this change on its own.
-3. Plan again. It shows no link changes.
 
 ### Run OpenTofu in CI
 
@@ -450,31 +450,39 @@ there. Until the first `generate`, the defaults and `data/` hold an empty skelet
 
 ### Project file
 
-```yaml
-# data/projects/s4711/my-org_billing.yaml
-key: my-org:billing          # required
-name: Billing Service        # required; set at creation only
-sof_code: SOF-12             # tag sof-sof-12
-service_id: "4711"           # tag service-4711
-quality_gate: strict         # slug = file name in data/quality_gates/
-quality_profiles: { java: my-java }
-tags: [pci]
-group_roles: { Team Search: reader }   # group => permission set (permission_sets, platform data)
-user_roles: { ci-billing: scanner }    # lower-case logins only
-exclude_standard_groups: []
-settings: { sonar.dbcleaner.daysBeforeDeletingClosedIssues: "90" }
-multi_settings: { sonar.exclusions: ["**/generated/**", "**/*.min.js"] }
-field_settings:
-  sonar.issue.ignore.multicriteria: [{ ruleKey: "java:S1135", resourceKey: "**/legacy/**" }]
-links: { Runbook: https://wiki.example.com/billing }   # no built-in types
-main_branch: master
-new_code_period: { type: NUMBER_OF_DAYS, value: "14" }
-binding: { alm: my-github, repository: my-org/billing }   # key in alm (platform data)
-cleanup_exempt: "kept for the audit until 2027-06-30"     # ignored by OpenTofu
+```hcl
+# data/projects/s4711/my-org_billing.tf
+module "my_org_billing" {
+  source           = "../../../modules/project"
+  key              = "my-org:billing"      # required
+  name             = "Billing Service"     # required; set at creation only
+  conventions      = var.conventions       # required: the platform's conventions
+  quality_gate     = var.gates.strict.name # a gate module in data/quality_gates
+  quality_profiles = { java = var.profiles.java_my_java.name }
+  tags             = concat(local.team.tags, ["pci", "sof-sof-12", "service-4711"])
+  group_roles = merge(local.team.group_roles, {
+    "Team Search" = "reader" # group => permission set (permission_sets, platform data)
+  })
+  user_roles              = { ci-billing = "scanner" } # lower-case logins only
+  exclude_standard_groups = []
+  settings                = { "sonar.dbcleaner.daysBeforeDeletingClosedIssues" = "90" }
+  multi_settings          = { "sonar.exclusions" = ["**/generated/**", "**/*.min.js"] }
+  field_settings = {
+    "sonar.issue.ignore.multicriteria" = [{ ruleKey = "java:S1135", resourceKey = "**/legacy/**" }]
+  }
+  links           = { Runbook = "https://wiki.example.com/billing" } # no built-in types
+  main_branch     = "master"
+  new_code_period = { type = "NUMBER_OF_DAYS", value = "14" }
+  binding         = { alm = "my-github", repository = "my-org/billing" } # key in alm (platform data)
+  cleanup_exempt  = "kept for the audit until 2027-06-30"                # no effect on SonarQube
+}
 ```
 
-`_team.yml` takes the same fields except `key`, `name`, `sof_code`, `service_id` and `cleanup_exempt`. The
-variables of `modules/project` (and their validations) are the complete definition.
+`_team.tf` holds the values a team's projects share, as `locals { team = { … } }` with the same fields as a
+project except `key`, `name`, `conventions` and `cleanup_exempt`. A project uses only what it names:
+`local.team.<field>`, or `merge(…)` / `concat(…)` with its own values. The variables of `modules/project` (and
+their validations) are the complete definition. The tools read and rewrite these forms; other expressions in a
+project file are kept, but a tool that has to change that attribute refuses (edit it by hand).
 
 ### Environment variables
 
@@ -492,18 +500,6 @@ and mise loads it for every `mise run` and `mise exec`. The template is `.mise.l
 After a bootstrap, `.bootstrap/reports/config.md` lists exactly which secret keys the generated data needs.
 The checks need none of them: `check`, `validate` and `tools:test` run without SonarQube. CI's plan and apply
 take them from each environment's GitHub Environments ([Run OpenTofu in CI](#run-opentofu-in-ci)).
-
-### Environment options
-
-Options of `module "data"` in `environments/<env>/main.tf`. The platform data is the root's variables: `environments/base.tfvars.json`, with its `terraform.auto.tfvars.json` over it.
-
-| Option | Effect |
-|---|---|
-| `extra_projects_dirs` | More project folders, same layout as `data/projects/`. A key in both `data/projects/` and an extra folder fails the plan. |
-| `exclude_projects` | Keys not managed in this environment. They also leave its applications and portfolios. Excluding a project the environment already manages needs the `state rm` from [Delete a project](#delete-a-project). |
-| `project_overrides` | Per key, fields that win over the project file. An unknown key, or a field a project file can't have, fails the plan. |
-
-`mise run check` validates every `environments/*/`, with the project folders it calls.
 
 ### Checks
 
@@ -530,8 +526,7 @@ CI does not run them: run them before you push. `pre-commit install` runs the sa
 - **Built-in link types.** Project links named like a built-in type (`homepage`, `ci`, `issue`, `scm`,
   `scm_dev`, any case) are refused by the plan. SonarQube types a link by its lower-cased
   name and refuses to delete these types (`Provided link cannot be deleted`), so deleting the project or the
-  link would fail the apply. The scanner sets them (`sonar.links.*`). See
-  [Stop managing built-in project links](#stop-managing-built-in-project-links).
+  link would fail the apply. The scanner sets them (`sonar.links.*`).
 - **Project names.** A project's `name` is set at creation only. Provider 0.16.30 would replace the
   project, which `prevent_destroy` refuses, so later changes in its file are ignored. Rename it in the UI.
 - **Quality profiles.** A profile is never replaced. Provider 0.16.30 replaces on a `name`, `language` or
@@ -549,41 +544,45 @@ variables are the platform data: `environments/base.tfvars.json`, with its `terr
 merged in `base.tf`; environment resources that need it use `local.*`. It calls three modules, top to bottom:
 
 1. `modules/platform` takes each platform value as its own input, checks it and creates the instance-wide
-   resources (`main.tf`). Groups the template grants must wait for go in its `after` input.
-2. `modules/data` reads the data files (`data/`) and applies the environment's project options
-   (extra folders, excludes, overrides) and precedence: only what the files set, gate and profile slugs
-   as names. It checks the files and has no provider and no resources.
-3. `modules/stack` gets the conventions (the root variables) and the data, one typed variable per
-   value, and creates the content (`main.tf`): the gates and profiles, then the projects (one
-   `modules/project` each, which applies and checks the conventions: standard groups and tags, permission
-   sets into permissions), then the applications and portfolios.
-   The environment calls
-   it with `depends_on = [module.platform]`, so new projects get the template's grants and bindings find
-   their integration; the projects also wait for the gates and profiles. Any value of the same shape can replace a root variable or `module.data`
-   output, one domain at a time.
+   resources (`main.tf`). Groups the template grants must wait for go in its `after` input. It outputs
+   `conventions`: what every project follows.
+2. Each data folder is a module: `data/quality_gates` (`module.gates`) and `data/quality_profiles`
+   (`module.profiles`) output `all`, module name to object.
+3. Each team folder (`module.team_<folder>`, in `teams.tf`) gets `module.gates.all`, `module.profiles.all` and
+   the conventions, and calls `modules/project` once per file, which applies and checks the conventions:
+   standard groups and tags, permission sets into permissions. It waits for `module.platform`
+   (`depends_on`), so new projects get the template's grants and bindings find their integration. The teams'
+   `projects` outputs merge into `local.projects`.
+4. `data/applications` and `data/portfolios` take `local.projects` (and the applications), so a view
+   refers to each project as `var.projects["KEY"]`.
+
+`tofu validate` checks every reference: a gate, profile, project or parent that doesn't exist fails it.
 
 Nothing checks the SonarQube edition: what the data files contain is applied. Applications and bindings
 need Developer edition or higher, portfolios Enterprise or higher; on a lower edition, their apply fails.
 
-Resources only one environment has go in plain `.tf` files in `environments/<env>/`, next to
-`module "stack"`. The outputs of `module "stack"` (`projects`, `projects_resolved`, `quality_gate_names`, `quality_profile_names`)
-and `module "platform"` (`alm_keys`), and the root variables, give them the keys and names to refer to.
+Resources only one environment has go in plain `.tf` files in `environments/<env>/`, next to `main.tf`.
+The outputs of the folder modules (`module.team_<folder>.projects`, `module.gates.all`, `module.profiles.all`),
+`module "platform"` (`alm_keys`), `local.projects` and the root variables give them the keys and names to
+refer to.
 
 Groups and users are never created. They exist in SonarQube (local, AD or SCIM), and the data refers to them
 by name.
 
 ### Precedence
 
-A project's final configuration is built in this order, later wins: the conventions (`modules/project`),
-`_team.yml`, the project file, the environment's `project_overrides` (`modules/data`).
+A project's configuration is what its file says; the team's values count only where the file names them
+(`local.team.<field>`). Then `modules/project` adds the conventions:
 
-- **Maps** (`group_roles`, `settings`, `multi_settings`, …) merge key by key.
-- **Tags** are the union of `standard_tags`, the team's, the project's, and the ones derived from
-  `sof_code` and `service_id`. Derived tags are lower-cased, and characters SonarQube rejects become `-`.
+- **Maps** written `merge(local.team.<field>, { … })` take the team's entries, the project's winning.
+- **Lists** written `concat(local.team.<field>, [ … ])` take both.
+- **Tags** are the union of `standard_tags` and the project's (with the team's, if it names them), lower-cased;
+  characters SonarQube rejects become `-`. The `sof-…` and `service-…` tags are ordinary tags.
 - **Standard groups** from `standard_groups` (platform data) are on every project, unless the project lists them in
   `exclude_standard_groups`.
 
-`environments/main` outputs `projects_resolved` (`module.stack`), the final configuration of each project.
+`environments/main` outputs `projects_resolved` (`local.resolved`, from the team modules): what the conventions
+made of each project.
 
 ### GitHub integration and bindings
 

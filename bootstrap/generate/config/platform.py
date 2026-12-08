@@ -1,5 +1,5 @@
 """Instance-wide data: gates, profiles, DevOps integrations, settings, the default
-permission template, applications and portfolios (modules/stack)."""
+permission template, applications and portfolios."""
 
 import re
 import sys

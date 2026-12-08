@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`sonarqube-iac-example`: OpenTofu manages a SonarQube instance from YAML data files (the source of truth, edited by
+`sonarqube-iac-example`: OpenTofu manages a SonarQube instance from HCL data files (the source of truth, edited by
 hand or via issue → PR), bootstrapped once, read-only, from an existing instance and GitHub. User docs: [README.md](README.md).
 
 **Test repository**: no production instance or data. Agents may run anything, here and in
