@@ -42,7 +42,7 @@ repos:
         language: system
         entry: bin/check hadolint
         pass_filenames: false
-        files: ^Dockerfile$
+        files: ^(Dockerfile|\.hadolint\.yaml)$
       - id: same-root-files
         name: environments/*/base.tf, variables.tf the same as environments/main's
         language: system

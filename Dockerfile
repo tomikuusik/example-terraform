@@ -1,7 +1,3 @@
-# The CI toolchain: every tool the bin/ scripts need, and the Python environment of uv.lock. CI builds it with
-# buildah and runs each step in it (bin/in-image); nothing in CI uses mise. The versions are those of mise.toml:
-# tests/test_versions.py fails when the two files differ. Every download is checked against a checksum.
-# linux/amd64 only.
 FROM debian:trixie-slim
 
 ARG TOFU_VERSION=1.13.9
@@ -13,13 +9,11 @@ ARG PYTHON_VERSION=3.14
 ARG SHELLCHECK_VERSION=0.11.0
 ARG ACTIONLINT_VERSION=1.7.12
 ARG HADOLINT_VERSION=2.15.1
-# No checksum file upstream for these two: the checksum of the linux x86_64 archive, changed with the version.
 ARG AGE_SHA256=cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10
 ARG SHELLCHECK_SHA256=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# hadolint ignore=DL3008
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl git openssl unzip xz-utils \
  && rm -rf /var/lib/apt/lists/*
@@ -85,8 +79,6 @@ RUN base="https://github.com/astral-sh/uv/releases/download/${UV_VERSION}" \
  && rm "${tar}" \
  && uv --version
 
-# Python and the locked dependencies, outside /repo: at run time the checkout is mounted over /repo, and the
-# package (installed editable) is read from there.
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON_INSTALL_DIR=/opt/python UV_CACHE_DIR=/tmp/uv-cache UV_LINK_MODE=copy
 WORKDIR /repo
 COPY pyproject.toml uv.lock ./
@@ -97,6 +89,5 @@ RUN uv python install "${PYTHON_VERSION}" \
  && rm -rf /tmp/uv-cache \
  && /opt/venv/bin/python --version
 
-# `uv run x` then runs x in /opt/venv as it is: no sync, no download. HOME: any user id may run the image.
 ENV PATH="/opt/venv/bin:/repo/bin:${PATH}" UV_NO_SYNC=1 UV_OFFLINE=1 UV_PYTHON_DOWNLOADS=never TF_IN_AUTOMATION=1 HOME=/tmp
 CMD ["bash"]
