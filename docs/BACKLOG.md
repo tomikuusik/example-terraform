@@ -42,23 +42,12 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-67 | `plan:csv` and `project:rename` work for any environment, not only `main` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![S](badges/size-s.svg) |
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
-
-### SQ-67: `plan:csv` and `project:rename` work for any environment, not only `main`
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![S](badges/size-s.svg) |
-| **What** | `plan:csv` reads only `environments/main/plan.json`; `project:rename` checks a new key only against `main`'s `project_key_pattern` (through the schema). |
-| **Why** | Another environment's plan needs `--plan` and `--out`; a rename can pass and then fail the plan in another environment. |
-| **Notes** | The user asked (2026-12-08). Per-environment schemas stay SQ-54. Rename skips `example` (own key pattern), as `approve_cleanup` does. |
-| **Done when** | `mise run plan:csv -- ENV` writes `.reports/ENV/plan.csv`; `project:rename` refuses a key that any CI environment's pattern refuses; `mise run tools:test` covers both. |
 
 ### SQ-54: Schema-check environment project files against their own environment's platform data
 

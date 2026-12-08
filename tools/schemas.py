@@ -17,7 +17,7 @@ import yaml
 from tools.candidates import EXEMPT
 from tools.issue_to_project import KEEP
 from tools.lib.common import Json
-from tools.lib.platform import ENV_DIR, load_platform
+from tools.lib.platform import ENV_DIR, KEY_PATTERN, load_platform
 
 CONFIG: Json = {
     "env_dir": ENV_DIR,
@@ -26,7 +26,6 @@ CONFIG: Json = {
     "issue_form": ".github/ISSUE_TEMPLATE/sonarqube-project.yml",
 }
 LANGUAGES = ["cs", "css", "flex", "go", "java", "js", "jsp", "kotlin", "php", "py", "ruby", "scala", "ts", "vbnet", "web", "xml"]
-KEY_PATTERN = "^[A-Za-z0-9_.:-]+$"  # SonarQube's own key rule
 # draft-07: best supported by IntelliJ and the VS Code YAML extension.
 SCHEMA_BASE = "http://json-schema.org/draft-07/schema#"
 

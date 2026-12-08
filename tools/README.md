@@ -64,7 +64,8 @@ cd ../..
 mise run plan:csv
 ```
 
-Open `.reports/plan.csv` and filter the `change` column. For the columns, see [`plan:csv`](#plancsv).
+Open `.reports/main/plan.csv` and filter the `change` column. For another environment, plan in
+`environments/<env>` (or `mise run tofu:plan -- <env>`) and run `mise run plan:csv -- <env>`. For the columns, see [`plan:csv`](#plancsv).
 
 ## Reference
 
@@ -72,15 +73,15 @@ Open `.reports/plan.csv` and filter the `change` column. For the columns, see [`
 |---|---|---|---|
 | `schemas.py` | `mise run schemas` | `permission_sets`, `standard_groups`, `project_key_pattern`, `alm` in the platform data (`environments/base.tfvars.json` + `environments/main`), `data/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
 | `issue_to_project.py` | GitHub Actions (issue to PR) | The parsed issue form (`$ISSUE_JSON`) | See [`issue_to_project`](#issue_to_project). |
-| `rename_project.py` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/` | The renamed file, the views listing the key, a `moved` block in `modules/stack/moved.tf` |
+| `rename_project.py` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/`, each environment's `project_key_pattern` | The renamed file, the views listing the key, a `moved` block in `modules/stack/moved.tf` |
 | `cleanup.py` | `mise run project:cleanup -- FILE` | A decisions CSV, `data/projects/`, views | Moved or deleted project files, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` |
 | `candidates.py` | `mise run cleanup:candidates` | `data/`, `environments/*/main.tf` (`project_overrides`), `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` |
 | `cleanup_issues.py` | GitHub Actions (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup_issues`](#cleanup_issues). |
 | `approve_cleanup.py` | GitHub Actions (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `data/`, `environments/` | See [`approve_cleanup`](#approve_cleanup). |
-| `plan_csv.py` | `mise run plan:csv` | Your `environments/main/plan.json` | `.reports/plan.csv` |
+| `plan_csv.py` | `mise run plan:csv [-- ENV]` | Your `environments/<env>/plan.json` (default `main`) | `.reports/<env>/plan.csv` |
 | `lib/common.py` | — | — | `Json`, YAML in and out, report history |
 | `lib/projects.py` | — | — | Find a project file by key, edit applications and portfolios, delete a project, `moved` and `state rm` text |
-| `lib/platform.py` | — | — | Read an environment's platform data: `environments/base.tfvars.json` with its `terraform.auto.tfvars.json` over it, merged as `base.tf` does. |
+| `lib/platform.py` | — | — | Read an environment's platform data: `environments/base.tfvars.json` with its `terraform.auto.tfvars.json` over it, merged as `base.tf` does. List the environments CI applies (every root but `example`). |
 | `lib/hcl.py` | — | — | Read literal HCL values (python-hcl2): template escapes undone, an expression refused. |
 
 Every report in `.reports/` also gets a copy in `.reports/history/`.
@@ -114,8 +115,9 @@ Moving a project between teams is a manual pull request.
   would destroy and recreate the project. The tool drops an earlier block that a rename back makes invalid,
   and chains blocks with the same target: A → B, B → C, C → B leaves A → C, C → B.
 
-It refuses an unknown old key, an existing new key or file name, and a key outside `project_key_pattern` in
-the platform data (`environments/base.tfvars.json` + `environments/main`).
+It refuses an unknown old key, an existing new key or file name, and a key outside `project_key_pattern` of
+any environment CI applies (`environments/base.tfvars.json` + `environments/<env>`; not `example`). A rename
+from the issue form checks only `main`'s pattern, through the schema (SQ-54).
 
 ### `project:cleanup`
 

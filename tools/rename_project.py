@@ -4,12 +4,12 @@ in place (the module instance is keyed by the project key).
 
   mise run project:rename -- OLD_KEY NEW_KEY
 
+The new key must match `project_key_pattern` of every environment CI applies (data/projects goes to each).
 Comments and layout of the edited files are kept: only the key lines change. Apply, then the
 moved block may be deleted.
 """
 
 import argparse
-import json
 import re
 import sys
 from pathlib import Path
@@ -17,12 +17,13 @@ from pathlib import Path
 import yaml
 
 from tools.lib.common import Json
+from tools.lib.platform import KEY_PATTERN, environments, load_platform
 from tools.lib.projects import RENAME_PLAN, append, find_project, moved_block, scalar, view_edits
 
 CONFIG: Json = {
     "data": "data",
     "moved": "modules/stack/moved.tf",
-    "schema": "schemas/project.schema.json",
+    "root": ".",
 }
 
 
@@ -30,11 +31,17 @@ class RenameError(Exception):
     pass
 
 
-def rename(data: Path, old: str, new: str, key_pattern: str) -> tuple[Path, list[Path], str]:
+def key_patterns(root: Path) -> dict[str, str]:
+    """Each CI environment's project_key_pattern (base + its own file), as its root resolves it."""
+    return {e: load_platform(root / "environments" / e).get("project_key_pattern", KEY_PATTERN) for e in environments(root)}
+
+
+def rename(data: Path, old: str, new: str, patterns: dict[str, str]) -> tuple[Path, list[Path], str]:
     """Returns (the project file, the view files changed, the moved block). Checks everything
     before writing anything, so a refused rename changes nothing."""
-    if not re.fullmatch(key_pattern, new):
-        raise RenameError(f"invalid project key {new!r} (pattern {key_pattern})")
+    for env, pattern in patterns.items():
+        if not re.fullmatch(pattern, new):
+            raise RenameError(f"invalid project key {new!r} in environments/{env} (pattern {pattern})")
     projects = data / "projects"
     path = find_project(projects, old)
     if path is None:
@@ -65,19 +72,18 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("old")
     p.add_argument("new")
-    for name in ("data", "moved", "schema"):
+    for name in ("data", "moved", "root"):
         p.add_argument(f"--{name}", default=CONFIG[name], help="default: %(default)s")
     args = p.parse_args()
 
-    key_pattern = json.loads(Path(args.schema).read_text())["properties"]["key"]["pattern"]
     try:
-        path, views, block = rename(Path(args.data), args.old, args.new, key_pattern)
+        path, views, block = rename(Path(args.data), args.old, args.new, key_patterns(Path(args.root)))
     except RenameError as e:
         sys.exit(f"not renamed: {e}")
     moved = Path(args.moved)
     append(moved, block)
     print(f"{args.old} -> {args.new}: {path}" + "".join(f", {v}" for v in views) + f", moved block in {moved}")
-    print(f"Next: mise run schemas, then plan - expect {RENAME_PLAN}.")
+    print(f"Next: mise run schemas, then plan each environment - expect {RENAME_PLAN}.")
 
 
 if __name__ == "__main__":

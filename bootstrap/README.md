@@ -101,7 +101,7 @@ mise run plan:csv
 
 Compare the plan with what `generate` printed. For `2262 import, 4006 idempotent, 0 new`, the plan must show
 2262 to import, 4006 to add and **0 to destroy**. More adds mean an address didn't match: in
-`.reports/plan.csv`, filter `change` for `create`. The only updates must be the
+`.reports/main/plan.csv`, filter `change` for `create`. The only updates must be the
 [expected ones](#expected-first-plan-updates).
 
 ### 6. Apply

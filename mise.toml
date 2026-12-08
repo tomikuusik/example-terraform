@@ -33,7 +33,7 @@ description = "List gates / profiles no project uses (and identical gates); with
 run = "uv run python -m tools.candidates"
 
 [tasks."plan:csv"]
-description = "Plan JSON -> CSV for Excel: what is imported, moved, created, updated, replaced, deleted. Usage: mise run plan:csv [-- --plan x.json --out x.csv] (default .reports/plan.csv)"
+description = "Plan JSON -> CSV for Excel: what is imported, moved, created, updated, replaced, deleted. Usage: mise run plan:csv [-- ENV] [--plan x.json --out x.csv] (default main: environments/main/plan.json -> .reports/main/plan.csv)"
 run = "uv run python -m tools.plan_csv"
 
 [tasks."tofu:plan"]

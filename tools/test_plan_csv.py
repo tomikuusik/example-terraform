@@ -1,6 +1,11 @@
+import contextlib
+import io
+import os
+import sys
 import tempfile
 from pathlib import Path
 
+from tools import plan_csv
 from tools.plan_csv import COLUMNS, rows, summary, write_csv
 
 
@@ -33,6 +38,25 @@ def main() -> None:
         write_csv(data, Path(tmp, "p.csv"))
         text = Path(tmp, "p.csv").read_text(encoding="utf-8-sig")
         assert text.splitlines()[0] == ",".join(COLUMNS) and ",s," not in text and ",b," not in text, "attribute values are never written"
+
+        cwd = os.getcwd()
+        os.chdir(tmp)
+        try:
+            Path("environments/prod").mkdir(parents=True)
+            Path("environments/prod/plan.json").write_text('{"resource_changes": []}')
+            sys.argv = ["plan_csv", "prod"]
+            with contextlib.redirect_stdout(io.StringIO()):
+                plan_csv.main()
+            assert Path(".reports/prod/plan.csv").exists(), "ENV picks environments/ENV/plan.json -> .reports/ENV/plan.csv"
+            sys.argv = ["plan_csv", "../x"]
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    plan_csv.main()
+                raise AssertionError("an environment name with a path in it must be refused")
+            except SystemExit:
+                pass
+        finally:
+            os.chdir(cwd)
 
 
 if __name__ == "__main__":

@@ -27,6 +27,7 @@ import yaml
 from tools.candidates import CandidatesError, find, load_overrides, load_projects, project_dirs, split_exempt
 from tools.cleanup_issues import MARKER
 from tools.lib.common import Json, load_yaml
+from tools.lib.platform import environments
 from tools.lib.projects import delete, find_project, scalar
 
 CONFIG: Json = {
@@ -38,11 +39,6 @@ PROFILE = 'module.stack.sonarqube_qualityprofile.this["{}"]'
 
 class ApproveError(Exception):
     pass
-
-
-def environments(root: Path) -> list[str]:
-    """The environments CI applies: every root but the sample `example` (its state is local, for tests)."""
-    return sorted(f.parent.name for f in (root / "environments").glob("*/main.tf") if f.parent.name != "example")
 
 
 def current(root: Path, cid: str) -> Json:

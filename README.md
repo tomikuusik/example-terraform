@@ -70,7 +70,7 @@ this plan.
    mise run plan:csv
    ```
 
-5. Open `.reports/plan.csv` and filter the `change` column. Risky rows (`delete`, `replace`, `forget`) come
+5. Open `.reports/main/plan.csv` and filter the `change` column. Risky rows (`delete`, `replace`, `forget`) come
    first.
 
 Before your first `tofu apply`, replace the Artifactory placeholders of the backend in
@@ -381,12 +381,12 @@ Podman and buildah take the same commands (`buildah build -t sonarqube-iac .`, `
 
 Without Docker: `mise run tofu:plan -- main`, `mise run tofu:apply -- main`. `bin/plan` writes
 `.reports/<env>/plan.txt`, `.reports/<env>/summary.md` and, outside CI, `environments/<env>/plan.json` for
-`mise run plan:csv`.
+`mise run plan:csv -- <env>`.
 
 ### Review a plan
 
-`mise run plan:csv` turns `environments/main/plan.json` into `.reports/plan.csv`, one row per resource, for a
-spreadsheet. For the columns, see [tools/README.md](tools/README.md#plancsv). The repository has no graphical
+`mise run plan:csv` turns `environments/main/plan.json` into `.reports/main/plan.csv`, one row per resource, for a
+spreadsheet; `mise run plan:csv -- <env>` does the same for `environments/<env>`. For the columns, see [tools/README.md](tools/README.md#plancsv). The repository has no graphical
 view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at thousands of resources.
 
 ## Reference

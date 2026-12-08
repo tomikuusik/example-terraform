@@ -2,7 +2,8 @@
 what is imported, moved, created, updated, replaced or deleted. Offline - reads the plan JSON
 you produced yourself (`tofu show -json plan.tfplan > plan.json`).
 
-  uv run python -m tools.plan_csv                       # environments/main/plan.json -> .reports/plan.csv
+  uv run python -m tools.plan_csv                       # environments/main/plan.json -> .reports/main/plan.csv
+  uv run python -m tools.plan_csv ENV                   # environments/ENV/plan.json -> .reports/ENV/plan.csv
   uv run python -m tools.plan_csv --plan x.json --out x.csv
 
 Columns: change (e.g. "import", "move, update", "replace"), address, module, type, key, project,
@@ -21,8 +22,9 @@ from pathlib import Path
 from tools.lib.common import Json, keep_history
 
 CONFIG: Json = {
-    "plan": "environments/main/plan.json",
-    "out": ".reports/plan.csv",
+    "env": "main",
+    "plan": "environments/{env}/plan.json",  # bin/plan writes it
+    "out": ".reports/{env}/plan.csv",  # next to bin/plan's plan.txt and summary.md
 }
 ORDER = ["delete", "replace", "forget", "create", "update", "import", "move", "read", "no-op"]
 COLUMNS = ["change", "address", "module", "type", "provider", "key", "project", "import_id", "moved_from", "changed", "replace_because", "reason"]
@@ -85,9 +87,13 @@ def summary(data: list[Json]) -> str:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("env", nargs="?", default=CONFIG["env"], help="environment (default: %(default)s)")
     p.add_argument("--plan", default=CONFIG["plan"], help="plan JSON (default: %(default)s)")
     p.add_argument("--out", default=CONFIG["out"], help="CSV file (default: %(default)s)")
     args = p.parse_args()
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", args.env):
+        p.error(f"not an environment name: {args.env!r}")
+    args.plan, args.out = (a.format(env=args.env) for a in (args.plan, args.out))
     data = rows(json.loads(Path(args.plan).read_text()))
     write_csv(data, Path(args.out))
     keep_history(Path(args.out))

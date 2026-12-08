@@ -122,7 +122,7 @@ def rename_or_delete(action: str, team: str, key: str, new_key: str, projects_di
         if not new_key:
             raise RequestError("rename needs a new project key")
         try:
-            path, _, block = rename(projects_dir.parent, key, new_key, schema["properties"]["key"]["pattern"])
+            path, _, block = rename(projects_dir.parent, key, new_key, {"main": schema["properties"]["key"]["pattern"]})  # the schema is main's (SQ-54)
         except RenameError as e:
             raise RequestError(str(e)) from None
         return action, key, path, block

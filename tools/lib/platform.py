@@ -9,6 +9,7 @@ from tools.lib.common import Json
 ENV_DIR = "environments/main"
 BASE_FILE = "base.tfvars.json"  # in environments/, next to the roots
 ENV_FILE = "terraform.auto.tfvars.json"
+KEY_PATTERN = "^[A-Za-z0-9_.:-]+$"  # SonarQube's own key rule; the roots' default project_key_pattern
 MAPS = {"permission_sets", "standard_groups", "settings", "multi_settings", "field_settings", "alm"}
 
 
@@ -30,3 +31,8 @@ def overlay(base: Json, env: Json) -> Json:
 def load_platform(env_dir: Path) -> Json:
     """The environment's variables after the merge; {} with neither file."""
     return overlay(read(env_dir.parent / BASE_FILE), read(env_dir / ENV_FILE))
+
+
+def environments(root: Path) -> list[str]:
+    """The environments CI applies: every root but the sample `example` (its state is local, for tests)."""
+    return sorted(f.parent.name for f in (root / "environments").glob("*/main.tf") if f.parent.name != "example")
