@@ -286,6 +286,13 @@ def test_plan_file_seals_and_opens(tmp_path: Path) -> None:
     r = run_("open", SONAR_TOKEN="other")
     assert r.returncode == 2 and "does not open with this key" in r.stderr and not plan.exists(), "a wrong key applies nothing"
     assert run_("open", SONAR_TOKEN="x", SONAR_TOKEN_PROD="t").returncode == 0 and plan.read_bytes() == b"PK\x03\x04 secret-value", "the environment's own token"
+    # CBC has no integrity check: find a wrong key that openssl itself decrypts without an error; open must still refuse it
+    padded = next(k for k in (f"w{i}" for i in range(5000)) if subprocess.run(
+        ["openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-pass", "env:K", "-in", str(sealed), "-out", os.devnull],
+        capture_output=True, env={"PATH": os.environ["PATH"], "K": k}).returncode == 0 and k != "t")
+    plan.unlink()
+    assert run_("open", PLAN_KEY=padded).returncode == 2 and not plan.exists(), "a wrong key that decrypts to garbage applies nothing"
+    plan.write_bytes(b"PK\x03\x04 secret-value")
     sealed.unlink()
     assert run_("seal", SONAR_TOKEN="t", PLAN_KEY="k").returncode == 0 and run_("open", SONAR_TOKEN="t").returncode == 2, "PLAN_KEY wins"
     assert run_("unseal").returncode == 2

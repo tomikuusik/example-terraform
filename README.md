@@ -346,7 +346,8 @@ CI builds one image from the `Dockerfile` with buildah and runs every step in it
 
 A plan holds the variables, secrets included, and a workflow artifact can be downloaded by everyone who can read the
 repository. So only the sealed plan is uploaded: AES-256 with the key `PLAN_KEY`, or the environment's `SONAR_TOKEN`
-when there is none. Both jobs must have the same one, or the apply stops.
+when there is none, with the plan's SHA-256 inside. Both jobs must have the same one, or the apply stops: the
+checksum catches a wrong key that decrypts without an error.
 
 The `bin/tofu-*` scripts are the same in CI, Docker and mise ([Scripts](#scripts)). Each takes exactly one
 environment and stops before OpenTofu runs when an argument, an environment variable or a secret is missing,
