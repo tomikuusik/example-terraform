@@ -1,7 +1,5 @@
 name: cleanup-to-pr
 
-# The label `approved-cleanup` on a `cleanup-candidate` issue: carry the cleanup out in the data files, check the
-# result, open the pull request.
 on:
   issues:
     types: [labeled]
@@ -23,11 +21,10 @@ jobs:
     if: github.event.label.name == 'approved-cleanup' && contains(github.event.issue.labels.*.name, 'cleanup-candidate')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
 
-      # The issue body only ever travels through env: - never interpolated into run:.
       - name: apply the cleanup
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
@@ -38,7 +35,6 @@ jobs:
 
       - name: open the pull request
         env:
-          # a pull request opened with github.token starts no workflow, so CI would not plan it
           GH_TOKEN: ${{ secrets.PR_TOKEN || github.token }}
         run: bin/gh-pull-request "sonarqube-cleanup/issue-$ISSUE_NUMBER" .reports/pull-request
 

@@ -1,4 +1,3 @@
-# Each hook is one check of bin/check, run when a file it reads changes. `mise run check` and CI run bin/check: all of them.
 repos:
   - repo: local
     hooks:

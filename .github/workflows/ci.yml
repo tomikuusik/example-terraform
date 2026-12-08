@@ -1,7 +1,5 @@
 name: ci
 
-# Plan every environment (environments/<env>/ with a terraform.tf, `example` excluded) on a pull request, and
-# plan then apply it on a push to main. The work is in environment.yml, once per environment.
 on:
   pull_request:
   push:
@@ -22,7 +20,7 @@ jobs:
     outputs:
       list: ${{ steps.list.outputs.list }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - id: list
@@ -32,13 +30,11 @@ jobs:
 
   environment:
     needs: environments
-    # a pull request from a fork gets no secret: its plan would only fail
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     strategy:
       fail-fast: false
       matrix:
         env: ${{ fromJSON(needs.environments.outputs.list) }}
-    # one plan / apply per environment at a time
     concurrency:
       group: tofu-${{ matrix.env }}
       cancel-in-progress: false
@@ -46,4 +42,4 @@ jobs:
     with:
       environment: ${{ matrix.env }}
       apply: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    secrets: inherit # the called jobs name a GitHub Environment: its secrets are the ones they read
+    secrets: inherit

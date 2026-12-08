@@ -1,7 +1,5 @@
 name: checks
 
-# Every pull request and every push to main: bin/check and bin/test in the image. No secret, no environment:
-# a pull request from a fork runs it too.
 on:
   pull_request:
   push:
@@ -18,7 +16,7 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: check (generated files, lint, types, tofu fmt / validate / test)

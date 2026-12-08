@@ -336,13 +336,21 @@ CI builds one image from the `Dockerfile` with buildah and runs every step in it
 `actions/upload-artifact`, `actions/download-artifact`, each pinned to a commit). Every workflow has the least
 `permissions` it needs, and issue text reaches a script only through `env:`.
 
+| Action | Commit | Version |
+|---|---|---|
+| `actions/checkout` | `3d3c42e5aac5ba805825da76410c181273ba90b1` | v7.0.1 |
+| `actions/upload-artifact` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | v7.0.2 |
+| `actions/download-artifact` | `9000827ccba6bdab643e8b6fd33ac0654aef8333` | v8.0.2 |
+
+To update an action, change its commit in every workflow and here (`tests/test_layout.py` compares them).
+
 | Workflow | Runs on | Does |
 |---|---|---|
 | `checks.yml` | Every pull request, every push to `main` | `bin/check` (generated files, ruff, mypy, shellcheck, actionlint, hadolint, `tofu fmt` / `validate` / `test`) and `bin/test` (pytest). No secret: it runs for a fork's pull request too. |
-| `ci.yml` | Pull request, push to `main`, manual run (`environment` input: one environment, which must exist) | Lists the environments (`bin/environments`: `environments/<env>/` with a `terraform.tf`, `example` excluded) and calls `environment.yml` once for each. One run per environment at a time. Skipped for a fork's pull request, which gets no secret. |
+| `ci.yml` | Pull request, push to `main`, manual run (`environment` input: one environment, which must exist) | Lists the environments (`bin/environments`: `environments/<env>/` with a `terraform.tf`, `example` excluded) and calls `environment.yml` once for each, with `secrets: inherit`: the called jobs name a GitHub Environment, whose secrets are the ones they read. One run per environment at a time. Skipped for a fork's pull request, which gets no secret. |
 | `environment.yml` (reusable) | Called by `ci.yml` | Job `plan`, in the GitHub Environment `<env>-plan`: `bin/tofu-check <env>`, `bin/tofu-plan <env>`; the job summary shows a table of changes per resource type and every delete, replace and forget, the job log the full plan. On a push to `main` it seals the plan (`bin/plan-file seal`) and uploads it; job `apply`, in the GitHub Environment `<env>`, downloads it, opens it and runs `bin/tofu-apply <env>`: it applies exactly the plan the `plan` job made and a reviewer read, or fails if the state changed since. |
 | `issue-to-pr.yml` | The label `approved-request` on an issue | `bin/issue-request` (the issue's body through `ISSUE_BODY`), `bin/check`, then `bin/gh-pull-request` on the runner: commit, push, open the pull request with `gh`. |
-| `cleanup-scan.yml` | Weekly, manual run (`dry_run`) | `bin/gh-cleanup-issues list`, `bin/cleanup-scan` in the image, `bin/gh-cleanup-issues sync` ([Find what could be deleted](#find-what-could-be-deleted)). |
+| `cleanup-scan.yml` | Weekly, manual run (`dry_run`) | `bin/gh-cleanup-issues list`, `bin/cleanup-scan` in the image, `bin/gh-cleanup-issues sync`; `GH_TOKEN` is set for the job, for the `bin/gh-*` steps on the runner (`bin/in-image` does not pass it on) ([Find what could be deleted](#find-what-could-be-deleted)). |
 | `cleanup-to-pr.yml` | The label `approved-cleanup` on a `cleanup-candidate` issue | `bin/cleanup-request`, `bin/check`, `bin/gh-pull-request`. |
 
 A plan holds the variables, secrets included, and a workflow artifact can be downloaded by everyone who can read the

@@ -1,6 +1,5 @@
 name: cleanup-scan
 
-# Weekly: what could be deleted (unused gates and profiles, stale projects), one `cleanup-candidate` issue each.
 on:
   schedule:
     - cron: "17 5 * * 1"
@@ -21,10 +20,10 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     env:
-      GH_TOKEN: ${{ github.token }} # for bin/gh-*; bin/in-image does not pass it on
+      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
 
