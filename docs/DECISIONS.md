@@ -2,6 +2,19 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: environments `main` and `test`, and a bootstrap reset (owner; SQ-94, SQ-95, branch `refactor`)
+
+Owner decisions: "ultimately there should be main and test environments, so the scripts need to work in terms of
+the environment as well. For example run bootstrap for env etc, also during bootstrap phase to delete the generated
+files to get back to the state for clean bootstrap."
+
+| Decision | Consequence |
+|---|---|
+| `test` is a separate SonarQube instance on the same `data/` as `main`; changes go test → main. | Each environment keeps only its overrides, extra projects, backend, secrets and state. `environments/test` is a real root; `example` stays the sample. |
+| `data/` is generated once, by `main`'s bootstrap. | Bootstrapping `test` only adopts what exists in its instance: `.bootstrap/test/`, `.reports/test/`, `environments/test/imports.tf`; no `data/` file. |
+| Every `bin/` script, CLI command, mise task and CI job takes the environment; `main` is the default where one makes sense. | Bootstrap outputs are per environment; host and token come per environment. |
+| `bootstrap reset <env>` deletes generated files only. | `main`: `data/`, `teams.tf` and `base.tfvars.json` back to the committed starter; each environment: its `imports.tf`, `.bootstrap/<env>/`, `.reports/<env>/`. Never a state or SonarQube; refuses on a non-empty state unless forced (read through a `bin/` script). |
+
 ## 2026-12-08: tests on pytest (SQ-85, branch `refactor`)
 
 | Decision | Why |

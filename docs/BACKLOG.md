@@ -47,6 +47,8 @@ Rules:
 | SQ-88 | Compose the day-to-day tools: a repository, project store and team folders; issue actions as handlers | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-89 | Compose the bootstrap: split `Converter`, and one resource-kind registry for imports | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-90 | Put every file in its home: one documented repository layout | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
+| SQ-94 | Environments `main` and `test` on shared data: every script, command, task and CI job takes the environment | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
+| SQ-95 | `bootstrap reset <env>`: delete what the bootstrap generated, back to the starter | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-91 | Tool versions match in mise.toml and the Dockerfile: a check without mise fails on drift | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-92 | Decouple CI: every step a `bin/` script in one image built with buildah, no mise, standard actions only | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-93 | Regression on the testbed after the refactor | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
@@ -108,6 +110,26 @@ Rules:
 | **Notes** | Keep the OpenTofu layout (`data/`, `modules/`, `environments/`) unless a change is clearly better; record each move in docs/DECISIONS.md. |
 | **Done when** | The README layout section matches `git ls-files`; `mise run check` passes. |
 
+### SQ-94: Environments `main` and `test` on shared data: every script, command, task and CI job takes the environment
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
+| **What** | `environments/test` as a real root next to `main` (`example` stays the sample), on the same `data/`. Every `bin/` script, CLI command, mise task and CI job takes the environment, `main` the default where one makes sense. Bootstrap outputs go to `.bootstrap/<env>/` and `.reports/<env>/`; host and token come per environment. `main`'s bootstrap generates `data/`; `test`'s only adopts what exists in its instance (its raw data, reports and `environments/test/imports.tf`) and writes no `data/` file. |
+| **Why** | Owner, 2026-12-08: changes go test → main, so the scripts must work in terms of the environment. |
+| **Notes** | Owner decision (docs/DECISIONS.md). Each environment keeps only its overrides (`terraform.auto.tfvars.json`), extra projects (`environments/<env>/projects/`), backend, secrets and state. Do it after SQ-90, before SQ-91 and SQ-92. |
+| **Done when** | `mise run check` validates and tests `environments/test`; a test bootstraps `test` from a snapshot and finds no `data/` file changed and `environments/test/imports.tf` written; docs name the environment argument of every command. |
+
+### SQ-95: `bootstrap reset <env>`: delete what the bootstrap generated, back to the starter
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | One command (CLI and a `bin/` script). For `main`: the `data/` object files and the folders' generated files, `teams.tf` and `base.tfvars.json` back to the committed starter. For each environment: its `imports.tf`, `.bootstrap/<env>/` and `.reports/<env>/`. It says what it deleted. |
+| **Why** | Owner, 2026-12-08: during the bootstrap phase, get back to the state for a clean bootstrap. |
+| **Notes** | Owner decision (docs/DECISIONS.md). Never touches an OpenTofu state or SonarQube. Refuses when the environment's state is not empty, unless forced; the state is read only through a `bin/` script (Python never runs OpenTofu). After SQ-94. |
+| **Done when** | Tests: a reset after a generate leaves `git status` clean in a temp repository; a non-empty state refuses; force overrides. |
+
 ### SQ-91: Tool versions match in mise.toml and the Dockerfile: a check without mise fails on drift
 
 | | |
@@ -133,7 +155,7 @@ Rules:
 | | |
 |---|---|
 | **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | Run the staged bootstrap (`ONBOARD=none`, a team, a single project, `FORCE=1`) and the issue actions (create, move, team) with the refactored CLI on the testbed. |
+| **What** | Run the staged bootstrap (`ONBOARD=none`, a team, a single project, `FORCE=1`) and the issue actions (create, move, team) with the refactored CLI on the testbed; a reset (SQ-95) followed by a clean bootstrap of `main`; and, if practical with one instance, the adopt-only bootstrap of `test` (SQ-94) against it in a separate state. |
 | **Why** | The refactor must not change what reaches SonarQube. |
 | **Notes** | Rules for the testbed: AGENTS.md (blind to the testbed; throwaway worktree). Compare with the SQ-83 numbers in docs/DECISIONS.md. |
 | **Done when** | Each plan matches what `generate` predicted, 0 destroy; the results are in docs/DECISIONS.md. |
