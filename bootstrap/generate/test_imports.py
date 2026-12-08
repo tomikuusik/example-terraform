@@ -23,7 +23,7 @@ def main() -> None:
     })
     files = {
         "data/quality_gates/g.yaml": {"name": "Gate G", "editors": {"groups": ["Leads"]}},
-        "data/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}}},
+        "data/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}, "deactivate": ["java:S2"]}},
         "data/projects/s1/_team.yml": {"quality_gate": "g", "user_roles": {"ci": "dev"}},
         "data/projects/s1/A_x.yaml": {"key": "A:x", "name": "X", "quality_profiles": {"java": "p"}, "links": {"Docs": "https://x.acme.example"},
                                  "main_branch": "main", "exclude_standard_groups": ["Ops"],
@@ -51,7 +51,7 @@ def main() -> None:
     assert pub + 'users["bob"]' not in addrs and pub + 'users["ci"]' in addrs, "public: a grant of only implicit permissions is left out"
     assert PROJECT.format('"A:new"') + ".sonarqube_qualitygate_project_association.this[0]" in addrs
     assert f"{x}sonarqube_github_binding.this[0]" in addrs, "no edition gating: a binding in the files is planned"
-    assert not any(t in a for a in addrs for t in ("usergroup_association.this[\"g|", "activate_rule", "sonarqube_rule", "sonarqube_plugin")), "SQ-21: not managed"
+    assert not any(t in a for a in addrs for t in ("usergroup_association.this[\"g|", "sonarqube_rule.", "sonarqube_plugin")), "SQ-21: not managed"
     assert not any('alm_github.this["gk"]' in a for a in addrs), "SQ-52: a key-only integration is never created"
     P = "module.platform."
     assert {P + 'sonarqube_setting.this["sonar.a"]', P + 'sonarqube_setting.this["sonar.core.serverBaseURL"]',
@@ -70,6 +70,8 @@ def main() -> None:
     assert PROJECT.format('"A:new"') + ".sonarqube_project.this" in new and f"{x}sonarqube_github_binding.this[0]" in new, r["new"]
     assert r["conflict"] == ['module.platform.sonarqube_alm_github.this["gh"]'], r["conflict"]
     assert f"{x}sonarqube_permissions.groups[\"Devs\"]" in r["idempotent"], "A:x has ':' - its permission ID cannot be expressed"
+    assert {'module.stack.sonarqube_qualityprofile_activate_rule.this["java/p|java:S1"]',
+            'module.stack.sonarqube_qualityprofile_deactivate_rule.this["java/p|java:S2"]'} <= set(r["idempotent"]), "SQ-68: rules are created, not imported"
     assert 'to = module.stack.sonarqube_qualityprofile.this["java/p"]\n  id = "PK"' in render(r["import"])
     assert render([("x", "Docs ${env}/%{y}")]).endswith('id = "Docs $${env}/%%{y}"\n}\n'), "SQ-38: literal, not an HCL template"
     plan = {"resource_changes": [{"mode": "managed", "address": f"{x}sonarqube_project.this", "change": {"actions": ["create"]}},

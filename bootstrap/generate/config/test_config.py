@@ -9,6 +9,12 @@ from bootstrap.generate.config.write import write, write_needs_rename
 from tools.lib.common import Json
 
 
+def active(inherit: str = "NONE", severity: str = "MAJOR", params: dict[str, str] | None = None, default_severity: str = "MAJOR") -> Json:
+    """One entry of a profile's active_rules, as the fetch saves it."""
+    return {"inherit": inherit, "severity": severity, "params": params or {"max": "10", "fmt": "x"},
+            "default_severity": default_severity, "default_params": {"max": "10", "fmt": "x"}}
+
+
 def main() -> None:
     recent = "2026-11-01T10:00:00+0000"
     proj = lambda key, **kw: {"key": key, "name": key, "visibility": "private", "tags": [], "quality_gate": {"name": "Sonar way", "default": True},  # noqa: E731
@@ -29,9 +35,15 @@ def main() -> None:
         "quality_gates.json": [{"name": "Sonar way", "isBuiltIn": True, "conditions": []},
                                {"name": "Strict Gate", "isDefault": False, "conditions": [{"metric": "coverage", "op": "LT", "error": "80"}], "groups": [{"name": "Leads"}], "users": []}],
         "quality_profiles.json": [
-            {"key": "p0", "name": "Sonar way", "language": "java", "isBuiltIn": True, "isDefault": True},
+            {"key": "p0", "name": "Sonar way", "language": "java", "isBuiltIn": True, "isDefault": True,
+             "active_rules": {r: active() for r in ("java:S1", "java:S2", "java:S3", "java:S4")}},
             {"key": "p1", "name": "My Java", "language": "java", "isBuiltIn": False, "isDefault": False, "parentKey": "p0", "parentName": "Sonar way",
-             "groups": [{"name": "Java Leads"}]}],
+             "groups": [{"name": "Java Leads"}], "active_rules": {
+                 "java:S1": active("INHERITED"),
+                 "java:S2": active("OVERRIDES", severity="BLOCKER"),
+                 "java:S3": active("OVERRIDES", params={"max": "9", "fmt": "x"}),
+                 "java:S9": active(),
+                 "acme:custom": active(severity="MINOR", default_severity="MINOR")}}],
         "applications.json": [{"key": "app", "name": "App", "branches": [{"name": "main", "isMain": True}, {"name": "rc", "isMain": False}]}],
         "alm.json": {"github": [{"key": "gh", "url": "u", "appId": "1", "clientId": "c"}], "gitlab": [{"key": "gl"}]},
         "projects.json": [
@@ -71,11 +83,13 @@ def main() -> None:
     assert any("sonar.multi-quality-mode.enabled" in x for x in conv.report["Not managed"])
     assert tfvars["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"
     assert f["data/quality_profiles/java/my-java.yaml"] == {"name": "My Java", "language": "java", "parent": "Sonar way", "is_default": False,
-                                                              "editors": {"groups": ["Java Leads"]}}, f["data/quality_profiles/java/my-java.yaml"]
+                                                              "editors": {"groups": ["Java Leads"]}, "rules": {
+        "activate": {"acme:custom": {}, "java:S2": {"severity": "BLOCKER"}, "java:S3": {"params": {"max": "9"}}, "java:S9": {}},
+        "deactivate": ["java:S4"]}}, "SQ-68: inherited rules left out; severity / params only where not the default"
     assert "editors" not in f["data/quality_gates/strict-gate.yaml"]
     assert not any(k.startswith("config/rules/") for k in f)
     assert {"gate 'Strict Gate' editor group Leads - gates are code; remove it in the UI", "plugin acme - part of the server deployment",
-            "rules in quality profiles and custom rules - tuned in the UI"} <= set(conv.report["Not managed"]), conv.report["Not managed"]
+            "custom rules - made in the UI; a profile activates them by key"} <= set(conv.report["Not managed"]), conv.report["Not managed"]
     projects = sorted(k for k in f if k.startswith("data/projects/") and not k.endswith("_team.yml"))
     assert projects == ["data/projects/_cleanup/org_never.yaml", "data/projects/_cleanup/org_old.yaml", "data/projects/_conflict/FOO_dup.yaml", "data/projects/_conflict/FOO_dup__2.yaml",
                         "data/projects/_unowned/lonely.yaml",
@@ -190,6 +204,8 @@ def main() -> None:
     c = {path: v[0] for path, v in clash.files.items()}
     assert c["data/quality_gates/team-a.yaml"]["name"] == "Team A" and c["data/quality_gates/team-a-2.yaml"]["name"] == "team-a", sorted(c)
     assert c["data/quality_profiles/java/java-strict-2.yaml"]["name"] == "Java strict"
+    assert "rules" not in c["data/quality_profiles/java/java-strict-2.yaml"], "no active rules in the raw data: no rules key"
+    assert "rules of profile 'Java strict' (java) - the raw data has none: fetch again" in clash.report["Not managed"]
     assert c["data/projects/_unowned/g_b.yaml"]["quality_gate"] == "team-a-2" and c["data/projects/_unowned/g_b.yaml"]["quality_profiles"] == {"java": "java-strict-2"}
     with tempfile.TemporaryDirectory() as tmp:
         write_needs_rename(keep, Path(tmp, "n.csv"))

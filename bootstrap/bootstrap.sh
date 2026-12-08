@@ -6,6 +6,7 @@
 #
 #   bootstrap/bootstrap.sh all         # fetch + transform + generate, then prints the manual steps
 #   bootstrap/bootstrap.sh <step>      # one step: fetch transform generate
+#   bootstrap/bootstrap.sh profile-rules   # existing setup: fetch the profiles again, write only their rules: blocks
 #
 # generate writes the import blocks too - from the data files + raw SonarQube data, no plan
 # needed. Review your plan as a spreadsheet afterwards: mise run plan:csv.
@@ -53,8 +54,14 @@ generate() {
   py generate.cleanup --settings "$SETTINGS"
 }
 
+profile_rules() {
+  py fetch.sonarqube --profiles-only
+  py generate.profile_rules
+}
+
 case "${1:-}" in
   fetch | transform | generate) "$1" ;;
+  profile-rules) profile_rules; manual_plan ;;
   all) fetch; transform; generate; manual_plan ;;
-  *) sed -n '2,18p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,19p' "$0" >&2; exit 2 ;;
 esac

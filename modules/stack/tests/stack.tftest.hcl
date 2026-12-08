@@ -9,6 +9,11 @@ variables {
   gates               = { strict = { name = "Strict", is_default = true, editors = { groups = ["ignored"] } } }
   profiles            = { "java/my-java" = { name = "My Java", language = "java" } }
   profile_editors     = {}
+  rule_activations = {
+    "java/my-java|java:S100" = { profile = "java/my-java", rule = "java:S100" }
+    "java/my-java|java:S138" = { profile = "java/my-java", rule = "java:S138", severity = "MAJOR", params = { max = "100", format = "x" } }
+  }
+  rule_deactivations = { "java/my-java|java:S1186" = { profile = "java/my-java", rule = "java:S1186" } }
   projects = {
     "acme:a" = {
       key         = "acme:a", name = "A", visibility = "private", quality_gate = "Strict", quality_profiles = { java = "My Java" }
@@ -32,6 +37,27 @@ run "resources" {
     condition     = output.quality_gate_names == { strict = "Strict" } && output.quality_profile_names == { "java/my-java" = "My Java" }
     error_message = "slugs map to the names of the created gates and profiles"
   }
+}
+
+run "profile_rules" {
+  command = plan
+
+  assert {
+    condition     = sonarqube_qualityprofile_activate_rule.this["java/my-java|java:S138"].params == "format=x;max=100" && sonarqube_qualityprofile_activate_rule.this["java/my-java|java:S100"].params == null
+    error_message = "params as the provider's k=v;k=v string, null when none"
+  }
+  assert {
+    condition     = sonarqube_qualityprofile_activate_rule.this["java/my-java|java:S138"].severity == "MAJOR" && keys(sonarqube_qualityprofile_deactivate_rule.this) == ["java/my-java|java:S1186"]
+    error_message = "severity passed through; one deactivation per entry"
+  }
+}
+
+run "rule_both_ways" {
+  command = plan
+  variables {
+    rule_deactivations = { "java/my-java|java:S100" = { profile = "java/my-java", rule = "java:S100" } }
+  }
+  expect_failures = [var.rule_deactivations]
 }
 
 run "conventions" {

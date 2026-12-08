@@ -8,6 +8,8 @@ from typing import Any
 IDEMPOTENT_CREATE = {
     "sonarqube_permissions",  # add_group / add_user: adding an existing permission is a no-op
     "sonarqube_qualityprofile_usergroup_association",
+    "sonarqube_qualityprofile_activate_rule",  # activate_rule updates an active rule in place
+    "sonarqube_qualityprofile_deactivate_rule",  # no importer; deactivating an inactive rule changes nothing
     # "Set" calls: writing the current value again changes nothing.
     "sonarqube_setting",
     "sonarqube_secured_setting",

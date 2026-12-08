@@ -44,9 +44,36 @@ def editors(obj: Json) -> Json:
     return out
 
 
+def profile_rules(p: Json, by_key: dict[str, Json]) -> Json | None:
+    """The profile's rules relative to its parent, as its file holds them (SQ-68): what it activates or overrides,
+    with severity / params only where they differ from the rule's default, and the parent rules it deactivates.
+    None when the raw data has no active rules (fetched before SQ-68)."""
+    if "active_rules" not in p:
+        return None
+    own = p["active_rules"]
+    activate = {}
+    for rule, a in sorted(own.items()):
+        if a["inherit"] == "INHERITED":
+            continue
+        entry: Json = {}
+        if a["severity"] != a["default_severity"]:
+            entry["severity"] = a["severity"]
+        if params := {k: v for k, v in a["params"].items() if v != a["default_params"].get(k)}:
+            entry["params"] = params
+        activate[rule] = entry
+    parent = by_key.get(p.get("parentKey") or "", {}).get("active_rules", {})
+    out: Json = {}
+    if activate:
+        out["activate"] = activate
+    if deactivate := sorted(set(parent) - set(own)):
+        out["deactivate"] = deactivate
+    return out
+
+
 def profiles(c: Converter) -> dict[tuple[str, str], str]:
     """(language, managed profile name) -> slug."""
-    c.note("Not managed", "rules in quality profiles and custom rules - tuned in the UI")
+    c.note("Not managed", "custom rules - made in the UI; a profile activates them by key")
+    by_key = {p["key"]: p for p in c.snap["quality_profiles.json"]}
     names = {}
     for p in sorted(c.snap["quality_profiles.json"], key=lambda p: (p["language"], p["name"])):
         if p["isBuiltIn"]:
@@ -62,6 +89,11 @@ def profiles(c: Converter) -> dict[tuple[str, str], str]:
         data["is_default"] = bool(p["isDefault"])
         if eds := editors(p):
             data["editors"] = eds
+        rules = profile_rules(p, by_key)
+        if rules is None:
+            c.note("Not managed", f"rules of profile '{p['name']}' ({p['language']}) - the raw data has none: fetch again")
+        elif rules:
+            data["rules"] = rules
         c.emit(path, data, "quality_profile")
     return names
 

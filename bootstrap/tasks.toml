@@ -1,6 +1,6 @@
 
 [bootstrap]
-description = "Read-only bootstrap from an existing SonarQube + GitHub: mise run bootstrap -- all|fetch|transform|generate (bootstrap/README.md)"
+description = "Read-only bootstrap from an existing SonarQube + GitHub: mise run bootstrap -- all|fetch|transform|generate|profile-rules (bootstrap/README.md)"
 run = "bootstrap/bootstrap.sh"
 
 ["moved:generate"]

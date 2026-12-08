@@ -121,7 +121,8 @@ class Snapshot:
                 return v["key"] in self.alm, None
             case "sonarqube_application" | "sonarqube_portfolio":
                 return v["key"] in self.views, None
-            case "sonarqube_permissions" | "sonarqube_qualityprofile_usergroup_association":
+            case "sonarqube_permissions" | "sonarqube_qualityprofile_usergroup_association" \
+                    | "sonarqube_qualityprofile_activate_rule" | "sonarqube_qualityprofile_deactivate_rule":
                 return True, None  # re-applying is harmless whether or not it exists
         return False, None
 
@@ -151,6 +152,11 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
             for x in (p.get("editors") or {}).get(kind) or []:
                 add(f"{STACK}sonarqube_qualityprofile_usergroup_association.this{idx(f'{pk}|{kind[:-1]}:{x}')}",
                     "sonarqube_qualityprofile_usergroup_association", {"profile_name": p["name"], attr: x})
+        rules = p.get("rules") or {}
+        for rule in rules.get("activate") or {}:
+            add(f"{STACK}sonarqube_qualityprofile_activate_rule.this{idx(f'{pk}|{rule}')}", "sonarqube_qualityprofile_activate_rule", {"rule": rule})
+        for rule in rules.get("deactivate") or []:
+            add(f"{STACK}sonarqube_qualityprofile_deactivate_rule.this{idx(f'{pk}|{rule}')}", "sonarqube_qualityprofile_deactivate_rule", {"rule": rule})
     for key in inst.get("settings") or {}:
         add(f"{P}sonarqube_setting.this{idx(key)}", "sonarqube_setting", {"key": key})
     for kind, name in (("multi_settings", "multi"), ("field_settings", "fields")):

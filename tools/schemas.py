@@ -84,7 +84,23 @@ def editors() -> Json:
     return obj(
         {"groups": {"type": "array", "items": {"type": "string"}, "uniqueItems": True},
          "users": {"type": "array", "items": {"type": "string"}, "uniqueItems": True}},
-        description="Groups / users that may edit this profile's rules (in the UI) besides admins",
+        description="Groups / users that may edit this profile in SonarQube besides admins; the rules in the file win at the next apply",
+    )
+
+
+RULE_KEY = {"type": "string", "pattern": r"^[A-Za-z0-9_-]+:\S+$", "description": "Rule key, <repository>:<rule>, e.g. java:S138"}
+
+
+def profile_rules() -> Json:
+    activation = obj({
+        "severity": {"enum": ["INFO", "MINOR", "MAJOR", "CRITICAL", "BLOCKER"], "description": "Only where it differs from the rule's default"},
+        "params": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Only those that differ from the rule's default"},
+    })
+    return obj(
+        {"activate": {"type": "object", "propertyNames": RULE_KEY, "additionalProperties": activation,
+                      "description": "Rules this profile activates or overrides (not those it inherits unchanged): rule key => severity / params"},
+         "deactivate": {"type": "array", "uniqueItems": True, "items": RULE_KEY, "description": "Parent rules this profile deactivates"}},
+        description="The profile's rules relative to its parent; an edit in the UI is reverted at the next apply",
     )
 
 
@@ -184,9 +200,10 @@ def build_schemas(d: Json) -> dict[str, Json]:
         {
             "name": {"type": "string", "maxLength": 100, "description": "Rename in the UI first, then here"},
             "language": {"type": "string", "pattern": "^[a-z0-9]+$", "examples": LANGUAGES, "description": "Language key = the folder name"},
-            "parent": {"type": "string", "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'; set at creation, rules are then tuned in the UI"},
+            "parent": {"type": "string", "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'; set at creation"},
             "is_default": {"type": "boolean", "description": "Set at creation; later, move the default in the UI"},
             "editors": editors(),
+            "rules": profile_rules(),
             "cleanup_exempt": exempt,
         },
         ["name", "language", "is_default"],

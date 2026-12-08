@@ -3,6 +3,7 @@ per area. Read-only - nothing is changed on the server. No interpretation happen
 the tools/transform and tools/generate scripts work on these files.
 
   uv run python -m bootstrap.fetch.sonarqube          # SONAR_HOST / SONAR_TOKEN from the environment (.mise.local.toml)
+  uv run python -m bootstrap.fetch.sonarqube --profiles-only   # quality_profiles.json alone (with active rules)
 
 The token needs 'Administer System' and Browse on every project (projects it cannot read
 are listed in unreadable.json, bindings it cannot read in unreadable_bindings.json). Secret values are never readable via the
@@ -73,13 +74,37 @@ def export_gates(api: Sonar) -> list[Any]:
     return gates
 
 
+def active_rules(api: Sonar, profile_key: str) -> Json:
+    """rule key => {severity, params, inherit, default_severity, default_params} for one profile."""
+    out = {}
+    p = 1
+    while True:
+        d = api.get("rules/search", qprofile=profile_key, activation="true", f="actives,severity,params", p=p, ps=500)
+        for r in d["rules"]:
+            a = next(x for x in d["actives"][r["key"]] if x["qProfile"] == profile_key)
+            out[r["key"]] = {
+                "severity": a.get("severity"),
+                "params": {x["key"]: x["value"] for x in a.get("params", [])},
+                "inherit": a.get("inherit", "NONE"),
+                "default_severity": r.get("severity"),
+                "default_params": {x["key"]: x.get("defaultValue") for x in r.get("params", [])},
+            }
+        if not d["rules"] or p * 500 >= d.get("paging", {}).get("total", d.get("total", 0)):
+            return out
+        p += 1
+
+
 def export_profiles(api: Sonar) -> list[Any]:
     profiles = api.get("qualityprofiles/search")["profiles"]
+    # managed profiles' rules, and their parents' (built-in too) to find what a child deactivates
+    rules_of = {p["key"] for p in profiles if not p["isBuiltIn"]} | {p["parentKey"] for p in profiles if not p["isBuiltIn"] and p.get("parentKey")}
     for p in progress(profiles, "quality profiles"):
         if not p["isBuiltIn"]:
             q = {"qualityProfile": p["name"], "language": p["language"], "selected": "selected"}
             p["groups"] = api.pages("qualityprofiles/search_groups", "groups", ps=100, **q)
             p["users"] = api.pages("qualityprofiles/search_users", "users", ps=100, **q)
+        if p["key"] in rules_of:
+            p["active_rules"] = active_rules(api, p["key"])
     return profiles
 
 
@@ -169,11 +194,13 @@ def main() -> None:
     p.add_argument("--out", default=CONFIG["out"], help="snapshot directory (default: %(default)s)")
     p.add_argument("--host", help="SonarQube URL (default: SONAR_HOST)")
     p.add_argument("--workers", type=int, default=CONFIG["workers"], help="parallel requests (default: %(default)s)")
+    p.add_argument("--profiles-only", action="store_true", help="refresh quality_profiles.json alone, e.g. to add profile rules to an existing setup")
     args = p.parse_args()
     api = Sonar.from_env(args.host)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    for name, data in export_all(api, args.workers).items():
+    snapshot = {"quality_profiles.json": export_profiles(api)} if args.profiles_only else export_all(api, args.workers)
+    for name, data in snapshot.items():
         (out / name).write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
     print(f"wrote snapshot of {api.host} to {out}/")
 

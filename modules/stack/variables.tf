@@ -47,6 +47,21 @@ variable "profile_editors" {
   type        = map(object({ profile = string, group = string, user = string }))
 }
 
+variable "rule_activations" {
+  description = "\"<profile>|<rule>\" => a rule the profile activates or overrides: { profile, rule, severity, params }."
+  type        = map(object({ profile = string, rule = string, severity = optional(string), params = optional(map(string), {}) }))
+}
+
+variable "rule_deactivations" {
+  description = "\"<profile>|<rule>\" => a parent rule the profile deactivates: { profile, rule }."
+  type        = map(object({ profile = string, rule = string }))
+
+  validation {
+    condition     = length(setintersection(keys(var.rule_deactivations), keys(var.rule_activations))) == 0
+    error_message = "Rules both activated and deactivated: ${join(", ", setintersection(keys(var.rule_deactivations), keys(var.rule_activations)))}."
+  }
+}
+
 variable "projects" {
   description = "Project key => what its files set (modules/data projects): the conventions are applied in main.tf."
   type = map(object({

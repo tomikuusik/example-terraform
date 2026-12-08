@@ -34,7 +34,7 @@
     },
     "parent": {
       "type": "string",
-      "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'; set at creation, rules are then tuned in the UI"
+      "description": "Built-in or managed profile to inherit rules from, e.g. 'Sonar way'; set at creation"
     },
     "is_default": {
       "type": "boolean",
@@ -59,7 +59,56 @@
           "uniqueItems": true
         }
       },
-      "description": "Groups / users that may edit this profile's rules (in the UI) besides admins"
+      "description": "Groups / users that may edit this profile in SonarQube besides admins; the rules in the file win at the next apply"
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "activate": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+:\\S+$",
+            "description": "Rule key, <repository>:<rule>, e.g. java:S138"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "severity": {
+                "enum": [
+                  "INFO",
+                  "MINOR",
+                  "MAJOR",
+                  "CRITICAL",
+                  "BLOCKER"
+                ],
+                "description": "Only where it differs from the rule's default"
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Only those that differ from the rule's default"
+              }
+            }
+          },
+          "description": "Rules this profile activates or overrides (not those it inherits unchanged): rule key => severity / params"
+        },
+        "deactivate": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+:\\S+$",
+            "description": "Rule key, <repository>:<rule>, e.g. java:S138"
+          },
+          "description": "Parent rules this profile deactivates"
+        }
+      },
+      "description": "The profile's rules relative to its parent; an edit in the UI is reverted at the next apply"
     },
     "cleanup_exempt": {
       "type": "string",

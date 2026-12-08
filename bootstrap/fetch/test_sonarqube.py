@@ -2,7 +2,7 @@ from typing import Any
 
 import requests
 
-from bootstrap.fetch.sonarqube import export_binding, export_measures
+from bootstrap.fetch.sonarqube import active_rules, export_binding, export_measures, export_profiles
 from bootstrap.lib.sonar import Sonar
 from tools.lib.common import Json
 
@@ -17,7 +17,9 @@ class FakeSonar(Sonar):
     def get(self, path: str, **params: Any) -> Json:
         page, ps = int(params.get("p", 1)), int(params.get("ps", 100))
         rows = self.items[path]
-        d: Json = {"items": rows[(page - 1) * ps:page * ps]}
+        d: Json = {"rules" if path == "rules/search" else "items": rows[(page - 1) * ps:page * ps]}
+        if path == "rules/search":
+            d["actives"] = {r["key"]: [{"qProfile": "other", "severity": "INFO"}, {"qProfile": params["qprofile"], "severity": "MAJOR"}] for r in d["rules"]}
         return d | ({"total": len(rows), "p": page, "ps": ps} if self.top_level_total else {"paging": {"pageIndex": page, "pageSize": ps, "total": len(rows)}})
 
 
@@ -26,6 +28,24 @@ def main() -> None:
         for n in (0, 1, 500, 1201):
             api = FakeSonar({"x": list(range(n))}, top)
             assert api.pages("x", "items", ps=500) == list(range(n)), (top, n)
+            api = FakeSonar({"rules/search": [{"key": f"r:{i}"} for i in range(n)]}, top)
+            rules = active_rules(api, "q1")
+            assert len(rules) == n and all(a["severity"] == "MAJOR" for a in rules.values()), (top, n)
+
+    asked: list[str] = []
+
+    class Profiles(Sonar):
+        def get(self, path: str, **params: Any) -> Json:
+            if path == "qualityprofiles/search":
+                return {"profiles": [{"key": "sw", "isBuiltIn": True}, {"key": "other", "isBuiltIn": True},
+                                     {"key": "mine", "isBuiltIn": False, "parentKey": "sw", "name": "Mine", "language": "java"}]}
+            if path == "rules/search":
+                asked.append(params["qprofile"])
+                return {"rules": [], "actives": {}, "paging": {"total": 0}}
+            return {"groups": [], "users": [], "paging": {"total": 0}}
+
+    profiles = export_profiles(Profiles("http://127.0.0.1:9", "t"))
+    assert sorted(asked) == ["mine", "sw"] and "active_rules" not in profiles[1], "managed profiles and their parents only"
 
     calls: list[Json] = []
 

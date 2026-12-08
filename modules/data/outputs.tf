@@ -18,6 +18,16 @@ output "profile_editors" {
   value       = local.profile_editors
 }
 
+output "rule_activations" {
+  description = "\"<profile>|<rule>\" => { profile, rule, severity, params }: rules a profile activates or overrides."
+  value       = local.rule_activations
+}
+
+output "rule_deactivations" {
+  description = "\"<profile>|<rule>\" => { profile, rule }: parent rules a profile deactivates."
+  value       = local.rule_deactivations
+}
+
 output "projects" {
   description = "Project key => what its files set, merged, with gate and profile names."
   value       = local.resolved

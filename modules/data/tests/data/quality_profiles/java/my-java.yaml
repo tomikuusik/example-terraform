@@ -2,3 +2,8 @@ name: My Java
 language: java
 is_default: false
 cleanup_exempt: "kept for the tofu test: ignored by OpenTofu until 2099-12-31"
+rules:
+  activate:
+    java:S100: {}
+    java:S138: { severity: MAJOR, params: { max: "100" } }
+  deactivate: [java:S1186]

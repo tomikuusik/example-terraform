@@ -42,23 +42,12 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-68 | Manage the rules in every quality profile again (rule activations and deactivations) | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
-
-### SQ-68: Manage the rules in every quality profile again (rule activations and deactivations)
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | Profile files get `rules: {activate, deactivate}` relative to the parent again; `modules/stack` creates `sonarqube_qualityprofile_activate_rule` / `_deactivate_rule`; the fetch saves each profile's active rules; generate writes them; imports counts them as idempotent creates. |
-| **Why** | The user asked (2026-12-08): rules in code for every profile. Reverses SQ-21 for profile rules only. |
-| **Notes** | Decided: every profile, no opt-out; custom rules, gate editors and plugins stay unmanaged. Raw data fetched after SQ-21 has no active rules: an existing setup fetches again. |
-| **Done when** | `mise run check` and `mise run tools:test` pass with a `tofu test` and Python tests for activations and deactivations; README and bootstrap README say how to add rules to an existing setup. |
 
 ### SQ-54: Schema-check environment project files against their own environment's platform data
 

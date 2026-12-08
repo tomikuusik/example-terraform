@@ -90,8 +90,8 @@ Two passes:
    projects to the kept gate and deletes the duplicates.
 
 Not seen: a gate identical to a **built-in** one (*Sonar way* is not in the data files; the bootstrap's report did
-see those), and gates with `/` in the name. Profiles are never compared: their rules are tuned in the UI, so the
-files cannot tell whether two are identical (that needs `api/qualityprofiles/compare`).
+see those), and gates with `/` in the name. Profiles are never compared: their files hold rules relative to the parent, so two files can differ for
+identical profiles (that needs `api/qualityprofiles/compare`).
 
 ### Profiles (`unused`)
 
@@ -101,7 +101,7 @@ One at a time, in this order:
    in every environment (`prevent_destroy`).
 2. Delete its file, `mise run schemas`.
 3. Apply: removes its editor grants.
-4. Delete the profile in SonarQube by hand. This also discards its rules tuned in the UI.
+4. Delete the profile in SonarQube by hand.
 
 ## Permission templates
 

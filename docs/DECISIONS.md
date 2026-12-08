@@ -2,6 +2,18 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: rules in every quality profile are managed again (SQ-68, branch `stack-inputs`)
+
+Scope: asked for (the user chose "every profile" and "only profile rules"). Supersedes SQ-21 for profile rules;
+custom rules, gate editors and plugins stay unmanaged.
+
+| Decision | Why |
+|---|---|
+| A profile file holds `rules` relative to its parent: `activate` (own and overridden rules; `severity` / `params` only where not the rule's default), `deactivate` (parent rules turned off). Inherited rules are not listed. | The pre-SQ-21 format: a child of *Sonar way* lists only its differences. |
+| `modules/data` outputs `rule_activations`, `rule_deactivations` (`<profile>\|<rule>`); `modules/stack` takes them as inputs and refuses a rule in both. | As `profile_editors`. |
+| Rule resources are idempotent creates in the bootstrap, not imports. | The provider has no importer for them; activating an active rule changes nothing. |
+| Existing setups use `bootstrap -- profile-rules` (`fetch --profiles-only`, `generate/profile_rules.py`), which replaces only the `rules:` block in each file. | Their data files were edited since the bootstrap: `generate` would overwrite them, and a full fetch of every project is slow. |
+
 ## 2026-11-26: a shared base for the platform data (branch `stack-inputs`)
 
 Scope: asked for: a base tfvars.json and each environment's own additions merged over it; rule 2 (maps by key,

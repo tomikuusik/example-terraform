@@ -87,7 +87,15 @@ Before your first `tofu apply`, replace the Artifactory placeholders of the back
 ### Add a quality gate, quality profile or team folder
 
 1. Add the file (`data/quality_gates/<slug>.yaml`, `data/quality_profiles/<language>/<slug>.yaml`) or
-   the folder (`data/projects/<team>/`).
+   the folder (`data/projects/<team>/`). A profile's rules are relative to its parent:
+
+   ```yaml
+   rules:
+     activate:
+       java:S138: { severity: MAJOR, params: { max: "100" } }   # activate, or override an inherited rule
+       java:S1192: {}                                           # the rule's default severity and params
+     deactivate: [java:S1186]                                   # a parent rule turned off
+   ```
 2. Regenerate the schemas and the issue form dropdowns:
 
    ```bash
@@ -397,7 +405,7 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 |---|---|
 | `environments/base.tfvars.json` | The platform data every environment starts from, one root variable each (types in `variables.tf`): `permission_sets`, `standard_groups` (also the default permission template), `standard_tags`, `project_key_pattern`; global settings `settings` (the instance's URL and `sonar.auth.*` included), `multi_settings`, `field_settings`; `secured_setting_keys`; `new_code_period`; `alm` (GitHub integrations with `url`, `app_id`, `client_id`, or `managed = false`); `sonar_host`, `permission_template_name`. Written whole by the bootstrap from the instance it reads, then edited by hand. Each environment's `terraform.auto.tfvars.json` overrides it (`base.tf`). No secrets. |
 | `data/quality_gates/<slug>.yaml` | One gate per file (`-2`, `-3`, … when two names give the same slug). At most one has `is_default`; with none, the built-in default stays. |
-| `data/quality_profiles/<language>/<slug>.yaml` | One profile per file: name, parent, default, editors. Its rules are tuned in the UI. |
+| `data/quality_profiles/<language>/<slug>.yaml` | One profile per file: name, parent, default, editors, and `rules` relative to the parent: `activate` (rule key to `severity` / `params` where they differ from the rule's default) and `deactivate` (parent rules turned off). The apply reverts a rule changed in the UI. |
 | `data/applications/`, `data/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). Applied as they are; on a lower edition the apply fails. |
 | `data/projects/s<service_id>/` | The projects of one service, from the GitHub match. `_team.yml` holds defaults for every project in the folder. |
 | `data/projects/_cleanup/` | No analysis within `cleanup_after_days`, or never analyzed: candidates for deletion. |
@@ -408,8 +416,8 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `schemas/` | Generated JSON Schemas and issue form dropdowns (`mise run schemas`). |
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, its differences from the platform data in `terraform.auto.tfvars.json` ([environments/main](environments/main/README.md); [environments/example](environments/example/README.md) shows every option). |
 | `modules/platform` | One input per platform value: the checks of each, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys`. |
-| `modules/data` | No provider, no resources. Reads the data files (`data/`) in `main.tf`, one section per domain, and checks them in the preconditions of `outputs.tf`, one output per kind: `gates`, `profiles`, `profile_editors`; `projects` (only what the files set: precedence, extra folders, excludes, overrides; gate and profile slugs to names); `applications`, `portfolios`. |
-| `modules/stack` | The content in `main.tf`, one section per stage: gates and profiles; the conventions applied (standard groups and tags, permission sets into permissions), then one `module.project` per key; applications and portfolios. Takes one input per value: `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `alm_keys` (from the root variables, checked against the projects in `variables.tf`) and `gates`, `profiles`, `profile_editors`, `projects`, `applications`, `portfolios` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
+| `modules/data` | No provider, no resources. Reads the data files (`data/`) in `main.tf`, one section per domain, and checks them in the preconditions of `outputs.tf`, one output per kind: `gates`, `profiles`, `profile_editors`, `rule_activations`, `rule_deactivations`; `projects` (only what the files set: precedence, extra folders, excludes, overrides; gate and profile slugs to names); `applications`, `portfolios`. |
+| `modules/stack` | The content in `main.tf`, one section per stage: gates, profiles and their rules; the conventions applied (standard groups and tags, permission sets into permissions), then one `module.project` per key; applications and portfolios. Takes one input per value: `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `alm_keys` (from the root variables, checked against the projects in `variables.tf`) and `gates`, `profiles`, `profile_editors`, `rule_activations`, `rule_deactivations`, `projects`, `applications`, `portfolios` (`modules/data` outputs); called with `depends_on = [module.platform]`. `moved.tf` holds key renames. |
 | `modules/project` | One project, one input per field of its resolved config: key, name, visibility, tags, settings, permissions, gate, profiles, links, main branch, new code period, GitHub binding. |
 | `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
 | `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
@@ -577,10 +585,10 @@ create an integration, and every create or update writes the secrets you give it
 
 ### What is not managed, and why
 
-- **Rules in quality profiles, and custom rules.** OpenTofu creates a profile, which starts with its
-  parent's rules. Admins and the profile's `editors` tune its rules in the UI. A real profile holds
-  hundreds of activations that break on SonarQube upgrades (deprecated, removed or re-keyed rules), and the
-  UI shows rule docs, comparison and a changelog.
+- **Custom rules** (instances of template rules). Create them in the UI; a profile activates one by its key.
+  Profile rules are managed (SQ-68): a SonarQube upgrade that removes or re-keys a rule fails the apply until
+  the profile files follow, and the apply reverts a rule an editor changes in the UI. A rule activated only
+  in the UI is not seen.
 - **Gate editors.** Gates are code, so the next apply would revert a UI edit by an editor.
 - **Plugins.** They are part of the server deployment (image, Helm chart), and installing one needs a
   restart.

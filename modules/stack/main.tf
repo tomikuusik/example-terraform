@@ -35,6 +35,20 @@ resource "sonarqube_qualityprofile_usergroup_association" "this" {
   login_name   = each.value.user
 }
 
+resource "sonarqube_qualityprofile_activate_rule" "this" {
+  for_each = var.rule_activations
+  key      = sonarqube_qualityprofile.this[each.value.profile].key
+  rule     = each.value.rule
+  severity = each.value.severity
+  params   = length(each.value.params) == 0 ? null : join(";", [for k, v in each.value.params : "${k}=${v}"])
+}
+
+resource "sonarqube_qualityprofile_deactivate_rule" "this" {
+  for_each = var.rule_deactivations
+  key      = sonarqube_qualityprofile.this[each.value.profile].key
+  rule     = each.value.rule
+}
+
 locals {
   projects = {
     for key, p in var.projects : key => merge(p, {

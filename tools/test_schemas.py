@@ -53,7 +53,11 @@ def main() -> None:
     base = {"name": "P", "language": "java", "is_default": False}
     assert valid(profile, base | {"parent": "Sonar way", "editors": {"groups": ["g"]}})
     assert valid(profile, base | {"language": "terraform"}), "any language the instance has"
-    assert not valid(profile, base | {"rules": {"activate": {"java:S1": {}}}}), "profile rules are tuned in the UI"
+    rules = {"activate": {"java:S1": {}, "Web:BoldCheck": {"severity": "MAJOR", "params": {"max": "3"}}, "common-java:X": {}}, "deactivate": ["java:S2"]}
+    assert valid(profile, base | {"rules": rules}), "SQ-68: rules relative to the parent"
+    assert not valid(profile, base | {"rules": {"activate": {"java:S1": {"severity": "HIGH"}}}}), "severity INFO..BLOCKER"
+    assert not valid(profile, base | {"rules": {"activate": {"S1": {}}}}), "<repository>:<rule>"
+    assert not valid(profile, base | {"rules": {"activate": {"java:S1": {"params": {"max": 3}}}}}), "params are strings"
     assert not valid(gate, {"name": "G", "is_default": False, "editors": {"groups": ["g"]}}), "no gate editors"
     assert "rule.schema.json" not in schemas, "custom rules are made in the UI"
 
