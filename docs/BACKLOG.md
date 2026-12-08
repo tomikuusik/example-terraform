@@ -42,12 +42,23 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| SQ-69 | One module instance per quality profile (`modules/profile`): the profile, its editors and rules | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
+
+### SQ-69: One module instance per quality profile (`modules/profile`): the profile, its editors and rules
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | `modules/stack` calls `module "profile"` per profile, as `module "project"`; `modules/data` passes profiles nested, without `profile_editors`, `rule_activations`, `rule_deactivations`. |
+| **Why** | The user asked (2026-12-08): a profile's 400–600 rules under one module address, one input instead of three flattened maps. |
+| **Notes** | Now, before profile rules are applied anywhere. Existing states move with `moved:generate` (moved blocks need literal per-key addresses). |
+| **Done when** | `mise run check` and `mise run tools:test` pass with a `tofu test` in `modules/profile`; bootstrap imports, `approve_cleanup` and docs use the new addresses; `moved_rules.toml` pairs the rule types. |
 
 ### SQ-54: Schema-check environment project files against their own environment's platform data
 
