@@ -42,6 +42,7 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| SQ-108 | No comments in any file: explanation lives in the docs | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-100 | `prevent_destroy` does not stop a delete when a project or profile file is removed: guard every destroy | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | SQ-101 | Delete a project with a `removed` block in its team folder instead of `tofu state rm` | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | SQ-102 | CI concurrency: a PR plan can cancel a pending apply; the sealed plan expires before a late approval | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
@@ -60,6 +61,16 @@ Rules:
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
+
+### SQ-108: No comments in any file: explanation lives in the docs
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | Remove every comment from code, scripts, HCL, workflows, Dockerfile and config; a non-obvious reason moves to the matching doc section; tool directives move to config files; generators write no header comment. |
+| **Why** | Owner, 2026-12-08: "0 comments in files. Only explanation can be in docs." |
+| **Notes** | Owner decisions: docstrings stay; shebangs stay; `# noqa`, `# type: ignore`, shellcheck and hadolint ignores move to `pyproject.toml`, `.shellcheckrc`, `.hadolint.yaml`; the action version tags move to a table in the README CI section; generated-file headers go and the README layout names every generated file. Markdown files are docs, not code. |
+| **Done when** | A test fails on any comment line outside docs (shebang excepted); `mise run check` and `mise run tools:test` pass. |
 
 ### SQ-100: `prevent_destroy` does not stop a delete when a project or profile file is removed: guard every destroy
 
