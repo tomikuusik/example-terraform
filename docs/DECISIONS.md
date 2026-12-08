@@ -16,6 +16,14 @@ freshly seeded testbed (2222 projects):
 
 Not exercised: views (the instance has no applications or portfolios) and other environments.
 
+Second run (SQ-82), on the testbed's restored backup (2244 projects, 1772 analyzed), to check the team folders:
+
+| Step | Result |
+|---|---|
+| Placement | `_cleanup` 916, `_conflict` 13, `_unowned` 606; 709 projects in 121 `s<id>` folders, 120 with a `_team.tf`. |
+| First plan, apply, plan | 13987 import, 4062 add, 1234 change (1233 project `setting`/`tags`, 1 template description), 0 destroy; then no changes. |
+| Issue `move` of `Acme-Labs:search-913` from `s1` to `s10` | Found two bugs, fixed in SQ-82: the tag stayed `service-1`, and `concat(local.team.exclude_standard_groups, [...])` repeated the team's 3 groups. After the fix: 19 moves, 1 update (the tag), 0 destroy; applied, then no changes. |
+
 ## 2026-12-08: docs for the HCL layout (SQ-81, branch `hcl-data`)
 
 | Decision | Why |

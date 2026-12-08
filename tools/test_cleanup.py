@@ -3,8 +3,8 @@ from pathlib import Path
 
 from tools.cleanup import CleanupError, apply, read_rows
 from tools.folders import stale
-from tools.lib.hcl import modules
-from tools.lib.projects import ROOT_MOVED, moved_block
+from tools.lib.hcl import Ref, Team, modules
+from tools.lib.projects import ROOT_MOVED, compose, moved_block, service_tag
 
 
 def main() -> None:
@@ -46,6 +46,18 @@ def main() -> None:
         assert deleted[0]["state_rm"].endswith("state rm 'module.team__unowned.module.acme_b'"), deleted
         assert len(done) == 2, done
         assert not stale(root), "generated files follow"
+
+    team = {"exclude_standard_groups": ["A", "B"], "group_roles": {"T": "dev"}, "visibility": "public"}
+    assert compose("exclude_standard_groups", ["A", "B"], team) == Ref("local.team.exclude_standard_groups"), "nothing repeated"
+    assert compose("exclude_standard_groups", ["A", "C"], team) == Team("concat", "exclude_standard_groups", ["C"])
+    assert compose("group_roles", {"T": "dev", "U": "x"}, team) == Team("merge", "group_roles", {"U": "x"})
+    assert compose("group_roles", {"T": "admin"}, team) == Team("merge", "group_roles", {"T": "admin"}), "an override stays"
+    assert compose("visibility", "public", team) == Ref("local.team.visibility") and compose("visibility", "private", team) == "private"
+    attrs: dict[str, object] = {"tags": ["service-1", "x"]}
+    service_tag(attrs, "s10")
+    assert attrs["tags"] == ["x", "service-10"], attrs
+    service_tag(attrs, "team_x")
+    assert attrs["tags"] == ["x", "service-10"], "only s<N> folders are services"
 
 
 if __name__ == "__main__":

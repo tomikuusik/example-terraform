@@ -15,13 +15,12 @@ SonarQube (OpenTofu never deletes a project) with the `state rm` each environmen
 
 import argparse
 import csv
-import re
 import sys
 from pathlib import Path
 
 from tools import folders
 from tools.lib.common import Json, keep_history
-from tools.lib.projects import PROJECTS, Project, all_projects, delete, file_for, move, root_moves, set_tag, view_edits
+from tools.lib.projects import PROJECTS, Project, all_projects, delete, file_for, move, root_moves, service_tag, set_tag, view_edits
 
 CONFIG: Json = {
     "root": ".",
@@ -77,8 +76,7 @@ def apply(rows: list[Json], root: Path) -> tuple[list[str], list[Json]]:
     for r in rows:
         key, action, team, p = r["key"], r.get("action") or "keep", r.get("team", ""), files[r["key"]]
         if action == "move":
-            if m := re.fullmatch(r"s(\d+)", team):
-                set_tag(p.attrs, "service-", m[1])
+            service_tag(p.attrs, team)
             if r.get("sof_code"):
                 set_tag(p.attrs, "sof-", r["sof_code"].lower())
             if p.team == team:

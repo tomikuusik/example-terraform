@@ -6,7 +6,7 @@ Reads the JSON produced by stefanbuck/github-issue-parser from an environment va
                    data and the module names in data/ (tools/issue_form.py collect); values the team's _team.tf
                    has are local.team references
   rename           tools/rename_project.py: the file, applications / portfolios, a moved block
-  move             to the team new_team (tools/lib/projects.py move), with a moved block in each environment that
+  move             to the team new_team (tools/lib/projects.py move; a team s<N> sets the tag service-<N>), with a moved block in each environment that
                    calls both team folders; the note names environments that call only the old one
   delete           removes the file and the key from applications / portfolios; the state must
                    forget the project before the apply (`note`, in the PR body) - it stays in SonarQube
@@ -44,6 +44,7 @@ from tools.lib.projects import (
     put,
     read,
     root_moves,
+    service_tag,
     set_list,
     set_tag,
     team_values,
@@ -175,6 +176,7 @@ def move_to(key: str, new_team: str, root: Path, folder: Path, existing: Project
         raise RequestError(f"{key} is not in team {folder.name!r}" + (f" but in {existing.path}" if existing else ""))
     if new_team not in teams or new_team == folder.name:
         raise RequestError(f"move needs another team as new_team; known: {', '.join(teams)}")
+    service_tag(existing.attrs, new_team)
     new = move(existing, root / PROJECTS / new_team)
     folders.update(root)  # teams.tf calls every team folder before root_moves reads it
     written, lost = root_moves(root, existing, new)

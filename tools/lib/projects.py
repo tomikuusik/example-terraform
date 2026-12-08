@@ -149,14 +149,28 @@ def resolved(attrs: Json, team: Json) -> Json:
 
 
 def compose(field: str, own: Any, team: Json) -> Any:
-    """A project's value of field in a folder whose local.team is team: its own, the team's, or both (merge / concat)."""
+    """A project's value of field in a folder whose local.team is team: its own, the team's, or both (merge / concat).
+    What the team already has is not repeated (a moved project brings its old team's values)."""
     if field not in team:
         return own
+    shared = team[field]
+    if isinstance(own, dict) and isinstance(shared, dict):
+        own = {k: v for k, v in own.items() if k not in shared or shared[k] != v}
+    elif isinstance(own, list) and isinstance(shared, list):
+        own = [x for x in own if x not in shared]
+    elif own == shared:
+        own = None
     if own in (None, {}, []):
         return Ref(f"local.team.{field}")
     if isinstance(own, (dict, list)):
         return Team("merge" if isinstance(own, dict) else "concat", field, own)
     return own
+
+
+def service_tag(attrs: Json, team: str) -> None:
+    """A team folder s<N> is service N (the bootstrap's placement): the tag service-<N>."""
+    if m := re.fullmatch(r"s(\d+)", team):
+        set_tag(attrs, "service-", m[1])
 
 
 def move(p: Project, folder: Path) -> Project:
