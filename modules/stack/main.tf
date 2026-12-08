@@ -13,40 +13,17 @@ resource "sonarqube_qualitygate" "this" {
   }
 }
 
-resource "sonarqube_qualityprofile" "this" {
-  for_each   = var.profiles
+module "profile" {
+  source   = "../profile"
+  for_each = var.profiles
+
   name       = each.value.name
   language   = each.value.language
   parent     = each.value.parent
   is_default = each.value.is_default
-
-  lifecycle {
-    prevent_destroy = true
-    # parent: not read back by the importer; is_default: moved in the UI
-    ignore_changes = [parent, is_default]
-  }
-}
-
-resource "sonarqube_qualityprofile_usergroup_association" "this" {
-  for_each     = var.profile_editors
-  profile_name = sonarqube_qualityprofile.this[each.value.profile].name
-  language     = sonarqube_qualityprofile.this[each.value.profile].language
-  group_name   = each.value.group
-  login_name   = each.value.user
-}
-
-resource "sonarqube_qualityprofile_activate_rule" "this" {
-  for_each = var.rule_activations
-  key      = sonarqube_qualityprofile.this[each.value.profile].key
-  rule     = each.value.rule
-  severity = each.value.severity
-  params   = length(each.value.params) == 0 ? null : join(";", [for k, v in each.value.params : "${k}=${v}"])
-}
-
-resource "sonarqube_qualityprofile_deactivate_rule" "this" {
-  for_each = var.rule_deactivations
-  key      = sonarqube_qualityprofile.this[each.value.profile].key
-  rule     = each.value.rule
+  editors    = each.value.editors
+  activate   = each.value.rules.activate
+  deactivate = each.value.rules.deactivate
 }
 
 locals {
@@ -79,7 +56,7 @@ module "project" {
   source   = "../project"
   for_each = local.resolved
   # the associations name their gate and profile as strings
-  depends_on = [sonarqube_qualitygate.this, sonarqube_qualityprofile.this]
+  depends_on = [sonarqube_qualitygate.this, module.profile]
 
   key               = each.value.key
   name              = each.value.name

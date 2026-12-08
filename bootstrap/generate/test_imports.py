@@ -62,7 +62,7 @@ def main() -> None:
     assert imported[f"{x}sonarqube_qualitygate_project_association.this[0]"] == "Gate G/A:x", "gate by name, from the team layer"
     assert imported[f"{x}sonarqube_qualityprofile_project_association.this[\"java\"]"] == "P/A:x/java"
     assert imported[f"{x}sonarqube_project_links.this[\"Docs\"]"] == "L1/A:x"
-    assert imported["module.stack.sonarqube_qualityprofile.this[\"java/p\"]"] == "PK"
+    assert imported["module.stack.module.profile[\"java/p\"].sonarqube_qualityprofile.this"] == "PK"
     assert imported["module.platform.sonarqube_permission_template.default"] == "T1"
     assert 'module.platform.sonarqube_setting.this["sonar.a"]' in r["idempotent"], "setting imports fail on 26.11: created instead"
     assert 'module.platform.sonarqube_setting.multi["sonar.m"]' in r["new"], "SQ-17: multi-value instance settings have their own address"
@@ -70,12 +70,13 @@ def main() -> None:
     assert PROJECT.format('"A:new"') + ".sonarqube_project.this" in new and f"{x}sonarqube_github_binding.this[0]" in new, r["new"]
     assert r["conflict"] == ['module.platform.sonarqube_alm_github.this["gh"]'], r["conflict"]
     assert f"{x}sonarqube_permissions.groups[\"Devs\"]" in r["idempotent"], "A:x has ':' - its permission ID cannot be expressed"
-    assert {'module.stack.sonarqube_qualityprofile_activate_rule.this["java/p|java:S1"]',
-            'module.stack.sonarqube_qualityprofile_deactivate_rule.this["java/p|java:S2"]'} <= set(r["idempotent"]), "SQ-68: rules are created, not imported"
-    assert 'to = module.stack.sonarqube_qualityprofile.this["java/p"]\n  id = "PK"' in render(r["import"])
+    pp = 'module.stack.module.profile["java/p"].'
+    assert {pp + 'sonarqube_qualityprofile_activate_rule.this["java:S1"]',
+            pp + 'sonarqube_qualityprofile_deactivate_rule.this["java:S2"]'} <= set(r["idempotent"]), "SQ-68: rules are created, not imported"
+    assert 'to = module.stack.module.profile["java/p"].sonarqube_qualityprofile.this\n  id = "PK"' in render(r["import"])
     assert render([("x", "Docs ${env}/%{y}")]).endswith('id = "Docs $${env}/%%{y}"\n}\n'), "SQ-38: literal, not an HCL template"
     plan = {"resource_changes": [{"mode": "managed", "address": f"{x}sonarqube_project.this", "change": {"actions": ["create"]}},
-                                 {"mode": "managed", "address": "module.stack.sonarqube_qualityprofile.this[\"java/p\"]", "change": {"actions": ["no-op"]}},
+                                 {"mode": "managed", "address": "module.stack.module.profile[\"java/p\"].sonarqube_qualityprofile.this", "change": {"actions": ["no-op"]}},
                                  {"mode": "managed", "address": "acme_thing.x", "change": {"actions": ["create"]}}]}
     kept, uncovered = only_creates(r, plan)
     assert kept["import"] == [(f"{x}sonarqube_project.this", "A:x?retrieve_badge_token=false")] and not kept["idempotent"], kept

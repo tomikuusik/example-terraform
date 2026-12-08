@@ -34,12 +34,9 @@ module "stack" {
   project_key_pattern = local.project_key_pattern
   alm_keys            = keys(local.alm)
 
-  gates              = module.data.gates
-  profiles           = module.data.profiles
-  profile_editors    = module.data.profile_editors
-  rule_activations   = module.data.rule_activations
-  rule_deactivations = module.data.rule_deactivations
-  projects           = module.data.projects
-  applications       = module.data.applications
-  portfolios         = module.data.portfolios
+  gates        = module.data.gates
+  profiles     = module.data.profiles
+  projects     = module.data.projects
+  applications = module.data.applications
+  portfolios   = module.data.portfolios
 }

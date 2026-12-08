@@ -45,6 +45,7 @@ CONFIG: Json = {
 STACK = "module.stack."
 PLATFORM = "module.platform."
 PROJECT = STACK + 'module.project[{}]'
+PROFILE = STACK + 'module.profile[{}]'
 
 
 # modules/data options planned() does not mirror
@@ -147,16 +148,17 @@ def planned(data: Path, tfvars: Json) -> list[tuple[str, str, Json]]:
     for slug, g in gates.items():
         add(f"{STACK}sonarqube_qualitygate.this{idx(slug)}", "sonarqube_qualitygate", {"name": g["name"]})
     for pk, p in profiles.items():
-        add(f"{STACK}sonarqube_qualityprofile.this{idx(pk)}", "sonarqube_qualityprofile", {"name": p["name"], "language": p["language"]})
+        pre = PROFILE.format(string(pk)) + "."
+        add(f"{pre}sonarqube_qualityprofile.this", "sonarqube_qualityprofile", {"name": p["name"], "language": p["language"]})
         for kind, attr in (("groups", "group_name"), ("users", "login_name")):
             for x in (p.get("editors") or {}).get(kind) or []:
-                add(f"{STACK}sonarqube_qualityprofile_usergroup_association.this{idx(f'{pk}|{kind[:-1]}:{x}')}",
+                add(f"{pre}sonarqube_qualityprofile_usergroup_association.this{idx(f'{kind[:-1]}:{x}')}",
                     "sonarqube_qualityprofile_usergroup_association", {"profile_name": p["name"], attr: x})
         rules = p.get("rules") or {}
         for rule in rules.get("activate") or {}:
-            add(f"{STACK}sonarqube_qualityprofile_activate_rule.this{idx(f'{pk}|{rule}')}", "sonarqube_qualityprofile_activate_rule", {"rule": rule})
+            add(f"{pre}sonarqube_qualityprofile_activate_rule.this{idx(rule)}", "sonarqube_qualityprofile_activate_rule", {"rule": rule})
         for rule in rules.get("deactivate") or []:
-            add(f"{STACK}sonarqube_qualityprofile_deactivate_rule.this{idx(f'{pk}|{rule}')}", "sonarqube_qualityprofile_deactivate_rule", {"rule": rule})
+            add(f"{pre}sonarqube_qualityprofile_deactivate_rule.this{idx(rule)}", "sonarqube_qualityprofile_deactivate_rule", {"rule": rule})
     for key in inst.get("settings") or {}:
         add(f"{P}sonarqube_setting.this{idx(key)}", "sonarqube_setting", {"key": key})
     for kind, name in (("multi_settings", "multi"), ("field_settings", "fields")):

@@ -97,10 +97,10 @@ identical profiles (that needs `api/qualityprofiles/compare`).
 
 One at a time, in this order:
 
-1. `tofu -chdir=environments/<env> state rm 'module.stack.sonarqube_qualityprofile.this["<lang>/<slug>"]'`
-   in every environment (`prevent_destroy`).
+1. `tofu -chdir=environments/<env> state rm 'module.stack.module.profile["<lang>/<slug>"]'`
+   in every environment (`prevent_destroy`): the profile, its editor grants and rules leave the state.
 2. Delete its file, `mise run schemas`.
-3. Apply: removes its editor grants.
+3. Apply: nothing changes for the profile.
 4. Delete the profile in SonarQube by hand.
 
 ## Permission templates

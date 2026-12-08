@@ -15,5 +15,5 @@ output "quality_gate_names" {
 
 output "quality_profile_names" {
   description = "\"<language>/<slug>\" => profile name."
-  value       = { for pk, p in sonarqube_qualityprofile.this : pk => p.name }
+  value       = { for pk, p in module.profile : pk => p.name }
 }

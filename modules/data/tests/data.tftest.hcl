@@ -23,15 +23,8 @@ run "profile_rules" {
   command = plan
 
   assert {
-    condition = jsonencode(output.rule_activations) == jsonencode({
-      "java/my-java|java:S100" = { params = {}, profile = "java/my-java", rule = "java:S100", severity = null }
-      "java/my-java|java:S138" = { params = { max = "100" }, profile = "java/my-java", rule = "java:S138", severity = "MAJOR" }
-    })
-    error_message = "one activation per rule, severity and params only where set: ${jsonencode(output.rule_activations)}"
-  }
-  assert {
-    condition     = keys(output.rule_deactivations) == ["java/my-java|java:S1186"]
-    error_message = "one deactivation per rule: ${jsonencode(output.rule_deactivations)}"
+    condition     = jsonencode(output.profiles["java/my-java"].rules) == jsonencode({ activate = { "java:S100" = {}, "java:S138" = { params = { max = "100" }, severity = "MAJOR" } }, deactivate = ["java:S1186"] })
+    error_message = "the profile keeps its rules as the file sets them: ${jsonencode(output.profiles["java/my-java"].rules)}"
   }
 }
 

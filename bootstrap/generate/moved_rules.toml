@@ -122,6 +122,14 @@ identity  = ["qualifier"]
 force_new = ["qualifier"]
 import_id = ["{qualifier}"]
 
+[types.sonarqube_qualityprofile_activate_rule]
+identity  = ["key", "rule"] # key: the profile's server-side key, unchanged by a move
+force_new = ["key", "rule"] # no importer
+
+[types.sonarqube_qualityprofile_deactivate_rule]
+identity  = ["key", "rule"]
+force_new = ["key", "rule"] # no importer
+
 [types.sonarqube_qualityprofile_usergroup_association]
 identity  = ["profile_name", "language", "group_name|login_name"]
 force_new = ["profile_name", "language", "group_name", "login_name"] # no importer

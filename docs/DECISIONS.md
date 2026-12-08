@@ -2,6 +2,18 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: one module instance per quality profile (SQ-69, branch `stack-inputs`)
+
+Scope: asked for. Supersedes below: the `rule_activations`, `rule_deactivations` and `profile_editors` outputs
+and inputs.
+
+| Decision | Why |
+|---|---|
+| `modules/profile` holds the profile, its editor grants (`"group:<name>"`, `"user:<login>"`), activations and deactivations (keyed by rule); `modules/stack` calls it per profile, as `module "project"`. | A profile's hundreds of rules sit under one address; one nested `profiles` input instead of three flattened maps. |
+| `modules/data` outputs `profiles` as the files set them; the stack's type gives `editors` and `rules` their defaults. | The data module only reads and checks. |
+| Existing states move with `moved:generate` (rules in `moved_rules.toml` for the rule types), not with committed `moved` blocks. | A `moved` block needs literal per-key addresses; the module cannot know the keys. |
+| Removing a profile from the state takes the whole module instance (`approve_cleanup`, `AUDIT.md`). | The apply would otherwise remove grants and rules of a profile that is about to be deleted by hand. |
+
 ## 2026-12-08: rules in every quality profile are managed again (SQ-68, branch `stack-inputs`)
 
 Scope: asked for (the user chose "every profile" and "only profile rules"). Supersedes SQ-21 for profile rules;

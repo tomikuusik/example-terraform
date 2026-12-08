@@ -244,6 +244,25 @@ of each file under `data/quality_profiles/`:
 Profiles in SonarQube that have no file stay unmanaged; `profile-rules` doesn't add files. The other
 environments read the same files: their profiles get the same rules at their next apply.
 
+### Move profiles into `module.profile`
+
+For a state applied before SQ-69, where profiles and their editor grants (and rules, if applied) sit directly
+in `module.stack`. Without moves, the plan would destroy them, which `prevent_destroy` stops.
+
+1. Plan the environment and save `plan.json` (`mise run tofu:plan -- <env>`).
+2. Write the moves, then check them:
+
+   ```bash
+   mise run moved:generate -- --dry-run
+   mise run moved:generate
+   ```
+
+   It pairs each delete with its create by name and language (profiles), profile and group or user (editor
+   grants), profile key and rule (rules), and writes `moved` blocks into `environments/main/moved.tf`.
+3. Plan again: only moves, 0 to destroy. Apply, then the generated blocks may be deleted.
+
+For an environment other than `main`, pass `--plan environments/<env>/plan.json --root environments/<env>`.
+
 ### Manage the GitHub integration and bindings
 
 With `manage_alm: false` (the default), `alm` in `environments/base.tfvars.json` holds each GitHub integration key-only

@@ -57,7 +57,7 @@ def main() -> None:
 
         title, notes = approve(root, "profile:java/lone")
         assert title == "Cleanup: delete quality profile Lone (java)" and not (root / "data/quality_profiles/java/lone.yaml").exists()
-        assert "tofu -chdir=environments/main state rm 'module.stack.sonarqube_qualityprofile.this[\"java/lone\"]'" in notes, notes
+        assert "tofu -chdir=environments/main state rm 'module.stack.module.profile[\"java/lone\"]'" in notes, notes
         assert "environments/test state rm" in notes
         assert "environments/example" not in notes, "CI never applies example: no state rm there"
 

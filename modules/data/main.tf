@@ -13,23 +13,6 @@ locals {
   profiles = merge([
     for lang, by_slug in local.quality_profiles : { for slug, p in by_slug : "${lang}/${slug}" => p }
   ]...)
-  profile_editors = merge([
-    for profile, p in local.profiles : merge(
-      { for group in try(p.editors.groups, []) : "${profile}|group:${group}" => { profile = profile, group = group, user = null } },
-      { for user in try(p.editors.users, []) : "${profile}|user:${user}" => { profile = profile, group = null, user = user } },
-    )
-  ]...)
-  # rules relative to the parent: activate (with severity / params where not the rule's default), deactivate
-  rule_activations = merge([
-    for profile, p in local.profiles : {
-      for rule, a in try(p.rules.activate, {}) : "${profile}|${rule}" => {
-        profile = profile, rule = rule, severity = try(a.severity, null), params = try(a.params, {})
-      }
-    }
-  ]...)
-  rule_deactivations = merge([
-    for profile, p in local.profiles : { for rule in try(p.rules.deactivate, []) : "${profile}|${rule}" => { profile = profile, rule = rule } }
-  ]...)
   default_gates = [for g in local.gates : g if try(g.is_default, false)]
 
   # Projects: the files merged by precedence, checked

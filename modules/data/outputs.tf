@@ -9,23 +9,8 @@ output "gates" {
 }
 
 output "profiles" {
-  description = "\"<language>/<slug>\" => profile."
+  description = "\"<language>/<slug>\" => profile: what its file sets, editors and rules included."
   value       = local.profiles
-}
-
-output "profile_editors" {
-  description = "\"<profile>|<group:|user:><name>\" => { profile, group, user }."
-  value       = local.profile_editors
-}
-
-output "rule_activations" {
-  description = "\"<profile>|<rule>\" => { profile, rule, severity, params }: rules a profile activates or overrides."
-  value       = local.rule_activations
-}
-
-output "rule_deactivations" {
-  description = "\"<profile>|<rule>\" => { profile, rule }: parent rules a profile deactivates."
-  value       = local.rule_deactivations
 }
 
 output "projects" {

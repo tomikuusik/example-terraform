@@ -33,33 +33,18 @@ variable "gates" {
 }
 
 variable "profiles" {
-  description = "\"<language>/<slug>\" => quality profile."
+  description = "\"<language>/<slug>\" => quality profile, its editors and its rules relative to the parent (one module.profile each)."
   type = map(object({
     name       = string
     language   = string
     parent     = optional(string)
     is_default = optional(bool, false)
+    editors    = optional(object({ groups = optional(list(string), []), users = optional(list(string), []) }), {})
+    rules = optional(object({
+      activate   = optional(map(object({ severity = optional(string), params = optional(map(string), {}) })), {})
+      deactivate = optional(list(string), [])
+    }), {})
   }))
-}
-
-variable "profile_editors" {
-  description = "\"<profile>|<group:|user:><name>\" => who may edit a profile's rules: { profile, group, user }."
-  type        = map(object({ profile = string, group = string, user = string }))
-}
-
-variable "rule_activations" {
-  description = "\"<profile>|<rule>\" => a rule the profile activates or overrides: { profile, rule, severity, params }."
-  type        = map(object({ profile = string, rule = string, severity = optional(string), params = optional(map(string), {}) }))
-}
-
-variable "rule_deactivations" {
-  description = "\"<profile>|<rule>\" => a parent rule the profile deactivates: { profile, rule }."
-  type        = map(object({ profile = string, rule = string }))
-
-  validation {
-    condition     = length(setintersection(keys(var.rule_deactivations), keys(var.rule_activations))) == 0
-    error_message = "Rules both activated and deactivated: ${join(", ", setintersection(keys(var.rule_deactivations), keys(var.rule_activations)))}."
-  }
 }
 
 variable "projects" {
