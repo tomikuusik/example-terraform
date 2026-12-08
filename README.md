@@ -507,13 +507,17 @@ Where a file goes. Every tracked top-level entry is in this table (`tests/test_l
 | `.gitignore`, `.gitattributes` | What git ignores (secrets, state, plans, local output), and line endings. | A new kind of local output is ignored before it is written. |
 | `AGENTS.md`, `CLAUDE.md`, `README.md` | The rules for agents, and this guide. | — |
 
-Generated files are committed where their reader needs them, and change only through their generator:
+Generated files are committed where their reader needs them, and change only through their generator. They carry
+no header comment; `mise run check` runs `folders --check` and `issue-form --check`, which catch a hand edit of theirs.
 
 | File | Generator |
 |---|---|
-| `data/<kind>/variables.tf`, `outputs.tf`, `terraform.tf`; the same in every team folder; `teams.tf` of `environments/main` and of every environment that has one (`test`) | `mise run folders` |
-| `.github/ISSUE_TEMPLATE/sonarqube-project.yml` | `mise run issue-form` |
-| `environments/base.tfvars.json`, `environments/main/main.tf`, `outputs.tf` (once, then edited by hand); `environments/<env>/imports.tf`, `moved.tf`, `moved_imports.tf` | The bootstrap |
+| `data/<kind>/variables.tf`, `outputs.tf`, `terraform.tf`; the same in every team folder; `teams.tf` of `environments/main` and of every environment that has one (`test`) | `mise run folders` (`sonar-iac folders`) |
+| `.github/ISSUE_TEMPLATE/sonarqube-project.yml` | `mise run issue-form` (`sonar-iac issue-form`) |
+| `environments/base.tfvars.json`, `environments/main/main.tf`, `outputs.tf`, each team folder's `_team.tf` (once, then edited by hand) | The bootstrap's `generate` (`sonar-iac-bootstrap generate-config`) |
+| `environments/<env>/imports.tf` | The bootstrap's `generate` (`sonar-iac-bootstrap generate-imports`) |
+| `environments/<env>/moved.tf` (between its markers), `moved_imports.tf` | `mise run moved:generate` (`sonar-iac-bootstrap moved`) |
+| `environments/<env>/.terraform.lock.hcl` | `tofu init` (`bin/tofu-init`) |
 
 Local output is git-ignored and never committed:
 

@@ -161,7 +161,7 @@ def environment(layout: Layout) -> dict[str, str]:
             block("module", ["applications"], [("source", f"{data}/applications"), ("projects", Ref("local.projects"))]),
             block("module", ["portfolios"], [("source", f"{data}/portfolios"), ("projects", Ref("local.projects")),
                                              ("applications", Ref("module.applications.all"))])]
-    return {f"{env_dir}/main.tf": "# Written by the bootstrap (generate/config); the teams: teams.tf (mise run folders).\n" + platform + "\n" + "\n".join(mods),
+    return {f"{env_dir}/main.tf": platform + "\n" + "\n".join(mods),
             f"{env_dir}/outputs.tf": block("output", ["projects_resolved"], [
                 ("description", "Project key => what the conventions made of it (tags, permissions)."), ("value", Ref("local.resolved"))])}
 

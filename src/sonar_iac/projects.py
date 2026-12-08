@@ -55,8 +55,7 @@ def read(path: Path) -> Project:
 
 def team_file(team: Json) -> str:
     """The text of a folder's _team.tf."""
-    return ("# Values every project of the team shares; each project file names the ones it uses.\n"
-            "locals {\n  team = " + value({k: encode(v) for k, v in team.items()}, 1) + "\n}\n")
+    return ("locals {\n  team = " + value({k: encode(v) for k, v in team.items()}, 1) + "\n}\n")
 
 
 def put(attrs: Json, field: str, entries: dict[str, Any]) -> None:

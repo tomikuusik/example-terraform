@@ -1,4 +1,3 @@
-# Written by the bootstrap (generate/config); the teams: teams.tf (mise run folders).
 module "platform" {
   source = "../../modules/platform"
 
