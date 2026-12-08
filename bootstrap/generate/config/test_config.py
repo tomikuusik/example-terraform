@@ -179,16 +179,17 @@ def main() -> None:
         assert "_team.tf" not in {f.name for f in Path(tmp, "data/projects/_unowned").iterdir()}, "no team values in _ folders"
         assert {f.name for f in Path(tmp, "data/projects/_conflict").iterdir()} >= {"FOO_dup.tf", "FOO_dup__2.tf"}
         main = read("environments/main/main.tf")
-        assert 'module "team_s42" {\n  source      = "../../data/projects/s42"\n  depends_on  = [module.platform]\n' in main, main
-        assert "projects = merge(module.team__cleanup.projects, module.team__conflict.projects, module.team__unowned.projects, module.team_s42.projects)" in main
-        assert "module.team_s42.resolved" in read("environments/main/outputs.tf")
+        teams = read("environments/main/teams.tf")
+        assert 'module "team_s42" {\n  source      = "../../data/projects/s42"\n  depends_on  = [module.platform]\n' in teams, teams
+        assert "  projects = merge(module.team__cleanup.projects, module.team__conflict.projects, module.team__unowned.projects, module.team_s42.projects)" in teams
+        assert "projects = local.projects" in main and "local.resolved" in read("environments/main/outputs.tf"), "SQ-77: main.tf once, teams.tf kept by tools/folders.py"
         assert '  projects   = [var.projects["org:one"]]' in read("data/applications/app.tf").splitlines() and "applications = module.applications.all" in main
         try:
             write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
             raise AssertionError("second write without --force must refuse")
         except SystemExit:
             pass
-        (Path(tmp) / "data/projects/s42/gone.tf").write_text('module "gone" {}\n')
+        (Path(tmp) / "data/projects/s42/gone.tf").write_text('module "gone" {\n  key = "gone"\n}\n')
         write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=True)
         assert conv.report["Stale files (not written by this run - delete or keep by hand)"] == ["data/projects/s42/gone.tf"]
         assert (Path(tmp) / "data/projects/s42/gone.tf").exists() and "data/projects/s42/gone.tf" in read("r.md")

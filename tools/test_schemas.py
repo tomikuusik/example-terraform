@@ -30,15 +30,19 @@ def main() -> None:
             "the environment's file over the base: keys added and removed"
         assert "_cleanup" not in build_issue_form(d)
 
-        for f in ("s1/a_b.yaml", "s1/_team.yml", ".gitkeep"):
+        for f in ("s1/a_b.tf", "s1/_team.tf", ".gitkeep"):
             Path(projects, f).write_text("")
-        (config / "quality_gates/g.yaml").write_text("")
+        (config / "quality_gates/g.tf").write_text('module "strict" {\n  name = "Strict"\n}\n')
+        (config / "quality_profiles/java_p.tf").write_text('module "java_p" {\n  language = "java"\n}\n')
+        (config / "applications/app.tf").write_text('module "app_1" {\n  key = "app:1"\n}\n')
         assert unread(config) == []
-        for f in ("s1/a_c.yml", "s1/sub/a_d.yaml", "a_e.yaml"):
+        for f in ("s1/a_c.yaml", "s1/sub/a_d.tf", "a_e.tf"):
             Path(projects, f).parent.mkdir(exist_ok=True)
             Path(projects, f).write_text("")
         (config / "quality_gates/h.yml").write_text("")
-        assert unread(config) == [*(projects / f for f in ("a_e.yaml", "s1/a_c.yml", "s1/sub/a_d.yaml")), config / "quality_gates/h.yml"], unread(config)
+        assert unread(config) == [*(projects / f for f in ("a_e.tf", "s1/a_c.yaml", "s1/sub/a_d.tf")), config / "quality_gates/h.yml"], unread(config)
+        h = collect(env, config)
+        assert (h["gates"], h["profiles"], h["applications"]) == (["strict"], {"java": ["java_p"]}, ["app:1"]), "SQ-77: names from the HCL data"
 
     schemas = build_schemas(d)
     project = schemas["project.schema.json"]

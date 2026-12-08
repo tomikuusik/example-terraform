@@ -2,6 +2,19 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: generated folder files kept in step (SQ-77, branch `hcl-data`)
+
+The user chose: generated, with one way for the first generation and a simpler one for later additions.
+
+| Decision | Why |
+|---|---|
+| The bootstrap writes `environments/main/main.tf` once (platform, gates, profiles, views on `local.projects`). `tools/folders.py` (`mise run folders`, `--check` in pre-commit) rewrites `environments/main/teams.tf` (a block per `data/projects` folder, `local.projects`, `local.resolved`) and each folder's `variables.tf`, `outputs.tf`, `terraform.tf`. | A new team is a whole-file rewrite of one generated file, never an edit inside `main.tf`. |
+| Other environments call their folders in their own `main.tf`; `tools/folders.py` writes the files of `environments/<env>/projects/<team>/` too, no `teams.tf`. | Environments differ by whole folders (SQ-73). |
+| The bootstrap writes the object files, then runs the same `all_files` on them. | One implementation of the folder files (`tools/` never imports `bootstrap/`). |
+| The HCL writer moved to `tools/lib/hcl.py`, next to the reader; `bootstrap/lib/hcl.py` is gone. | The tools (SQ-78) write HCL with it too. |
+| Deleting `schemas/` and its hooks moved to SQ-78. | `issue_to_project` validates against `schemas/project.schema.json` until it writes HCL; every commit keeps the checks passing. |
+| `tools/schemas.py` `collect` reads the module names from the HCL data. | The issue form dropdowns list what exists. |
+
 ## 2026-12-08: import addresses from the model (SQ-76, branch `hcl-data`)
 
 | Decision | Why |

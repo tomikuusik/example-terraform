@@ -4,7 +4,7 @@ from typing import Any
 
 import hcl2
 
-from tools.lib.hcl import OPTIONS, literal
+from tools.lib.hcl import OPTIONS, Ref, block, ident, literal, modules, string
 
 TF = r'''
 # comment
@@ -39,6 +39,43 @@ def main() -> None:
             except ValueError:
                 continue
             raise AssertionError(f"an expression must be refused: {bad!r}")
+        tf.write_text('module "a_x" {\n  key  = "A:x"\n  tags = var.t\n}\n')
+        Path(tmp, "outputs.tf").write_text('output "o" {\n  value = 1\n}\n')
+        assert modules(Path(tmp)) == {"a_x": {"key": "A:x", "tags": "${var.t}"}}, modules(Path(tmp))
+
+    assert string('Team "A"/B') == '"Team \\"A\\"/B"', "quotes escaped"
+    assert string("x${y}%{z}é") == '"x$${y}%%{z}é"', "templates escaped, UTF-8 kept"
+    assert ident("acme:pay-2") == "acme_pay_2" and ident("1st") == "_1st" and ident("") == "_"
+    got = block("module", ["x"], [
+        ("source", "../m"), ("key", 'a"${b}'), ("skip", None), ("group_roles", Ref('merge(local.team.group_roles, { "ops" = "admin" })')),
+        ("binding", {"alm": "gh", "repository": "o/r"}), ("roles", {"Team X": "a", "true": "b"}), ("tags", ["a", "b"]), ("n", 1), ("ok", True),
+        ("field_settings", {"s": [{"ruleKey": "java:S1"}]}),
+    ])
+    # the form tofu fmt leaves as it is
+    assert got == '''module "x" {
+  source      = "../m"
+  key         = "a\\"$${b}"
+  group_roles = merge(local.team.group_roles, { "ops" = "admin" })
+  binding = {
+    alm        = "gh"
+    repository = "o/r"
+  }
+  roles = {
+    "Team X" = "a"
+    "true"   = "b"
+  }
+  tags = ["a", "b"]
+  n    = 1
+  ok   = true
+  field_settings = {
+    s = [
+      {
+        ruleKey = "java:S1"
+      },
+    ]
+  }
+}
+''', got
 
 
 if __name__ == "__main__":

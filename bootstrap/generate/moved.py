@@ -26,8 +26,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from bootstrap.lib.hcl import string
 from tools.lib.common import Json, keep_history
+from tools.lib.hcl import string
 
 CONFIG: Json = {
     "config": str(Path(__file__).with_name("moved_rules.toml")),

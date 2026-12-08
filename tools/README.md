@@ -71,7 +71,8 @@ Open `.reports/main/plan.csv` and filter the `change` column. For another enviro
 
 | Tool | Task | Reads | Writes |
 |---|---|---|---|
-| `schemas.py` | `mise run schemas` | `permission_sets`, `standard_groups`, `project_key_pattern`, `alm` in the platform data (`environments/base.tfvars.json` + `environments/main`), `data/` | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
+| `folders.py` | `mise run folders` (`--check` in pre-commit) | The object files of each data folder and of `environments/<env>/projects/<team>` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `environments/main/teams.tf` (one `module "team_<folder>"` per `data/projects` folder) |
+| `schemas.py` | `mise run schemas` | `permission_sets`, `standard_groups`, `project_key_pattern`, `alm` in the platform data (`environments/base.tfvars.json` + `environments/main`), the module names in `data/` (gates, profiles by language, teams, application keys) | `schemas/`, `.github/ISSUE_TEMPLATE/sonarqube-project.yml` |
 | `issue_to_project.py` | GitHub Actions (issue to PR) | The parsed issue form (`$ISSUE_JSON`) | See [`issue_to_project`](#issue_to_project). |
 | `rename_project.py` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/`, each environment's `project_key_pattern` | The renamed file, the views listing the key, a `moved` block in `modules/stack/moved.tf` |
 | `cleanup.py` | `mise run project:cleanup -- FILE` | A decisions CSV, `data/projects/`, views | Moved or deleted project files, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` |

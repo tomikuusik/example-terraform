@@ -20,6 +20,10 @@ includes = ["bootstrap/tasks.toml"]
 description = "Regenerate schemas/ and the issue form dropdowns from the platform data (environments/base.tfvars.json + environments/main) and data/"
 run = "uv run python -m tools.schemas"
 
+[tasks.folders]
+description = "Rewrite each data folder's variables.tf, outputs.tf, terraform.tf and environments/main/teams.tf from the object files (after adding, renaming or deleting one, or a team folder)"
+run = "uv run python -m tools.folders"
+
 [tasks."project:rename"]
 description = "Change a project key in place: file, file name, applications / portfolios, moved block. Usage: mise run project:rename -- OLD NEW"
 run = "uv run python -m tools.rename_project"

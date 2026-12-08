@@ -29,11 +29,11 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from bootstrap.generate.config.hcl import module_names
-from bootstrap.lib.hcl import ident, string
 from bootstrap.lib.snapshot import project_period
 from bootstrap.lib.sonar import REPORTS
 from bootstrap.lib.sonar_ids import IDEMPOTENT_CREATE, NO_IMPORTER, import_id
 from tools.lib.common import Json, keep_history
+from tools.lib.hcl import ident, string
 from tools.lib.platform import load_platform
 
 CONFIG: Json = {

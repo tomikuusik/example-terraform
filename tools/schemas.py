@@ -7,7 +7,6 @@ from the platform data (environments/base.tfvars.json + environments/main) and d
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -17,6 +16,7 @@ import yaml
 from tools.candidates import EXEMPT
 from tools.issue_to_project import KEEP
 from tools.lib.common import Json
+from tools.lib.hcl import literal, modules
 from tools.lib.platform import ENV_DIR, KEY_PATTERN, load_platform
 
 CONFIG: Json = {
@@ -32,33 +32,27 @@ SCHEMA_BASE = "http://json-schema.org/draft-07/schema#"
 
 def collect(env_dir: Path, data_dir: Path) -> Json:
     conv = load_platform(env_dir)
-    profiles = {
-        d.name: sorted(p.stem for p in d.glob("*.yaml"))
-        for d in sorted((data_dir / "quality_profiles").iterdir())
-        if d.is_dir()
-    }
+    profiles: dict[str, list[str]] = {}
+    for m, a in sorted(modules(data_dir / "quality_profiles").items()):
+        profiles.setdefault(literal(a["language"], f"quality_profiles/{m}.language"), []).append(m)
     return {
         "key_pattern": conv.get("project_key_pattern", KEY_PATTERN),
         "permission_sets": sorted(conv.get("permission_sets", {})),
         "standard_groups": sorted(conv.get("standard_groups", {})),
-        "gates": sorted(p.stem for p in (data_dir / "quality_gates").glob("*.yaml")),
+        "gates": sorted(modules(data_dir / "quality_gates")),
         "profiles": profiles,
         "teams": sorted(d.name for d in (data_dir / "projects").iterdir() if d.is_dir() and not d.name.startswith("_")),
         "alm": sorted(conv.get("alm", {})),
-        "applications": sorted(p.stem for p in (data_dir / "applications").glob("*.yaml")),
+        "applications": sorted(literal(a["key"], f"applications/{m}.key") for m, a in modules(data_dir / "applications").items()),
     }
 
 
-READ = re.compile(r"projects/[^/]+/([^/]+\.yaml|_team\.yml)|(applications|portfolios|quality_gates)/[^/]+\.yaml"
-                  r"|quality_profiles/[^/]+/[^/]+\.yaml")
-
-
 def unread(data_dir: Path) -> list[Path]:
-    """Files under data/ that OpenTofu does not read (dotfiles like .gitkeep aside)."""
+    """Files under data/ that OpenTofu does not read: not data/<kind>/*.tf or data/projects/<team>/*.tf (dotfiles aside)."""
     return sorted(
         f for f in data_dir.rglob("*")
-        if f.is_file() and not f.name.startswith(".") and f.suffix != ".tf"  # shortcut: HCL data (SQ-75) until SQ-77 replaces this tool
-        and not READ.fullmatch(f.relative_to(data_dir).as_posix())
+        if f.is_file() and not f.name.startswith(".")
+        and not (f.suffix == ".tf" and len(f.relative_to(data_dir).parts) == (3 if f.relative_to(data_dir).parts[0] == "projects" else 2))
     )
 
 
@@ -299,7 +293,7 @@ def main() -> None:
     args = p.parse_args()
     if ignored := unread(Path(args.data_dir)):
         for f in ignored:
-            print(f"ignored by OpenTofu: {f} - data/projects/<team>/<KEY>.yaml, _team.yml, data/<kind>/<slug>.yaml", file=sys.stderr)
+            print(f"ignored by OpenTofu: {f} - data/<kind>/*.tf, data/projects/<team>/*.tf", file=sys.stderr)
         sys.exit(1)
     d = collect(Path(args.env_dir), Path(args.data_dir))
     outputs = {Path(args.schemas_dir) / n: json.dumps(s, indent=2) + "\n" for n, s in build_schemas(d).items()}

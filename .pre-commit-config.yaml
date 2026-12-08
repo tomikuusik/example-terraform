@@ -35,6 +35,12 @@ repos:
         entry: uv run python -m tools.schemas --check
         pass_filenames: false
         files: ^(data/|environments/base\.tfvars\.json|environments/main/terraform\.auto\.tfvars\.json|schemas/|tools/schemas\.py|tools/lib/platform\.py|\.github/ISSUE_TEMPLATE/)
+      - id: folders-check
+        name: data folders' variables.tf, outputs.tf, teams.tf up to date (tools/folders.py --check)
+        language: system
+        entry: uv run python -m tools.folders --check
+        pass_filenames: false
+        files: ^(data/|environments/[^/]+/projects/|environments/main/teams\.tf|tools/folders\.py|tools/lib/hcl\.py)
       - id: ruff
         name: ruff (unused names, import order, tools/ never imports bootstrap/)
         language: system

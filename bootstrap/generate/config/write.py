@@ -8,6 +8,7 @@ from pathlib import Path
 
 from bootstrap.generate.config.context import Converter
 from bootstrap.generate.config.hcl import render
+from tools import folders
 from tools.lib.common import Json, keep_history
 from tools.lib.platform import BASE_FILE
 
@@ -20,12 +21,17 @@ def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path,
         sys.exit(f"{out} already has data files ({existing[0]}, ...) - use --force to overwrite file by file")
     model = {k: v[0] for k, v in conv.files.items()}
     files = render(model, env_dir.as_posix())
-    for f in sorted({p.relative_to(out).as_posix() for p in existing} - set(files)):
-        conv.note("Stale files (not written by this run - delete or keep by hand)", f)
     for rel, text in files.items():
         path = out / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
+    for kind in ("quality_gates", "quality_profiles", "applications", "portfolios"):
+        (out / "data" / kind).mkdir(parents=True, exist_ok=True)  # main.tf calls them, objects or not
+    generated = folders.all_files(out)  # from the files just written, as `mise run folders` does
+    for rel, text in generated.items():
+        (out / rel).write_text(text)
+    for f in sorted({p.relative_to(out).as_posix() for p in existing} - set(files) - set(generated)):
+        conv.note("Stale files (not written by this run - delete or keep by hand)", f)
     (out / MODEL).parent.mkdir(parents=True, exist_ok=True)
     (out / MODEL).write_text(json.dumps(model, indent=1) + "\n")  # what imports.py computes the addresses from
     # All of it into the base: every environment starts from this instance's data and overrides its own.
