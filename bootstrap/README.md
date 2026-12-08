@@ -158,6 +158,9 @@ What a run without `FORCE=1` does:
 - An application or portfolio waits until all its projects are onboarded: "Views waiting for projects" in
   `config.md`.
 - Without `ONBOARD`, a run adds every project not onboarded yet.
+- A run counts as onboarded once `data/` has an object file (the starter `base.tfvars.json` is example data).
+  After an `ONBOARD=none` run on an instance with no gate and no profile, the next run writes the platform and its
+  imports again; OpenTofu skips the imports of what is in the state.
 
 `FORCE=1` rewrites everything onboarded, and what `ONBOARD` adds (without `ONBOARD`: every project), from the
 fetch: hand edits are lost, a team's shared values are factored into its `_team.tf` again, and a project keeps
@@ -457,7 +460,8 @@ file.
      its resources are in the state.
 
 You can rerun steps 2 and 3 as often as you like: the tool replaces only the part between its BEGIN and END
-markers.
+markers. The markers name the tool's first path (`bootstrap/generate/moved.py`), so a file written before the tool
+moved into the package still works.
 
 To forget everything that doesn't pair, instead of failing, add `--forget-unmatched` to step 3. It turns every
 unpaired delete into `removed { destroy = false }`, so it also forgets objects you might have wanted to move.
@@ -475,7 +479,7 @@ with a create. Applying would really destroy them. `.bootstrap/main/reports/move
 | `no matching new resource; identity=…` | The new data doesn't have that object, or has it under another key, name or language. | Fix the data and plan again. To leave the object unmanaged, add a `[[forget]]` rule. |
 | `N possible targets` | Several new resources have the same identity. | Fix the duplicate in the data. |
 | `force-new change in […], and not importable` | The move would replace the object, and the rule has no `import_id`. | Make the attribute equal in the data, or add an `import_id`. |
-| `matches [[forget]] …, but its resource is still in the configuration` | `removed {}` can't target a resource address the code still declares. | `tofu state rm` that instance. |
+| `matches [[forget]] …, but its resource is still in the configuration` | `removed {}` can't target a resource address the code still declares, even one with an empty `for_each`. | `tofu state rm` that instance. |
 
 To find out where X comes from, list the providers of the deletes:
 
@@ -823,6 +827,29 @@ provider become one of `jdamata/sonarqube`: OpenTofu then asks the provider for 
 with `does not support moving resource state across resource types`. That is why `moved:generate` pairs only
 deletes and creates of the same type and the same provider, and why a takeover from another provider forgets the old resources and imports
 the objects again under the new one. Nothing in SonarQube changes either way.
+
+### What the fetch and generate work around
+
+- **Certificates.** The fetch uses the operating system's certificate store (`truststore`), so a company CA or a
+  TLS-inspecting proxy works without extra settings.
+- **Built-in gates** have no editors: the API answers 400, so the fetch doesn't ask.
+- **Profile rules.** The fetch reads the rules of every managed profile and of its parents, built-in ones too: a
+  child's deactivated rules are only visible against its parent's.
+- **Bindings.** A 404 that says `is not bound` means the project has no binding; any other 404 (a project gone,
+  an endpoint missing) is an error.
+- **Editions.** Applications and portfolios are fetched only where `components/search` knows their qualifier;
+  a lower edition has none.
+- **Last analysis.** `lastAnalysisDate` is only in the `projects/search` listing; without it, the project was never
+  analyzed.
+- **Gate conditions** are written sorted by metric: the provider reads them back in that order, so any other
+  order is a change in every plan.
+- **Permission imports.** The importer splits its ID on `:`, so a key such as `org:repo` can't be expressed, and
+  a login with upper-case letters is not found back (SonarQube 26.11: `resource missing an identifier`). Both
+  are idempotent creates instead.
+- **Profile rules are idempotent.** `activate_rule` updates an active rule in place, and deactivating an inactive
+  rule changes nothing, so creating them against the existing profile only reapplies the same state.
+- **CSV reports** are UTF-8 with a BOM, so Excel opens them as UTF-8, and a cell is cut at 32,000 characters
+  (Excel's limit is 32,767).
 
 ### Why the GitHub integration needs special handling
 

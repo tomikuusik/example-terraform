@@ -7,8 +7,8 @@ from pathlib import Path
 from sonar_iac.common import Json
 from sonar_iac.config import Config
 
-ENV_FILE = "terraform.auto.tfvars.json"  # an environment's own values, over the base
-KEY_PATTERN = "^[A-Za-z0-9_.:-]+$"  # SonarQube's own key rule; the roots' default project_key_pattern
+ENV_FILE = "terraform.auto.tfvars.json"
+KEY_PATTERN = "^[A-Za-z0-9_.:-]+$"
 MAPS = {"permission_sets", "standard_groups", "settings", "multi_settings", "field_settings", "alm"}
 
 

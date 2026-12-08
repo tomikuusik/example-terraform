@@ -16,9 +16,9 @@ class Choice(Enum):
 
 @dataclass
 class Onboarding:
-    onboarded: dict[str, tuple[str, str]] = field(default_factory=dict)  # what is on disk: key => (folder, module name)
-    onboard: set[str] | None = None  # the team folders and project keys this run adds; None: every project
-    force: bool = True  # rewrite what is on disk
+    onboarded: dict[str, tuple[str, str]] = field(default_factory=dict)
+    onboard: set[str] | None = None
+    force: bool = True
 
     @classmethod
     def from_disk(cls, store: ProjectStore, onboard: str | None, force: bool) -> "Onboarding":

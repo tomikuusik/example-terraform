@@ -10,10 +10,9 @@ import pytest
 from sonar_iac.folders import PROVIDER
 
 REPO = Path(__file__).parents[1]
-# mise.toml [tools] name => the Dockerfile's ARG
 SHARED = {"opentofu": "TOFU_VERSION", "sops": "SOPS_VERSION", "age": "AGE_VERSION", "jq": "JQ_VERSION", "uv": "UV_VERSION", "python": "PYTHON_VERSION",
           "shellcheck": "SHELLCHECK_VERSION", "actionlint": "ACTIONLINT_VERSION", "hadolint": "HADOLINT_VERSION"}
-MISE_ONLY = {"pre-commit"}  # for `pre-commit install` on a machine: CI runs bin/check
+MISE_ONLY = {"pre-commit"}
 
 
 def differences(mise: str, dockerfile: str) -> list[str]:

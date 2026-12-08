@@ -29,7 +29,7 @@ class Layout:
     """Where the rendered files go, as paths from the repository root."""
     data: str = "data"
     modules: str = "modules"
-    env_dir: str = "environments/main"  # the root that gets main.tf and outputs.tf
+    env_dir: str = "environments/main"
 
     @classmethod
     def of(cls, cfg: Config) -> "Layout":
@@ -169,7 +169,7 @@ def environment(layout: Layout) -> dict[str, str]:
 def module_names(model: dict[str, Json]) -> dict[str, dict[str, str]]:
     """Model path => module name, per folder: "quality_gates", "quality_profiles", "applications", "portfolios",
     "projects/<team>" (its projects). The one naming render and imports.py share."""
-    stem = lambda p, d: PurePosixPath(p).stem  # noqa: E731
+    stem = lambda p, d: PurePosixPath(p).stem
     out = {
         "quality_gates": names(model, "data/quality_gates/", stem),
         "quality_profiles": names(model, "data/quality_profiles/", lambda p, d: f"{d['language']}_{PurePosixPath(p).stem}"),
@@ -179,7 +179,7 @@ def module_names(model: dict[str, Json]) -> dict[str, dict[str, str]]:
     for f in sorted({PurePosixPath(p).parent.name for p in model if p.startswith("data/projects/")}):
         prefix = f"data/projects/{f}/"
         out[f"projects/{f}"] = names({p: d for p, d in model.items() if p.startswith(prefix) and not p.endswith("_team.yml")}, prefix,
-                                     lambda p, d: d.get("module") or d["key"])  # module: set when joining a team on disk
+                                     lambda p, d: d.get("module") or d["key"])
     return out
 
 

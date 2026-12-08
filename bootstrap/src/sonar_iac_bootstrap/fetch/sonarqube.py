@@ -26,7 +26,7 @@ from sonar_iac.config import Config
 from sonar_iac_bootstrap.lib.sonar import Sonar, log, progress
 from sonar_iac_bootstrap.workspace import Workspace
 
-truststore.inject_into_ssl()  # use the OS certificate store (company CA / TLS-inspecting proxy)
+truststore.inject_into_ssl()
 
 
 
@@ -66,7 +66,7 @@ def export_gates(api: Sonar) -> list[Any]:
     gates = api.get("qualitygates/list")["qualitygates"]
     for g in progress(gates, "quality gates"):
         g["conditions"] = api.get("qualitygates/show", name=g["name"]).get("conditions", [])
-        if not g.get("isBuiltIn"):  # built-in gates have no editors (the API answers 400)
+        if not g.get("isBuiltIn"):
             g["groups"] = api.pages("qualitygates/search_groups", "groups", ps=100, gateName=g["name"], selected="selected")
             g["users"] = api.pages("qualitygates/search_users", "users", ps=100, gateName=g["name"], selected="selected")
     return gates
@@ -94,7 +94,6 @@ def active_rules(api: Sonar, profile_key: str) -> Json:
 
 def export_profiles(api: Sonar) -> list[Any]:
     profiles = api.get("qualityprofiles/search")["profiles"]
-    # managed profiles' rules, and their parents' (built-in too) to find what a child deactivates
     rules_of = {p["key"] for p in profiles if not p["isBuiltIn"]} | {p["parentKey"] for p in profiles if not p["isBuiltIn"] and p.get("parentKey")}
     for p in progress(profiles, "quality profiles"):
         if not p["isBuiltIn"]:
@@ -114,7 +113,7 @@ def export_binding(api: Sonar, key: str) -> Json:
         r = e.response
         if r is None:
             raise
-        if r.status_code == 404 and "is not bound" in r.text:  # any other 404 (project gone, no endpoint) is an error
+        if r.status_code == 404 and "is not bound" in r.text:
             return {"binding": None}
         return {"binding_error": f"HTTP {r.status_code} {r.text[:200]}"}
 
@@ -153,13 +152,12 @@ def export_measures(api: Sonar, keys: list[str]) -> list[Json]:
 
 
 def view_keys(api: Sonar, qualifier: str) -> list[str]:
-    if api.get_or_none("components/search", qualifiers=qualifier, ps=1) is None:  # edition without this qualifier
+    if api.get_or_none("components/search", qualifiers=qualifier, ps=1) is None:
         return []
     return [c["key"] for c in api.pages("components/search", "components", qualifiers=qualifier)]
 
 
 def export_all(api: Sonar, workers: int) -> dict[str, object]:
-    # lastAnalysisDate is only in this listing (absent = never analyzed).
     listed = {p["key"]: p.get("lastAnalysisDate") for p in api.pages("projects/search", "components", qualifiers="TRK")}
     keys = list(listed)
     log(f"projects ({len(keys)}, {workers} in parallel)")

@@ -16,7 +16,7 @@ from sonar_iac.hcl import Ref, blocks, decode, ident
 from sonar_iac.platform import KEY_PATTERN, environments, load_platform
 from sonar_iac.projects import FIELDS, MOVED, ROOT_MOVED, Project, append, compose, moved_block, read, resolved, team_address, team_file, view_edits
 
-GENERATED = ("variables.tf", "outputs.tf", "terraform.tf")  # of every data folder: sonar-iac folders
+GENERATED = ("variables.tf", "outputs.tf", "terraform.tf")
 TEAM_FILE = "_team.tf"
 
 
@@ -40,7 +40,7 @@ class TeamFolder:
     def values(self) -> Json:
         """local.team of the folder's _team.tf (decoded), {} without one."""
         f = self.team_file
-        return decode(dict(blocks(f, "locals")).get("team", {}), str(f)) if f.exists() else {}  # locals: no label, (name, value)
+        return decode(dict(blocks(f, "locals")).get("team", {}), str(f)) if f.exists() else {}
 
     def create(self, values: Json) -> Path:
         """The folder with its _team.tf; the file written."""
@@ -145,7 +145,6 @@ class Repository:
 
     def stores(self) -> list[ProjectStore]:
         """data/projects and every environment's extra project folder."""
-        # shortcut: extra_projects_dirs assumed at environments/<env>/projects (the README's example), read the HCL if others appear
         return [self.projects, *(ProjectStore(self.cfg, d) for d in sorted(self.cfg.environments.glob("*/projects")) if d.is_dir())]
 
     def team_folders(self) -> list[TeamFolder]:

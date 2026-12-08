@@ -21,7 +21,7 @@ def tracked() -> list[str]:
 
 
 def test_the_layout_names_every_tracked_top_level_entry() -> None:
-    layout = section("Repository layout").split("Generated files are committed")[0]  # the first table: where a file goes
+    layout = section("Repository layout").split("Generated files are committed")[0]
     first_column = " ".join(line.split("|")[1] for line in layout.splitlines() if line.startswith("| `"))
     named = {m.rstrip("/") for m in re.findall(r"`([^`]+)`", first_column)}
     top = {f.split("/")[0] for f in tracked()}

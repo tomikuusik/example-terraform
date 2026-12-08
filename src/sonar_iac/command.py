@@ -11,10 +11,10 @@ from sonar_iac.config import FILE, Config, ConfigError, load
 @dataclass(frozen=True)
 class Command:
     name: str
-    summary: str  # one line, for the command list
+    summary: str
     arguments: Callable[[argparse.ArgumentParser], object]
     run: Callable[[argparse.Namespace, Config], None]
-    doc: str | None = None  # the module's docstring: `<command> --help`
+    doc: str | None = None
 
 
 def parser(prog: str, description: str, commands: Sequence[Command]) -> argparse.ArgumentParser:

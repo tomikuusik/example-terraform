@@ -38,8 +38,7 @@ class Model:
 class Report:
     def __init__(self) -> None:
         self.sections: dict[str, list[str]] = {}
-        # the provider splits association IDs on "/": a gate / profile named with one cannot be associated
-        self.needs_rename: dict[tuple[str, str, str], list[str]] = {}  # (kind, name, language) => project keys
+        self.needs_rename: dict[tuple[str, str, str], list[str]] = {}
 
     def note(self, section: str, line: str) -> None:
         self.sections.setdefault(section, []).append(line)

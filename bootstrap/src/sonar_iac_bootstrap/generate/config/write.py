@@ -37,22 +37,19 @@ class Writer:
                 (out / rel).parent.mkdir(parents=True, exist_ok=True)
                 (out / rel).write_text(text)
         for kind in folders.KINDS:
-            (cfg.data / kind).mkdir(parents=True, exist_ok=True)  # main.tf calls them, objects or not
-        generated = folders.all_files(Repository(cfg))  # from the files just written, as `mise run folders` does
+            (cfg.data / kind).mkdir(parents=True, exist_ok=True)
+        generated = folders.all_files(Repository(cfg))
         for rel, text in generated.items():
             (out / rel).write_text(text)
-        for f in sorted({p.relative_to(out).as_posix() for p in existing} - set(files) - set(generated)) if force else []:  # else: on disk = onboarded
+        for f in sorted({p.relative_to(out).as_posix() for p in existing} - set(files) - set(generated)) if force else []:
             result.report.note("Stale files (not written by this run - delete or keep by hand)", f)
         self.ws.model.parent.mkdir(parents=True, exist_ok=True)
-        self.ws.model.write_text(json.dumps(model, indent=1) + "\n")  # what generate-imports computes the addresses from
-        # All of it into the base: every environment starts from this instance's data and overrides its own.
+        self.ws.model.write_text(json.dumps(model, indent=1) + "\n")
         base, tfvars = cfg.base_file, result.tfvars
-        # onboarded = an object file in data/ (the starter base.tfvars.json is example data). Wrong only after a platform-only run
-        # on an instance with no gate or profile: the platform imports come again, which OpenTofu skips for what is in the state
         platform = force or not [f for f in existing if f.name not in GENERATED]
-        if not platform:  # onboarded: only the permission sets the new projects use are added
+        if not platform:
             tfvars = (old := json.loads(base.read_text())) | {"permission_sets": dict(sorted((tfvars["permission_sets"] | old.get("permission_sets", {})).items()))}
-        if base.exists() and not self.ws.starter_base.exists():  # once: `reset` restores it
+        if base.exists() and not self.ws.starter_base.exists():
             self.ws.starter_base.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(base, self.ws.starter_base)
         base.parent.mkdir(parents=True, exist_ok=True)
@@ -72,7 +69,7 @@ def write_needs_rename(report: Report, path: Path) -> None:
     """Gates / profiles whose name contains '/': their project associations were left out.
     Rename them in SonarQube (UI, or api/qualitygates/rename, api/qualityprofiles/rename), then
     fetch + generate again - the associations come back."""
-    with path.open("w", newline="", encoding="utf-8-sig") as f:  # BOM: Excel opens UTF-8 correctly
+    with path.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(["kind", "name", "language", "suggested_name", "projects", "project_keys"])
         for (kind, name, lang), keys in sorted(report.needs_rename.items()):

@@ -7,7 +7,6 @@ import pytest
 
 from sonar_iac.common import Json
 
-# What a small instance's environments/base.tfvars.json holds: no testbed, no SonarQube.
 PLATFORM: Json = {
     "permission_sets": {"reader": ["user"], "dev": ["user", "scan"]},
     "project_key_pattern": r"^my-org:[a-z0-9-]+$",

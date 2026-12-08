@@ -28,7 +28,7 @@ SNAP = Snapshot({
     "permissions.json": {"templates": [{"name": "T", "id": "T1"}]},
     "instance.json": {"settings": [{"key": "sonar.a"}], "secured_set": []}, "alm.json": {"github": [{"key": "gh"}]},
 })
-MODEL: dict[str, Json] = {  # path => data, as generate.config writes .bootstrap/derived/model.json
+MODEL: dict[str, Json] = {
     "data/quality_gates/g.yaml": {"name": "Gate G", "editors": {"groups": ["Leads"]}},
     "data/quality_profiles/java/p.yaml": {"name": "P", "language": "java", "rules": {"activate": {"java:S1": {}}, "deactivate": ["java:S2"]}},
     "data/projects/s1/_team.yml": {"quality_gate": "g", "user_roles": {"ci": "dev"}},
@@ -110,7 +110,7 @@ def test_another_environment_is_adopted_without_writing_data(snap: Json, props: 
     cfg = Config(root=tmp_path)
     for env in ("main", "test"):
         (tmp_path / "environments" / env).mkdir(parents=True)
-    run = lambda *argv: cli.main(["--root", str(tmp_path), *argv])  # noqa: E731
+    run = lambda *argv: cli.main(["--root", str(tmp_path), *argv])
     with pytest.raises(SystemExit, match="no model at .*/.bootstrap/main/derived/model.json.*bootstrap main first"):
         run("generate-imports", "--env", "test")
 
@@ -119,7 +119,6 @@ def test_another_environment_is_adopted_without_writing_data(snap: Json, props: 
     with pytest.raises(SystemExit, match="no raw SonarQube data in .*/.bootstrap/test/raw/sonarqube: run fetch for test first"):
         run("generate-imports", "--env", "test")
 
-    # the test instance: one of main's projects and its gate, another template name, a project of its own
     theirs = fakes.snapshot()
     theirs["projects.json"] = [p for p in theirs["projects.json"] if p["key"] == "org:one"] + [fakes.proj("test:only")]
     theirs["quality_profiles.json"] = [p for p in theirs["quality_profiles.json"] if p["isBuiltIn"]]

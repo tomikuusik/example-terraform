@@ -50,7 +50,6 @@ class ProjectMapper:
                 self.report.note("Left as is", f"{key}: built-in profile '{prof['name']}' ({prof['language']}) (assignment not managed)")
 
         implicit = IMPLICIT_PUBLIC if public else set()
-        # architectureadmin is listed, never granted: a grant of only that is no grant
         groups = {g["name"]: (set(g["permissions"]) - PROJECT_UNLISTED) | implicit for g in p["groups"]
                   if g["name"] not in self.settings.ignore_groups and (set(g["permissions"]) - PROJECT_UNLISTED) | implicit}
         follow = self.settings.follow_standard_permissions

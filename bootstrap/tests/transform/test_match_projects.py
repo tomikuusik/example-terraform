@@ -13,7 +13,7 @@ PROPS: dict[str, Json] = {"acme:pay": {"sof_code": "S1"}, "acme:Search": {"servi
 
 def test_match() -> None:
     cfg, props = CFG, PROPS
-    gh = lambda repo: {"binding": {"alm": "github", "key": "gh", "repository": repo}}  # noqa: E731
+    gh = lambda repo: {"binding": {"alm": "github", "key": "gh", "repository": repo}}
     projects: list[Json] = [{"key": k} for k in ["acme:pay", "acme:search", "legacy", "FOO_shop", "FOO:ledger", "BAR_ledger", "FOO_my_lib", "acme:other"]]
     projects += [{"key": "X_weird_name"} | gh("other/shop"),
                  {"key": "MONO:a"} | gh("acme/mono"), {"key": "MONO:b"} | gh("acme/mono"),

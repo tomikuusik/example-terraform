@@ -19,8 +19,8 @@ V2_ONLY_SETTINGS = ["sonar.multi-quality-mode.enabled"]
 class Conventions:
     """What the default permission template gives every project."""
     template: str
-    standard: dict[str, str]  # group => permission set name
-    creator: set[str]  # the permissions the project's creator gets
+    standard: dict[str, str]
+    creator: set[str]
 
 
 def editor_names(obj: Json) -> list[str]:
@@ -80,7 +80,6 @@ class PlatformMapper:
                 self.report.note("File names", f"gate '{g['name']}': {path} (slug taken by another gate)")
             names[g["name"]] = s
             data = {"name": g["name"], "is_default": bool(g.get("isDefault")),
-                    # Sorted by metric: the provider reads conditions back in that order.
                     "conditions": [{"metric": x["metric"], "op": x["op"], "threshold": x["error"]}
                                    for x in sorted(g["conditions"], key=lambda x: x["metric"])]}
             for who in editor_names(g):

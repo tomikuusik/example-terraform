@@ -27,8 +27,8 @@ from sonar_iac_bootstrap.settings import Settings
 
 @dataclass
 class Generated:
-    model: dict[str, Json]  # path => data of every object (model.py)
-    tfvars: Json  # the platform data (environments/base.tfvars.json)
+    model: dict[str, Json]
+    tfvars: Json
     report: Report
 
 
@@ -101,7 +101,7 @@ class Generator:
         """Each folder's team values and projects into the model."""
         for name, members in sorted(folders.items()):
             joins = self.onboarding.joins(name)
-            if joins:  # its own values in full, a module name the folder does not use; FORCE=1 factors the team again
+            if joins:
                 self.onboarding.name_joiners(name, members)
             self.model.emit(f"data/projects/{name}/_team.yml", self.teams.factor(members) if self.teams.applies(name, members, joins) else {})
             for p in members:

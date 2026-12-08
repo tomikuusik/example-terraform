@@ -177,13 +177,12 @@ def find(data_dir: Path, projects: dict[str, Json]) -> list[Json]:
     )
     for g, (action, target) in actions.items():
         f, v = gates[g]
-        if action == "keep" or "/" in v["name"]:  # the provider splits association IDs on "/": its use is unknown
+        if action == "keep" or "/" in v["name"]:
             continue
         rule = "unused" if action == "delete" else "duplicate"
         evidence = "no project uses it" if rule == "unused" else f"same conditions as {target} ({gate_users[g]} projects)"
         out.append({"id": f"gate:{g}", "kind": "gate", "name": v["name"], "rule": rule, "evidence": evidence,
                     "file": str(f), "folder": "", "merge_into": target, "cleanup_exempt": v.get("cleanup_exempt")})
-    # a parent is a managed profile (module.<x>.name) or a profile's name
     parents = {m[1] if (m := re.fullmatch(r"\$\{module\.(\w+)\.name\}", str(v.get("parent")))) else (v.get("language"), v.get("parent"))
                for _, v in profiles.values()}
     for pid, (f, v) in profiles.items():

@@ -9,7 +9,6 @@ from collections.abc import Sequence
 from sonar_iac import approve_cleanup, candidates, cleanup, cleanup_issues, folders, issue_form, issue_to_project, plan_csv, rename_project
 from sonar_iac.command import Command, dispatch
 
-# A new command: a module with a COMMAND, listed here.
 COMMANDS: list[Command] = [
     folders.COMMAND,
     issue_form.COMMAND,

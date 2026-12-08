@@ -35,7 +35,7 @@ PROJECT_COLUMNS = ["key", "name", "folder", "reason", "last_analysis", "days_sin
 GATE_COLUMNS = ["name", "default", "builtin", "projects", "project_keys", "conditions", "cayc", "same_as", "suggested_action", "merge_into"]
 PROFILE_COLUMNS = ["language", "name", "parent", "default", "builtin", "projects", "active_rules", "deprecated_rules", "rules_updated",
                    "suggested_action"]
-CELL_MAX = 32_000  # Excel cuts a cell at 32,767 characters
+CELL_MAX = 32_000
 
 
 def keys_cell(keys: list[str]) -> str:
@@ -132,7 +132,7 @@ def profile_rows(snap: Json) -> list[Json]:
 
 def write_csv(path: Path, columns: list[str], rows: list[Json]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8-sig") as f:  # BOM: Excel opens UTF-8 correctly
+    with path.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=columns)
         w.writeheader()
         w.writerows(rows)

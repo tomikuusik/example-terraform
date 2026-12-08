@@ -21,7 +21,24 @@ Each command is a module `src/sonar_iac/<name>.py` with a `COMMAND` that `cli.py
 ### Configuration
 
 Every path and default is one key of [`sonar-iac.toml`](../sonar-iac.toml), which shows each with its default
-(`src/sonar_iac/config.py` is the typed definition). Precedence, highest first:
+(`src/sonar_iac/config.py` is the typed definition). Every key is optional; paths are relative to the root.
+
+| Key | Default | What it is |
+|---|---|---|
+| `data_dir` | `data` | The data files: `quality_gates/`, `quality_profiles/`, `applications/`, `portfolios/`, `projects/<team>/`. |
+| `modules_dir` | `modules` | The OpenTofu modules the data files call. |
+| `environments_dir` | `environments` | One root module per SonarQube instance, and `base.tfvars.json`. |
+| `main_environment` | `main` | The environment whose bootstrap generates `data/`; its platform data feeds the issue form; the default of every `[ENV]`. |
+| `sample_environments` | `["example"]` | Roots CI never applies. |
+| `reports_dir` | `.reports` | Local output of the tools and `bin/tofu-plan` (git-ignored). |
+| `issue_form` | `.github/ISSUE_TEMPLATE/sonarqube-project.yml` | The issue form `issue-form` generates. |
+| `stale_after_days` | `180` | `cleanup:candidates`: a project without an analysis for longer is stale. |
+| `issue_env_var` | `ISSUE_JSON` | `issue`: the variable that holds a request as JSON (field id to value); it wins over the body. |
+| `issue_body_env_var` | `ISSUE_BODY` | `issue`, `approve-cleanup`: the variable that holds the issue's body as GitHub sends it. |
+| `bootstrap_dir` | `.bootstrap` | The bootstrap's raw data, derived data and reports, one folder per environment (git-ignored). |
+| `bootstrap_settings` | `bootstrap/bootstrap.yaml` | The bootstrap's settings ([bootstrap/README.md](../bootstrap/README.md#settings)). |
+
+Precedence, highest first:
 
 1. A command's own flag (`--out`, `--issue-form`, `--stale-after-days` …).
 2. The environment variable `SONAR_IAC_<KEY>`, such as `SONAR_IAC_REPORTS_DIR`; a list splits on commas and spaces.
@@ -159,10 +176,12 @@ command line and from the issue form.
 
 ### `project:cleanup`
 
+- Reads the CSV as Excel writes it: a BOM, and `,` or `;` (some locales) as the delimiter.
 - Checks every row first. An unknown key, action or team folder writes nothing.
 - `move` moves the project to `data/projects/<team>/`: the old team's values are written into the file, the new
   team's `_team.tf` fields are composed in, and a `moved` block goes to `moved_projects.tf` of each environment whose `.tf` files call both team
-  folders (a move between modules works only in the root); one that calls only the old folder is named. A folder `s<N>` sets
+  folders (a move between modules works only in the root); one that calls only the old folder is named. The
+  folders' generated files are rewritten before the `moved` blocks, so `teams.tf` already calls the new folder. A folder `s<N>` sets
   the tag `service-<N>`; a `sof_code` cell sets `sof-<code>`.
 - `delete` is the issue form's delete.
 - Empty means `keep`.
@@ -224,7 +243,8 @@ without a file. A refusal changes nothing and comments on the issue.
 
 ### `plan:csv`
 
-One row per resource, risky rows (`delete`, `replace`, `forget`) first.
+One row per resource, risky rows (`delete`, `replace`, `forget`) first. The file is UTF-8 with a BOM, so Excel opens it as
+UTF-8.
 
 | Column | Contents |
 |---|---|

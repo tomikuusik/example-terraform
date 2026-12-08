@@ -9,7 +9,6 @@ import pytest
 ROOT = Path(__file__).parents[2]
 BIN = ROOT / "bin"
 USAGE = BIN / "sonar-usage"
-# Stands in for curl: N projects (FAKE_TOTAL), each with 10 lines of code; projects/search page FAKE_FAIL fails.
 FAKE_CURL = """#!/usr/bin/env python3
 import json, os, sys
 args = sys.argv[1:]
@@ -118,7 +117,7 @@ def test_require_connection(tmp_path: Path) -> None:
 def test_environment_connection() -> None:
     script = f'source "{BIN}/tofu-functions.sh" && environment_connection "$1" && echo "$SONAR_TOKEN ${{SONAR_HOST:-}}"'
     env = {"PATH": os.environ["PATH"], "SONAR_TOKEN": "plain", "SONAR_TOKEN_MY_TEST": "own", "SONAR_HOST_MY_TEST": "https://test"}
-    run_for = lambda name: subprocess.run(["bash", "-c", script, "_", name], capture_output=True, text=True, env=env, check=True).stdout  # noqa: E731
+    run_for = lambda name: subprocess.run(["bash", "-c", script, "_", name], capture_output=True, text=True, env=env, check=True).stdout
     assert run_for("my-test") == "own https://test\n", "the environment's own variables win"
     assert run_for("main") == "plain \n", "no own variable: the plain one"
 
@@ -275,7 +274,7 @@ def test_plan_file_seals_and_opens(tmp_path: Path) -> None:
     root = fake_repo(tmp_path, backend="")
     shutil.copy2(BIN / "plan-file", root / "bin/plan-file")
     plan, sealed = root / "environments/prod/plan.tfplan", root / ".reports/prod/plan.tfplan.enc"
-    run_ = lambda mode, **env: subprocess.run([str(root / "bin/plan-file"), mode, "prod"], capture_output=True, text=True, env={"PATH": os.environ["PATH"]} | env)  # noqa: E731
+    run_ = lambda mode, **env: subprocess.run([str(root / "bin/plan-file"), mode, "prod"], capture_output=True, text=True, env={"PATH": os.environ["PATH"]} | env)
     r = run_("seal", SONAR_TOKEN="t")
     assert r.returncode == 2 and "no saved plan" in r.stderr
     plan.write_bytes(b"PK\x03\x04 secret-value")
@@ -286,7 +285,6 @@ def test_plan_file_seals_and_opens(tmp_path: Path) -> None:
     r = run_("open", SONAR_TOKEN="other")
     assert r.returncode == 2 and "does not open with this key" in r.stderr and not plan.exists(), "a wrong key applies nothing"
     assert run_("open", SONAR_TOKEN="x", SONAR_TOKEN_PROD="t").returncode == 0 and plan.read_bytes() == b"PK\x03\x04 secret-value", "the environment's own token"
-    # CBC has no integrity check: find a wrong key that openssl itself decrypts without an error; open must still refuse it
     padded = next(k for k in (f"w{i}" for i in range(5000)) if subprocess.run(
         ["openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-pass", "env:K", "-in", str(sealed), "-out", os.devnull],
         capture_output=True, env={"PATH": os.environ["PATH"], "K": k}).returncode == 0 and k != "t")
@@ -310,7 +308,7 @@ def gh_env(tmp: Path) -> dict[str, str]:
 def test_gh_pull_request(tmp_path: Path) -> None:
     env = gh_env(tmp_path)
     origin, work, pr = tmp_path / "origin.git", tmp_path / "work", tmp_path / "pr"
-    git = lambda *argv, cwd=work: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *argv], cwd=cwd, check=True, capture_output=True, text=True).stdout  # noqa: E731
+    git = lambda *argv, cwd=work: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *argv], cwd=cwd, check=True, capture_output=True, text=True).stdout
     subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True)
     subprocess.run(["git", "clone", "-q", str(origin), str(work)], check=True, capture_output=True)
     (work / "a.tf").write_text("a")

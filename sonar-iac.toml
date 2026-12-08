@@ -1,18 +1,12 @@
-# Configuration of the tools (sonar-iac, sonar-iac-bootstrap): every path and default, each shown with its default.
-# Every key is optional. Paths are relative to the repository root. Precedence, highest first: a command's flag,
-# the environment variable SONAR_IAC_<KEY> (SONAR_IAC_DATA_DIR ...), this file, the default.
-# Another file: --config FILE or SONAR_IAC_CONFIG; another root: --root DIR or SONAR_IAC_ROOT.
-# The bin/ scripts and the OpenTofu roots do not read this file: they use the default layout.
-
-data_dir = "data"                  # the data files: quality_gates/, quality_profiles/, applications/, portfolios/, projects/<team>/
-modules_dir = "modules"            # the OpenTofu modules the data files call
-environments_dir = "environments"  # one root module per SonarQube instance, and base.tfvars.json
-main_environment = "main"          # the environment whose bootstrap generates data/; its platform data feeds the issue form; the default of every [ENV]
-sample_environments = ["example"]  # roots CI never applies
-reports_dir = ".reports"           # local output of the tools and bin/tofu-plan (git-ignored)
-issue_form = ".github/ISSUE_TEMPLATE/sonarqube-project.yml"  # generated: mise run issue-form
-stale_after_days = 180             # cleanup:candidates: a project without analysis for longer is stale
-issue_env_var = "ISSUE_JSON"       # sonar-iac issue: the variable holding a request as JSON (field id => value); it wins over the body
-issue_body_env_var = "ISSUE_BODY"  # sonar-iac issue, approve-cleanup: the variable holding the issue's body as GitHub sends it
-bootstrap_dir = ".bootstrap"       # the bootstrap's raw data, derived data and reports, one folder per environment (git-ignored)
+data_dir = "data"
+modules_dir = "modules"
+environments_dir = "environments"
+main_environment = "main"
+sample_environments = ["example"]
+reports_dir = ".reports"
+issue_form = ".github/ISSUE_TEMPLATE/sonarqube-project.yml"
+stale_after_days = 180
+issue_env_var = "ISSUE_JSON"
+issue_body_env_var = "ISSUE_BODY"
+bootstrap_dir = ".bootstrap"
 bootstrap_settings = "bootstrap/bootstrap.yaml"

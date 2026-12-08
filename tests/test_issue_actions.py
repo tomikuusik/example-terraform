@@ -29,7 +29,7 @@ def test_a_new_action_is_one_handler(repo: Path, platform: Json) -> None:
         assert apply_request({"action": "archive", "key": " my-org:x "}, at(repo)) == ("archive", "my-org:x", repo / "archived", "noted")
         assert "\n    - archive\n" in build_issue_form(collect(at(repo))), "the form offers it"
     finally:
-        del ACTIONS["archive"]  # the registration ends with the test
+        del ACTIONS["archive"]
 
 
 def test_request_answers() -> None:

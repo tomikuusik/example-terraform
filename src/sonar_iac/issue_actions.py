@@ -16,8 +16,8 @@ from sonar_iac.projects import RENAME_PLAN, Project, own_list, put, service_tag,
 from sonar_iac.rename_project import RenameError, rename
 from sonar_iac.repository import Repository, TeamFolder
 
-KEEP = "(keep / team default)"  # the dropdown option that changes nothing
-TEAM_NAME = re.compile(r"^[a-z0-9][a-z0-9_]*$")  # a module label part; _<name> folders are the bootstrap's
+KEEP = "(keep / team default)"
+TEAM_NAME = re.compile(r"^[a-z0-9][a-z0-9_]*$")
 TAG = re.compile(r"^[a-zA-Z0-9._+#-]+$")
 TAG_FIELDS = {"sof_code": "sof-", "service_id": "service-"}
 
@@ -41,15 +41,15 @@ class Request:
 @dataclass(frozen=True)
 class Context:
     repo: Repository
-    offers: Json  # what a request may name (issue_form.collect)
+    offers: Json
 
 
 @dataclass(frozen=True)
 class Result:
     action: str
-    key: str  # the project key; the folder name of `team`
-    path: Path  # the file written or deleted
-    note: str = ""  # for the pull request: what the reviewer must do or check
+    key: str
+    path: Path
+    note: str = ""
 
 
 class Action:
@@ -115,7 +115,7 @@ class ProjectAction(Action):
             raise RequestError(f"unknown team {team!r}; known: {', '.join(ctx.offers['teams'])}")
         try:
             return self.handle(request, ctx, ctx.repo.projects.team(team), key, ctx.repo.projects.find(key))
-        except ValueError as e:  # a file the tools can't read or name
+        except ValueError as e:
             raise RequestError(str(e)) from None
 
     def handle(self, request: Request, ctx: Context, team: TeamFolder, key: str, existing: Project | None) -> Result:
@@ -199,7 +199,7 @@ class Move(ProjectAction):
             raise RequestError(f"move needs another team as new_team; known: {', '.join(teams)}")
         service_tag(existing.attrs, new_team)
         new = ctx.repo.projects.move(existing, ctx.repo.projects.team(new_team))
-        folders.update(ctx.repo)  # teams.tf calls every team folder before root_moves reads it
+        folders.update(ctx.repo)
         files, lost = ctx.repo.root_moves(existing, new)
         note = "Moved: " + (f"moved block in {', '.join(map(str, files))}; " if files else "") + "the plan must show a move, 0 to destroy."
         if lost:

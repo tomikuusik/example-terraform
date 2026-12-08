@@ -16,8 +16,8 @@ from sonar_iac.common import Json
 from sonar_iac.hcl import string
 from sonar_iac_bootstrap.lib.snapshot import Snapshot, project_period
 
-Instances = Iterable[tuple[str, Json]]  # (what follows the resource name in the address: "", "[0]" or ["key"]; attribute values)
-Found = tuple[bool, str | None]  # (exists, the server-side ID where the provider needs one)
+Instances = Iterable[tuple[str, Json]]
+Found = tuple[bool, str | None]
 
 
 class Scope(Enum):
@@ -48,7 +48,7 @@ class Item:
 @dataclass(frozen=True)
 class ProjectItem:
     """A project of the model with its team's values under its own, and the names its gate and profile slugs stand for."""
-    layers: list[Json]  # the team's values, then the project's
+    layers: list[Json]
     platform: Json
     gate_names: dict[str, str]
     profile_names: dict[tuple[str, str], str]
@@ -77,20 +77,18 @@ class ProjectItem:
 
 @dataclass(frozen=True)
 class Kind:
-    type: str  # the provider's resource type
+    type: str
     scope: Scope
-    name: str  # the resource's name in its module
-    instances: Callable[[Any], Instances]  # from the scope's object: the platform data, an Item or a ProjectItem
+    name: str
+    instances: Callable[[Any], Instances]
     exists: Callable[[Snapshot, Json], Found]
-    import_id: Callable[[Json, str | None], str | None]  # None: not importable
-    # When an existing object can't be imported (no importer, or an ID the importer can't parse): creating it against
-    # the existing object only (re)applies the same state. Without it, such an object is a conflict.
+    import_id: Callable[[Json, str | None], str | None]
     idempotent_create: bool = False
-    importer: bool = True  # False: it exists but has no importer: OpenTofu would try to create it and SonarQube refuses
+    importer: bool = True
 
 
 def always(_snap: Snapshot, _v: Json) -> Found:
-    return True, None  # re-applying is harmless whether or not it exists
+    return True, None
 
 
 def no_id(_v: Json, _server_id: str | None) -> str | None:
@@ -114,8 +112,6 @@ def permissions_id(v: Json, _sid: str | None) -> str | None:
     else:
         scope = ""
     full = f"{principal}:{scope}" if scope else principal
-    # The importer splits on ':' - keys like org:repo cannot be expressed. A login with
-    # upper case is not found back (SonarQube 26.11: "resource missing an identifier").
     return None if full.count(":") > 1 or v.get("login_name", "").lower() != v.get("login_name", "") else full
 
 
@@ -199,10 +195,8 @@ KINDS: list[Kind] = [
 
     Kind("sonarqube_qualityprofile", Q, "this", lambda q: [("", {"name": q.data["name"], "language": q.data["language"]})], profile_exists, server_id),
     Kind("sonarqube_qualityprofile_usergroup_association", Q, "this", editors, always, no_id, idempotent_create=True),
-    # activate_rule updates an active rule in place
     Kind("sonarqube_qualityprofile_activate_rule", Q, "this",
          lambda q: [(idx(rule), {"rule": rule}) for rule in (q.data.get("rules") or {}).get("activate") or {}], always, no_id, idempotent_create=True),
-    # no importer; deactivating an inactive rule changes nothing
     Kind("sonarqube_qualityprofile_deactivate_rule", Q, "this",
          lambda q: [(idx(rule), {"rule": rule}) for rule in (q.data.get("rules") or {}).get("deactivate") or []], always, no_id, idempotent_create=True),
 
@@ -239,7 +233,7 @@ KINDS: list[Kind] = [
     Kind("sonarqube_portfolio", Scope.PORTFOLIO, "this", lambda a: [("", {"key": a.stem})],
          lambda snap, v: (v["key"] in snap.views, None), lambda v, _: v["key"]),
 ]
-BY_TYPE: dict[str, Kind] = {k.type: k for k in reversed(KINDS)}  # kinds of one type share exists and import_id
+BY_TYPE: dict[str, Kind] = {k.type: k for k in reversed(KINDS)}
 
 
 def import_id(rtype: str, v: Json, sid: str | None = None) -> str | None:

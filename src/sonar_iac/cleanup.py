@@ -33,8 +33,8 @@ class CleanupError(Exception):
 
 
 def read_rows(path: Path) -> list[Json]:
-    text = path.read_text(encoding="utf-8-sig")  # Excel writes a BOM
-    dialect = csv.Sniffer().sniff(text.partition("\n")[0], delimiters=",;")  # Excel uses ';' in some locales
+    text = path.read_text(encoding="utf-8-sig")
+    dialect = csv.Sniffer().sniff(text.partition("\n")[0], delimiters=",;")
     return [{k: (v or "").strip() for k, v in r.items() if k} for r in csv.DictReader(text.splitlines(), dialect=dialect)]
 
 
@@ -83,12 +83,12 @@ def apply(rows: list[Json], repo: Repository) -> tuple[list[str], list[Json]]:
                 done.append(f"tagged {key}: {p.path}")
                 continue
             new = store.move(p, store.team(team))
-            folders.update(repo)  # teams.tf calls the new folder before root_moves reads it
+            folders.update(repo)
             _, lost = repo.root_moves(p, new)
             done.append(f"moved {key}: {p.path} -> {new.path}"
                         + "".join(f"; {repo.cfg.environments_dir.as_posix()}/{e} calls only {p.team}: move it there by hand" for e in lost))
         elif action == "delete":
-            cmd = store.delete(p)  # its view edits passed check()
+            cmd = store.delete(p)
             deleted.append({"key": key, "name": p.attrs.get("name", ""), "state_rm": cmd})
             done.append(f"deleted {p.path}")
     folders.update(repo)

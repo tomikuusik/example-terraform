@@ -33,7 +33,6 @@ from sonar_iac.hcl import string
 from sonar_iac_bootstrap.workspace import Workspace
 
 RULES_FILE = Path(__file__).with_name("moved_rules.toml")
-# the markers name the tool's first path: files written before the move to a package keep working
 BEGIN = "# BEGIN bootstrap/generate/moved.py\n"
 END = "# END bootstrap/generate/moved.py\n"
 RULE_KEYS = {"identity", "force_new", "import_id", "import_id_reject", "resolve"}
@@ -148,12 +147,9 @@ def plan_moves(plan: Json, rules: Json, forget: list[Json] | None = None, forget
     those objects must then be imported (they show up as creates in the next plan)."""
     prior = state_instances(plan.get("prior_state", {}).get("values", {}).get("root_module", {}))
     deletes: list[Json] = []
-    # keyed by provider too: a `moved` cannot cross providers, even between types of the same name
     creates: dict[tuple[str, str, str], list[tuple[str, Json, Json]]] = {}
-    # removed {} takes a RESOURCE address, which must not exist in the configuration any more
     in_config = {resource_address(rc["address"]) for rc in plan.get("resource_changes", [])
                  if rc.get("mode") == "managed" and rc["change"]["actions"] != ["delete"]}
-    # SQ-50: also those declared with zero instances (an empty for_each), which have no change
     in_declared = declared(plan.get("configuration", {}).get("root_module", {}))
     for rc in plan.get("resource_changes", []):
         if rc.get("mode") != "managed":

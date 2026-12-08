@@ -12,7 +12,7 @@ dependencies = [
 
 [project.scripts]
 sonar-iac = "sonar_iac.cli:main"
-sonar-iac-bootstrap = "sonar_iac_bootstrap.cli:main"  # one-time; goes with bootstrap/
+sonar-iac-bootstrap = "sonar_iac_bootstrap.cli:main"
 
 [build-system]
 requires = ["hatchling"]

@@ -4,7 +4,7 @@
 import os
 from pathlib import Path
 
-ISSUE_NUMBER = "ISSUE_NUMBER"  # the issue the change answers, when a workflow runs the tool
+ISSUE_NUMBER = "ISSUE_NUMBER"
 
 
 def write(directory: Path, title: str, body: str, issue: str | None = None) -> None:

@@ -65,13 +65,13 @@ def row(rc: Json) -> Json:
 
 def rows(plan: Json) -> list[Json]:
     out = [row(rc) for rc in plan.get("resource_changes", []) if rc.get("mode") == "managed"]
-    rank = lambda r: min((ORDER.index(p) for p in r["change"].split(", ") if p in ORDER), default=len(ORDER))  # noqa: E731
+    rank = lambda r: min((ORDER.index(p) for p in r["change"].split(", ") if p in ORDER), default=len(ORDER))
     return sorted(out, key=lambda r: (rank(r), r["address"]))
 
 
 def write_csv(data: list[Json], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8-sig") as f:  # BOM: Excel opens UTF-8 correctly
+    with path.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=COLUMNS)
         w.writeheader()
         w.writerows(data)

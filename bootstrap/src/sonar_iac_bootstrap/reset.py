@@ -26,7 +26,7 @@ from sonar_iac.repository import GENERATED, Repository
 from sonar_iac_bootstrap.generate.imports import IMPORTS
 from sonar_iac_bootstrap.workspace import Workspace
 
-STATE_SCRIPT = Path("bin/tofu-state")  # the only reader of the state
+STATE_SCRIPT = Path("bin/tofu-state")
 
 
 def state_resources(cfg: Config, env: str) -> int:

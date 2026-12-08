@@ -12,7 +12,6 @@ from sonar_iac.hcl import modules
 from tests.helpers import write
 
 REPO = Path(__file__).parents[1]
-# every key of the file, none at its default
 OTHER = {"data_dir": "d", "modules_dir": "m", "environments_dir": "e", "main_environment": "prod", "sample_environments": ["demo"],
          "reports_dir": "r", "issue_form": "form.yml", "stale_after_days": 1, "issue_env_var": "REQ", "issue_body_env_var": "BODY",
          "bootstrap_dir": "b", "bootstrap_settings": "s.yaml"}
@@ -92,7 +91,7 @@ def test_commands_follow_a_configuration_with_every_key_changed(tmp_path: Path, 
     write(tmp_path / "e/test/plan.json", '{"resource_changes": []}')
     for kind in ("applications", "portfolios"):
         (tmp_path / "d" / kind).mkdir()
-    run = lambda *argv: cli.main(["--root", str(tmp_path), *argv])  # noqa: E731
+    run = lambda *argv: cli.main(["--root", str(tmp_path), *argv])
 
     monkeypatch.setenv("REQ", json.dumps({"action": "create", "team": "team_x", "key": "a:b", "name": "B", "quality_gate": "strict", "group_roles": "G: dev"}))
     run("issue")

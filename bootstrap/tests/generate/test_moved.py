@@ -112,7 +112,7 @@ def test_write_files(tmp_path: Path) -> None:
     write_files(Moves(), tmp_path)
     assert BEGIN not in (tmp_path / "moved.tf").read_text(), "empty result must remove the region"
     (tmp_path / "moved.tf").write_text(BEGIN + "moved {\n  from = a.b\n  to   = a.c\n}\n")
-    with pytest.raises(SystemExit, match="without"):  # SQ-66: a BEGIN without END must stop
+    with pytest.raises(SystemExit, match="without"):
         write_files(r, tmp_path)
 
 

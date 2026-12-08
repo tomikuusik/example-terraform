@@ -150,7 +150,7 @@ def test_the_command_reads_the_issue_body_and_writes_the_pull_request(root: Path
     cli.main(["--root", str(root), "issue-form"])
     for name in ("ISSUE_JSON", "ISSUE_BODY", "ISSUE_NUMBER"):
         monkeypatch.delenv(name, raising=False)
-    run = lambda: cli.main(["--root", str(root), "issue", "--pull-request", str(root / "pr")])  # noqa: E731
+    run = lambda: cli.main(["--root", str(root), "issue", "--pull-request", str(root / "pr")])
     with pytest.raises(SystemExit, match="neither ISSUE_JSON nor ISSUE_BODY is set"):
         run()
 

@@ -3,7 +3,6 @@
 from collections.abc import Iterable
 
 IMPLICIT_PUBLIC = {"user", "codeviewer"}
-# SonarQube 26.11 also lists architectureadmin, but its permissions API never grants it
 PROJECT_PERMISSIONS = ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
 PROJECT_UNLISTED = {"architectureadmin"}
 
@@ -16,7 +15,7 @@ class PermissionSets:
         self.sets = {name: sorted(p) for name, p in names.items()}
 
     def name(self, perms: Iterable[str]) -> str:
-        perms = sorted(set(perms) & set(PROJECT_PERMISSIONS))  # architectureadmin: listed, never granted
+        perms = sorted(set(perms) & set(PROJECT_PERMISSIONS))
         if not perms:
             raise ValueError("a permission set needs a permission SonarQube grants")
         for name, p in self.sets.items():

@@ -38,8 +38,8 @@ DESCRIPTIONS = {
     "applications": "Application key => key of the created application (module.applications.all).",
 }
 VIEWS = {"applications": ("projects",), "portfolios": ("projects", "applications")}
-TEAMS = "teams.tf"  # in an environment that runs every data/projects folder
-KINDS = ("quality_gates", "quality_profiles", "applications", "portfolios")  # the data folders that are not team folders
+TEAMS = "teams.tf"
+KINDS = ("quality_gates", "quality_profiles", "applications", "portfolios")
 
 
 def variables(*names: str) -> str:
@@ -81,9 +81,9 @@ def teams(names: list[str], projects: str = "../../data/projects") -> str:
     """environments/main/teams.tf: one module per data/projects folder (projects: the path to it from the root module),
     and their projects merged."""
     blocks = [block("module", [f"team_{ident(t)}"], [
-        ("source", f"{projects}/{t}"), ("depends_on", Ref("[module.platform]")),  # new projects get the template's grants first
+        ("source", f"{projects}/{t}"), ("depends_on", Ref("[module.platform]")),
         ("gates", Ref("module.gates.all")), ("profiles", Ref("module.profiles.all")), ("conventions", Ref("module.platform.conventions"))]) for t in names]
-    merged = lambda out: "merge(" + ", ".join(f"module.team_{ident(t)}.{out}" for t in names) + ")" if names else "{}"  # noqa: E731
+    merged = lambda out: "merge(" + ", ".join(f"module.team_{ident(t)}.{out}" for t in names) + ")" if names else "{}"
     locals_ = "locals {\n  projects = " + merged("projects") + "\n  resolved = " + merged("resolved") + "\n}\n"
     return GENERATED.replace("this folder's module blocks", "the folders in data/projects") + "\n".join([*blocks, locals_])
 

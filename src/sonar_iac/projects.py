@@ -15,17 +15,14 @@ from typing import Any
 from sonar_iac.hcl import Json, Ref, Team, block, blocks, decode, encode, ident, string, value
 
 VIEWS = ("applications", "portfolios")
-# SonarQube types a link by its lower-cased name and refuses to delete built-in types
 BUILT_IN_LINK_TYPES = ("homepage", "ci", "issue", "scm", "scm_dev")
-# what the plan of a key rename must show (the provider replaces what is attached to the key)
 RENAME_PLAN = ("the project updated in place; its permissions, links and gate / profile associations replaced "
                "(destroyed and created again); nothing else destroyed")
 MOVED = "moved.tf"
-# a project file's attributes in the order the generator and the tools write them; others follow
 FIELDS = ["visibility", "quality_gate", "quality_profiles", "tags", "group_roles", "user_roles", "exclude_standard_groups",
           "settings", "multi_settings", "field_settings", "links", "main_branch", "new_code_period", "binding"]
 ORDER = ["source", "key", "name", "conventions", *FIELDS]
-ROOT_MOVED = "moved_projects.tf"  # in each environment root: moves between team folders
+ROOT_MOVED = "moved_projects.tf"
 
 
 @dataclass

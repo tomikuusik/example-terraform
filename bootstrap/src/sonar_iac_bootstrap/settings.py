@@ -14,9 +14,9 @@ class Match:
     """Which SonarQube project belongs to which repository (transform-match)."""
     ignore_case: bool = True
     key_patterns: list[str] = field(default_factory=lambda: [
-        r"^(?P<org>[^:]+):(?P<repo>[^:]+)$",  # <org>:<repo>
-        r"^[A-Za-z0-9]+[:_](?P<repo>.+)$",  # FOO:<repo> / FOO_<repo>
-        r"^(?P<repo>.+)$",  # <repo>
+        r"^(?P<org>[^:]+):(?P<repo>[^:]+)$",
+        r"^[A-Za-z0-9]+[:_](?P<repo>.+)$",
+        r"^(?P<repo>.+)$",
     ])
 
 

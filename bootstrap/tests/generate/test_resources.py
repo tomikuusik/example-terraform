@@ -39,7 +39,7 @@ def test_a_new_kind_is_one_registry_entry(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr("sonar_iac_bootstrap.generate.imports.KINDS", [*KINDS, webhook])
     monkeypatch.setitem(BY_TYPE, webhook.type, webhook)
     model: dict[str, Json] = {"data/projects/s1/A_x.yaml": {"key": "A:x", "name": "X", "webhooks": {"old": "u", "new": "u"}}}
-    creates = planned(model, {}, {"platform": False, "paths": list(model)})  # no platform resources
+    creates = planned(model, {}, {"platform": False, "paths": list(model)})
     assert [a for a, t, _ in creates if t == "sonarqube_webhook"] == [
         'module.team_s1.module.a_x.sonarqube_webhook.this["old"]', 'module.team_s1.module.a_x.sonarqube_webhook.this["new"]']
     snap = Snapshot({"projects.json": [{"key": "A:x"}]})

@@ -28,7 +28,7 @@ from sonar_iac.common import Json
 from sonar_iac.config import Config
 from sonar_iac.repository import Repository
 
-PROFILE = "module.profiles.module.{}"  # the profile, its editor grants and rules
+PROFILE = "module.profiles.module.{}"
 
 
 class ApproveError(Exception):

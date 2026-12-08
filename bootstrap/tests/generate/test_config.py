@@ -130,7 +130,7 @@ def test_write_hcl(snap: Json, props: Json, tmp_path: Path) -> None:
     report, tfvars, model = generate(snap, props)
     conv, cfg = Generated(model, tfvars, report), Config(root=tmp_path)
     Writer(cfg, Workspace.of(cfg)).write(conv, tmp_path / "r.md", force=False)
-    read = lambda rel: (tmp_path / rel).read_text()  # noqa: E731
+    read = lambda rel: (tmp_path / rel).read_text()
     assert json.loads(read("environments/base.tfvars.json")) == tfvars, "the platform data: all of it in the base"
     assert not list(tmp_path.rglob("*.yaml")), "SQ-75: HCL only"
     gate = read("data/quality_gates/strict_gate.tf")
@@ -156,7 +156,7 @@ def test_write_hcl(snap: Json, props: Json, tmp_path: Path) -> None:
     assert "projects = local.projects" in main and "local.resolved" in read("environments/main/outputs.tf"), "SQ-77: main.tf once, teams.tf kept by sonar-iac folders"
     assert '  projects   = [var.projects["org:one"]]' in read("data/applications/app.tf").splitlines() and "applications = module.applications.all" in main
 
-    with pytest.raises(SystemExit, match="would overwrite"):  # a project file on disk is never overwritten without --force
+    with pytest.raises(SystemExit, match="would overwrite"):
         Writer(cfg, Workspace.of(cfg)).write(conv, tmp_path / "r.md", force=False)
     (tmp_path / "data/projects/s42/gone.tf").write_text('module "gone" {\n  key = "gone"\n}\n')
     Writer(cfg, Workspace.of(cfg)).write(conv, tmp_path / "r.md", force=True)
@@ -234,7 +234,7 @@ def test_staged_onboarding(snap: Json, props: Json, tmp_path: Path) -> None:
     """SQ-83: the platform first, then a project, then its team, then FORCE."""
     root, cfg = tmp_path, Config(root=tmp_path)
     ws = Workspace.of(cfg)
-    all_projects = lambda _: ProjectStore(cfg).all()  # noqa: E731
+    all_projects = lambda _: ProjectStore(cfg).all()
 
     def run(onboard: set[str] | None, force: bool = False) -> tuple[Report, Json, list[str]]:
         onboarding = Onboarding({p.key: (p.team, p.module) for p in all_projects(root / "data/projects")}, onboard, force)
@@ -265,7 +265,7 @@ def test_staged_onboarding(snap: Json, props: Json, tmp_path: Path) -> None:
     assert "    Devs = \"reader\"" in two and '"hand"' in (root / "data/projects/s42/org_one.tf").read_text(), "joins with its own values; the file on disk is kept"
     assert {a.split(".sonarqube_")[0] for a in addrs} == {"module.team_s42.module.org_two"}, addrs
 
-    with pytest.raises(SystemExit, match="s99"):  # an unknown folder or key stops the run
+    with pytest.raises(SystemExit, match="s99"):
         run({"s99"})
 
     c, w, addrs = run(None, force=True)

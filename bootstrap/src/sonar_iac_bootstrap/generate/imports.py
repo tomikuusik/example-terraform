@@ -42,7 +42,7 @@ from sonar_iac_bootstrap.generate.resources import BY_TYPE, KINDS, Item, Project
 from sonar_iac_bootstrap.lib.snapshot import Snapshot
 from sonar_iac_bootstrap.workspace import Workspace
 
-IMPORTS = "imports.tf"  # in the environment's root
+IMPORTS = "imports.tf"
 PLATFORM = "module.platform."
 
 
@@ -100,7 +100,7 @@ def only_creates(result: dict[str, list[Any]], plan: Json) -> tuple[dict[str, li
     moved/forgotten blocks dropped an old provider): the rest is managed already. Also returns
     the planned creates this generator does not know (not covered - check them)."""
     creates = {rc["address"] for rc in plan.get("resource_changes", []) if rc.get("mode") == "managed" and rc["change"]["actions"] == ["create"]}
-    addr = lambda x: x[0] if isinstance(x, tuple) else x  # noqa: E731
+    addr = lambda x: x[0] if isinstance(x, tuple) else x
     kept = {k: [x for x in v if addr(x) in creates] for k, v in result.items()}
     known = {addr(x) for v in result.values() for x in v}
     return kept, sorted(creates - known)
@@ -130,8 +130,6 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     if not list(snapshot.glob("*.json")):
         sys.exit(f"no raw SonarQube data in {snapshot}: run fetch for {env} first")
     snap = Snapshot.load(snapshot)
-    # main: only what its last generate-config wrote (staged onboarding). Another environment adopts everything the
-    # data describe: it is planned against its own, empty state.
     written = model.with_name(main.written.name)
     staged = json.loads(written.read_text()) if env == cfg.main_environment and written.exists() else None
     result = classify(planned(json.loads(model.read_text()), tfvars, staged), snap)

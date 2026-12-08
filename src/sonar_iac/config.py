@@ -16,14 +16,14 @@ import types
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, TypeVar, Union, get_args, get_origin, get_type_hints
+from typing import Any, TypeVar, Union, cast, get_args, get_origin, get_type_hints
 
 T = TypeVar("T")
 FILE = "sonar-iac.toml"
 ENV_PREFIX = "SONAR_IAC_"
 
 
-ENVIRONMENT = r"[A-Za-z0-9_-]+"  # a folder of environments/: letters, digits, _ and -
+ENVIRONMENT = r"[A-Za-z0-9_-]+"
 
 
 class ConfigError(Exception):
@@ -32,20 +32,18 @@ class ConfigError(Exception):
 
 @dataclass(frozen=True)
 class Config:
-    # keys of sonar-iac.toml
-    data_dir: Path = Path("data")  # the data files: quality_gates/, quality_profiles/, applications/, portfolios/, projects/<team>/
-    environments_dir: Path = Path("environments")  # one root module per SonarQube instance, and base.tfvars.json
-    modules_dir: Path = Path("modules")  # the OpenTofu modules the data files call
-    main_environment: str = "main"  # its bootstrap generates data/; its platform data feeds the issue form; the default of every [ENV]
-    sample_environments: list[str] = field(default_factory=lambda: ["example"])  # roots CI never applies
-    reports_dir: Path = Path(".reports")  # local output of the tools and bin/tofu-plan (git-ignored)
-    issue_form: Path = Path(".github/ISSUE_TEMPLATE/sonarqube-project.yml")  # generated
-    stale_after_days: int = 180  # candidates: a project without analysis for longer is stale
-    issue_env_var: str = "ISSUE_JSON"  # issue: the variable holding a request as JSON (field id => value); it wins over the body
-    issue_body_env_var: str = "ISSUE_BODY"  # issue, approve-cleanup: the variable holding the issue's body as GitHub sends it
-    bootstrap_dir: Path = Path(".bootstrap")  # the bootstrap's raw data, derived data and reports, per environment (git-ignored)
+    data_dir: Path = Path("data")
+    environments_dir: Path = Path("environments")
+    modules_dir: Path = Path("modules")
+    main_environment: str = "main"
+    sample_environments: list[str] = field(default_factory=lambda: ["example"])
+    reports_dir: Path = Path(".reports")
+    issue_form: Path = Path(".github/ISSUE_TEMPLATE/sonarqube-project.yml")
+    stale_after_days: int = 180
+    issue_env_var: str = "ISSUE_JSON"
+    issue_body_env_var: str = "ISSUE_BODY"
+    bootstrap_dir: Path = Path(".bootstrap")
     bootstrap_settings: Path = Path("bootstrap/bootstrap.yaml")
-    # not a key: where the paths above start
     root: Path = Path(".")
 
     @property
@@ -126,21 +124,20 @@ def convert(value: Any, hint: Any, where: str) -> Any:
             raise ConfigError(f"{where} must be a path, got {value!r}")
         return Path(value)
     if hint is bool or hint is int or hint is str:
-        if type(value) is not hint:  # bool is an int: compare the exact type
+        if type(value) is not hint:
             name = {bool: "true or false", int: "an integer", str: "a string"}[hint]
             raise ConfigError(f"{where} must be {name}, got {value!r}")
         return value
-    return value  # Any
+    return value
 
 
 def build(cls: type[T], values: Mapping[str, Any], source: str, ignore: tuple[str, ...] = ()) -> T:
     """cls from a mapping of its fields; a key cls does not have (ignore aside) or a value of the wrong type is a
     ConfigError that names the key and the source."""
     hints = get_type_hints(cls)
-    known = {f.name for f in dataclasses.fields(cls) if f.init}  # type: ignore[arg-type]
+    known = {f.name for f in dataclasses.fields(cast(Any, cls)) if f.init}
     if unknown := sorted(set(values) - known - set(ignore)):
         raise ConfigError(f"{source}: unknown key {', '.join(unknown)} (known: {', '.join(sorted(known))})")
-    # a key without a value (YAML `key:`) keeps its default
     return cls(**{k: convert(v, hints[k], f"{source}: {k}") for k, v in values.items() if k in known and v is not None})
 
 

@@ -74,7 +74,7 @@ def test_the_writer_follows_the_configured_folders(snap: Json, props: Json, tmp_
                  bootstrap_dir=Path("work"))
     assert Layout.of(cfg) == Layout("sonar/data", "lib", "envs/prod")
     Writer(cfg, Workspace.of(cfg)).write(Generated(model, tfvars, report), tmp_path / "r.md", force=False)
-    read = lambda rel: (tmp_path / rel).read_text()  # noqa: E731
+    read = lambda rel: (tmp_path / rel).read_text()
     assert '  source = "../../../lib/gate"\n' in read("sonar/data/quality_gates/strict_gate.tf")
     assert '  source       = "../../../../lib/project"\n' in read("sonar/data/projects/s42/org_one.tf")
     assert '  source = "../../lib/platform"\n' in read("envs/prod/main.tf") and 'source = "../../sonar/data/quality_gates"' in read("envs/prod/main.tf")

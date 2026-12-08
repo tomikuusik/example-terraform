@@ -111,7 +111,7 @@ def generate(args: argparse.Namespace, cfg: Config) -> None:
         return
     part(cfg, config.COMMAND, *settings(args), *(["--force"] if args.force else []),
          *(["--onboard", args.onboard] if args.onboard is not None else []))
-    with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet):  # its "wrote …" line is noise here
+    with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet):
         part(cfg, issue_form.COMMAND)
     part(cfg, imports.COMMAND)
     part(cfg, cleanup.COMMAND, *settings(args))

@@ -636,6 +636,9 @@ CI runs both on every pull request (`checks.yml`). `mise run check -- <name>` ru
   `parent` and `is_default` are set at creation only (move the default in the UI), and a changed `name` stops
   the plan (rename in the UI first, then in its file). To stop managing a profile, `tofu state rm` it before
   you delete its file.
+- **An environment's own team folders.** The tools look for them only in `environments/<env>/projects/`,
+  not where the root's `main.tf` points. Keep them there, or teach `Repository.stores` to read the root's module
+  sources.
 
 ## Explanation
 
