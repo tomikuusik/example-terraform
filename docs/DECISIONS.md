@@ -2,6 +2,23 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: staged onboarding (SQ-83, branch `hcl-data`)
+
+| Decision | Why |
+|---|---|
+| A project added to a team folder on disk keeps its own values in full, no `local.team`. | Composing it with the team would give it the team's values it lacks in SonarQube: a plan that changes the instance. `FORCE=1` factors the team again. |
+| The platform counts as onboarded once `data/` holds an object file. | The starter repo ships an example `base.tfvars.json`, so the file's existence says nothing. |
+| `imports.tf` covers only the objects of the last run (`written.json`). | The plan of each stage then shows exactly what it adopts. |
+
+Testbed (restored backup, fresh fetch, new worktree):
+
+| Run | Plan |
+|---|---|
+| `ONBOARD=none` | 196 import, 622 add, 0 change, 0 destroy, as `generate` printed. |
+| `ONBOARD="s10 acme:ledger-393"` (a team, and a project of `s1`) | 82 import, 22 add, 6 change (project `setting`), 0 destroy, as printed. |
+| `ONBOARD=s1` (the rest of `s1` joins the folder on disk) | 51 import, 15 add, 4 change (3 `setting`, 1 `tags`), 0 destroy, as printed. |
+| `FORCE=1 ONBOARD=none` (rewrites the 20 onboarded projects, factors `s1`) | No changes: OpenTofu skips the 329 imports of resources in the state. |
+
 ## 2026-12-08: the HCL layout on the testbed (SQ-72, branch `hcl-data`)
 
 Checked in a throwaway worktree at `hcl-data` (which contains `experiment`), with a local backend override, against a

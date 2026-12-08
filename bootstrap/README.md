@@ -10,6 +10,7 @@ The tools only read SonarQube and GitHub, and write local files. Nothing day to 
 | You want to | Read |
 |---|---|
 | Bootstrap a repository for the first time | [Tutorial: bootstrap from an existing instance](#tutorial-bootstrap-from-an-existing-instance) |
+| Take over the platform first, then team by team | [Onboard step by step](#onboard-step-by-step) |
 | Take over a state that older code already manages | [Take over an existing state](#take-over-an-existing-state) |
 | Manage the GitHub integration and bindings | [Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings) |
 | Fix an error | [Troubleshooting](#troubleshooting) |
@@ -81,8 +82,8 @@ and `environments/main/imports.tf`. It prints what the first plan must show, for
 Open `.bootstrap/reports/config.md`. It says where each project went and why, what stays unmanaged, what to
 check before the apply, and which secrets to provide. Put those secrets in `.mise.local.toml`.
 
-To generate again after a change, add `FORCE=1`: without it, `generate` refuses to overwrite existing data
-files.
+To generate again after a change, add `FORCE=1`: without it, `generate` keeps every data file that exists
+and writes only the rest ([Onboard step by step](#onboard-step-by-step)).
 
 Delete the example environment: `git rm -r environments/example`. It shows every environment option against
 the starter data, and its test in `mise run check` fails once `data/` and `environments/base.tfvars.json` hold
@@ -122,6 +123,44 @@ Next, sort out the `_cleanup`, `_conflict` and `_unowned` folders (see the
 [decommission the bootstrap](#decommission-the-bootstrap).
 
 ## How-to guides
+
+### Onboard step by step
+
+The tutorial takes over every project at once. To take over the platform first and then a team or a project at
+a time, name what each run adds in `ONBOARD`:
+
+1. The platform data, every gate and every profile, no project:
+
+   ```bash
+   ONBOARD=none mise run bootstrap -- generate
+   ```
+
+2. Plan, apply and delete `imports.tf` as in the tutorial ([5. Plan](#5-plan), [6. Apply](#6-apply)), and commit.
+3. Each later run adds team folders and project keys, separated by spaces or commas; `config.md` lists what is
+   not onboarded yet, per folder, under "Not onboarded yet":
+
+   ```bash
+   ONBOARD="s42 s7 _unowned acme:billing" mise run bootstrap -- generate
+   ```
+
+   Then plan, apply, delete `imports.tf` and commit again. Fetch first if SonarQube changed.
+
+What a run without `FORCE=1` does:
+
+- It keeps every file that exists, and writes only what is missing: the projects it adds, their folders, and any
+  gate or profile that is new in SonarQube. `environments/base.tfvars.json` gets only the permission sets the
+  new projects use.
+- `imports.tf` holds the imports of this run's objects only, so the plan shows them and nothing already managed.
+- A project added to a team folder that exists keeps all its own values: its file uses no `local.team`, so the
+  plan changes nothing in SonarQube. A team's `_team.tf` is written only with the folder.
+- An application or portfolio waits until all its projects are onboarded: "Views waiting for projects" in
+  `config.md`.
+- Without `ONBOARD`, a run adds every project not onboarded yet.
+
+`FORCE=1` rewrites everything onboarded, and what `ONBOARD` adds (without `ONBOARD`: every project), from the
+fetch: hand edits are lost, a team's shared values are factored into its `_team.tf` again, and a project keeps
+the folder it has on disk. `imports.tf` then holds the imports of everything; OpenTofu skips the ones it already
+manages, so the plan shows only real changes.
 
 ### Bootstrap against the testbed
 
@@ -202,7 +241,7 @@ Each step reads only files, so you can rerun any step on its own:
 | Any other setting, including `manage_alm` and `add_matched_bindings` | `FORCE=1 … generate` |
 
 `FORCE=1` overwrites data files one by one, so hand edits to generated files are lost. Commit or back them up
-first, and diff afterwards. `generate` never deletes a file; files it didn't write in this run are listed under
+first, and diff afterwards. Without `FORCE=1`, only what is not on disk yet is written. `generate` never deletes a file; files it didn't write in this run are listed under
 "Stale files" in `config.md`.
 
 ### Try settings offline
@@ -472,6 +511,7 @@ Environment variables of `bootstrap.sh`:
 | Variable | Effect |
 |---|---|
 | `SETTINGS` | Settings file. Default: `bootstrap/bootstrap.yaml`. |
+| `ONBOARD` | What `generate` adds: team folders and project keys, or `none` (the platform, gates and profiles). Default: every project. [Onboard step by step](#onboard-step-by-step). |
 | `FORCE=1` | Lets `generate` overwrite existing data files. It never deletes any. |
 | `NO_GITHUB=1` | Skips the GitHub fetch and match: no `sof_code` or `service_id`. |
 
@@ -480,7 +520,7 @@ requests, default 8).
 
 ### Project folders
 
-`generate` writes every SonarQube project into exactly one folder, first rule wins:
+`generate` places every SonarQube project it writes in exactly one folder, first rule wins (a project already on disk keeps its folder):
 
 | Folder | When |
 |---|---|
@@ -513,6 +553,9 @@ What `generate` writes for gates and profiles:
 | idempotent | Exists, can't be imported, but creating it only reapplies the same state. Examples: permissions on keys with `:`, global and secured settings (both fail to import on SonarQube 26.11), every profile rule activation and deactivation (no importer). |
 | new | Not in SonarQube: a normal create, as for every project added later. |
 | conflict | Exists, can't be imported, and a create would fail. `generate` exits 1. Today only the GitHub integration with `manage_alm: true`. |
+
+It covers only the objects `generate` wrote in its last run (`.bootstrap/derived/written.json`), and the platform
+only if that run wrote it.
 
 With `--only-creates PLAN_JSON`, the script keeps only what that plan creates, and lists planned creates it
 doesn't know as "not covered".
@@ -664,6 +707,10 @@ Other IDs are safe: main branches (`release/1.0`), bindings (`org/repo`) and lin
   jq -r '.resource_changes[] | select(.type=="sonarqube_project_links" and .change.actions==["delete"]) | .address' \
     environments/<env>/plan.json | xargs -d '\n' tofu -chdir=environments/<env> state rm
   ```
+
+- **Staged onboarding.** `generate` counts the platform as onboarded once `data/` holds an object file. A
+  new project whose file name another project's file on disk has (keys such as `a:b` and `a_b`) stops the run:
+  use `FORCE=1`.
 
 ## Explanation
 

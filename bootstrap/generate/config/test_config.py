@@ -6,8 +6,10 @@ from pathlib import Path
 from bootstrap.generate.config.context import Converter, load_settings
 from bootstrap.generate.config.hcl import render
 from bootstrap.generate.config.run import convert
-from bootstrap.generate.config.write import write, write_needs_rename
+from bootstrap.generate.config.write import WRITTEN, write, write_needs_rename
+from bootstrap.generate.imports import planned
 from tools.lib.common import Json
+from tools.lib.projects import all_projects
 
 
 def active(inherit: str = "NONE", severity: str = "MAJOR", params: dict[str, str] | None = None, default_severity: str = "MAJOR") -> Json:
@@ -186,9 +188,9 @@ def main() -> None:
         assert '  projects   = [var.projects["org:one"]]' in read("data/applications/app.tf").splitlines() and "applications = module.applications.all" in main
         try:
             write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
-            raise AssertionError("second write without --force must refuse")
-        except SystemExit:
-            pass
+            raise AssertionError("a project file on disk is never overwritten without --force")
+        except SystemExit as e:
+            assert "would overwrite" in str(e.code), e.code
         (Path(tmp) / "data/projects/s42/gone.tf").write_text('module "gone" {\n  key = "gone"\n}\n')
         write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=True)
         assert conv.report["Stale files (not written by this run - delete or keep by hand)"] == ["data/projects/s42/gone.tf"]
@@ -250,11 +252,55 @@ def main() -> None:
     a6 = unlisted.files["data/projects/_unowned/arch_p.yaml"][0]
     assert "Archs" not in t6["standard_groups"] and not any(k == "set-" for k in t6["permission_sets"]), "SQ-66: no empty permission set"
     assert "group_roles" not in a6 and "user_roles" not in a6, ("SQ-66: a grant of only architectureadmin is no grant", a6)
+    staged(snap, props)
     try:
         convert(Converter(snap | {"permissions.json": snap["permissions.json"] | {"defaults": []}}, load_settings(None)))
         raise AssertionError("no default template must stop the generation")
     except SystemExit as e:
         assert "no default permission template" in str(e.code), e.code
+
+
+def staged(snap: Json, props: Json) -> None:
+    """SQ-83: the platform first, then a project, then its team, then FORCE."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+
+        def run(onboard: set[str] | None, force: bool = False) -> tuple[Converter, Json, list[str]]:
+            c = Converter(snap, load_settings(None), props)
+            c.onboarded = {p.key: (p.team, p.module) for p in all_projects(root / "data/projects")}
+            c.onboard, c.force = onboard, force
+            write(c, convert(c), root, Path("environments/main"), root / "r.md", force)
+            w = json.loads((root / WRITTEN).read_text())
+            model = json.loads((root / ".bootstrap/derived/model.json").read_text())
+            return c, w, [a for a, _, _ in planned(model, json.loads((root / "environments/base.tfvars.json").read_text()), w)]
+
+        c, w, addrs = run(set())
+        assert not all_projects(root / "data/projects") and w["platform"] and (root / "data/quality_gates/strict_gate.tf").exists()
+        assert not (root / "data/applications/app.tf").exists() and "application app: org:one" in c.report["Views waiting for projects (onboard them, then generate again)"]
+        assert "module.platform.sonarqube_permission_template.default" in addrs and not any(".team_" in a for a in addrs), addrs
+        assert "s42: 2 project(s)" in c.report["Not onboarded yet (ONBOARD=<folder or key> adds them)"], c.report
+        base = (root / "environments/base.tfvars.json").read_text()
+        c, w, addrs = run({"org:one"})
+        assert [p.key for p in all_projects(root / "data/projects")] == ["org:one"] and not (root / "data/projects/s42/_team.tf").exists()
+        assert not w["platform"] and (root / "environments/base.tfvars.json").read_text() == base, "the platform data is kept"
+        assert w["paths"] == ["data/applications/app.yaml", "data/projects/s42/org_one.yaml"], ("the waiting view follows its project", w)
+        assert not any(a.startswith("module.platform.") or a.startswith("module.gates.") for a in addrs), addrs
+        assert "module.team_s42.module.org_one.sonarqube_project.this" in addrs
+        (root / "data/projects/s42/org_one.tf").write_text((root / "data/projects/s42/org_one.tf").read_text().replace('"y"', '"y", "hand"'))
+        c, w, addrs = run({"s42"})
+        two = (root / "data/projects/s42/org_two.tf").read_text()
+        assert w["paths"] == ["data/projects/s42/org_two.yaml"] and "local.team" not in two and 'module "org_two"' in two, (w, two)
+        assert "    Devs = \"reader\"" in two and '"hand"' in (root / "data/projects/s42/org_one.tf").read_text(), "joins with its own values; the file on disk is kept"
+        assert {a.split(".sonarqube_")[0] for a in addrs} == {"module.team_s42.module.org_two"}, addrs
+        try:
+            run({"s99"})
+            raise AssertionError("an unknown folder or key must stop the run")
+        except SystemExit as e:
+            assert "s99" in str(e.code), e.code
+        c, w, addrs = run(None, force=True)
+        assert (root / "data/projects/s42/_team.tf").exists() and "local.team.tags" in (root / "data/projects/s42/org_two.tf").read_text(), "FORCE factors the team"
+        assert '"hand"' not in (root / "data/projects/s42/org_one.tf").read_text() and w["platform"]
+        assert len(all_projects(root / "data/projects")) == len(snap["projects.json"]), "FORCE with no ONBOARD: everything"
 
 
 if __name__ == "__main__":

@@ -12,7 +12,8 @@ read and write local files only: no tool runs OpenTofu or talks to SonarQube. Th
 every environment on a pull request and applies it on `main` ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 
 The data is bootstrapped once from an existing instance, plus GitHub repository custom properties, by
-[`bootstrap/`](bootstrap/README.md). The first apply only imports what exists. `bootstrap/` sends GET requests
+[`bootstrap/`](bootstrap/README.md), all at once or [step by step](bootstrap/README.md#onboard-step-by-step) (the
+platform first, then teams or projects). Each apply after a bootstrap run only imports what exists. `bootstrap/` sends GET requests
 only (any other HTTP method is refused), and nothing else depends on it, so you can
 [delete it](bootstrap/README.md#decommission-the-bootstrap) afterwards.
 

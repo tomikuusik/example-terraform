@@ -111,21 +111,26 @@ class Snapshot:
         return False, None
 
 
-def planned(model: dict[str, Json], tfvars: Json) -> list[tuple[str, str, Json]]:
+def planned(model: dict[str, Json], tfvars: Json, written: Json | None = None) -> list[tuple[str, str, Json]]:
     """(address, resource type, attribute values) of every resource the data produce - what a plan against an
-    empty state would create. Mirrors the data folders' module names and the modules' for_each keys."""
+    empty state would create. Mirrors the data folders' module names and the modules' for_each keys.
+    written (generate/config's written.json): only the objects that run wrote, and the platform only if it wrote it."""
     conv = inst = tfvars  # the platform data: the root module's variables
     alm = tfvars.get("alm") or {}
-    mods = module_names(model)
+    every = module_names(model)
+    only = None if written is None else set(written["paths"])
+    mods = {k: {p: m for p, m in v.items() if only is None or p in only} for k, v in every.items()}
     out = []
     add = lambda address, rtype, values: out.append((address, rtype, values))  # noqa: E731
+    # the platform resources only if that run wrote the platform data (else they are onboarded already)
+    padd = add if written is None or written["platform"] else lambda *_: None  # noqa: E731
 
     P = PLATFORM
     template = tfvars.get("permission_template_name", "Default template")
-    add(f"{P}sonarqube_permission_template.default", "sonarqube_permission_template", {"name": template})
-    add(f"{P}sonarqube_permission_template_default.projects", "sonarqube_permission_template_default", {"qualifier": "TRK"})
+    padd(f"{P}sonarqube_permission_template.default", "sonarqube_permission_template", {"name": template})
+    padd(f"{P}sonarqube_permission_template_default.projects", "sonarqube_permission_template_default", {"qualifier": "TRK"})
     for g in conv.get("standard_groups") or {}:
-        add(f"{P}sonarqube_permissions.template{idx(g)}", "sonarqube_permissions", {"template_name": template, "group_name": g})
+        padd(f"{P}sonarqube_permissions.template{idx(g)}", "sonarqube_permissions", {"template_name": template, "group_name": g})
     for path, m in mods["quality_gates"].items():
         add(f"module.gates.module.{m}.sonarqube_qualitygate.this", "sonarqube_qualitygate", {"name": model[path]["name"]})
     for path, m in mods["quality_profiles"].items():
@@ -142,20 +147,20 @@ def planned(model: dict[str, Json], tfvars: Json) -> list[tuple[str, str, Json]]
         for rule in rules.get("deactivate") or []:
             add(f"{pre}sonarqube_qualityprofile_deactivate_rule.this{idx(rule)}", "sonarqube_qualityprofile_deactivate_rule", {"rule": rule})
     for key in inst.get("settings") or {}:
-        add(f"{P}sonarqube_setting.this{idx(key)}", "sonarqube_setting", {"key": key})
+        padd(f"{P}sonarqube_setting.this{idx(key)}", "sonarqube_setting", {"key": key})
     for kind, name in (("multi_settings", "multi"), ("field_settings", "fields")):
         for key in inst.get(kind) or {}:
-            add(f"{P}sonarqube_setting.{name}{idx(key)}", "sonarqube_setting", {"key": key})
+            padd(f"{P}sonarqube_setting.{name}{idx(key)}", "sonarqube_setting", {"key": key})
     for key in inst.get("secured_setting_keys") or []:
-        add(f"{P}sonarqube_secured_setting.this{idx(key)}", "sonarqube_secured_setting", {"key": key})
+        padd(f"{P}sonarqube_secured_setting.this{idx(key)}", "sonarqube_secured_setting", {"key": key})
     if inst.get("new_code_period"):
-        add(f"{P}sonarqube_new_code_periods.instance[0]", "sonarqube_new_code_periods", dict(inst["new_code_period"]))
+        padd(f"{P}sonarqube_new_code_periods.instance[0]", "sonarqube_new_code_periods", dict(inst["new_code_period"]))
     for key in (k for k, v in alm.items() if v.get("managed", True)):
-        add(f"{P}sonarqube_alm_github.this{idx(key)}", "sonarqube_alm_github", {"key": key})
+        padd(f"{P}sonarqube_alm_github.this{idx(key)}", "sonarqube_alm_github", {"key": key})
 
     standard = conv.get("standard_groups") or {}
-    gate_names = {PurePosixPath(p).stem: model[p]["name"] for p in mods["quality_gates"]}
-    profile_names = {(model[p]["language"], PurePosixPath(p).stem): model[p]["name"] for p in mods["quality_profiles"]}
+    gate_names = {PurePosixPath(p).stem: model[p]["name"] for p in every["quality_gates"]}
+    profile_names = {(model[p]["language"], PurePosixPath(p).stem): model[p]["name"] for p in every["quality_profiles"]}
     teams = [(k.split("/", 1)[1], path, m) for k, members in mods.items() if k.startswith("projects/") for path, m in members.items()]
     for folder, path, m in teams:
         proj = model[path]
@@ -239,7 +244,9 @@ def main() -> None:
     out_dir = Path(args.out_dir)
     tfvars = load_platform(out_dir)
     snap = Snapshot({f.name: json.loads(f.read_text()) for f in Path(args.snapshot).glob("*.json")})
-    result = classify(planned(json.loads(Path(args.model).read_text()), tfvars), snap)
+    written = Path(args.model).with_name("written.json")
+    result = classify(planned(json.loads(Path(args.model).read_text()), tfvars,
+                              json.loads(written.read_text()) if written.exists() else None), snap)
     uncovered: list[str] = []
     if args.only_creates:
         result, uncovered = only_creates(result, json.loads(Path(args.only_creates).read_text()))

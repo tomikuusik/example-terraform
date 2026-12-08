@@ -164,8 +164,17 @@ def module_names(model: dict[str, Json]) -> dict[str, dict[str, str]]:
     }
     for f in sorted({PurePosixPath(p).parent.name for p in model if p.startswith("data/projects/")}):
         prefix = f"data/projects/{f}/"
-        out[f"projects/{f}"] = names({p: d for p, d in model.items() if p.startswith(prefix) and not p.endswith("_team.yml")}, prefix, lambda p, d: d["key"])
+        out[f"projects/{f}"] = names({p: d for p, d in model.items() if p.startswith(prefix) and not p.endswith("_team.yml")}, prefix,
+                                     lambda p, d: d.get("module") or d["key"])  # module: set when joining a team on disk
     return out
+
+
+def out_file(path: str, mods: dict[str, dict[str, str]]) -> str:
+    """The .tf file render writes a model path to."""
+    kind, rest = path.split("/", 2)[1:]
+    if kind == "projects":
+        return f"data/projects/{PurePosixPath(rest).parent}/{PurePosixPath(rest).stem}.tf"
+    return f"data/{kind}/{mods[kind][path]}.tf"
 
 
 def render(model: dict[str, Json], env_dir: str) -> dict[str, str]:

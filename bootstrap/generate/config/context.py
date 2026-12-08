@@ -67,6 +67,10 @@ class Converter:
         # the provider splits association IDs on "/": a gate / profile named with one cannot be associated
         self.needs_rename: dict[tuple[str, str, str], list[str]] = {}
         self.tfvars: Json = {}  # the platform data (environments/base.tfvars.json)
+        # Staged onboarding (SQ-83): what is on disk already, what this run adds (None: all), and whether it rewrites
+        self.onboarded: dict[str, tuple[str, str]] = {}  # key => (folder, module name)
+        self.onboard: set[str] | None = None  # team folders and project keys
+        self.force = True
 
     def note(self, section: str, line: str) -> None:
         self.report.setdefault(section, []).append(line)

@@ -14,6 +14,7 @@
 #
 # Settings (environment variables):
 #   SETTINGS     bootstrap settings (default: bootstrap/bootstrap.yaml)
+#   ONBOARD=...  what `generate` adds: team folders and project keys, or none (the platform only); default: all
 #   FORCE=1      let `generate` overwrite existing data files (it never deletes any)
 #   NO_GITHUB=1  skip the GitHub fetch + match (no sof_code / service_id)
 set -euo pipefail
@@ -47,7 +48,7 @@ transform() {
 }
 
 generate() {
-  py generate.config --settings "$SETTINGS" ${FORCE:+--force}
+  py generate.config --settings "$SETTINGS" ${FORCE:+--force} ${ONBOARD+--onboard "$ONBOARD"}
   echo "==> tools.issue_form" >&2; uv run python -m tools.issue_form >/dev/null
   py generate.imports
   py generate.cleanup --settings "$SETTINGS"
@@ -56,5 +57,5 @@ generate() {
 case "${1:-}" in
   fetch | transform | generate) "$1" ;;
   all) fetch; transform; generate; manual_plan ;;
-  *) sed -n '2,18p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,19p' "$0" >&2; exit 2 ;;
 esac
