@@ -2,6 +2,20 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: the HCL layout on the testbed (SQ-72, branch `hcl-data`)
+
+Checked in a throwaway worktree at `hcl-data` (which contains `experiment`), with a local backend override, against a
+freshly seeded testbed (2222 projects):
+
+| Step | Result |
+|---|---|
+| `fetch`, `transform`, `generate` | `unreadable.json` `[]`; 13342 import, 4138 idempotent, 0 new; `folders --check` and `tofu fmt` clean. |
+| First plan | 13342 to import, 4138 to add, 1962 to change, 0 to destroy: 1834 `tags`, 1178 `setting`, 1 template description, the same as the YAML layout's first plan. `bin/project-guard` passes. |
+| Apply, then plan without `imports.tf` | No changes. |
+| `project:rename` and a `project:cleanup` move to a new team `t1` | The project updated in place, its 2 grants and gate association replaced; the moved project only moves (18 moves, all no-op). Applied, then no changes. |
+
+Not exercised: views (the instance has no applications or portfolios) and other environments.
+
 ## 2026-12-08: docs for the HCL layout (SQ-81, branch `hcl-data`)
 
 | Decision | Why |
