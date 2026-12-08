@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# bin/cleanup-scan <issues.json> [ENV]: what could be deleted, and the issue changes that follow. Reads the
-# instance's project list (bin/sonar-usage: GET only; SONAR_HOST and SONAR_TOKEN, or the environment's own), the
-# data files, and the open cleanup issues in <issues.json> (bin/gh-cleanup-issues list). Writes
-# .reports/candidates.json and .reports/cleanup_issues.json, which bin/gh-cleanup-issues sync carries out.
 set -o nounset -o errexit -o pipefail
 cd "$(dirname "$0")/.."
 [[ $# -ge 1 && $# -le 2 && -f $1 ]] || { echo "usage: bin/cleanup-scan <issues.json> [ENV]" >&2; exit 2; }

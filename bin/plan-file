@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# bin/plan-file seal|open <env>: carry the saved plan from the job that made it to the job that applies it.
-#   seal  environments/<env>/plan.tfplan -> .reports/<env>/plan.tfplan.enc (AES-256, key derived with PBKDF2), with the
-#         plan's SHA-256 inside: CBC has no integrity check, and about 1 wrong key in 256 decrypts without an error
-#   open  the reverse; the checksum must match
-# A plan holds the variables, secrets included, and a workflow artifact can be downloaded by everyone who can read
-# the repository: only the sealed file is uploaded. The key is PLAN_KEY, else the environment's SONAR_TOKEN, which
-# both jobs have; with the wrong key `open` fails and nothing is applied.
 source "$(dirname "$0")/tofu-functions.sh"
 
 [[ ${1:-} == seal || ${1:-} == open ]] || die "usage: bin/plan-file seal|open <env>"

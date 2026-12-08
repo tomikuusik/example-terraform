@@ -1,6 +1,3 @@
-# shellcheck shell=bash
-# Shared by bin/tofu-*: argument and environment checks, secrets, init. Sourced, never run.
-# Every check names what is missing and never prints a value.
 set -o nounset -o errexit -o pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -11,13 +8,11 @@ die() {
   exit 2
 }
 
-# The environments: every environments/<env>/ with a terraform.tf.
 environments() {
   local f
   for f in "$root"/environments/*/terraform.tf; do basename "$(dirname "$f")"; done
 }
 
-# environment_dir "$@": the root module of the one argument, or exit 2.
 environment_dir() {
   local list
   list=$(environments | paste -sd ' ')
@@ -27,9 +22,6 @@ environment_dir() {
   echo "$dir"
 }
 
-# environment_connection <env>: use the environment's own connection when the caller has one. SONAR_TOKEN_<ENV> and
-# SONAR_HOST_<ENV> (the name in upper case, - as _) replace SONAR_TOKEN and SONAR_HOST, so one .mise.local.toml
-# holds every instance. In CI the GitHub Environment sets the plain variables.
 environment_connection() {
   local suffix=${1^^} name
   suffix=${suffix//-/_}
@@ -39,13 +31,10 @@ environment_connection() {
   done
 }
 
-# The remote backend's host in the environment's terraform.tf; empty without one.
 backend_host() {
   sed -n 's/^[[:space:]]*hostname[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$1/terraform.tf" | head -1
 }
 
-# The variable OpenTofu reads the backend's token from (TF_TOKEN_<host>, '-' -> '__', '.' -> '_'); empty
-# without a remote backend, or when `tofu login` stored the token in the CLI credentials file.
 backend_token_var() {
   local host
   host=$(backend_host "$1")
@@ -55,22 +44,18 @@ backend_token_var() {
   echo "TF_TOKEN_${host//./_}"
 }
 
-# Exit 2 listing every variable in "$@" that is unset or empty.
 require_env() {
   local name missing=()
   for name in "$@"; do [[ -n ${!name:-} ]] || missing+=("$name"); done
   [[ ${#missing[@]} -eq 0 ]] || die "environment variables not set: ${missing[*]} (.mise.local.toml locally, the GitHub environment's secrets in CI)"
 }
 
-# What every OpenTofu call against the environment in $1 needs: the SonarQube token and the backend's.
 require_connection() {
   local token
   token=$(backend_token_var "$1")
-  # shellcheck disable=SC2086 # empty: no backend token needed
-  require_env SONAR_TOKEN $token
+  require_env SONAR_TOKEN ${token:+"$token"}
 }
 
-# Decrypt environments/<env>/secrets.enc.json to the git-ignored secrets.auto.tfvars.json, if there is one.
 decrypt_secrets() {
   [[ -f $1/secrets.enc.json ]] || return 0
   [[ -n ${SOPS_AGE_KEY:-} || -n ${SOPS_AGE_KEY_FILE:-} || -f ${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/sops/age/keys.txt ]] \
@@ -78,12 +63,10 @@ decrypt_secrets() {
   sops decrypt --output "$1/secrets.auto.tfvars.json" "$1/secrets.enc.json"
 }
 
-# JSON file $1, or {} when it does not exist.
 json_or_empty() {
   if [[ -f $1 ]]; then cat "$1"; else echo '{}'; fi
 }
 
-# The value OpenTofu uses for variable $2 of the environment in $1: secrets.auto.tfvars.json wins over TF_VAR_$2.
 secret_value() {
   local file=$1/secrets.auto.tfvars.json env=TF_VAR_$2
   if [[ -f $file ]] && jq -e --arg v "$2" 'has($v)' "$file" >/dev/null; then
@@ -93,9 +76,6 @@ secret_value() {
   fi
 }
 
-# Exit 2 unless the secrets cover the platform data (environments/base.tfvars.json with the environment's own
-# terraform.auto.tfvars.json over it, as base.tf merges them): a value for every key in secured_setting_keys,
-# client_secret and private_key for every managed alm key.
 require_secrets() {
   local base own secured alm problems
   base=$(json_or_empty "$root/environments/base.tfvars.json")
@@ -113,7 +93,6 @@ require_secrets() {
   [[ -z $problems ]] || die "secrets missing (TF_VAR_secured_settings, TF_VAR_alm_secrets or secrets.enc.json): $(paste -sd ' ' <<<"$problems")"
 }
 
-# tofu init against the environment's backend.
 tofu_init() {
   tofu -chdir="$1" init -input=false -no-color
 }

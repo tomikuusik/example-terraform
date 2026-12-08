@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# bin/issue-request: carry out an approved issue form request in the data files. Reads the issue's body from
-# ISSUE_BODY (or the answers as JSON from ISSUE_JSON) and its number from ISSUE_NUMBER; writes the pull request's
-# title and body to .reports/pull-request/ for bin/gh-pull-request. Local files only.
 set -o nounset -o errexit -o pipefail
 cd "$(dirname "$0")/.."
 uv run sonar-iac issue --pull-request .reports/pull-request

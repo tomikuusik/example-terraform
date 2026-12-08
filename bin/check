@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# bin/check [NAME...]: the checks that need neither SonarQube nor GitHub - every one, or the named ones.
-# `bin/check --list` names them. Each prints its output only when it fails; exit 1 if any failed.
-# The same script on a machine (mise run check), in a pre-commit hook and in CI (bin/in-image bin/check).
 set -o nounset -o errexit -o pipefail
 shopt -s nullglob
 cd "$(dirname "$0")/.."
@@ -59,7 +56,7 @@ check_tf_file_layout() {
 
 check_tofu_validate() {
   local d
-  export SONAR_TOKEN="${SONAR_TOKEN:-validate-only}" # the provider block wants one; validate never connects
+  export SONAR_TOKEN="${SONAR_TOKEN:-validate-only}"
   for d in environments/*/; do
     echo "${d%/}"
     tofu -chdir="$d" init -backend=false -input=false >/dev/null
@@ -89,7 +86,6 @@ out=$(mktemp)
 trap 'rm -f "$out"' EXIT
 for name in "${names[@]}"; do
   declare -F "check_${name//-/_}" >/dev/null || { echo "bin/check: no check named $name - one of: ${CHECKS[*]%%:*}" >&2; exit 2; }
-  # not inside `if`: there errexit is off, and a check would go on after its first failure
   set +o errexit
   (set -o errexit; "check_${name//-/_}") >"$out" 2>&1
   rc=$?

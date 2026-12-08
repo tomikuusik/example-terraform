@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# bin/cleanup-request: carry out an approved cleanup candidate in the data files. Reads the cleanup issue's body
-# from ISSUE_BODY and its number from ISSUE_NUMBER; writes the pull request's title and body to
-# .reports/pull-request/ for bin/gh-pull-request. Local files only.
 set -o nounset -o errexit -o pipefail
 cd "$(dirname "$0")/.."
 uv run sonar-iac approve-cleanup --pull-request .reports/pull-request

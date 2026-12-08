@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# bin/tofu-check <env>: everything that can fail before OpenTofu reaches the backend or SonarQube - the
-# environment variables, the secrets against the platform data, formatting, `tofu validate`.
 source "$(dirname "$0")/tofu-functions.sh"
 
 dir=$(environment_dir "$@")

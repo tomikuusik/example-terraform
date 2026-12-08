@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# bin/tofu-plan <env>: plan one environment and save it for bin/tofu-apply. Writes environments/<env>/plan.tfplan,
-# .reports/<env>/plan.txt and summary.md, and outside CI environments/<env>/plan.json for `mise run plan:csv`.
-# Fails (bin/project-guard) if the plan deletes or replaces a project.
 source "$(dirname "$0")/tofu-functions.sh"
 
 dir=$(environment_dir "$@")

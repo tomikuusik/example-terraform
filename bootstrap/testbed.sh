@@ -9,7 +9,6 @@ LOCAL=.mise.local.toml
 
 curl "${A[@]}" -f "$H/api/system/status" | jq -e '.status == "UP"' >/dev/null || { echo "testbed not UP at $H" >&2; exit 1; }
 
-# create / add_user fail harmlessly when they already exist.
 curl "${A[@]}" -o /dev/null -X POST "$H/api/user_groups/create" -d name=iac-bootstrap
 curl "${A[@]}" -o /dev/null -X POST "$H/api/user_groups/add_user" -d name=iac-bootstrap -d login=admin
 echo "granting Browse on every private project (~2 min) ..."

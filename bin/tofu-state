@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-# bin/tofu-state <env>: the number of resources in the environment's state, on stdout; 0 without a state. It only
-# reads (`tofu state pull`). `sonar-iac-bootstrap reset` asks it before it deletes generated files.
 source "$(dirname "$0")/tofu-functions.sh"
 
 dir=$(environment_dir "$@")
 environment_connection "$1"
 token=$(backend_token_var "$dir")
-# shellcheck disable=SC2086 # empty: no backend token needed
-require_env $token
+require_env ${token:+"$token"}
 [[ -d $dir/.terraform ]] || tofu_init "$dir" >&2
 tofu -chdir="$dir" state pull | jq -s '(.[0].resources // []) | length'

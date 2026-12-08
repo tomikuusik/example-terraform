@@ -357,7 +357,9 @@ naming each one and never a value.
 #### Run CI's steps on a machine
 
 `bin/in-image` builds the same image and runs a step in it, with the repository mounted: buildah and podman as in
-CI, else podman alone, else docker. Only the variables the scripts read enter the container, by name.
+CI, else podman alone, else docker. Only the variables the scripts read enter the container, by name. Docker runs
+it with your user and group id, so the files it writes are yours; rootless podman maps the container's root to you.
+`IMAGE=<name>` runs that image and builds nothing.
 
 ```bash
 bin/in-image bin/check                      # what checks.yml runs
@@ -464,17 +466,21 @@ Without Docker: `mise run tofu:check -- main`, `mise run tofu:plan -- main`, `mi
 | `bin/tofu-apply <env>` (`tofu:apply`) | Applies the plan `tofu-plan` saved; without one it stops. The plan holds the variables. | As `tofu-init`. |
 | `bin/tofu-state <env>` | Prints the number of resources in the environment's state (0 without one); it only reads. The bootstrap's `reset` asks it. | `TF_TOKEN_<backend host>` for a remote backend. |
 | `bin/tofu-functions.sh` | Shared by the scripts, sourced. | — |
-| `bin/plan-file seal\|open <env>` | Seals the saved plan to `.reports/<env>/plan.tfplan.enc`, or opens it again: how CI carries the plan from the job that made it to the job that applies it. | `PLAN_KEY`, else `SONAR_TOKEN`; `openssl`. |
+| `bin/plan-file seal\|open <env>` | Seals the saved plan to `.reports/<env>/plan.tfplan.enc` (AES-256, the key derived with PBKDF2), or opens it again: how CI carries the plan from the job that made it to the job that applies it. | `PLAN_KEY`, else `SONAR_TOKEN`; `openssl`. |
 | `bin/check [NAME…]` (`check`) | Every check, or the named ones (`--list`). | The tools of `mise.toml`, or the image. |
 | `bin/test [PYTEST ARGS]` (`tools:test`) | pytest. | As `bin/check`. |
 | `bin/in-image <command…>` (`ci`) | Builds the image and runs the command in it. | buildah and podman, or podman, or docker. |
-| `bin/environments [ENV]` | The environments CI runs, as a matrix list. | — |
+| `bin/environments [ENV]` | The environments CI runs, as a matrix list. Plain bash: it runs on the runner before the image is built. | — |
 | `bin/issue-request`, `bin/cleanup-request` | An approved issue into the data files, and the pull request's text into `.reports/pull-request/`. | `ISSUE_BODY`, `ISSUE_NUMBER`. |
 | `bin/cleanup-scan <issues.json> [ENV]`, `bin/sonar-usage [ENV]` | The cleanup candidates and the issue changes; the instance's project list. | `SONAR_HOST`, `SONAR_TOKEN` (read). |
-| `bin/gh-pull-request <branch> <dir>`, `bin/gh-cleanup-issues list\|sync` | On the runner: commit and open or update the pull request; list and sync the cleanup issues. | `git`, `gh`, `GH_TOKEN`. |
+| `bin/gh-pull-request <branch> <dir>`, `bin/gh-cleanup-issues list\|sync` | On the runner: commit and open or update the pull request; list and sync the cleanup issues. Titles and bodies come from data files and SonarQube, so they are only ever passed as arguments or files. | `git`, `gh`, `GH_TOKEN`. |
 
 An environment is a folder `environments/<env>/` with a `terraform.tf`; any other argument, or more than one,
 exits 2 and lists the environments.
+
+The scripts run with `errexit`. A command whose failure must stop a script is never the condition of an `if` or a
+`while`, where bash ignores the failure: `bin/check` runs each check outside an `if`, and `bin/sonar-usage` calls
+the API in the loop's body.
 
 ### Review a plan
 
@@ -611,7 +617,7 @@ take them from each environment's GitHub Environments ([Run OpenTofu in CI](#run
 
 | Command | What it runs |
 |---|---|
-| `mise run check` (`bin/check`) | Generated files up to date, ruff, mypy, shellcheck (`bin/`, `bootstrap/*.sh`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment, `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
+| `mise run check` (`bin/check`) | Generated files up to date, ruff, mypy, shellcheck (`bin/`, `bootstrap/*.sh`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment (with a placeholder `SONAR_TOKEN` when none is set: the provider block wants one, and validate never connects), `tofu test` of the modules (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
 | `mise run tools:test` (`bin/test`) | pytest: `tests/` (the tools and `bin/`) and `bootstrap/tests/`. One case: `mise run tools:test -- -k <name>`. |
 
 CI runs both on every pull request (`checks.yml`). `mise run check -- <name>` runs one check (`bin/check --list`);
@@ -641,6 +647,9 @@ CI runs both on every pull request (`checks.yml`). `mise run check -- <name>` ru
   doesn't read `parent` back either. So `parent` and `is_default` are set at creation only (move the default in the UI), and a changed `name` stops
   the plan (rename in the UI first, then in its file). To stop managing a profile, `tofu state rm` it before
   you delete its file.
+- **More than 10,000 projects.** `bin/sonar-usage` pages through `projects/search`, which stops at 10,000
+  results, and asks `measures/search` for 100 keys at a time, its maximum. A larger instance needs the listing
+  split by key prefix (`q=`).
 - **An environment's own team folders.** The tools look for them only in `environments/<env>/projects/`,
   not where the root's `main.tf` points. Keep them there, or teach `Repository.stores` to read the root's module
   sources.

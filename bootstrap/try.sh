@@ -4,7 +4,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 snap=$(cd "${1:?usage: bootstrap/try.sh <snapshot dir> [settings.yaml]}" && pwd)
 settings=$(realpath "${2:-$repo/bootstrap/bootstrap.yaml}")
 out=${OUT:-$(mktemp -d)}
-mkdir -p "$out/.bootstrap/main/raw" "$out/environments/main"  # the main environment: its workspace, its root for imports.tf
+mkdir -p "$out/.bootstrap/main/raw" "$out/environments/main"
 cp -r "$snap/sonarqube" "$out/.bootstrap/main/raw/"
 [[ -d "$snap/github" ]] && cp -r "$snap/github" "$out/.bootstrap/main/raw/"
 cd "$out"

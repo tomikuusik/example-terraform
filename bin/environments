@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# bin/environments [ENV]: `list=<JSON list>` for a GitHub Actions matrix - every environment CI applies
-# (environments/<env>/ with a terraform.tf, not `example`), or only ENV, which must be one of them.
-# Plain bash: it runs on the runner before the image is built.
 set -o nounset -o errexit -o pipefail
 cd "$(dirname "$0")/.."
 [[ $# -le 1 ]] || { echo "usage: $0 [ENV]" >&2; exit 2; }

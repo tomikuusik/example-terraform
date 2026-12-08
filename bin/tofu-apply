@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# bin/tofu-apply <env>: apply the plan bin/tofu-plan saved for the environment, nothing else. The plan holds the
-# variables, secrets included; the apply needs only the connection (SONAR_TOKEN, the backend's token).
 source "$(dirname "$0")/tofu-functions.sh"
 
 dir=$(environment_dir "$@")

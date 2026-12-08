@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# bin/tofu-init <env>: tofu init against the environment's backend (needs SONAR_TOKEN and the backend's token).
 source "$(dirname "$0")/tofu-functions.sh"
 
 dir=$(environment_dir "$@")

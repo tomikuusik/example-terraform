@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# bin/project-guard < plan.json: exit 1, naming each, if the plan deletes or replaces a sonarqube_project.
-# A rename or a move between teams without its moved block plans exactly that; a deliberate delete forgets the
-# project first (`state rm`), so it never plans one. bin/tofu-plan runs it after the summary.
 set -o nounset -o errexit -o pipefail
 
 found=$(jq -r '.resource_changes[]? | select(.type == "sonarqube_project" and (.change.actions | index("delete")))

@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# bin/gh-cleanup-issues list | sync <actions.json> [--dry-run]: the GitHub side of the cleanup scan.
-#   list  the open `cleanup-candidate` issues as JSON on stdout, for bin/cleanup-scan
-#   sync  carry out .reports/cleanup_issues.json: create, update and close issues; --dry-run only prints
-# Runs on the runner, not in the image: it needs the gh CLI, jq and GH_TOKEN. Titles and bodies come from data
-# files and SonarQube: they are only ever passed as arguments or files.
 set -o nounset -o errexit -o pipefail
 usage() { echo "usage: bin/gh-cleanup-issues list | sync <actions.json> [--dry-run]" >&2; exit 2; }
 
