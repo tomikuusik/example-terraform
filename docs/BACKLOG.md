@@ -42,6 +42,8 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| SQ-83 | Staged bootstrap: onboard the platform first, then teams or single projects run by run | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
+| SQ-84 | Issue form action that creates a new team folder | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-71 | `bin.test_bin` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -49,6 +51,26 @@ Rules:
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
+
+### SQ-83: Staged bootstrap: onboard the platform first, then teams or single projects run by run
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
+| **What** | `generate` takes `ONBOARD` (team folders, project keys, `none`, default all). A run writes only what is not onboarded yet, keeps every existing file, adds new projects to an onboarded team against its `_team.tf`, and writes `imports.tf` for that run only. `FORCE=1` rewrites everything onboarded. |
+| **Why** | The owner wants to take over the instance step by step: platform data and every gate and profile first, then teams or projects. |
+| **Notes** | Owner, 2026-12-08: the platform (gates, profiles, settings, template, integration) all in the first run; unit is a team folder or a project key; reruns refresh only with `FORCE`. An onboarded project keeps its folder on disk. A view waits until all its projects are onboarded. |
+| **Done when** | `uv run python -m bootstrap.generate.config.test_config` covers the stages; on the testbed: `none`, then a team, then a single project, then `FORCE=1`, each plan 0 destroy and then no changes. |
+
+### SQ-84: Issue form action that creates a new team folder
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | An issue form action `team`: a new folder `data/projects/<team>/` with a `_team.tf` of the values its projects will share (gate, profiles, group roles, tags…); `teams.tf` and the form's team list follow. |
+| **Why** | Teams that are not in SonarQube yet need a folder before their first project request. |
+| **Notes** | Owner, 2026-12-08 ("Both"): this and SQ-83. |
+| **Done when** | `uv run python -m tools.test_issue_to_project` covers the action; `mise run check` passes with a new empty team. |
 
 ### SQ-71: `bin.test_bin` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set
 
