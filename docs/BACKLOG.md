@@ -70,7 +70,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | The first `require_secrets` case listed `secured_settings["a.secured"]` as missing although `TF_VAR_secured_settings` set it; `alm_secrets` in the same call was read right. |
 | **Why** | A flaky check hides real failures, and the same code guards CI. |
-| **Notes** | Seen 2026-12-08, each time on the first test run after an edit or `mise run check`; never with `bash -x`, nor in 40+ runs in a loop. Ruled out: the system `jq` (1.8.1, same result), `secret_value`, the env passed. |
+| **Notes** | Seen 2026-12-08, each time on the first test run after an edit or `mise run check`; never with `bash -x`, nor in 40+ runs in a loop. Ruled out: the system `jq` (1.8.1, same result), `secret_value`, the env passed. 2026-12-08, on pytest (SQ-85): not seen in about 70 runs of `tests/bin`, 4 of them in the image without mise, in a worktree without `.mise.local.toml`. A clue, not verified: that file sets `TF_VAR_secured_settings` (to another key) and not `TF_VAR_alm_secrets`, which fits a value replaced by mise's environment; and `jq` through the mise shim fails outright when the test replaces `HOME`. Try to reproduce with and without the file. |
 | **Done when** | The cause is found and fixed, or 200 runs of `uv run pytest tests/bin -k require_secrets` pass in a row. |
 
 ### SQ-54: Schema-check environment project files against their own environment's platform data
