@@ -53,8 +53,16 @@ def fake_repo(tmp: Path, backend: str = "art.example-x.com") -> Path:
     return root
 
 
-# mise shims need the real HOME, which the tests replace: the binaries themselves go first on PATH
-REAL_BINS = ":".join(str(Path(subprocess.run(["mise", "which", t], check=True, capture_output=True, text=True).stdout.strip()).parent) for t in ("jq", "sops"))
+
+def real_bin(tool: str) -> str:
+    """The folder of the tool's binary. On a machine `mise which` finds it behind the shim, which needs the real
+    HOME that the tests replace; in the image there is no mise and the binary is on PATH."""
+    found = subprocess.run(["mise", "which", tool], check=True, capture_output=True, text=True).stdout.strip() if shutil.which("mise") else shutil.which(tool)
+    assert found, f"{tool} is not installed"
+    return str(Path(found).parent)
+
+
+REAL_BINS = ":".join(real_bin(t) for t in ("jq", "sops"))
 
 
 def sourced(root: Path, call: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:

@@ -414,9 +414,10 @@ key. The state still holds the values in plain text, as with `TF_VAR_*`.
 
 ### Run OpenTofu in Docker
 
-The `Dockerfile` holds OpenTofu, SOPS, `bash` and `jq`. It and CI are the source of truth for their versions;
-`mise.toml` pins the same tools for local use and is kept in step by hand. The repository is mounted, so
-the image also works on Windows with Docker Desktop. Copy `.env.example` to `.env` (git-ignored) and fill it in.
+The `Dockerfile` is CI's toolchain: OpenTofu, SOPS, age, `jq`, uv with Python and the locked dependencies, and the
+linters (shellcheck, actionlint, hadolint), for linux/amd64. `mise.toml` pins the same tools for work on a machine;
+a test (`tests/test_versions.py`) fails when a version differs between the two files, and names the tool and both
+values. The repository is mounted, so the image also works on Windows with Docker Desktop. Copy `.env.example` to `.env` (git-ignored) and fill it in.
 
 ```bash
 docker build -t sonarqube-iac .
@@ -465,7 +466,7 @@ Where a file goes. Every tracked top-level entry is in this table (`tests/test_l
 | `bin/` | Every script: OpenTofu per environment (`tofu-init`, `tofu-check`, `tofu-plan`, `tofu-apply`, `tofu-state`, with `tofu-functions.sh`: [Scripts](#scripts)), what they call (`summary`, `project-guard`), and CI's helpers (`environments`, `in-image`, `sonar-usage`). | Bash, no extension unless sourced; runs the same on a machine, in the image and in CI; the only place that runs `tofu`. shellcheck and `tests/bin/` cover it. |
 | `.github/` | The issue form (generated) and the workflows. | GitHub's own files only: a script a workflow runs is in `bin/`. |
 | `docs/` | `BACKLOG.md` (open work), `DECISIONS.md`, `TOOLS.md`, `AUDIT.md`, the backlog's `badges/`. | A README sits next to what it describes (`README.md`, `bootstrap/`, `environments/<env>/`); everything else is here. |
-| `Dockerfile`, `.dockerignore` | The image CI and Docker users run `bin/` in. | Versions pinned, downloads checked against their checksums. |
+| `Dockerfile`, `.dockerignore` | The image CI and Docker users run `bin/` in: every tool the scripts need. | The versions of `mise.toml` (a test compares them), each download checked against a checksum; the repository is mounted, never copied in. |
 | `mise.toml` | The tools for work on a machine, and the tasks (`mise tasks`). | A task is a name for a `bin/` script, a `sonar-iac` command or a short check. |
 | `pyproject.toml`, `uv.lock` | The Python package, its dependencies and the settings of ruff, mypy and pytest. | Dependencies through `uv add`; the lock is committed. |
 | `sonar-iac.toml` | The tools' configuration: every path and default ([docs/TOOLS.md](docs/TOOLS.md#configuration)). | One key per path; the code holds no path of its own. |

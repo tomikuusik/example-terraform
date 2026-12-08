@@ -2,6 +2,22 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: one version per tool, in two files that a test compares (SQ-91, branch `refactor`)
+
+After the owner's decision (below: CI without mise), `mise.toml` and the `Dockerfile` each pin the tools.
+
+| Decision | Why |
+|---|---|
+| The check is a pytest case (`tests/test_versions.py`), not a hook that calls mise. | It runs wherever the tests run, in the image too. A difference names the tool and both values; a tool in only one file fails as well. |
+| The image now holds everything CI's steps need: OpenTofu, sops, age, jq, uv, Python with the dependencies of `uv.lock`, shellcheck, actionlint, hadolint. jq is no longer Debian's. | The owner: one simple Dockerfile is the CI toolchain. Each is pinned to mise.toml's version. |
+| shellcheck and age have no checksum file upstream: their SHA-256 is an `ARG` in the Dockerfile, changed with the version. The others are checked against the release's own checksum file, as OpenTofu and sops were. | Every download is verified. |
+| linux/amd64 only; the `TARGETARCH` argument is gone. | Nine tools with nine naming schemes per architecture is not simple. An ARM machine runs the image emulated, or uses mise. |
+| The Python environment is at `/opt/venv`, the package installed editable from `/repo`, where the checkout is mounted; `UV_NO_SYNC` and `UV_OFFLINE` make `uv run x` run x as installed. | The scripts say `uv run …` on a machine and in the image alike, and the image needs no network for Python at run time. |
+| `pre-commit` stays a mise tool only. | CI runs the checks through a script (SQ-92). |
+| The same test compares the provider version of every root and module with the one `sonar-iac folders` writes. | That version was in 15 files with nothing to compare them. |
+
+Built with docker here (buildah is not installed): 689 MB; `uv run pytest` passes in it without mise.
+
 ## 2026-12-08: `reset` (SQ-95, branch `refactor`)
 
 | Decision | Why |

@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-91 | Tool versions match in mise.toml and the Dockerfile: a check without mise fails on drift | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-92 | Decouple CI: every step a `bin/` script in one image built with buildah, no mise, standard actions only | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-93 | Regression on the testbed after the refactor | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-71 | `tests/bin/test_bin.py` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -53,16 +52,6 @@ Rules:
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
-
-### SQ-91: Tool versions match in mise.toml and the Dockerfile: a check without mise fails on drift
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | Each tool CI uses (OpenTofu, sops, uv, Python, the linters) is pinned in `mise.toml` (development on a machine) and in the Dockerfile (CI); a check that needs no mise compares the two and names every difference. |
-| **Why** | The versions live in two files and drift; CI must find it without mise. |
-| **Notes** | Owner, 2026-12-08: mise does not drive the image and is never used in CI (docs/DECISIONS.md). |
-| **Done when** | Changing a version in only one of the two files fails the check, which names the tool and both values; the check runs in the image. |
 
 ### SQ-92: Decouple CI: every step a `bin/` script in one image built with buildah, no mise, standard actions only
 

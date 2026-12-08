@@ -1,1 +1,7 @@
+# The image holds tools and the Python environment only; the repository is mounted at run time (bin/in-image).
 *
+!pyproject.toml
+!uv.lock
+!src
+!bootstrap/src
+**/__pycache__
