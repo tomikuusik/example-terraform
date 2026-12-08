@@ -1,4 +1,0 @@
-key: acme:a
-name: A
-service_id: "1"
-cleanup_exempt: "kept for the tofu test: ignored by OpenTofu until 2099-12-31"

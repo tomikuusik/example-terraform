@@ -36,7 +36,6 @@ IMPLICIT_PUBLIC = {"user", "codeviewer"}
 PROJECT_PERMISSIONS = ["admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"]
 V2_ONLY_SETTINGS = ["sonar.multi-quality-mode.enabled"]
 PROJECT_UNLISTED = {"architectureadmin"}
-DATA_DIRS = [f"data/{d}" for d in ("projects", "quality_gates", "quality_profiles", "applications", "portfolios")]
 
 
 def slug(name: str) -> str:

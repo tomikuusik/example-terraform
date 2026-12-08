@@ -1,9 +1,0 @@
-# yaml-language-server: $schema=../../../../schemas/project.schema.json
-key: example:demo
-name: Example demo
-tags: [demo]
-settings:
-  sonar.coverage.exclusions: "**/generated/**"
-links: { Runbook: https://wiki.acme.example/example-demo }
-main_branch: main
-new_code_period: { type: REFERENCE_BRANCH, value: main }

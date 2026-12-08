@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 
 from bootstrap.generate.config.context import Converter, load_settings
+from bootstrap.generate.config.hcl import render
 from bootstrap.generate.config.run import convert
 from bootstrap.generate.config.write import write, write_needs_rename
 from tools.lib.common import Json
@@ -43,8 +44,9 @@ def main() -> None:
                  "java:S2": active("OVERRIDES", severity="BLOCKER"),
                  "java:S3": active("OVERRIDES", params={"max": "9", "fmt": "x"}),
                  "java:S9": active(),
-                 "acme:custom": active(severity="MINOR", default_severity="MINOR")}}],
-        "applications.json": [{"key": "app", "name": "App", "branches": [{"name": "main", "isMain": True}, {"name": "rc", "isMain": False}]}],
+                 "acme:custom": active(severity="MINOR", default_severity="MINOR")}},
+            {"key": "p4", "name": "My Child", "language": "java", "isBuiltIn": False, "isDefault": False, "parentKey": "p1", "parentName": "My Java"}],
+        "applications.json": [{"key": "app", "name": "App", "projects": [{"key": "org:one"}], "branches": [{"name": "main", "isMain": True}, {"name": "rc", "isMain": False}]}],
         "alm.json": {"github": [{"key": "gh", "url": "u", "appId": "1", "clientId": "c"}], "gitlab": [{"key": "gl"}]},
         "projects.json": [
             proj("org:one", quality_gate={"name": "Strict Gate", "default": False}, tags=["x", "y", "sof-s1"],
@@ -157,22 +159,39 @@ def main() -> None:
         assert "org:one: HTTP 403" in str(e.code), e.code
     with tempfile.TemporaryDirectory() as tmp:
         write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
-        assert (Path(tmp) / "data/projects/s42/org_one.yaml").read_text().startswith("# yaml-language-server: $schema=")
-        assert "$schema=../../../schemas/project.schema.json" in (Path(tmp) / "data/projects/s42/org_one.yaml").read_text()
-        assert json.loads(Path(tmp, "environments/base.tfvars.json").read_text()) == tfvars, "the platform data: all of it in the base"
-        assert not any("#" in k for k in conv.files) and not Path(tmp, "modules").exists(), "no HCL written"
-        for rel in conv.files:
-            comments = [l for l in Path(tmp, rel).read_text().splitlines() if l.lstrip().startswith("#")]
-            assert comments == [comments[0]] and comments[0].startswith("# yaml-language-server: $schema="), (rel, comments)
+        read = lambda rel: Path(tmp, rel).read_text()  # noqa: E731
+        assert json.loads(read("environments/base.tfvars.json")) == tfvars, "the platform data: all of it in the base"
+        assert not list(Path(tmp).rglob("*.yaml")), "SQ-75: HCL only"
+        gate = read("data/quality_gates/strict_gate.tf")
+        assert gate.startswith('module "strict_gate" {\n  source = "../../modules/gate"\n  name   = "Strict Gate"\n'), gate
+        assert "module.strict_gate" in read("data/quality_gates/outputs.tf")
+        assert 'parent   = "Sonar way"' in read("data/quality_profiles/java_my_java.tf"), "a built-in parent stays a name"
+        assert "parent   = module.java_my_java.name" in read("data/quality_profiles/java_my_child.tf"), "SQ-75: a managed parent is a reference"
+        assert read("data/projects/s42/_team.tf").endswith('locals {\n  team = {\n    group_roles = {\n      Devs = "reader"\n    }\n'
+                                                           '    tags                    = ["x"]\n    exclude_standard_groups = ["Admins"]\n  }\n}\n')
+        one = read("data/projects/s42/org_one.tf")
+        for line in ('  source       = "../../../modules/project"', "  quality_gate = var.gates.strict_gate.name", '    java = var.profiles.java_my_java.name',
+                     '  tags                    = concat(local.team.tags, ["y", "sof-S1", "service-42"])',
+                     "  group_roles             = local.team.group_roles", "  conventions  = var.conventions"):
+            assert line in one.splitlines(), (line, one)
+        assert 'module "org_one"' in one and "visibility" not in one, "only what the project sets"
+        assert '"org:one" = module.org_one.key' in read("data/projects/s42/outputs.tf")
+        assert "_team.tf" not in {f.name for f in Path(tmp, "data/projects/_unowned").iterdir()}, "no team values in _ folders"
+        assert {f.name for f in Path(tmp, "data/projects/_conflict").iterdir()} >= {"FOO_dup.tf", "FOO_dup__2.tf"}
+        main = read("environments/main/main.tf")
+        assert 'module "team_s42" {\n  source      = "../../data/projects/s42"\n  depends_on  = [module.platform]\n' in main, main
+        assert "projects = merge(module.team__cleanup.projects, module.team__conflict.projects, module.team__unowned.projects, module.team_s42.projects)" in main
+        assert "module.team_s42.resolved" in read("environments/main/outputs.tf")
+        assert '  projects   = [var.projects["org:one"]]' in read("data/applications/app.tf").splitlines() and "applications = module.applications.all" in main
         try:
             write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=False)
             raise AssertionError("second write without --force must refuse")
         except SystemExit:
             pass
-        (Path(tmp) / "data/projects/s42/gone.yaml").write_text("key: gone\n")
+        (Path(tmp) / "data/projects/s42/gone.tf").write_text('module "gone" {}\n')
         write(conv, tfvars, Path(tmp), Path("environments/main"), Path(tmp, "r.md"), force=True)
-        assert conv.report["Stale files (not written by this run - delete or keep by hand)"] == ["data/projects/s42/gone.yaml"]
-        assert (Path(tmp) / "data/projects/s42/gone.yaml").exists() and "data/projects/s42/gone.yaml" in Path(tmp, "r.md").read_text()
+        assert conv.report["Stale files (not written by this run - delete or keep by hand)"] == ["data/projects/s42/gone.tf"]
+        assert (Path(tmp) / "data/projects/s42/gone.tf").exists() and "data/projects/s42/gone.tf" in read("r.md")
     snap2 = copy.deepcopy(snap)
     snap2["permissions.json"]["templates"][0]["permissions"] = [{"key": "admin", "withProjectCreator": True}]
     snap2["projects.json"] = [
@@ -218,6 +237,8 @@ def main() -> None:
     views = Converter(snap5, load_settings(None))
     convert(views)
     assert views.files["data/portfolios/pf.yaml"][0]["applications"] == ["app"], "SQ-64: an application in a portfolio is kept"
+    pf = render({k: v[0] for k, v in views.files.items()}, "environments/main")["data/portfolios/pf.tf"]
+    assert 'applications   = [var.applications["app"]]' in pf and "selected" not in pf, pf
     assert "portfolio pf: sub-portfolio Sub" in views.report["Not managed"] and not any("sub-portfolio App" in x for x in views.report["Not managed"])
     snap6 = copy.deepcopy(snap)
     snap6["permissions.json"]["templates"][0]["groups"].append({"name": "Archs", "permissions": ["architectureadmin"]})

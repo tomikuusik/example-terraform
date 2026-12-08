@@ -18,27 +18,30 @@ module "platform" {
   alm_secrets              = var.alm_secrets
 }
 
-module "data" {
-  source   = "../../modules/data"
-  data_dir = "${path.root}/../../data"
-
-  extra_projects_dirs = ["${path.root}/projects"]
-  project_overrides   = { "example:demo" = { visibility = "public", tags = ["showcase"] } }
+# The shared gates and profiles; none of data/projects' teams: this instance has its own folder.
+module "gates" {
+  source = "../../data/quality_gates"
 }
 
-module "stack" {
-  source     = "../../modules/stack"
-  depends_on = [module.platform, sonarqube_group.example]
+module "profiles" {
+  source = "../../data/quality_profiles"
+}
 
-  permission_sets     = local.permission_sets
-  standard_groups     = local.standard_groups
-  standard_tags       = local.standard_tags
-  project_key_pattern = local.project_key_pattern
-  alm_keys            = keys(local.alm)
+module "team_demo" {
+  source      = "./projects/demo"
+  depends_on  = [module.platform, sonarqube_group.example]
+  gates       = module.gates.all
+  profiles    = module.profiles.all
+  conventions = module.platform.conventions
+}
 
-  gates        = module.data.gates
-  profiles     = module.data.profiles
-  projects     = module.data.projects
-  applications = module.data.applications
-  portfolios   = module.data.portfolios
+module "applications" {
+  source   = "../../data/applications"
+  projects = module.team_demo.projects
+}
+
+module "portfolios" {
+  source       = "../../data/portfolios"
+  projects     = module.team_demo.projects
+  applications = module.applications.all
 }

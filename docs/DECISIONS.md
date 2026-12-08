@@ -2,6 +2,19 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: the generator writes HCL (SQ-75, branch `hcl-data`)
+
+| Decision | Why |
+|---|---|
+| The converter keeps building the same model; `generate/config/hcl.py` renders it (`render`), `write.py` writes only that. | The model is what `test_config` checks; the HCL is one more step, tested on its own. |
+| Module names: the slug or key through `bootstrap/lib/hcl.ident` (`[a-z0-9_]`, `_` before a digit), `_2` on a clash in a folder; teams are `team_<folder>`. | Valid labels and attributes, stable across runs. |
+| A team's shared values are `local.team` in `_team.tf`; a project names each it uses: `local.team.x`, `merge(local.team.x, {…})`, `concat(local.team.x, […])`. | The precedence is in the file, readable. |
+| `sof_code` / `service_id` become tags in the project file (`sof-…`, `service-…`). | `modules/project` has no such inputs; the tags are what they were for. |
+| Each data folder gets `variables.tf` (gates, profiles, conventions, all `any`), `outputs.tf`, `terraform.tf` (provider source); the environment's `main.tf` and `outputs.tf` are generated. | Each folder is a module and needs the provider source; `any` keeps the folders free of the modules' types. |
+| The repository commits the layout of an empty bootstrap (`data/<folder>/*.tf`, `environments/main/main.tf`). | `tofu validate` runs on it in `check`. |
+| `modules/project` checks what `modules/data` checked: visibility, new-code period type, `sonar.` setting keys, one kind per key. Duplicate keys across folders are not checked. | The generator never writes a key twice; SonarQube refuses it at apply. |
+| `projects_resolved` holds what the conventions made (tags, roles, permissions), not the whole project. | The rest is the project file itself. |
+
 ## 2026-12-08: modules that take references (SQ-74, branch `hcl-data`)
 
 | Decision | Why |

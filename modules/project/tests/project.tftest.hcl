@@ -125,3 +125,28 @@ run "null_means_default" {
     error_message = "a null from the data files falls back to the default"
   }
 }
+
+run "visibility" {
+  command = plan
+  variables {
+    visibility = "internal"
+  }
+  expect_failures = [var.visibility]
+}
+
+run "setting_key" {
+  command = plan
+  variables {
+    settings       = { "sonar.a" = "1", "other.b" = "2" }
+    multi_settings = { "sonar.a" = ["1"] }
+  }
+  expect_failures = [var.settings]
+}
+
+run "new_code_period_type" {
+  command = plan
+  variables {
+    new_code_period = { type = "DAYS", value = "30" }
+  }
+  expect_failures = [var.new_code_period]
+}

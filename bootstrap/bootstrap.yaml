@@ -50,7 +50,7 @@ ignore_groups: [Anyone]
 
 # --- data layout ---------------------------------------------------------------------
 standard_tags: []              # tags every project must carry (standard_tags in environments/base.tfvars.json)
-factor_team_defaults: true     # values shared by every project of a s<service_id> folder go to its _team.yml
+factor_team_defaults: true     # values shared by every project of a s<service_id> folder go to its _team.tf (local.team)
 min_projects_for_team_defaults: 2
 
 # --- what to manage ------------------------------------------------------------------

@@ -57,7 +57,8 @@ def unread(data_dir: Path) -> list[Path]:
     """Files under data/ that OpenTofu does not read (dotfiles like .gitkeep aside)."""
     return sorted(
         f for f in data_dir.rglob("*")
-        if f.is_file() and not f.name.startswith(".") and not READ.fullmatch(f.relative_to(data_dir).as_posix())
+        if f.is_file() and not f.name.startswith(".") and f.suffix != ".tf"  # shortcut: HCL data (SQ-75) until SQ-77 replaces this tool
+        and not READ.fullmatch(f.relative_to(data_dir).as_posix())
     )
 
 

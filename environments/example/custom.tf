@@ -6,5 +6,5 @@ resource "sonarqube_group" "example" {
 resource "sonarqube_webhook" "demo" {
   name    = "demo-ci"
   url     = "https://ci.acme.example/sonar-hook"
-  project = module.stack.projects["example:demo"]
+  project = module.team_demo.projects["example:demo"]
 }

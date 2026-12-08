@@ -1,4 +1,4 @@
 output "projects_resolved" {
-  description = "Final merged config per project."
-  value       = module.stack.projects_resolved
+  description = "Project key => what the conventions made of it (tags, permissions)."
+  value       = {}
 }

@@ -48,9 +48,8 @@ Rules:
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-72 | HCL data layout: one module block per object, references between modules (branch `hcl-data`) | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
-| SQ-75 | Generator writes HCL: one module block per object, folder `variables.tf` / `outputs.tf`, the environment's `main.tf` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
-| SQ-76 | `generate/imports.py`: import addresses of the HCL layout | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-77 | Generated folder files kept in step: `variables.tf`, `outputs.tf`, the issue form dropdowns | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-76 | `generate/imports.py`: import addresses of the HCL layout | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-77 | Generated folder files kept in step: `variables.tf`, `outputs.tf`, the issue form dropdowns | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-78 | Day-to-day tools on HCL: issue form, rename, cleanup, candidates, approve | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
 | SQ-79 | Issue action: move a project to another team | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-80 | CI: fail a plan that deletes or replaces a project | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -115,37 +114,27 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![L](badges/size-l.svg) |
 | **What** | Replace the YAML data files with `.tf` files: each data folder is a module, each object one `module` block, values passed by reference (`var.gates.strict.name`, `module.java_base.name`); environment roots wire the folders. |
 | **Why** | The user asked (2026-12-08): every dependency explicit and checked by `tofu validate`; a managed parent profile is a reference, so SQ-53 goes away. |
-| **Notes** | Go-ahead 2026-12-08. Branch `hcl-data` from `stack-inputs`. Bootstrapped from scratch: no migration from YAML setups. `.bootstrap/raw/` and `fetch/`, `transform/` stay as they are. Sub-items SQ-75 … SQ-81 (SQ-74 done); environments differ by whole folders (SQ-73, decided). |
+| **Notes** | Go-ahead 2026-12-08. Branch `hcl-data` from `stack-inputs`. Bootstrapped from scratch: no migration from YAML setups. `.bootstrap/raw/` and `fetch/`, `transform/` stay as they are. Sub-items SQ-76 … SQ-81 (SQ-74, SQ-75 done); environments differ by whole folders (SQ-73, decided). |
 | **Done when** | On `hcl-data`, `mise run check` and `mise run tools:test` pass; `mise run bootstrap:try` on a raw snapshot writes data that `tofu validate`s; a testbed bootstrap's first plan shows 0 to destroy and only the expected updates. |
-
-### SQ-75: Generator writes HCL: one module block per object, folder `variables.tf` / `outputs.tf`, the environment's `main.tf`
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![L](badges/size-l.svg) |
-| **What** | `generate/config` emits `data/quality_gates/<slug>.tf`, `data/quality_profiles/<lang>_<slug>.tf` (managed parent as reference), `data/projects/<team>/_team.tf` (locals) and `<key>.tf`, applications, portfolios; each folder's `variables.tf` / `outputs.tf`; `environments/main/main.tf` wiring. |
-| **Why** | The bootstrap is how a setup starts; the layout exists once it writes it. |
-| **Notes** | Module names from key / slug, invalid characters to `_`, `_2` on a clash (as file names today). Every value through `bootstrap/lib/hcl.string()`. Same reports (`config.md`). Environments include whole folders (SQ-73). Drop `modules/data` and `modules/stack` and rewrite `environments/main` and `environments/example` here (left from SQ-74). |
-| **Done when** | `test_config` checks the HCL for gates, profiles (parent chain), a team and its projects, views; `bootstrap:try` output passes `tofu validate`. |
 
 ### SQ-76: `generate/imports.py`: import addresses of the HCL layout
 
 | | |
 |---|---|
-| **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | Compute addresses such as `module.team_s1.module.acme_pay.sonarqube_project.this` and `module.profiles.module.java_base.…` from the generated model, not from YAML files. |
 | **Why** | The first apply must adopt every existing object. |
-| **Notes** | Import classes and `sonar_ids` stay. Blocked by SQ-75. |
+| **Notes** | Import classes and `sonar_ids` stay. Until then `imports.py` reads YAML data files and writes `module.stack` addresses: the bootstrap's `imports.tf` is wrong on `hcl-data`. |
 | **Done when** | `test_imports` covers each kind at its new address; a testbed plan uses every import block. |
 
 ### SQ-77: Generated folder files kept in step: `variables.tf`, `outputs.tf`, the issue form dropdowns
 
 | | |
 |---|---|
-| **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | A tool (replacing `tools/schemas.py`) regenerates each data folder's `variables.tf` / `outputs.tf` and the issue form's team, gate and profile lists from the `.tf` files; `--check` in `mise run check`. |
 | **Why** | A file added or removed by hand must not leave an output or dropdown missing. |
-| **Notes** | The YAML JSON Schemas, `.vscode` / `.idea` schema mappings and the schema hooks go. Blocked by SQ-75. |
+| **Notes** | The YAML JSON Schemas, `.vscode` / `.idea` schema mappings and the schema hooks go, and the `shortcut:` in `tools/schemas.py` `unread` (skips `.tf`). |
 | **Done when** | Adding or deleting an object file without regenerating fails `mise run check`; the test covers both. |
 
 ### SQ-78: Day-to-day tools on HCL: issue form, rename, cleanup, candidates, approve
@@ -155,7 +144,7 @@ Rules:
 | **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![L](badges/size-l.svg) |
 | **What** | `issue_to_project`, `rename_project`, `cleanup`, `candidates`, `approve_cleanup` read with python-hcl2 and rewrite whole one-block files through one writer in `tools/lib`; rename renames the module and writes a `moved` block in the team folder. |
 | **Why** | The issue → PR flow and the cleanup flow must keep working without YAML. |
-| **Notes** | Issue text reaches HCL only through the escaping writer; keys and team names keep their pattern checks. Comments in a rewritten file are lost, as with YAML today. Blocked by SQ-75, SQ-77. |
+| **Notes** | Issue text reaches HCL only through the escaping writer; keys and team names keep their pattern checks. Comments in a rewritten file are lost, as with YAML today. `bootstrap/generate/profile_rules.py` and its `bootstrap.sh` step only update YAML setups: delete them. Blocked by SQ-77. |
 | **Done when** | Each tool's `test_*.py` passes on HCL fixtures, including an issue value with `"`, `${` and a newline. |
 
 ### SQ-79: Issue action: move a project to another team
@@ -185,5 +174,5 @@ Rules:
 | **Status** | ![blocked](badges/blocked.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | README (layout, add a project / gate / profile, precedence), bootstrap README, tools README, `docs/DECISIONS.md`, `AGENTS.md` (generated files, checks) describe `.tf` data. |
 | **Why** | The YAML docs would be wrong on `hcl-data`. |
-| **Notes** | Blocked by SQ-75 … SQ-80. |
+| **Notes** | Left by SQ-75: README `state rm` addresses (`module.stack…`), the project options of `module "data"`, the content and precedence sections, the YAML file format. Blocked by SQ-76 … SQ-80. |
 | **Done when** | No doc on `hcl-data` mentions YAML data files; every command in the docs runs. |

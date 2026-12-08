@@ -20,6 +20,11 @@ variable "visibility" {
   type        = string
   default     = "private"
   nullable    = false
+
+  validation {
+    condition     = contains(["public", "private"], var.visibility)
+    error_message = "Project ${var.key}: visibility must be 'public' or 'private'."
+  }
 }
 
 variable "quality_gate" {
@@ -94,6 +99,15 @@ variable "settings" {
   type        = map(string)
   default     = {}
   nullable    = false
+
+  validation {
+    condition     = alltrue([for s in concat(keys(var.settings), keys(var.multi_settings), keys(var.field_settings)) : startswith(s, "sonar.")])
+    error_message = "Project ${var.key}: setting keys must start with 'sonar.'."
+  }
+  validation {
+    condition     = length(distinct(concat(keys(var.settings), keys(var.multi_settings), keys(var.field_settings)))) == length(concat(keys(var.settings), keys(var.multi_settings), keys(var.field_settings)))
+    error_message = "Project ${var.key}: a setting key may be in only one of settings, multi_settings, field_settings."
+  }
 }
 
 variable "multi_settings" {
@@ -127,6 +141,11 @@ variable "new_code_period" {
   description = "The project's new-code period; null: not managed."
   type        = object({ type = string, value = optional(string) })
   default     = null
+
+  validation {
+    condition     = var.new_code_period == null || contains(["SPECIFIC_ANALYSIS", "PREVIOUS_VERSION", "NUMBER_OF_DAYS", "REFERENCE_BRANCH"], try(var.new_code_period.type, ""))
+    error_message = "Project ${var.key}: new_code_period.type must be one of SPECIFIC_ANALYSIS, PREVIOUS_VERSION, NUMBER_OF_DAYS, REFERENCE_BRANCH."
+  }
 }
 
 variable "binding" {

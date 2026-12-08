@@ -1,29 +1,28 @@
-"""Write the converted files, the report and needs_rename.csv - never deleting a file."""
+"""Write the data as HCL (config/hcl.py), the environment's main.tf and outputs.tf, the report and needs_rename.csv -
+never deleting a file."""
 
 import csv
 import json
 import sys
 from pathlib import Path
 
-from bootstrap.generate.config.context import DATA_DIRS, Converter
-from tools.lib.common import Json, dump_yaml, keep_history
+from bootstrap.generate.config.context import Converter
+from bootstrap.generate.config.hcl import render
+from tools.lib.common import Json, keep_history
 from tools.lib.platform import BASE_FILE
 
 
 def write(conv: Converter, tfvars: Json, out: Path, env_dir: Path, report: Path, force: bool) -> None:
-    existing = [p for p in (out / "data").rglob("*.y*ml")]
+    existing = [p for p in (out / "data").rglob("*.tf")]
     if existing and not force:
         sys.exit(f"{out} already has data files ({existing[0]}, ...) - use --force to overwrite file by file")
-    for d in DATA_DIRS:
-        (out / d).mkdir(parents=True, exist_ok=True)
-        if not any((out / d).iterdir()):
-            (out / d / ".gitkeep").touch()
-    for f in sorted({p.relative_to(out).as_posix() for p in existing} - set(conv.files)):
+    files = render({k: v[0] for k, v in conv.files.items()}, env_dir.as_posix())
+    for f in sorted({p.relative_to(out).as_posix() for p in existing} - set(files)):
         conv.note("Stale files (not written by this run - delete or keep by hand)", f)
-    for rel, (data, schema) in conv.files.items():
+    for rel, text in files.items():
         path = out / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(dump_yaml(data, schema))
+        path.write_text(text)
     # All of it into the base: every environment starts from this instance's data and overrides its own.
     (out / env_dir.parent).mkdir(parents=True, exist_ok=True)
     (out / env_dir.parent / BASE_FILE).write_text(json.dumps(tfvars, indent=2) + "\n")

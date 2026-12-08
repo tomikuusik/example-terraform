@@ -1,4 +1,4 @@
-# The committed base.tfvars.json, this root's terraform.auto.tfvars.json over it, and projects/, against a mock provider.
+# The committed base.tfvars.json, this root's terraform.auto.tfvars.json over it, and its own projects/demo, against a mock provider.
 mock_provider "sonarqube" {}
 
 variables {
@@ -35,8 +35,8 @@ run "plan" {
     error_message = "the managed integration, then the key-only one: ${jsonencode(module.platform.alm_keys)}"
   }
   assert {
-    condition     = output.projects_resolved["example:demo"].visibility == "public" && contains(output.projects_resolved["example:demo"].tags, "example")
-    error_message = "the override and the standard tag apply: ${jsonencode(output.projects_resolved["example:demo"])}"
+    condition     = output.projects_resolved["example:demo"].tags == tolist(["demo", "example", "showcase"])
+    error_message = "the project's tags and this environment's standard tag: ${jsonencode(output.projects_resolved["example:demo"])}"
   }
   assert {
     condition     = jsonencode(output.projects_resolved["example:demo"].group_permissions) == jsonencode({ sonar-administrators = ["admin", "issueadmin", "scan", "securityhotspotadmin"] })
