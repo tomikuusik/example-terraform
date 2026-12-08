@@ -2,6 +2,34 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: the bootstrap composed, and one registry of resource kinds (SQ-89, branch `refactor`)
+
+`Converter` is gone. `Generator` (`generate/config/run.py`) builds the parts and passes each what it needs:
+
+| Part | Holds |
+|---|---|
+| `Snapshot` (`lib/snapshot.py`) | The raw files and the lookups (`projects`, `gates`, `profiles` …), and the fetch time. It replaces the second `Snapshot` that `imports.py` had. |
+| `Placement` | The folder of a project. The cleanup report uses the same object. |
+| `Onboarding` | What is on disk, what the run adds, `force`; the choice per project (keep, wait, write) and the module names of projects that join a folder. |
+| `ProjectMapper`, `PlatformMapper` | Snapshot to data. `conventions()` returns the template's creator grant with the standard groups, instead of setting a field the project mapper read later. |
+| `TeamFactoring`, `PermissionSets` | The shared values of a folder; the set names. |
+| `Model`, `Report` | The results. `Generated` (model, platform data, report) is what the `Writer` takes. |
+| `Layout` (`hcl.py`) | The folders the renderer writes `source` paths for, from the configuration: `generate-config` no longer refuses a changed `data_dir` or `modules_dir` (SQ-87). |
+
+| Decision | Why |
+|---|---|
+| A resource kind is a `Kind` in `generate/resources.py`: type, scope, name, `instances`, `exists`, `import_id`, `idempotent_create`, `importer`. `planned()` walks the registry; `lookup()`, the `match` on types and `lib/sonar_ids.py` are gone. | A new resource is one entry plus its module. |
+| The registry's order is the order of `imports.tf`: kinds of one scope that follow each other are emitted object by object. | The file stays byte for byte the same, and a project's imports stay together. |
+| Kinds of one resource type (three `sonarqube_setting`, three `sonarqube_permissions`, two `sonarqube_new_code_periods`) are made by one function each. | They share the lookup and the ID; `classify` finds both by type. |
+| The model's schema names (`emit(path, data, "project")`) are dropped. | Nothing read them since the data became HCL. |
+
+Byte-for-byte comparison on the testbed's snapshot (2244 projects), the commit before this one against this one:
+
+| Run | Result |
+|---|---|
+| `bootstrap/try.sh` (transform, `generate-config`, `generate-imports`) | 2964 files, none differs: every data file, `base.tfvars.json`, `model.json`, `written.json`, `config.md`, `imports.tf` (13987 import), `imports.csv`. |
+| Staged, offline: `--onboard none`, `"s10 acme:ledger-393"`, `s1`, `--force --onboard none`, `--force` | Against `hcl-data`: each stage's `imports.tf` and `written.json` the same; the data files differ only in the generated files' first line (SQ-86). Stage 2 prints 82 import, 22 add, as in SQ-83. |
+
 ## 2026-12-08: the tools composed from a repository, a project store and team folders (SQ-88, branch `refactor`)
 
 | Decision | Why |

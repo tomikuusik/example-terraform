@@ -7,24 +7,37 @@
   data/applications/<key>.tf, data/portfolios/<key>.tf
   <env>/main.tf, <env>/outputs.tf          the platform, gates, profiles and views; the teams are in teams.tf
 
-Input: the model the converter builds (path => data, the YAML-era layout); output: path => text. Each folder's
+Input: the model the generator builds (path => data, model.py); output: path from the repository root => text,
+in the folders of the Layout (the configuration's data, modules and main environment). Each folder's
 variables.tf, outputs.tf, terraform.tf and <env>/teams.tf: sonar-iac folders, from these files.
 """
 
+import posixpath
+from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Any
 
 from sonar_iac.common import Json
+from sonar_iac.config import Config
 from sonar_iac.hcl import Ref, block, encode, ident, string
 from sonar_iac.projects import FIELDS, compose, team_file
-from sonar_iac_bootstrap.generate.config.context import PROPERTY_TAG_PREFIXES
-
-MODULES = "modules"
+from sonar_iac_bootstrap.generate.config.projects import PROPERTY_TAG_PREFIXES
 
 
-def source(folder: str, module: str) -> str:
-    """The relative path from data/<folder> to modules/<module>."""
-    return "../" * (folder.count("/") + 2) + f"{MODULES}/{module}"
+@dataclass(frozen=True)
+class Layout:
+    """Where the rendered files go, as paths from the repository root."""
+    data: str = "data"
+    modules: str = "modules"
+    env_dir: str = "environments/main"  # the root that gets main.tf and outputs.tf
+
+    @classmethod
+    def of(cls, cfg: Config) -> "Layout":
+        return cls(cfg.data_dir.as_posix(), cfg.modules_dir.as_posix(), cfg.main.relative_to(cfg.root).as_posix())
+
+    def source(self, folder: str, module: str) -> str:
+        """The relative path from data/<folder> to modules/<module>."""
+        return posixpath.relpath(f"{self.modules}/{module}", f"{self.data}/{folder}")
 
 
 def names(model: dict[str, Json], prefix: str, name: Any) -> dict[str, str]:
@@ -42,17 +55,17 @@ def names(model: dict[str, Json], prefix: str, name: Any) -> dict[str, str]:
     return out
 
 
-def gates(model: dict[str, Json], mods: dict[str, str]) -> dict[str, str]:
+def gates(model: dict[str, Json], mods: dict[str, str], layout: Layout) -> dict[str, str]:
     out = {}
     for path, d in model.items():
         if path in mods and path.startswith("data/quality_gates/"):
-            out[f"data/quality_gates/{mods[path]}.tf"] = block("module", [mods[path]], [
-                ("source", source("quality_gates", "gate")), ("name", d["name"]), ("is_default", d.get("is_default") or None),
+            out[f"{layout.data}/quality_gates/{mods[path]}.tf"] = block("module", [mods[path]], [
+                ("source", layout.source("quality_gates", "gate")), ("name", d["name"]), ("is_default", d.get("is_default") or None),
                 ("conditions", d.get("conditions") or None)])
     return out
 
 
-def profiles(model: dict[str, Json], mods: dict[str, str]) -> dict[str, str]:
+def profiles(model: dict[str, Json], mods: dict[str, str], layout: Layout) -> dict[str, str]:
     paths = {p: m for p, m in mods.items() if p.startswith("data/quality_profiles/")}
     by_name = {(model[p]["language"], model[p]["name"]): m for p, m in paths.items()}
     out = {}
@@ -60,8 +73,8 @@ def profiles(model: dict[str, Json], mods: dict[str, str]) -> dict[str, str]:
         d = model[path]
         parent = d.get("parent")
         rules = d.get("rules") or {}
-        out[f"data/quality_profiles/{m}.tf"] = block("module", [m], [
-            ("source", source("quality_profiles", "profile")), ("name", d["name"]), ("language", d["language"]),
+        out[f"{layout.data}/quality_profiles/{m}.tf"] = block("module", [m], [
+            ("source", layout.source("quality_profiles", "profile")), ("name", d["name"]), ("language", d["language"]),
             ("parent", Ref(f"module.{by_name[(d['language'], parent)]}.name") if (d["language"], parent) in by_name else parent),
             ("is_default", d.get("is_default") or None), ("editors", d.get("editors")),
             ("activate", rules.get("activate")), ("deactivate", rules.get("deactivate"))])
@@ -79,8 +92,8 @@ def refs(d: Json, gate_mods: dict[str, str], profile_mods: dict[tuple[str, str],
 
 
 def team(folder: str, members: dict[str, str], model: dict[str, Json], team_data: Json,
-         gate_mods: dict[str, str], profile_mods: dict[tuple[str, str], str]) -> dict[str, str]:
-    base = f"data/projects/{folder}"
+         gate_mods: dict[str, str], profile_mods: dict[tuple[str, str], str], layout: Layout) -> dict[str, str]:
+    base = f"{layout.data}/projects/{folder}"
     shared = refs(team_data, gate_mods, profile_mods)
     out = {}
     if shared:
@@ -90,26 +103,26 @@ def team(folder: str, members: dict[str, str], model: dict[str, Json], team_data
         derived = [f"{prefix}{d[f]}" for f, prefix in PROPERTY_TAG_PREFIXES.items() if d.get(f)]
         d["tags"] = (d.get("tags") or []) + derived
         out[f"{base}/{PurePosixPath(path).stem}.tf"] = block("module", [m], [
-            ("source", source(f"projects/{folder}", "project")), ("key", d["key"]), ("name", d["name"]),
+            ("source", layout.source(f"projects/{folder}", "project")), ("key", d["key"]), ("name", d["name"]),
             ("conventions", Ref("var.conventions")),
             *[(f, encode(compose(f, d.get(f) or None, shared))) for f in FIELDS]])
     return out
 
 
-def views(model: dict[str, Json], mods: dict[str, str]) -> dict[str, str]:
+def views(model: dict[str, Json], mods: dict[str, str], layout: Layout) -> dict[str, str]:
     out = {}
     apps = {p: m for p, m in mods.items() if p.startswith("data/applications/")}
     pfs = {p: m for p, m in mods.items() if p.startswith("data/portfolios/")}
     for path, m in apps.items():
         d = model[path]
-        out[f"data/applications/{m}.tf"] = block("module", [m], [
-            ("source", source("applications", "application")), ("key", PurePosixPath(path).stem), ("name", d["name"]),
+        out[f"{layout.data}/applications/{m}.tf"] = block("module", [m], [
+            ("source", layout.source("applications", "application")), ("key", PurePosixPath(path).stem), ("name", d["name"]),
             ("description", d.get("description") or None), ("visibility", d.get("visibility")), ("tags", d.get("tags") or None),
             ("projects", [Ref(f"var.projects[{string(k)}]") for k in d.get("projects", [])])])
     for path, m in pfs.items():
         d = model[path]
-        out[f"data/portfolios/{m}.tf"] = block("module", [m], [
-            ("source", source("portfolios", "portfolio")), ("key", PurePosixPath(path).stem), ("name", d["name"]),
+        out[f"{layout.data}/portfolios/{m}.tf"] = block("module", [m], [
+            ("source", layout.source("portfolios", "portfolio")), ("key", PurePosixPath(path).stem), ("name", d["name"]),
             ("description", d.get("description", "")), ("visibility", d.get("visibility")), ("selection_mode", d.get("selection_mode")),
             ("regexp", d.get("regexp")), ("tags", d.get("tags")),
             ("projects", [Ref(f"var.projects[{string(k)}]") for k in d.get("projects", [])] or None),
@@ -117,8 +130,8 @@ def views(model: dict[str, Json], mods: dict[str, str]) -> dict[str, str]:
     return out
 
 
-PLATFORM = '''module "platform" {
-  source = "../../modules/platform"
+PLATFORM = '''module "platform" {{
+  source = "{source}"
 
   permission_sets      = local.permission_sets
   standard_groups      = local.standard_groups
@@ -134,19 +147,21 @@ PLATFORM = '''module "platform" {
   permission_template_name = local.permission_template_name
   secured_settings         = var.secured_settings
   alm_secrets              = var.alm_secrets
-}
+}}
 '''
 
 
-def environment(env_dir: str) -> dict[str, str]:
+def environment(layout: Layout) -> dict[str, str]:
     """The environment's main.tf and outputs.tf; its teams.tf (sonar-iac folders) gives local.projects, local.resolved."""
-    data = "../" * (env_dir.count("/") + 1) + "data"
+    env_dir = layout.env_dir
+    data = posixpath.relpath(layout.data, env_dir)
+    platform = PLATFORM.format(source=posixpath.relpath(f"{layout.modules}/platform", env_dir))
     mods = [block("module", ["gates"], [("source", f"{data}/quality_gates")]),
             block("module", ["profiles"], [("source", f"{data}/quality_profiles")]),
             block("module", ["applications"], [("source", f"{data}/applications"), ("projects", Ref("local.projects"))]),
             block("module", ["portfolios"], [("source", f"{data}/portfolios"), ("projects", Ref("local.projects")),
                                              ("applications", Ref("module.applications.all"))])]
-    return {f"{env_dir}/main.tf": "# Written by the bootstrap (generate/config); the teams: teams.tf (mise run folders).\n" + PLATFORM + "\n" + "\n".join(mods),
+    return {f"{env_dir}/main.tf": "# Written by the bootstrap (generate/config); the teams: teams.tf (mise run folders).\n" + platform + "\n" + "\n".join(mods),
             f"{env_dir}/outputs.tf": block("output", ["projects_resolved"], [
                 ("description", "Project key => what the conventions made of it (tags, permissions)."), ("value", Ref("local.resolved"))])}
 
@@ -168,22 +183,22 @@ def module_names(model: dict[str, Json]) -> dict[str, dict[str, str]]:
     return out
 
 
-def out_file(path: str, mods: dict[str, dict[str, str]]) -> str:
+def out_file(path: str, mods: dict[str, dict[str, str]], layout: Layout = Layout()) -> str:
     """The .tf file render writes a model path to."""
     kind, rest = path.split("/", 2)[1:]
     if kind == "projects":
-        return f"data/projects/{PurePosixPath(rest).parent}/{PurePosixPath(rest).stem}.tf"
-    return f"data/{kind}/{mods[kind][path]}.tf"
+        return f"{layout.data}/projects/{PurePosixPath(rest).parent}/{PurePosixPath(rest).stem}.tf"
+    return f"{layout.data}/{kind}/{mods[kind][path]}.tf"
 
 
-def render(model: dict[str, Json], env_dir: str) -> dict[str, str]:
+def render(model: dict[str, Json], layout: Layout = Layout()) -> dict[str, str]:
     """Every file of the HCL layout from the model."""
     mods = module_names(model)
     gate_mods, profile_mods = mods["quality_gates"], mods["quality_profiles"]
-    out = gates(model, gate_mods) | profiles(model, profile_mods) | views(model, mods["applications"] | mods["portfolios"])
+    out = gates(model, gate_mods, layout) | profiles(model, profile_mods, layout) | views(model, mods["applications"] | mods["portfolios"], layout)
     by_slug = {PurePosixPath(p).stem: m for p, m in gate_mods.items()}
     by_lang_slug = {(model[p]["language"], PurePosixPath(p).stem): m for p, m in profile_mods.items()}
     folders = [k.split("/", 1)[1] for k in mods if k.startswith("projects/")]
     for f in folders:
-        out |= team(f, mods[f"projects/{f}"], model, model.get(f"data/projects/{f}/_team.yml") or {}, by_slug, by_lang_slug)
-    return out | environment(env_dir)
+        out |= team(f, mods[f"projects/{f}"], model, model.get(f"data/projects/{f}/_team.yml") or {}, by_slug, by_lang_slug, layout)
+    return out | environment(layout)

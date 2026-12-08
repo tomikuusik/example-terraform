@@ -19,15 +19,15 @@ read it before planning.
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 from sonar_iac.command import Command
 from sonar_iac.config import Config
 from sonar_iac.repository import ProjectStore
-from sonar_iac_bootstrap.generate.config.context import Converter
-from sonar_iac_bootstrap.generate.config.run import convert
-from sonar_iac_bootstrap.generate.config.write import write
+from sonar_iac_bootstrap.generate.config.onboarding import Onboarding
+from sonar_iac_bootstrap.generate.config.run import Generator
+from sonar_iac_bootstrap.generate.config.write import Writer
+from sonar_iac_bootstrap.lib.snapshot import Snapshot
 from sonar_iac_bootstrap.settings import settings_for
 from sonar_iac_bootstrap.workspace import Workspace
 
@@ -42,29 +42,22 @@ def arguments(p: argparse.ArgumentParser) -> None:
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
-    if (cfg.data_dir, cfg.modules_dir) != (Path("data"), Path("modules")):
-        # shortcut: the generator's relative `source` paths assume data/ and modules/; SQ-89 computes them from the configuration
-        sys.exit("generate-config writes only to data/ and modules/ of the root: leave data_dir and modules_dir at their defaults")
     ws = Workspace.of(cfg)
     report = Path(args.report) if args.report else ws.reports / "config.md"
-    snap = {f.name: json.loads(f.read_text()) for f in (Path(args.snapshot) if args.snapshot else ws.snapshot).glob("*.json")}
+    snap = Snapshot.load(Path(args.snapshot) if args.snapshot else ws.snapshot)
     props_file = Path(args.properties) if args.properties else ws.project_properties
     properties = json.loads(props_file.read_text()) if props_file.exists() else {}
     if not props_file.exists():
         print(f"note: {props_file} not found - no sof_code / service_id (run the GitHub fetch + transform steps first)")
-    conv = Converter(snap, settings_for(args.settings, cfg), properties)
-    conv.onboarded = {p.key: (p.team, p.module) for p in ProjectStore(cfg).all()}
-    conv.force = args.force
-    if args.onboard is not None:
-        conv.onboard = set() if args.onboard.strip() == "none" else set(args.onboard.replace(",", " ").split())
-    tfvars = convert(conv)
-    write(conv, tfvars, cfg, ws, report, args.force)
+    onboarding = Onboarding.from_disk(ProjectStore(cfg), args.onboard, args.force)
+    result = Generator(snap, settings_for(args.settings, cfg), properties, onboarding).run()
+    Writer(cfg, ws).write(result, report, args.force)
     written = json.loads(ws.written.read_text())
     n_projects = sum(1 for k in written["paths"] if k.startswith("data/projects/"))
     n_props = sum(1 for x in snap["projects.json"] if x["key"] in properties)
-    print(f"wrote {len(written['paths'])} objects ({n_projects} projects; {len(conv.onboarded)} were on disk; {n_props} in SonarQube have GitHub "
+    print(f"wrote {len(written['paths'])} objects ({n_projects} projects; {len(onboarding.onboarded)} were on disk; {n_props} in SonarQube have GitHub "
           f"properties) under {cfg.data}, platform data {'written' if written['platform'] else 'kept'}: {cfg.base_file}")
-    for section, items in sorted(conv.report.items()):
+    for section, items in sorted(result.report.sections.items()):
         print(f"  {section}: {len(items)}")
     print(f"Read {report} before planning.")
 

@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-89 | Compose the bootstrap: split `Converter`, and one resource-kind registry for imports | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-90 | Put every file in its home: one documented repository layout | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-94 | Environments `main` and `test` on shared data: every script, command, task and CI job takes the environment | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-95 | `bootstrap reset <env>`: delete what the bootstrap generated, back to the starter | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
@@ -56,16 +55,6 @@ Rules:
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
-
-### SQ-89: Compose the bootstrap: split `Converter`, and one resource-kind registry for imports
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
-| **What** | Replace the `Converter` god object (mutable shared state, the SQ-83 onboarding fields) with composed parts: snapshot, placement policy, project mapper, team factoring, onboarding selection, renderer, writer. One registry of resource kinds gives each kind's addresses, existence lookup and import ID, used by `imports` instead of the `match` and the `planned()` mirror. |
-| **Why** | Adding a resource type today touches the converter, `planned()`, `lookup()` and the import IDs separately. |
-| **Notes** | The generated files and `imports.tf` stay byte for byte the same: compare against a run of the current code on the testbed snapshot. |
-| **Done when** | A new resource kind is one registry entry plus its module; the byte-for-byte comparison is recorded in docs/DECISIONS.md. |
 
 ### SQ-90: Put every file in its home: one documented repository layout
 

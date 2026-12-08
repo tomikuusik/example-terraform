@@ -3,7 +3,8 @@ from pathlib import Path
 from typing import Any
 
 from sonar_iac_bootstrap.generate.cleanup import GATE_COLUMNS, PROFILE_COLUMNS, PROJECT_COLUMNS, gate_rows, profile_rows, project_rows, write_csv
-from sonar_iac_bootstrap.generate.config.context import Converter
+from sonar_iac_bootstrap.generate.config.placement import Placement
+from sonar_iac_bootstrap.lib.snapshot import Snapshot
 from sonar_iac_bootstrap.settings import Settings
 
 from sonar_iac.common import Json
@@ -54,7 +55,8 @@ REPOS: Json = {"org/nosvc": {"archived": True, "pushed_at": "2024-01-01T00:00:00
 
 
 def project_rows_by_key(repos: Json | None = None) -> dict[str, Json]:
-    return {r["key"]: r for r in project_rows(Converter(SNAP, Settings(), PROPS), repos)}
+    snap = Snapshot(SNAP)
+    return {r["key"]: r for r in project_rows(snap, Placement(Settings(), PROPS, snap.now), repos)}
 
 
 def test_project_rows() -> None:

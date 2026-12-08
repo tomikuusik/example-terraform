@@ -1,11 +1,11 @@
 from sonar_iac_bootstrap.generate.imports import (
-    Snapshot,
     classify,
     only_creates,
     planned,
     project_address,
     render,
 )
+from sonar_iac_bootstrap.lib.snapshot import Snapshot
 
 from sonar_iac.common import Json
 

@@ -478,7 +478,9 @@ each other only through files.
 | `generate-cleanup` | Raw SonarQube data (including `measures.json`), project properties, GitHub repository lists, settings | `.bootstrap/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` |
 | `moved` | Your `environments/main/plan.json`, `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf`, plus `moved_imports.tf` |
 | `lib/sonar.py` | — | Read-only SonarQube API client, progress output |
-| `lib/sonar_ids.py` | — | Provider import ID formats, what can safely be created instead |
+| `generate/resources.py` | — | The registry of resource kinds: for each, where its instances are, whether one exists in the raw data, its import ID, and whether it can safely be created instead |
+| `generate/config/` | — | The generator's parts, one module each: `placement` (the folder of a project), `onboarding` (what a run writes), `projects` and `platform` (the mappers), `teams` (shared values), `permissions` (set names), `model` (the result and the report), `run` (composes them), `hcl` (renders), `write` (writes) |
+| `lib/snapshot.py` | — | The raw SonarQube data and its lookups |
 | `cli.py` | — | The steps `fetch`, `transform`, `generate` (including the issue form and imports) and `all`, which prints the `tofu` commands, never runs them. |
 | `try.sh` | A raw snapshot folder | A temp directory (`mise run bootstrap:try`) |
 | `tasks.toml` | — | The mise tasks `bootstrap`, `bootstrap:try` and `moved:generate`, included by the root `mise.toml` |
@@ -565,6 +567,11 @@ only if that run wrote it.
 
 With `--only-creates PLAN_JSON`, the script keeps only what that plan creates, and lists planned creates it
 doesn't know as "not covered".
+
+Every resource kind is one entry of `KINDS` in `generate/resources.py`: its type and name in its module, the
+instances an object has (the `for_each` keys), the lookup in the raw data and the import ID. To manage a new
+resource, add it to its module and add its `Kind` next to the kinds of the same scope; the order of `KINDS` is the
+order of `imports.tf`.
 
 ### Expected first-plan updates
 

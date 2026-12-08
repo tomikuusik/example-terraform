@@ -24,8 +24,8 @@ from sonar_iac.candidates import gate_actions, profile_deletable
 from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config
-from sonar_iac_bootstrap.generate.config.context import Converter, clean_folder
-from sonar_iac_bootstrap.generate.config.projects import placement
+from sonar_iac_bootstrap.generate.config.placement import Placement, clean_folder
+from sonar_iac_bootstrap.lib.snapshot import Snapshot
 from sonar_iac_bootstrap.settings import settings_for
 from sonar_iac_bootstrap.workspace import Workspace
 
@@ -53,22 +53,23 @@ def suggest(folder: str, analyzed: bool, ncloc: str, archived: bool | None, prop
     return "decide", ""
 
 
-def project_rows(c: Converter, repos: dict[str, Json] | None = None) -> list[Json]:
-    """repos: "org/name" (lower case) => GitHub repository; None = no list fetched."""
+def project_rows(snap: Snapshot, placement: Placement, repos: dict[str, Json] | None = None) -> list[Json]:
+    """One row per project, in the folder the placement gives it. repos: "org/name" (lower case) => GitHub repository;
+    None = no list fetched."""
     measures: dict[str, Json] = {}
-    for m in c.snap.get("measures.json", []):
+    for m in snap.get("measures.json", []):
         measures.setdefault(m["component"], {})[m["metric"]] = m.get("value", "")
     views: dict[str, list[str]] = {}
-    for a in c.snap.get("applications.json", []):
+    for a in snap.get("applications.json", []):
         for p in a.get("projects", []):
             views.setdefault(p["key"], []).append(a["key"])
-    for v in c.snap.get("portfolios.json", []):
+    for v in snap.get("portfolios.json", []):
         for p in v.get("selectedProjects") or []:
             views.setdefault(p.get("projectKey", p.get("key")), []).append(v["key"])
     rows = []
-    for p in sorted(c.snap["projects.json"], key=lambda x: x["key"]):
-        folder, reason = placement(c, p)
-        props, last = c.properties.get(p["key"], {}), p.get("lastAnalysisDate")
+    for p in sorted(snap["projects.json"], key=lambda x: x["key"]):
+        folder, reason = placement.of(p)
+        props, last = placement.properties.get(p["key"], {}), p.get("lastAnalysisDate")
         ms = measures.get(p["key"], {})
         repo = (repos or {}).get(props.get("repo", "").replace(":", "/", 1).lower())
         archived = repo.get("archived") if repo else None
@@ -76,7 +77,7 @@ def project_rows(c: Converter, repos: dict[str, Json] | None = None) -> list[Jso
         rows.append({
             "key": p["key"], "name": p["name"], "folder": folder, "reason": reason,
             "last_analysis": (last or "")[:10],
-            "days_since": (c.now - datetime.strptime(last, "%Y-%m-%dT%H:%M:%S%z")).days if last else "",
+            "days_since": (snap.now - datetime.strptime(last, "%Y-%m-%dT%H:%M:%S%z")).days if last else "",
             "branches": len(p.get("branches", [])),
             "quality_gate": p["quality_gate"]["name"] + (" (default)" if p["quality_gate"].get("default") else ""),
             "quality_profiles": "; ".join(f"{x['language']}: {x['name']}" for x in p["quality_profiles"] if not x["isDefault"]),
@@ -148,15 +149,15 @@ def arguments(p: argparse.ArgumentParser) -> None:
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
     ws = Workspace.of(cfg)
-    snap = {f.name: json.loads(f.read_text()) for f in (Path(args.snapshot) if args.snapshot else ws.snapshot).glob("*.json")}
+    snap = Snapshot.load(Path(args.snapshot) if args.snapshot else ws.snapshot)
     props = Path(args.properties) if args.properties else ws.project_properties
-    c = Converter(snap, settings_for(args.settings, cfg), json.loads(props.read_text()) if props.exists() else {})
+    placement = Placement(settings_for(args.settings, cfg), json.loads(props.read_text()) if props.exists() else {}, snap.now)
     repo_files = sorted((Path(args.repos) if args.repos else ws.github_repos).glob("*.json"))
     repos = {r["full_name"].lower(): r for f in repo_files for r in json.loads(f.read_text())} if repo_files else None
     out = Path(args.reports) if args.reports else ws.reports
-    for name, columns, rows in (("projects.csv", PROJECT_COLUMNS, project_rows(c, repos)),
-                                ("quality_gates.csv", GATE_COLUMNS, gate_rows(snap)),
-                                ("quality_profiles.csv", PROFILE_COLUMNS, profile_rows(snap))):
+    for name, columns, rows in (("projects.csv", PROJECT_COLUMNS, project_rows(snap, placement, repos)),
+                                ("quality_gates.csv", GATE_COLUMNS, gate_rows(snap.files)),
+                                ("quality_profiles.csv", PROFILE_COLUMNS, profile_rows(snap.files))):
         write_csv(out / name, columns, rows)
         print(f"{len(rows)} rows -> {out / name}")
 

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from sonar_iac_bootstrap.generate import resources
 from sonar_iac_bootstrap.generate.moved import (
     BEGIN,
     RULES_FILE,
@@ -13,7 +14,6 @@ from sonar_iac_bootstrap.generate.moved import (
     resource_address,
     write_files,
 )
-from sonar_iac_bootstrap.lib import sonar_ids
 
 from sonar_iac.common import Json
 
@@ -71,7 +71,7 @@ def test_import_id() -> None:
     ("sonarqube_setting", {"key": "sonar.a"}), ("sonarqube_application", {"key": "app"}),
     ("sonarqube_portfolio", {"key": "pf"}), ("sonarqube_permission_template_default", {"qualifier": "TRK"})])
 def test_import_id_is_the_generators(rtype: str, v: Json) -> None:
-    assert import_id(RULES[rtype], v, {}) == sonar_ids.import_id(rtype, v), (rtype, v)
+    assert import_id(RULES[rtype], v, {}) == resources.import_id(rtype, v), (rtype, v)
 
 
 @pytest.mark.parametrize(("rtype", "v", "changed"), [

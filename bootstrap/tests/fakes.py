@@ -3,8 +3,9 @@
 import dataclasses
 from typing import Any
 
-from sonar_iac_bootstrap.generate.config.context import Converter
-from sonar_iac_bootstrap.generate.config.run import convert
+from sonar_iac_bootstrap.generate.config.model import Report
+from sonar_iac_bootstrap.generate.config.run import Generator
+from sonar_iac_bootstrap.lib.snapshot import Snapshot
 from sonar_iac_bootstrap.settings import Settings
 
 from sonar_iac.common import Json
@@ -83,9 +84,8 @@ def properties() -> Json:
             "FOO:dup": {"service_id": "42", "repo": "org:dup", "conflict": "repository org:dup also matched by FOO_dup"}}
 
 
-def generate(snap: Json, props: Json | None = None, **settings: Any) -> tuple[Converter, Json, dict[str, Json]]:
+def generate(snap: Json, props: Json | None = None, **settings: Any) -> tuple[Report, Json, dict[str, Json]]:
     """Run the generator on a snapshot with the default settings and `settings` over them:
-    (the converter with its report, the platform data, model path => data)."""
-    conv = Converter(snap, dataclasses.replace(Settings(), **settings), props)
-    tfvars = convert(conv)
-    return conv, tfvars, {k: v[0] for k, v in conv.files.items()}
+    (the report, the platform data, model path => data)."""
+    result = Generator(Snapshot(snap), dataclasses.replace(Settings(), **settings), props).run()
+    return result.report, result.tfvars, result.model

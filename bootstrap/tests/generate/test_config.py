@@ -2,11 +2,13 @@ import json
 from pathlib import Path
 
 import pytest
-from sonar_iac_bootstrap.generate.config.context import Converter
 from sonar_iac_bootstrap.generate.config.hcl import render
-from sonar_iac_bootstrap.generate.config.run import convert
-from sonar_iac_bootstrap.generate.config.write import write, write_needs_rename
+from sonar_iac_bootstrap.generate.config.model import Report
+from sonar_iac_bootstrap.generate.config.onboarding import Onboarding
+from sonar_iac_bootstrap.generate.config.run import Generated, Generator
+from sonar_iac_bootstrap.generate.config.write import Writer, write_needs_rename
 from sonar_iac_bootstrap.generate.imports import planned
+from sonar_iac_bootstrap.lib.snapshot import Snapshot
 from sonar_iac_bootstrap.settings import Settings
 from sonar_iac_bootstrap.workspace import Workspace
 
@@ -25,17 +27,17 @@ def test_platform_data(snap: Json, props: Json) -> None:
         "SQ-12: MQR mode is API v2 only, reported; the instance's URL and auth with the other settings"
     assert tfvars["secured_setting_keys"] == ["sonar.x.secured"], tfvars
     assert not {"overlay", "plugins", "secured_settings"} & set(tfvars), "one variable per value, no secret values"
-    assert any("sonar.multi-quality-mode.enabled" in x for x in conv.report["Not managed"])
+    assert any("sonar.multi-quality-mode.enabled" in x for x in conv.sections["Not managed"])
     assert tfvars["multi_settings"] == {"sonar.global.exclusions": ["**/gen/**"]}, "SQ-17"
     assert tfvars["standard_groups"] == {"Admins": "set-admin-user"} and tfvars["project_key_pattern"] == r"^[A-Za-z0-9_.:-]+$"
     assert tfvars["alm"] == {"gh": {"managed": False}}
-    assert sum("integration gh" in x or "integration gl" in x for x in conv.report["Not managed"]) == 2
+    assert sum("integration gh" in x or "integration gl" in x for x in conv.sections["Not managed"]) == 2
 
 
 def test_a_skipped_secured_setting_is_not_managed(snap: Json, props: Json) -> None:
     skipped, tfvars, _ = generate(snap, props, skip_settings=["sonar.x.secured"])
     assert "secured_setting_keys" not in tfvars, "a skipped secured setting is not managed"
-    assert "secured setting sonar.x.secured: in skip_settings, stays as it is in SonarQube" in skipped.report["Not managed"]
+    assert "secured setting sonar.x.secured: in skip_settings, stays as it is in SonarQube" in skipped.sections["Not managed"]
 
 
 def test_gates_and_profiles(snap: Json, props: Json) -> None:
@@ -47,7 +49,7 @@ def test_gates_and_profiles(snap: Json, props: Json) -> None:
     assert "editors" not in f["data/quality_gates/strict-gate.yaml"]
     assert not any(k.startswith("config/rules/") for k in f)
     assert {"gate 'Strict Gate' editor group Leads - gates are code; remove it in the UI", "plugin acme - part of the server deployment",
-            "custom rules - made in the UI; a profile activates them by key"} <= set(conv.report["Not managed"]), conv.report["Not managed"]
+            "custom rules - made in the UI; a profile activates them by key"} <= set(conv.sections["Not managed"]), conv.sections["Not managed"]
 
 
 def test_project_folders(snap: Json, props: Json) -> None:
@@ -68,7 +70,7 @@ def test_project_folders(snap: Json, props: Json) -> None:
 
 def test_project_values_and_what_is_not_managed(snap: Json, props: Json) -> None:
     conv, _, f = generate(snap, props)
-    nm = conv.report["Not managed"]
+    nm = conv.sections["Not managed"]
     assert f["data/projects/s42/org_two.yaml"]["user_roles"] == {"ci": "scanner"}, "SQ-12: an upper-case login is reported, not managed"
     assert any("user Bob.X" in x for x in nm)
     assert f["data/projects/_unowned/org_nosvc.yaml"]["links"] == {"Runbook": "https://r"}, "SQ-47: built-in link types are not managed"
@@ -90,15 +92,15 @@ def test_architectureadmin_in_the_template(snap: Json) -> None:
     snap["permissions.json"]["templates"][0]["groups"] = [{"name": "Admins", "permissions": ["admin", "architectureadmin", "user"]}]
     snap["projects.json"] = [proj("std:p", groups=ADMINS)]
     arch, arch_tfvars, files = generate(snap)
-    assert "group_roles" not in files["data/projects/_unowned/std_p.yaml"] and "Permissions differ from the standard (kept)" not in arch.report
+    assert "group_roles" not in files["data/projects/_unowned/std_p.yaml"] and "Permissions differ from the standard (kept)" not in arch.sections
     assert arch_tfvars["permission_sets"]["set-admin-user"] == ["admin", "user"]
-    assert any("Admins architectureadmin" in x for x in arch.report["Not managed"]), arch.report["Not managed"]
+    assert any("Admins architectureadmin" in x for x in arch.sections["Not managed"]), arch.sections["Not managed"]
 
 
 def test_another_template_with_a_key_pattern_is_reported(snap: Json) -> None:
     snap["permissions.json"]["templates"].append({"id": "t2", "name": "Old", "projectKeyPattern": ".*", "groups": [], "users": []})
     old, _, _ = generate(snap)
-    assert any("'Old' has projectKeyPattern .*" in x for x in old.report["Check before the apply"]), old.report
+    assert any("'Old' has projectKeyPattern .*" in x for x in old.sections["Check before the apply"]), old.sections
 
 
 def test_manage_alm(snap: Json) -> None:
@@ -125,9 +127,9 @@ def test_what_stops_the_generation(snap: Json) -> None:
 
 
 def test_write_hcl(snap: Json, props: Json, tmp_path: Path) -> None:
-    conv, tfvars, _ = generate(snap, props)
-    cfg = Config(root=tmp_path)
-    write(conv, tfvars, cfg, Workspace.of(cfg), tmp_path / "r.md", force=False)
+    report, tfvars, model = generate(snap, props)
+    conv, cfg = Generated(model, tfvars, report), Config(root=tmp_path)
+    Writer(cfg, Workspace.of(cfg)).write(conv, tmp_path / "r.md", force=False)
     read = lambda rel: (tmp_path / rel).read_text()  # noqa: E731
     assert json.loads(read("environments/base.tfvars.json")) == tfvars, "the platform data: all of it in the base"
     assert not list(tmp_path.rglob("*.yaml")), "SQ-75: HCL only"
@@ -155,10 +157,10 @@ def test_write_hcl(snap: Json, props: Json, tmp_path: Path) -> None:
     assert '  projects   = [var.projects["org:one"]]' in read("data/applications/app.tf").splitlines() and "applications = module.applications.all" in main
 
     with pytest.raises(SystemExit, match="would overwrite"):  # a project file on disk is never overwritten without --force
-        write(conv, tfvars, cfg, Workspace.of(cfg), tmp_path / "r.md", force=False)
+        Writer(cfg, Workspace.of(cfg)).write(conv, tmp_path / "r.md", force=False)
     (tmp_path / "data/projects/s42/gone.tf").write_text('module "gone" {\n  key = "gone"\n}\n')
-    write(conv, tfvars, cfg, Workspace.of(cfg), tmp_path / "r.md", force=True)
-    assert conv.report["Stale files (not written by this run - delete or keep by hand)"] == ["data/projects/s42/gone.tf"]
+    Writer(cfg, Workspace.of(cfg)).write(conv, tmp_path / "r.md", force=True)
+    assert report.sections["Stale files (not written by this run - delete or keep by hand)"] == ["data/projects/s42/gone.tf"]
     assert (tmp_path / "data/projects/s42/gone.tf").exists() and "data/projects/s42/gone.tf" in read("r.md")
 
 
@@ -181,7 +183,7 @@ def test_names_with_a_slash_and_permission_drift(drift: Json, tmp_path: Path) ->
     assert "quality_gate" not in slash and "quality_profiles" not in slash, slash
     assert keep.needs_rename == {("quality_gate", "Team A/B", ""): ["slash:g"], ("quality_profile", "Java/Strict", "java"): ["slash:g"]}, keep.needs_rename
     assert "user_roles" not in k["data/projects/_unowned/creator_p.yaml"], "the template's creator grant is not pinned per project"
-    assert "Admins" in k["data/projects/_unowned/drift_p.yaml"]["group_roles"] and keep.report["Permissions differ from the standard (kept)"], "default: drift kept"
+    assert "Admins" in k["data/projects/_unowned/drift_p.yaml"]["group_roles"] and keep.sections["Permissions differ from the standard (kept)"], "default: drift kept"
     write_needs_rename(keep, tmp_path / "n.csv")
     rows = (tmp_path / "n.csv").read_text(encoding="utf-8-sig").splitlines()
     assert rows[1:] == ["quality_gate,Team A/B,,Team A-B,1,slash:g", "quality_profile,Java/Strict,java,Java-Strict,1,slash:g"], rows
@@ -190,7 +192,7 @@ def test_names_with_a_slash_and_permission_drift(drift: Json, tmp_path: Path) ->
 def test_follow_standard_permissions(drift: Json) -> None:
     follow, _, files = generate(drift, follow_standard_permissions=True)
     assert "group_roles" not in files["data/projects/_unowned/drift_p.yaml"], "follow: the standard applies"
-    assert follow.report["Permissions set to the standard"] == ["drift:p: Admins: user -> set-admin-user"], follow.report["Permissions set to the standard"]
+    assert follow.sections["Permissions set to the standard"] == ["drift:p: Admins: user -> set-admin-user"], follow.sections["Permissions set to the standard"]
 
 
 def test_slug_clashes(snap: Json) -> None:
@@ -203,7 +205,7 @@ def test_slug_clashes(snap: Json) -> None:
     assert c["data/quality_gates/team-a.yaml"]["name"] == "Team A" and c["data/quality_gates/team-a-2.yaml"]["name"] == "team-a", sorted(c)
     assert c["data/quality_profiles/java/java-strict-2.yaml"]["name"] == "Java strict"
     assert "rules" not in c["data/quality_profiles/java/java-strict-2.yaml"], "no active rules in the raw data: no rules key"
-    assert "rules of profile 'Java strict' (java) - the raw data has none: fetch again" in clash.report["Not managed"]
+    assert "rules of profile 'Java strict' (java) - the raw data has none: fetch again" in clash.sections["Not managed"]
     assert c["data/projects/_unowned/g_b.yaml"]["quality_gate"] == "team-a-2" and c["data/projects/_unowned/g_b.yaml"]["quality_profiles"] == {"java": "java-strict-2"}
 
 
@@ -213,9 +215,9 @@ def test_views(snap: Json) -> None:
         {"key": "pf:app", "originalKey": "app", "name": "App", "qualifier": "APP"}, {"key": "pf-sub", "name": "Sub", "qualifier": "SVW"}]}]
     views, _, files = generate(snap)
     assert files["data/portfolios/pf.yaml"]["applications"] == ["app"], "SQ-64: an application in a portfolio is kept"
-    pf = render(files, "environments/main")["data/portfolios/pf.tf"]
+    pf = render(files)["data/portfolios/pf.tf"]
     assert 'applications   = [var.applications["app"]]' in pf and "selected" not in pf, pf
-    assert "portfolio pf: sub-portfolio Sub" in views.report["Not managed"] and not any("sub-portfolio App" in x for x in views.report["Not managed"])
+    assert "portfolio pf: sub-portfolio Sub" in views.sections["Not managed"] and not any("sub-portfolio App" in x for x in views.sections["Not managed"])
 
 
 def test_a_grant_of_only_architectureadmin_is_no_grant(snap: Json) -> None:
@@ -234,20 +236,19 @@ def test_staged_onboarding(snap: Json, props: Json, tmp_path: Path) -> None:
     ws = Workspace.of(cfg)
     all_projects = lambda _: ProjectStore(cfg).all()  # noqa: E731
 
-    def run(onboard: set[str] | None, force: bool = False) -> tuple[Converter, Json, list[str]]:
-        c = Converter(snap, Settings(), props)
-        c.onboarded = {p.key: (p.team, p.module) for p in all_projects(root / "data/projects")}
-        c.onboard, c.force = onboard, force
-        write(c, convert(c), cfg, ws, root / "r.md", force)
+    def run(onboard: set[str] | None, force: bool = False) -> tuple[Report, Json, list[str]]:
+        onboarding = Onboarding({p.key: (p.team, p.module) for p in all_projects(root / "data/projects")}, onboard, force)
+        result = Generator(Snapshot(snap), Settings(), props, onboarding).run()
+        Writer(cfg, ws).write(result, root / "r.md", force)
         w = json.loads(ws.written.read_text())
         model = json.loads((root / ".bootstrap/derived/model.json").read_text())
-        return c, w, [a for a, _, _ in planned(model, json.loads((root / "environments/base.tfvars.json").read_text()), w)]
+        return result.report, w, [a for a, _, _ in planned(model, json.loads((root / "environments/base.tfvars.json").read_text()), w)]
 
     c, w, addrs = run(set())
     assert not all_projects(root / "data/projects") and w["platform"] and (root / "data/quality_gates/strict_gate.tf").exists()
-    assert not (root / "data/applications/app.tf").exists() and "application app: org:one" in c.report["Views waiting for projects (onboard them, then generate again)"]
+    assert not (root / "data/applications/app.tf").exists() and "application app: org:one" in c.sections["Views waiting for projects (onboard them, then generate again)"]
     assert "module.platform.sonarqube_permission_template.default" in addrs and not any(".team_" in a for a in addrs), addrs
-    assert "s42: 2 project(s)" in c.report["Not onboarded yet (ONBOARD=<folder or key> adds them)"], c.report
+    assert "s42: 2 project(s)" in c.sections["Not onboarded yet (ONBOARD=<folder or key> adds them)"], c.sections
     base = (root / "environments/base.tfvars.json").read_text()
 
     c, w, addrs = run({"org:one"})
