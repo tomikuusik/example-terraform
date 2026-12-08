@@ -42,6 +42,14 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| SQ-100 | `prevent_destroy` does not stop a delete when a project or profile file is removed: guard every destroy | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
+| SQ-101 | Delete a project with a `removed` block in its team folder instead of `tofu state rm` | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
+| SQ-102 | CI concurrency: a PR plan can cancel a pending apply; the sealed plan expires before a late approval | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
+| SQ-103 | CI order: apply only after the checks pass, and `test` before `main` | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
+| SQ-104 | A project key used twice passes every check: `folders` must fail | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-105 | The CLI prints tracebacks on ordinary bad input | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-106 | Module tests run provider 0.16.31 while the environments apply 0.16.30 | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-107 | Encrypt plans with OpenTofu's native encryption and delete `bin/plan-file` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-97 | First run of the rebuilt workflows on GitHub | ![waiting](badges/waiting.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-71 | `tests/bin/test_bin.py` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -52,6 +60,86 @@ Rules:
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
+
+### SQ-100: `prevent_destroy` does not stop a delete when a project or profile file is removed: guard every destroy
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![M](badges/size-m.svg) |
+| **What** | The docs say it does (`README.md` delete and move sections, `docs/TOOLS.md`, `docs/AUDIT.md`); a removed module block takes its lifecycle with it and plans a destroy. Extend `bin/project-guard` to `sonarqube_qualityprofile` and `sonarqube_permission_template`, run it in `bin/tofu-apply` too, make every doc use `bin/tofu-*` and correct the claim. |
+| **Why** | A hand-deleted file applied outside the wrapper deletes the project and its history; a deleted profile is never guarded. |
+| **Notes** | Found by the sceptical review 2026-12-08, reproduced in a scratch config. |
+| **Done when** | A test deletes a project file and a profile file: `bin/tofu-plan` and `bin/tofu-apply` both stop; `grep -rn prevent_destroy README.md docs` claims nothing it does not do. |
+
+### SQ-101: Delete a project with a `removed` block in its team folder instead of `tofu state rm`
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![M](badges/size-m.svg) |
+| **What** | `delete` (issue action, `cleanup`, `approve-cleanup`) writes `removed { from = module.<m>  lifecycle { destroy = false } }` into the team folder; the normal PR, plan and apply forget it in every environment. Same for profiles. Drop the `state rm` steps from the docs. |
+| **Why** | Today a delete needs a person with state-write credentials to run `state rm` per environment at the right moment; the docs' reason ("`removed` can't take a module instance") is wrong for this layout. |
+| **Notes** | Sceptical review 2026-12-08: `removed` inside the folder module planned `0 to destroy, 1 to forget`. |
+| **Done when** | `uv run pytest` covers the written block; on the testbed a delete plans `1 to forget, 0 to destroy` with no state command. |
+
+### SQ-102: CI concurrency: a PR plan can cancel a pending apply; the sealed plan expires before a late approval
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
+| **What** | Put the concurrency group on the apply job only (`apply-<env>`), PR plans per ref with cancel-in-progress; raise the plan artifact retention to the approval window (`.github/workflows/ci.yml`, `environment.yml`). |
+| **Why** | GitHub keeps one pending run per group: a queued PR plan cancels a pending main apply, which then never runs. |
+| **Notes** | Both reviews 2026-12-08 (from GitHub's documented semantics; not run, see SQ-97). |
+| **Done when** | `actionlint` passes; the README CI section states the groups and the approval window; checked on GitHub with SQ-97. |
+
+### SQ-103: CI order: apply only after the checks pass, and `test` before `main`
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
+| **What** | `checks.yml` becomes callable and `ci.yml` needs it before any apply; the `main` environment needs `test`'s apply. |
+| **Why** | A push with failing tests is applied today, and "test first" is a README claim nothing enforces. |
+| **Notes** | Both reviews 2026-12-08. |
+| **Done when** | `actionlint` passes; the workflow graph in the README matches; checked on GitHub with SQ-97. |
+
+### SQ-104: A project key used twice passes every check: `folders` must fail
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | `sonar-iac folders` (and `--check`) fails on a key repeated in one folder or across folders, naming the files. |
+| **Why** | Duplicates collapse into one `local.projects` entry and two modules fight over one project. |
+| **Notes** | Sceptical review 2026-12-08, reproduced: three blocks with one key passed folders, fmt and validate. |
+| **Done when** | A test with a duplicate key in one folder and across folders: `sonar-iac folders --check` exits 1. |
+
+### SQ-105: The CLI prints tracebacks on ordinary bad input
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | One error base class caught in `command.py` dispatch with `OSError`, `json.JSONDecodeError`, `csv.Error`; library code raises instead of `sys.exit`; drop the `.format(env=…)` on `plan-csv --plan`. |
+| **Why** | A missing plan, unknown environment or bad CSV should give one line, not a stack trace. |
+| **Notes** | Maintainability review 2026-12-08; confirmed: `sonar-iac plan-csv nope` raises FileNotFoundError. |
+| **Done when** | Tests: `plan-csv` with no plan, `cleanup` with a missing and an empty CSV each exit 1 with one message and no traceback. |
+
+### SQ-106: Module tests run provider 0.16.31 while the environments apply 0.16.30
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | Pin the provider exactly (`= 0.16.30`) in every module, generated folder and root; `tests/test_versions.py` keeps them equal. |
+| **Why** | The code works around behaviour of exactly 0.16.30; `~> 0.16.30` plus ignored module lock files lets tests drift. |
+| **Notes** | Maintainability review 2026-12-08; confirmed in `modules/project/.terraform`. |
+| **Done when** | After a clean init, every `modules/*/.terraform` holds 0.16.30; `uv run pytest tests/test_versions.py` passes. |
+
+### SQ-107: Encrypt plans with OpenTofu's native encryption and delete `bin/plan-file`
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
+| **What** | The roots get an `encryption` block (pbkdf2 key provider, AES-GCM) for plans, key `PLAN_KEY` only, no fallback to `SONAR_TOKEN`; the plan artifact is the encrypted `plan.tfplan`; remove `bin/plan-file` and its brute-force test. |
+| **Why** | Home-grown AES-CBC plus a checksum (SQ-99) is unauthenticated and its test takes 30 s; OpenTofu ≥ 1.10 does it natively. |
+| **Notes** | Both reviews 2026-12-08. State encryption is a separate decision (the backend state is plaintext today). |
+| **Done when** | A test seals and opens a plan through `bin/tofu-plan` / `bin/tofu-apply` with the right and a wrong key; `bin/plan-file` is gone; the suite is under 10 s. |
 
 ### SQ-97: First run of the rebuilt workflows on GitHub
 
