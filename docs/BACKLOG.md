@@ -42,6 +42,15 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| SQ-85 | Tests on pytest: a `tests/` tree with shared fixtures instead of assert scripts | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
+| SQ-86 | An installable package with one CLI: `sonar-iac <command>` instead of `python -m tools.x` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
+| SQ-87 | One typed configuration instead of 16 `CONFIG` dicts and hard-coded paths | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
+| SQ-88 | Compose the day-to-day tools: a repository, project store and team folders; issue actions as handlers | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
+| SQ-89 | Compose the bootstrap: split `Converter`, and one resource-kind registry for imports | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
+| SQ-90 | Put every file in its home: one documented repository layout | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
+| SQ-91 | One source for tool versions: mise.toml drives the image and CI | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
+| SQ-92 | Decouple CI: checks, plan, apply, issue and cleanup workflows built from reusable parts | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
+| SQ-93 | Regression on the testbed after the refactor | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-71 | `bin.test_bin` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -49,6 +58,96 @@ Rules:
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
+
+### SQ-85: Tests on pytest: a `tests/` tree with shared fixtures instead of assert scripts
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | Move every `test_*.py` (tools, bootstrap, bin) to pytest under `tests/`, mirroring the packages; shared fixtures for a temp repository, a fake snapshot and the testbed-free platform data. `tools:test` runs `pytest`. |
+| **Why** | The refactor needs a safety net that reports each failing case, not the first assert of a script. |
+| **Notes** | First item: every later one relies on it. Keep every existing case. SQ-71's flake may show up here: record what you learn in SQ-71. |
+| **Done when** | `uv run pytest` runs all cases (as many as the scripts had, or more); `mise run check` and `mise run tools:test` pass. |
+
+### SQ-86: An installable package with one CLI: `sonar-iac <command>` instead of `python -m tools.x`
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
+| **What** | src layout, `package = true`; console scripts `sonar-iac` (day to day: issue, folders, rename, cleanup, candidates, plan-csv …) and `sonar-iac-bootstrap` (fetch, transform, generate, moved). mise tasks, workflows, `bin/`, docs call them. |
+| **Why** | One entry point with subcommands is discoverable (`--help`), testable and easy to extend. |
+| **Notes** | Keep: the permanent code never imports the bootstrap (ruff rule), the bootstrap stays deletable as one folder, no tool runs OpenTofu or writes to SonarQube, the bootstrap sends GET only. |
+| **Done when** | `uv run sonar-iac --help` and `uv run sonar-iac-bootstrap --help` list every command; no `python -m tools.` or `python -m bootstrap.` left in mise.toml, workflows or docs. |
+
+### SQ-87: One typed configuration instead of 16 `CONFIG` dicts and hard-coded paths
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | A config dataclass loaded from one file (`sonar-iac.toml` or `[tool.sonar-iac]`), with environment overrides, for every path (`data/`, `environments/`, `.reports/`, `.bootstrap/`, the issue form) and default; the bootstrap settings load through the same mechanism. |
+| **Why** | Paths and defaults spread over every script make a move or a second layout a hunt. |
+| **Notes** | CLI flags still override the file. Validation errors name the key and the file. |
+| **Done when** | `grep -rn '^CONFIG' src` finds nothing; one test loads a config with every key overridden and runs a command against it. |
+
+### SQ-88: Compose the day-to-day tools: a repository, project store and team folders; issue actions as handlers
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
+| **What** | Objects for the repository (paths from SQ-87), the project store (find, read, write, move, delete) and a team folder (`_team.tf`, generated files); issue, cleanup, rename and folders use them. Each issue action is one handler in a registry. |
+| **Why** | Free functions that pass `root` and paths around make each new action touch many places. |
+| **Notes** | Behaviour stays the same: the tests of SQ-85 pass unchanged, apart from imports. |
+| **Done when** | A new issue action needs one handler class and one test; `uv run pytest` passes. |
+
+### SQ-89: Compose the bootstrap: split `Converter`, and one resource-kind registry for imports
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
+| **What** | Replace the `Converter` god object (mutable shared state, the SQ-83 onboarding fields) with composed parts: snapshot, placement policy, project mapper, team factoring, onboarding selection, renderer, writer. One registry of resource kinds gives each kind's addresses, existence lookup and import ID, used by `imports` instead of the `match` and the `planned()` mirror. |
+| **Why** | Adding a resource type today touches the converter, `planned()`, `lookup()` and the import IDs separately. |
+| **Notes** | The generated files and `imports.tf` stay byte for byte the same: compare against a run of the current code on the testbed snapshot. |
+| **Done when** | A new resource kind is one registry entry plus its module; the byte-for-byte comparison is recorded in docs/DECISIONS.md. |
+
+### SQ-90: Put every file in its home: one documented repository layout
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | Decide and apply where code, scripts (`bin/`, `.github/scripts/`), generated files, local outputs (`.reports/`, `.bootstrap/`), docs and examples live; a README section that lists the layout and the rule for each folder. |
+| **Why** | A newcomer must find where a new file goes without reading the code. |
+| **Notes** | Keep the OpenTofu layout (`data/`, `modules/`, `environments/`) unless a change is clearly better; record each move in docs/DECISIONS.md. |
+| **Done when** | The README layout section matches `git ls-files`; `mise run check` passes. |
+
+### SQ-91: One source for tool versions: mise.toml drives the image and CI
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | OpenTofu, sops and the other versions are set once (mise.toml); the Dockerfile build args and the CI mirror install read them or a check fails on drift. |
+| **Why** | Today a version lives in mise.toml, the Dockerfile and ci-mise.yaml; they drift. |
+| **Notes** | — |
+| **Done when** | Changing the OpenTofu version in one place changes the image and CI, or a check fails and names the other places. |
+
+### SQ-92: Decouple CI: checks, plan, apply, issue and cleanup workflows built from reusable parts
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
+| **What** | A `checks` workflow (lint, types, pytest, tofu fmt / validate / test) on every pull request, which runs nowhere today; one reusable workflow per environment for check, plan and apply; one composite setup action with two toolchains (image, mise mirror) instead of the near-copies ci.yaml and ci-mise.yaml; apply applies the planned file it reviewed; the issue and cleanup workflows use the same setup. |
+| **Why** | Duplicated workflows drift, and nothing in CI runs the tests. |
+| **Notes** | Best practices: least `permissions`, pinned actions by SHA, `concurrency`, no secrets to pull requests from forks, issue content only through env. actionlint passes. No GitHub operation: the owner runs any. |
+| **Done when** | actionlint passes; each workflow is described in a README CI section; the plan job uploads the plan that the apply job uses. |
+
+### SQ-93: Regression on the testbed after the refactor
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | Run the staged bootstrap (`ONBOARD=none`, a team, a single project, `FORCE=1`) and the issue actions (create, move, team) with the refactored CLI on the testbed. |
+| **Why** | The refactor must not change what reaches SonarQube. |
+| **Notes** | Rules for the testbed: AGENTS.md (blind to the testbed; throwaway worktree). Compare with the SQ-83 numbers in docs/DECISIONS.md. |
+| **Done when** | Each plan matches what `generate` predicted, 0 destroy; the results are in docs/DECISIONS.md. |
 
 ### SQ-71: `bin.test_bin` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set
 
