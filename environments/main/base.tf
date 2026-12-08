@@ -1,6 +1,6 @@
 # The platform data: environments/base.tfvars.json with this root's variables (terraform.auto.tfvars.json) over it.
 # Maps merge by key (this root wins, null removes the key); any other variable: this root's value when set.
-# The same file in every root (a pre-commit hook checks it); tools/lib/platform.py merges the same way.
+# The same file in every root (a pre-commit hook checks it); src/sonar_iac/platform.py merges the same way.
 locals {
   base = jsondecode(file("${path.root}/../base.tfvars.json"))
 

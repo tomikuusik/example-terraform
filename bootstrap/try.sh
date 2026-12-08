@@ -9,14 +9,14 @@ cp -r "$snap/sonarqube" "$out/.bootstrap/raw/"
 [[ -d "$snap/github" ]] && cp -r "$snap/github" "$out/.bootstrap/raw/"
 cd "$out"
 
-py() { echo "==> $1" >&2; PYTHONPATH="$repo" uv run --quiet --project "$repo" python -m "$@"; }
+step() { uv run --quiet --project "$repo" sonar-iac-bootstrap "$@"; }
 if [[ -d .bootstrap/raw/github ]]; then
-  py bootstrap.transform.github_properties --settings "$settings"
-  py bootstrap.transform.match_projects --settings "$settings"
+  step transform-properties --settings "$settings"
+  step transform-match --settings "$settings"
 fi
-py bootstrap.generate.config --settings "$settings"
+step generate-config --settings "$settings"
 mkdir -p environments/main  # imports.tf goes here
-py bootstrap.generate.imports || echo "    (imports exit $?: see above)"
+step generate-imports || echo "    (imports exit $?: see above)"
 
 want=$(python3 -c 'import json; print(len(json.load(open(".bootstrap/raw/sonarqube/projects.json"))))')
 got=$(grep -l '^module "' data/projects/*/*.tf 2>/dev/null | wc -l)

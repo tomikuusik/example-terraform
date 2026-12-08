@@ -669,9 +669,9 @@ wheels = [
 ]
 
 [[package]]
-name = "sonarqube-iac-tools"
+name = "sonar-iac"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "python-hcl2" },
     { name = "pyyaml" },

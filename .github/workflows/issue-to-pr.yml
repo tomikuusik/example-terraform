@@ -28,12 +28,12 @@ jobs:
       - id: write
         env:
           ISSUE_JSON: ${{ steps.parse.outputs.jsonString }}
-        run: uv run python -m tools.issue_to_project --github-output "$GITHUB_OUTPUT"
+        run: uv run sonar-iac issue --github-output "$GITHUB_OUTPUT"
 
       - name: validate the result
         run: |
-          uv run python -m tools.folders
-          uv run python -m tools.issue_form
+          uv run sonar-iac folders
+          uv run sonar-iac issue-form
           pre-commit run --all-files
 
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
@@ -44,6 +44,6 @@ jobs:
           title: "SonarQube: ${{ steps.write.outputs.action }} ${{ steps.write.outputs.key }}"
           commit-message: "SonarQube: ${{ steps.write.outputs.action }} ${{ steps.write.outputs.key }} (closes #${{ github.event.issue.number }})"
           body: |
-            Generated from issue #${{ github.event.issue.number }} by `tools/issue_to_project.py`.
+            Generated from issue #${{ github.event.issue.number }} by `sonar-iac issue`.
             ${{ steps.write.outputs.note }}
             Closes #${{ github.event.issue.number }}

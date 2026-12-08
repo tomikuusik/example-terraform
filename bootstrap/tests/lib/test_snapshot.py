@@ -1,4 +1,4 @@
-from bootstrap.lib.snapshot import project_period, split_settings
+from sonar_iac_bootstrap.lib.snapshot import project_period, split_settings
 
 
 def test_project_period() -> None:

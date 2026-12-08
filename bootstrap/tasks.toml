@@ -1,11 +1,11 @@
 
 [bootstrap]
-description = "Read-only bootstrap from an existing SonarQube + GitHub: mise run bootstrap -- all|fetch|transform|generate (bootstrap/README.md)"
-run = "bootstrap/bootstrap.sh"
+description = "Read-only bootstrap from an existing SonarQube + GitHub: mise run bootstrap -- all|fetch|transform|generate (sonar-iac-bootstrap --help; bootstrap/README.md)"
+run = "uv run sonar-iac-bootstrap"
 
 ["moved:generate"]
-description = "moved blocks (import + removed where a move would replace) for resources whose address changed, from YOUR plan JSON - e.g. taking over an older root's state. Rules: bootstrap/generate/moved_rules.toml. Usage: mise run moved:generate [-- --dry-run] [-- --forget-unmatched]"
-run = "uv run python -m bootstrap.generate.moved"
+description = "moved blocks (import + removed where a move would replace) for resources whose address changed, from YOUR plan JSON - e.g. taking over an older root's state. Rules: bootstrap/src/sonar_iac_bootstrap/generate/moved_rules.toml. Usage: mise run moved:generate [-- --dry-run] [-- --forget-unmatched]"
+run = "uv run sonar-iac-bootstrap moved"
 
 ["bootstrap:try"]
 description = "Offline dry run of the whole bootstrap on a raw snapshot folder, in a temp dir; checks the project count. Usage: mise run bootstrap:try -- <dir> [settings.yaml]"

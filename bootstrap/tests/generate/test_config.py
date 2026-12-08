@@ -2,15 +2,15 @@ import json
 from pathlib import Path
 
 import pytest
+from sonar_iac_bootstrap.generate.config.context import Converter, load_settings
+from sonar_iac_bootstrap.generate.config.hcl import render
+from sonar_iac_bootstrap.generate.config.run import convert
+from sonar_iac_bootstrap.generate.config.write import WRITTEN, write, write_needs_rename
+from sonar_iac_bootstrap.generate.imports import planned
 
-from bootstrap.generate.config.context import Converter, load_settings
-from bootstrap.generate.config.hcl import render
-from bootstrap.generate.config.run import convert
-from bootstrap.generate.config.write import WRITTEN, write, write_needs_rename
-from bootstrap.generate.imports import planned
 from bootstrap.tests.fakes import generate, proj
-from tools.lib.common import Json
-from tools.lib.projects import all_projects
+from sonar_iac.common import Json
+from sonar_iac.projects import all_projects
 
 ADMINS = [{"name": "Admins", "permissions": ["admin", "user"]}]
 
@@ -147,7 +147,7 @@ def test_write_hcl(snap: Json, props: Json, tmp_path: Path) -> None:
     teams = read("environments/main/teams.tf")
     assert 'module "team_s42" {\n  source      = "../../data/projects/s42"\n  depends_on  = [module.platform]\n' in teams, teams
     assert "  projects = merge(module.team__cleanup.projects, module.team__conflict.projects, module.team__unowned.projects, module.team_s42.projects)" in teams
-    assert "projects = local.projects" in main and "local.resolved" in read("environments/main/outputs.tf"), "SQ-77: main.tf once, teams.tf kept by tools/folders.py"
+    assert "projects = local.projects" in main and "local.resolved" in read("environments/main/outputs.tf"), "SQ-77: main.tf once, teams.tf kept by sonar-iac folders"
     assert '  projects   = [var.projects["org:one"]]' in read("data/applications/app.tf").splitlines() and "applications = module.applications.all" in main
 
     with pytest.raises(SystemExit, match="would overwrite"):  # a project file on disk is never overwritten without --force

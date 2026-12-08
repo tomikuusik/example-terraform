@@ -18,27 +18,27 @@ includes = ["bootstrap/tasks.toml"]
 
 [tasks.issue-form]
 description = "Regenerate the issue form dropdowns from the platform data (environments/base.tfvars.json + environments/main) and the module names in data/"
-run = "uv run python -m tools.issue_form"
+run = "uv run sonar-iac issue-form"
 
 [tasks.folders]
 description = "Rewrite each data folder's variables.tf, outputs.tf, terraform.tf and environments/main/teams.tf from the object files (after adding, renaming or deleting one, or a team folder)"
-run = "uv run python -m tools.folders"
+run = "uv run sonar-iac folders"
 
 [tasks."project:rename"]
 description = "Change a project key in place: file, file name, applications / portfolios, moved block. Usage: mise run project:rename -- OLD NEW"
-run = "uv run python -m tools.rename_project"
+run = "uv run sonar-iac rename"
 
 [tasks."project:cleanup"]
 description = "Apply a decisions CSV (key, action keep / move / delete, team): moves and deletes project files. Usage: mise run project:cleanup -- FILE"
-run = "uv run python -m tools.cleanup"
+run = "uv run sonar-iac cleanup"
 
 [tasks."cleanup:candidates"]
 description = "List gates / profiles no project uses (and identical gates); with -- --usage FILE also stale / unmanaged projects -> .reports/candidates.json"
-run = "uv run python -m tools.candidates"
+run = "uv run sonar-iac candidates"
 
 [tasks."plan:csv"]
 description = "Plan JSON -> CSV for Excel: what is imported, moved, created, updated, replaced, deleted. Usage: mise run plan:csv [-- ENV] [--plan x.json --out x.csv] (default main: environments/main/plan.json -> .reports/main/plan.csv)"
-run = "uv run python -m tools.plan_csv"
+run = "uv run sonar-iac plan-csv"
 
 [tasks."tofu:init"]
 description = "tofu init one environment against its backend. Usage: mise run tofu:init -- ENV"
@@ -85,5 +85,5 @@ done
 """
 
 [tasks."tools:test"]
-description = "pytest: the tests of tools/ and bin/ (tests/) and of the bootstrap (bootstrap/tests/); no SonarQube or GitHub needed. Usage: mise run tools:test [-- PYTEST_ARGS]"
+description = "pytest: the tests of sonar-iac and bin/ (tests/) and of the bootstrap (bootstrap/tests/); no SonarQube or GitHub needed. Usage: mise run tools:test [-- PYTEST_ARGS]"
 run = "uv run pytest"

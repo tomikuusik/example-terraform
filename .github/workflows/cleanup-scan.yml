@@ -35,9 +35,9 @@ jobs:
 
       - name: list candidates and the issue changes
         run: |
-          uv run python -m tools.candidates --usage usage.json
+          uv run sonar-iac candidates --usage usage.json
           gh issue list --label cleanup-candidate --state open --limit 1000 --json number,title,body > issues.json
-          uv run python -m tools.cleanup_issues --existing issues.json --out actions.json
+          uv run sonar-iac cleanup-issues --existing issues.json --out actions.json
           jq -r '.[] | "\(.action) \(.number // "") \(.title // .comment)"' actions.json
 
       - name: sync issues

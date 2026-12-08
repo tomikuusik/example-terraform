@@ -2,10 +2,10 @@ from typing import Any
 
 import pytest
 import requests
+from sonar_iac_bootstrap.fetch.sonarqube import active_rules, export_binding, export_measures, export_profiles
+from sonar_iac_bootstrap.lib.sonar import Sonar
 
-from bootstrap.fetch.sonarqube import active_rules, export_binding, export_measures, export_profiles
-from bootstrap.lib.sonar import Sonar
-from tools.lib.common import Json
+from sonar_iac.common import Json
 
 
 class FakeSonar(Sonar):

@@ -1,7 +1,7 @@
 import pytest
+from sonar_iac_bootstrap.lib.sonar_ids import import_id
 
-from bootstrap.lib.sonar_ids import import_id
-from tools.lib.common import Json
+from sonar_iac.common import Json
 
 
 @pytest.mark.parametrize(("rtype", "values", "server_id", "want"), [

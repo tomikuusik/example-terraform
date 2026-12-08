@@ -1,10 +1,11 @@
-"""A fake SonarQube snapshot (what bootstrap/fetch/sonarqube.py saves) and GitHub match, for the generator's tests."""
+"""A fake SonarQube snapshot (what sonar-iac-bootstrap fetch-sonarqube saves) and GitHub match, for the generator's tests."""
 
 from typing import Any
 
-from bootstrap.generate.config.context import Converter, load_settings
-from bootstrap.generate.config.run import convert
-from tools.lib.common import Json
+from sonar_iac_bootstrap.generate.config.context import Converter, load_settings
+from sonar_iac_bootstrap.generate.config.run import convert
+
+from sonar_iac.common import Json
 
 RECENT = "2026-11-01T10:00:00+0000"
 
@@ -73,7 +74,7 @@ def snapshot() -> Json:
 
 
 def properties() -> Json:
-    """Project key => what the GitHub match found (bootstrap/transform/match_projects.py)."""
+    """Project key => what the GitHub match found (sonar-iac-bootstrap transform-match)."""
     return {"org:one": {"sof_code": "S1", "service_id": "42", "suggested_binding": "org/one"}, "org:two": {"service_id": "42"},
             "org:old": {"service_id": "42"}, "org:nosvc": {"sof_code": "S9"},
             "FOO_dup": {"service_id": "42", "repo": "org:dup", "conflict": "repository org:dup also matched by FOO:dup"},

@@ -2,9 +2,10 @@ import csv
 from pathlib import Path
 from typing import Any
 
-from bootstrap.generate.cleanup import GATE_COLUMNS, PROFILE_COLUMNS, PROJECT_COLUMNS, gate_rows, profile_rows, project_rows, write_csv
-from bootstrap.generate.config.context import Converter, load_settings
-from tools.lib.common import Json
+from sonar_iac_bootstrap.generate.cleanup import GATE_COLUMNS, PROFILE_COLUMNS, PROJECT_COLUMNS, gate_rows, profile_rows, project_rows, write_csv
+from sonar_iac_bootstrap.generate.config.context import Converter, load_settings
+
+from sonar_iac.common import Json
 
 
 def proj(key: str, **kw: Any) -> Json:

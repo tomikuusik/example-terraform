@@ -7,7 +7,7 @@ per team folder, and the instance-wide platform data. Objects refer to each othe
 (`var.gates.strict.name`, `module.java_base.name`), so `tofu validate` checks every dependency.
 
 The data files are the source of truth. You create, change, rename and delete projects by editing them, by
-hand or through the GitHub issue form, which opens a pull request. The helpers in [`tools/`](tools/README.md)
+hand or through the GitHub issue form, which opens a pull request. The `sonar-iac` commands ([docs/TOOLS.md](docs/TOOLS.md))
 read and write local files only: no tool runs OpenTofu or talks to SonarQube. The `tofu` CI workflow plans
 every environment on a pull request and applies it on `main` ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 
@@ -24,7 +24,7 @@ only (any other HTTP method is refused), and nothing else depends on it, so you 
 | Do a specific task | [How-to guides](#how-to-guides) |
 | Look up a file, field, variable or limit | [Reference](#reference) |
 | Understand how the pieces fit | [Explanation](#explanation) |
-| Use a helper tool | [tools/README.md](tools/README.md) |
+| Use a helper tool | [docs/TOOLS.md](docs/TOOLS.md) |
 | Work on the root module | [environments/main/README.md](environments/main/README.md) |
 
 ## Tutorial: run your first plan
@@ -222,7 +222,7 @@ mise run project:rename -- OLD_KEY NEW_KEY
 The tool changes the file and its name, updates the applications and portfolios that list the key, and adds
 a `moved` block to the team folder's `moved.tf`. The provider renames the key in place; permissions, links and
 associations attached to the project are recreated. For details, see
-[tools/README.md](tools/README.md#projectrename).
+[docs/TOOLS.md](docs/TOOLS.md#projectrename).
 
 ### Delete a project
 
@@ -243,7 +243,7 @@ remove the project from the state, and it stays in SonarQube.
 4. Optional: delete the project in SonarQube.
 
 To process many projects at once, use `mise run project:cleanup -- decisions.csv`. See
-[tools/README.md](tools/README.md#projectcleanup).
+[docs/TOOLS.md](docs/TOOLS.md#projectcleanup).
 
 ### Find what could be deleted
 
@@ -254,14 +254,14 @@ mise run cleanup:candidates -- --usage FILE    # also stale projects and project
 
 The tool writes `.reports/candidates.json`. It only suggests: check each candidate, then delete it by hand.
 To keep a project, gate or profile off the list, add `cleanup_exempt = "<reason> until <YYYY-MM-DD>"` to its
-module block. For the rules and the `--usage` format, see [tools/README.md](tools/README.md#cleanupcandidates).
+module block. For the rules and the `--usage` format, see [docs/TOOLS.md](docs/TOOLS.md#cleanupcandidates).
 
 On GitHub, the `cleanup-scan` workflow runs this every Monday with `--usage`, and keeps one issue labelled
 `cleanup-candidate` per candidate. It needs the repository variable `SONAR_HOST` and the secret
 `SONAR_READ_TOKEN`, a token with *Administer System*. The workflow only reads SonarQube. To act on a
 candidate, add the `approved-cleanup` label to its issue: the `cleanup-to-pr` workflow opens a pull request
 that deletes it, or merges a duplicate gate into its `merge_into`. See
-[tools/README.md](tools/README.md#approve_cleanup).
+[docs/TOOLS.md](docs/TOOLS.md#approve-cleanup).
 
 ### Remove a user who leaves
 
@@ -417,7 +417,7 @@ exits 2 and lists the environments.
 ### Review a plan
 
 `mise run plan:csv` turns `environments/main/plan.json` into `.reports/main/plan.csv`, one row per resource, for a
-spreadsheet; `mise run plan:csv -- <env>` does the same for `environments/<env>`. For the columns, see [tools/README.md](tools/README.md#plancsv). The repository has no graphical
+spreadsheet; `mise run plan:csv -- <env>` does the same for `environments/<env>`. For the columns, see [docs/TOOLS.md](docs/TOOLS.md#plancsv). The repository has no graphical
 view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at thousands of resources.
 
 ## Reference
@@ -441,13 +441,13 @@ view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at
 | `modules/profile` | One quality profile: the profile (`prevent_destroy`; `parent` and `is_default` at creation only), its editor grants, its rule activations and deactivations, keyed by rule. |
 | `modules/project` | One project (`prevent_destroy`), one input per field: key, name, visibility, tags, roles, settings, gate, profiles, links, main branch, new code period, GitHub binding, and `conventions`. Applies them (standard groups and tags, permission sets into permissions) and checks the key pattern, set and standard group names, `binding.alm`. Outputs `key` and `resolved`. |
 | `modules/gate`, `modules/application`, `modules/portfolio` | One gate (outputs `name`), application or portfolio (output `key`); views take the keys of their projects and applications. |
-| `tools/` | Day-to-day helpers ([tools/README.md](tools/README.md)). |
-| `bootstrap/` | One-time bootstrap from an existing instance, including `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
+| `src/sonar_iac/` | The day-to-day tools, one command each of `sonar-iac` ([docs/TOOLS.md](docs/TOOLS.md)); `tests/` holds their tests and `bin/`'s. |
+| `bootstrap/` | One-time bootstrap from an existing instance: the package `sonar_iac_bootstrap` (`sonar-iac-bootstrap`), its tests and `bootstrap.yaml`. Delete it when done ([bootstrap/README.md](bootstrap/README.md)). |
 | `bin/` | `tofu-init`, `tofu-check`, `tofu-plan`, `tofu-apply` and `tofu-functions.sh` (OpenTofu per environment, used by mise, CI and Docker: [Scripts](#scripts)), `summary` (plan JSON to Markdown), `project-guard` (fails a plan that deletes or replaces a project), `functions.sh` (shared by them). |
 | `Dockerfile` | The image CI and Docker users run `bin/` in: OpenTofu, SOPS, `bash`, `jq`. |
 | `.github/` | Issue form, issue-to-PR workflow, CI: plan and apply per environment. |
 
-The platform data is the `default` of a typed variable, HCL with literal values only: `tools/lib/platform.py`
+The platform data is the `default` of a typed variable, HCL with literal values only: `src/sonar_iac/platform.py`
 reads it, and an expression fails. Keep `default` the variable's last attribute: the bootstrap rewrites it
 there. Until the first `generate`, the defaults and `data/` hold an empty skeleton, so the checks pass.
 

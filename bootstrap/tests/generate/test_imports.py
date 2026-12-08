@@ -1,4 +1,4 @@
-from bootstrap.generate.imports import (
+from sonar_iac_bootstrap.generate.imports import (
     Snapshot,
     classify,
     only_creates,
@@ -6,7 +6,8 @@ from bootstrap.generate.imports import (
     project_address,
     render,
 )
-from tools.lib.common import Json
+
+from sonar_iac.common import Json
 
 PROJECT = project_address("s1", "{}")
 SNAP = Snapshot({

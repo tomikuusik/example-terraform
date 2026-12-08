@@ -1,5 +1,6 @@
-from bootstrap.transform.match_projects import BOUND_ELSEWHERE, CONFIG, match
-from tools.lib.common import Json
+from sonar_iac_bootstrap.transform.match_projects import BOUND_ELSEWHERE, CONFIG, match
+
+from sonar_iac.common import Json
 
 CFG = CONFIG["match"]
 PROPS: dict[str, Json] = {"acme:pay": {"sof_code": "S1"}, "acme:Search": {"service_id": "7"}, "acme:gone": {"sof_code": "S2"},

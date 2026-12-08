@@ -1,7 +1,6 @@
 import pytest
 from requests.adapters import HTTPAdapter
-
-from bootstrap.lib.sonar import ReadOnlySession, Sonar, progress
+from sonar_iac_bootstrap.lib.sonar import ReadOnlySession, Sonar, progress
 
 
 @pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE", "post"])

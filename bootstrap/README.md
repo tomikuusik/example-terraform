@@ -4,7 +4,7 @@ One-time tools that fill this repository's data files from an existing SonarQube
 repository custom properties, and adopt the existing objects into OpenTofu with `import` and `moved` blocks.
 
 The tools only read SonarQube and GitHub, and write local files. Nothing day to day depends on them:
-`tools/` never imports `bootstrap/` (ruff enforces it). When the bootstrap is done, you
+the package `sonar_iac` never imports `sonar_iac_bootstrap` (ruff enforces it). When the bootstrap is done, you
 [delete the folder](#decommission-the-bootstrap).
 
 | You want to | Read |
@@ -354,7 +354,7 @@ Before you begin, put the old state where `environments/main` reads it: its back
 file.
 
 1. If the old state uses another provider (not `jdamata/sonarqube`), add a forget rule for it to
-   `bootstrap/generate/moved_rules.toml`. See [Forget rules](#forget-rules) for how to write `provider`.
+   `bootstrap/src/sonar_iac_bootstrap/generate/moved_rules.toml`. See [Forget rules](#forget-rules) for how to write `provider`.
    Resources of another provider can't move, so they are forgotten and imported again.
 
    ```toml
@@ -387,7 +387,7 @@ file.
    that step 1 forgot, now show as creates. Write imports for exactly those:
 
    ```bash
-   uv run python -m bootstrap.generate.imports --only-creates environments/main/plan.json
+   uv run sonar-iac-bootstrap generate-imports --only-creates environments/main/plan.json
    ```
 
    Check `.bootstrap/reports/imports.csv` for "planned create, not covered by the generator" rows. A create
@@ -442,9 +442,10 @@ keeps it.
 
 When the first apply is done and the state manages everything:
 
-1. `git rm -r bootstrap/`: the code, its tests, `bootstrap.yaml` and the mise tasks.
+1. `git rm -r bootstrap/`: the package `sonar_iac_bootstrap`, its tests, `bootstrap.yaml` and the mise tasks.
 2. Delete `environments/main/imports.tf`, and `moved.tf` and `moved_imports.tf` once applied.
-3. In `pyproject.toml`, drop `"bootstrap"` from `[tool.mypy] files` and the `bootstrap/**` ruff lines. In
+3. In `pyproject.toml`, drop the `sonar-iac-bootstrap` script, the `bootstrap/…` entries of the wheel's `packages`,
+   `[tool.mypy] files` and `mypy_path` and pytest's `testpaths`, and the `bootstrap/**` ruff lines; then `uv lock`. In
    `mise.toml`, drop the `[task_config]` include: mise ignores a missing file, but the line is dead.
 4. `rm -rf .bootstrap/`. It is git-ignored local data, and its values may be sensitive.
 5. Run `mise run check` and `mise run tools:test`. Both must pass.
@@ -453,30 +454,32 @@ When the first apply is done and the state manages everything:
 
 ### Steps and scripts
 
-Each script runs as a module from the repository root (`uv run python -m bootstrap.<group>.<name> --help`),
-has a `CONFIG` block with its defaults (command-line flags override them), and has its tests in
-`tests/<group>/test_<name>.py`. Scripts talk to each other only through files.
+The code is the package `bootstrap/src/sonar_iac_bootstrap`, run as `sonar-iac-bootstrap` from the repository root
+(`uv run sonar-iac-bootstrap --help` lists the steps and their parts). A step (`fetch`, `transform`, `generate`,
+`all`) runs its parts in order; a part is one module with a `CONFIG` block for its defaults (its own flags override
+them: `uv run sonar-iac-bootstrap <part> --help`) and its tests in `tests/<group>/test_<name>.py`. Parts talk to
+each other only through files.
 
 | Group | Rule |
 |---|---|
 | `fetch/` | Only grabs raw data from an API and writes it unchanged. No interpretation. |
 | `transform/` | Raw data to derived data (`.bootstrap/derived/`), offline. |
 | `generate/` | Raw and derived data to files of this repository, offline. |
-| `lib/` | Shared code, no scripts. |
+| `lib/` | Shared code, no command. |
 
-| Script | Reads | Writes |
+| Part or file | Reads | Writes |
 |---|---|---|
-| `fetch/sonarqube.py` | SonarQube Web API (GET only) | `.bootstrap/raw/sonarqube/*.json` (`quality_profiles.json` holds each managed profile's and parent's `active_rules`) |
-| `fetch/github.py` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`. A repository list the token can't read only warns. | `.bootstrap/raw/github/<org>.json`, `.bootstrap/raw/github_repos/<org>.json` |
-| `transform/github_properties.py` | `.bootstrap/raw/github/` | `.bootstrap/derived/github_properties.json` (`<org>:<repo>` to `sof_code`, `service_id`) |
-| `transform/match_projects.py` | Raw SonarQube projects, GitHub properties | `.bootstrap/derived/project_properties.json`, `.bootstrap/reports/match.md` |
-| `generate/config/` | Raw SonarQube data, project properties, settings | `data/`, `environments/base.tfvars.json` (the platform data, one variable each: `sonar_host` from `SONAR_HOST`, `permission_template_name`, `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `settings`, `multi_settings`, `field_settings`, `secured_setting_keys`, `new_code_period`, `alm`), `environments/main/main.tf` and `outputs.tf`, and the files `tools/folders.py` generates (each folder's `variables.tf`, `outputs.tf`, `terraform.tf`, `environments/main/teams.tf`), `.bootstrap/derived/model.json` (what the data files were written from), `.bootstrap/reports/config.md` |
-| `generate/imports.py` | `.bootstrap/derived/model.json`, the platform data and raw SonarQube data. No plan. | `environments/main/imports.tf`, `.bootstrap/reports/imports.csv` |
-| `generate/cleanup.py` | Raw SonarQube data (including `measures.json`), project properties, GitHub repository lists, settings | `.bootstrap/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` |
-| `generate/moved.py` | Your `environments/main/plan.json`, `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf`, plus `moved_imports.tf` |
+| `fetch-sonarqube` | SonarQube Web API (GET only) | `.bootstrap/raw/sonarqube/*.json` (`quality_profiles.json` holds each managed profile's and parent's `active_rules`) |
+| `fetch-github` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`. A repository list the token can't read only warns. | `.bootstrap/raw/github/<org>.json`, `.bootstrap/raw/github_repos/<org>.json` |
+| `transform-properties` | `.bootstrap/raw/github/` | `.bootstrap/derived/github_properties.json` (`<org>:<repo>` to `sof_code`, `service_id`) |
+| `transform-match` | Raw SonarQube projects, GitHub properties | `.bootstrap/derived/project_properties.json`, `.bootstrap/reports/match.md` |
+| `generate-config` | Raw SonarQube data, project properties, settings | `data/`, `environments/base.tfvars.json` (the platform data, one variable each: `sonar_host` from `SONAR_HOST`, `permission_template_name`, `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `settings`, `multi_settings`, `field_settings`, `secured_setting_keys`, `new_code_period`, `alm`), `environments/main/main.tf` and `outputs.tf`, and the files `sonar-iac folders` generates (each folder's `variables.tf`, `outputs.tf`, `terraform.tf`, `environments/main/teams.tf`), `.bootstrap/derived/model.json` (what the data files were written from), `.bootstrap/reports/config.md` |
+| `generate-imports` | `.bootstrap/derived/model.json`, the platform data and raw SonarQube data. No plan. | `environments/main/imports.tf`, `.bootstrap/reports/imports.csv` |
+| `generate-cleanup` | Raw SonarQube data (including `measures.json`), project properties, GitHub repository lists, settings | `.bootstrap/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` |
+| `moved` | Your `environments/main/plan.json`, `generate/moved_rules.toml` | `moved` blocks in `environments/main/moved.tf`, plus `moved_imports.tf` |
 | `lib/sonar.py` | — | Read-only SonarQube API client, progress output |
 | `lib/sonar_ids.py` | — | Provider import ID formats, what can safely be created instead |
-| `bootstrap.sh` | — | Wrapper: `fetch`, `transform`, `generate` (including the issue form and imports), `all`. Prints the `tofu` commands, never runs them. |
+| `cli.py` | — | The steps `fetch`, `transform`, `generate` (including the issue form and imports) and `all`, which prints the `tofu` commands, never runs them. |
 | `try.sh` | A raw snapshot folder | A temp directory (`mise run bootstrap:try`) |
 | `tasks.toml` | — | The mise tasks `bootstrap`, `bootstrap:try` and `moved:generate`, included by the root `mise.toml` |
 
@@ -506,7 +509,7 @@ has a `CONFIG` block with its defaults (command-line flags override them), and h
 | `follow_standard_permissions` | `false` | `true` gives projects whose standard groups differ the standard permissions on the next apply. See [Project permissions and the standard](#project-permissions-and-the-standard). |
 | `skip_settings` | `sonar.core.id`, `sonar.core.startTime` | Global settings never managed: not written to `settings`, `multi_settings`, `field_settings` in `environments/base.tfvars.json`, nor, for a `.secured` key, to `secured_setting_keys` (no `TF_VAR_secured_settings` value needed; SonarQube keeps the stored one). |
 
-Environment variables of `bootstrap.sh`:
+Environment variables of the steps (each also a flag: `--settings`, `--onboard`, `--force`, `--no-github`):
 
 | Variable | Effect |
 |---|---|
@@ -543,9 +546,9 @@ What `generate` writes for gates and profiles:
 
 ### Import classes
 
-`generate/imports.py` computes every resource address from the model `generate/config/` wrote the data files from
+`generate-imports` computes every resource address from the model `generate-config` wrote the data files from
 (`.bootstrap/derived/model.json`), with the same module names (`module.team_<folder>.module.<key>…`) and the modules'
-`for_each` keys, and looks each object up in the raw data. Run it right after `generate/config/`, before any hand edit:
+`for_each` keys, and looks each object up in the raw data. Run it right after `generate-config`, before any hand edit:
 
 | Class | Meaning |
 |---|---|
@@ -578,7 +581,7 @@ the idempotent set.
 
 ### Move rules
 
-`bootstrap/generate/moved_rules.toml` has one table per resource type. `moved:generate` pairs a planned delete
+`bootstrap/src/sonar_iac_bootstrap/generate/moved_rules.toml` has one table per resource type. `moved:generate` pairs a planned delete
 with a planned create of the same type and provider whose identity matches, never by address. Types without a table are
 never paired. To use your own file, pass `--config`.
 
@@ -644,14 +647,14 @@ Every tool writes its report to `.bootstrap/reports/`, and a copy of each run to
 
 | File | From | Contents |
 |---|---|---|
-| `match.md` | `transform/match_projects.py` | GitHub to SonarQube: by binding, by key pattern, conflicts, unmatched, suggested bindings. |
-| `config.md` | `generate/config/` | Where each project went and why, what is left as is or not managed, permissions that differ, what to check before the apply, secrets to provide. |
-| `needs_rename.csv` | `generate/config/` | Gates and profiles with `/` in the name, whose associations are left out. |
-| `projects.csv` | `generate/cleanup.py` | One row per project, to decide what to delete or move: folder and reason, last analysis, branches, gate, profiles, tags, views, `sof_code`, `service_id`, repository, conflict, binding, lines of code, issues, repository archived or last push, and `action` / `team` filled in with a suggestion (`keep`, `delete`, `move` + `team`, `decide`). Review it, then run `mise run project:cleanup -- .bootstrap/reports/projects.csv`, which refuses `decide` rows. |
-| `quality_gates.csv` | `generate/cleanup.py` | Default, built-in, projects, conditions, CaYC status, `same_as`, `suggested_action` (`keep`, `delete`, `merge` + `merge_into`). |
-| `quality_profiles.csv` | `generate/cleanup.py` | Language, parent, default, built-in, projects, active and deprecated rules, rules updated, `suggested_action` (`delete` only if unused and no profile inherits from it). |
-| `imports.csv` | `generate/imports.py` | Every resource of the first apply: `import` with ID, `idempotent`, `new`, `conflict`, and planned creates not covered. |
-| `moved.md` | `generate/moved.py` | Moved, imported instead of moved, forgotten (with rule and provider), unmatched (with reason). |
+| `match.md` | `transform-match` | GitHub to SonarQube: by binding, by key pattern, conflicts, unmatched, suggested bindings. |
+| `config.md` | `generate-config` | Where each project went and why, what is left as is or not managed, permissions that differ, what to check before the apply, secrets to provide. |
+| `needs_rename.csv` | `generate-config` | Gates and profiles with `/` in the name, whose associations are left out. |
+| `projects.csv` | `generate-cleanup` | One row per project, to decide what to delete or move: folder and reason, last analysis, branches, gate, profiles, tags, views, `sof_code`, `service_id`, repository, conflict, binding, lines of code, issues, repository archived or last push, and `action` / `team` filled in with a suggestion (`keep`, `delete`, `move` + `team`, `decide`). Review it, then run `mise run project:cleanup -- .bootstrap/reports/projects.csv`, which refuses `decide` rows. |
+| `quality_gates.csv` | `generate-cleanup` | Default, built-in, projects, conditions, CaYC status, `same_as`, `suggested_action` (`keep`, `delete`, `merge` + `merge_into`). |
+| `quality_profiles.csv` | `generate-cleanup` | Language, parent, default, built-in, projects, active and deprecated rules, rules updated, `suggested_action` (`delete` only if unused and no profile inherits from it). |
+| `imports.csv` | `generate-imports` | Every resource of the first apply: `import` with ID, `idempotent`, `new`, `conflict`, and planned creates not covered. |
+| `moved.md` | `moved` | Moved, imported instead of moved, forgotten (with rule and provider), unmatched (with reason). |
 
 The plan JSON itself is never copied: it contains attribute values, including sensitive ones.
 
@@ -719,9 +722,9 @@ Other IDs are safe: main branches (`release/1.0`), bindings (`org/repo`) and lin
 SonarQube and GitHub are only read. The SonarQube client (`lib/sonar.py`) uses `ReadOnlySession`, which refuses
 every HTTP method except GET and HEAD (`tests/lib/test_sonar.py` checks it). GitHub is read with
 `gh api --method GET` and no request body (`tests/fetch/test_github.py` checks the command). No script runs `tofu`;
-`generate/moved.py` only reads a plan JSON you produced. The only writes are local files: `.bootstrap/`,
+`moved` only reads a plan JSON you produced. The only writes are local files: `.bootstrap/`,
 `data/`, `environments/base.tfvars.json`, `imports.tf`, `moved.tf`,
-`moved_imports.tf`, and, through `tools.issue_form`, the issue form.
+`moved_imports.tf`, and, through `sonar-iac issue-form`, the issue form.
 
 ### How projects are matched to repositories
 

@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| SQ-86 | An installable package with one CLI: `sonar-iac <command>` instead of `python -m tools.x` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-87 | One typed configuration instead of 16 `CONFIG` dicts and hard-coded paths | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-88 | Compose the day-to-day tools: a repository, project store and team folders; issue actions as handlers | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-89 | Compose the bootstrap: split `Converter`, and one resource-kind registry for imports | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -59,16 +58,6 @@ Rules:
 | SQ-45 | `approved-cleanup` label → decommission PR | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 ## Items
-
-### SQ-86: An installable package with one CLI: `sonar-iac <command>` instead of `python -m tools.x`
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
-| **What** | src layout, `package = true`; console scripts `sonar-iac` (day to day: issue, folders, rename, cleanup, candidates, plan-csv …) and `sonar-iac-bootstrap` (fetch, transform, generate, moved). mise tasks, workflows, `bin/`, docs call them. |
-| **Why** | One entry point with subcommands is discoverable (`--help`), testable and easy to extend. |
-| **Notes** | Keep: the permanent code never imports the bootstrap (ruff rule), the bootstrap stays deletable as one folder, no tool runs OpenTofu or writes to SonarQube, the bootstrap sends GET only. |
-| **Done when** | `uv run sonar-iac --help` and `uv run sonar-iac-bootstrap --help` list every command; no `python -m tools.` or `python -m bootstrap.` left in mise.toml, workflows or docs. |
 
 ### SQ-87: One typed configuration instead of 16 `CONFIG` dicts and hard-coded paths
 
@@ -195,7 +184,7 @@ Rules:
 | | |
 |---|---|
 | **Status** | ![waiting](badges/waiting.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | Built: `cleanup-scan.yml`, `.github/scripts/sonar-usage.sh`, `tools/cleanup_issues.py`. Left: the user's first run on GitHub. |
+| **What** | Built: `cleanup-scan.yml`, `.github/scripts/sonar-usage.sh`, `sonar-iac cleanup-issues`. Left: the user's first run on GitHub. |
 | **Why** | Candidates reach a human as they appear, each decided on its own. |
 | **Notes** | Waits on the user: set `SONAR_HOST` / `SONAR_READ_TOKEN`, run it with `dry_run`, then without. Script and tool checked against a test instance; the `gh` steps never ran. |
 | **Done when** | The user's dry run lists the expected issues and a real run creates them. |
@@ -205,7 +194,7 @@ Rules:
 | | |
 |---|---|
 | **Status** | ![waiting](badges/waiting.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | Built: `cleanup-to-pr.yml`, `tools/approve_cleanup.py` (projects, gates, profiles, gate merges). Left: the user's first run on GitHub. |
+| **What** | Built: `cleanup-to-pr.yml`, `sonar-iac approve-cleanup` (projects, gates, profiles, gate merges). Left: the user's first run on GitHub. |
 | **Why** | Approval to PR in one step, through the normal review and plan. |
 | **Notes** | Waits on SQ-44's first real run (it creates the issues). The workflow never ran; the tool is tested offline. |
 | **Done when** | The label on one issue per kind opens the expected PR (user). |

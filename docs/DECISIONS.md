@@ -2,6 +2,20 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-08: one package, two commands (SQ-86, branch `refactor`)
+
+| Decision | Why |
+|---|---|
+| One distribution `sonar-iac` with two import packages: `src/sonar_iac` and `bootstrap/src/sonar_iac_bootstrap`. Build backend hatchling. | The bootstrap stays one folder to delete, with its package, tests, settings and tasks. uv's own backend takes one module root, so both packages would sit in `src/`. Rejected: a uv workspace member (a second `pyproject.toml`, and three more places in the root one). |
+| A command is a module with a `COMMAND` (`sonar_iac.command.Command`: name, summary, arguments, run), listed in `cli.py`. Names are flat (`issue-form`, `generate-imports`). | `--help` lists every command; a new one is a module and a list entry. |
+| `sonar-iac-bootstrap` has the steps `all`, `fetch`, `transform`, `generate` (they replace `bootstrap/bootstrap.sh`) and their parts (`fetch-sonarqube` … `moved`). `SETTINGS`, `ONBOARD`, `FORCE`, `NO_GITHUB` still work, each also a flag. | One entry point; `mise run bootstrap -- <step>` is unchanged for the user. |
+| `tools/README.md` is now `docs/TOOLS.md`. | There is no `tools/` folder to hold it. |
+| The generated files' first line names `sonar-iac folders` instead of `tools/folders.py`; the BEGIN / END markers of `moved` keep the old path. | The header names the generator. A marker is matched in files written earlier, so it must not change. |
+
+Checked on the testbed's snapshot (2244 projects, `bootstrap/try.sh`), `hcl-data` against this commit: every generated
+file the same but that first line (255 files) and one line of `config.md`; `imports.tf` byte for byte the same (13987
+import, 4062 idempotent).
+
 ## 2026-12-08: environments `main` and `test`, and a bootstrap reset (owner; SQ-94, SQ-95, branch `refactor`)
 
 Owner decisions: "ultimately there should be main and test environments, so the scripts need to work in terms of

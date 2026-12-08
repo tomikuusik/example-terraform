@@ -1,7 +1,7 @@
 [project]
-name = "sonarqube-iac-tools"
+name = "sonar-iac"
 version = "0.1.0"
-description = "Bootstrap and helper scripts for the SonarQube + OpenTofu project factory"
+description = "Day-to-day tools (sonar-iac) and the one-time bootstrap (sonar-iac-bootstrap) for the SonarQube data files OpenTofu applies"
 requires-python = ">=3.12"
 dependencies = [
   "python-hcl2>=8.2.0",
@@ -10,8 +10,19 @@ dependencies = [
   "truststore>=0.10",
 ]
 
+[project.scripts]
+sonar-iac = "sonar_iac.cli:main"
+sonar-iac-bootstrap = "sonar_iac_bootstrap.cli:main"  # one-time; goes with bootstrap/
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sonar_iac", "bootstrap/src/sonar_iac_bootstrap"]
+
 [tool.uv]
-package = false
+package = true
 
 [dependency-groups]
 dev = [
@@ -23,9 +34,9 @@ dev = [
 ]
 
 [tool.mypy]
-files = ["tools", "bootstrap", "tests"]
+files = ["src", "bootstrap", "tests"]
 explicit_package_bases = true
-mypy_path = "$MYPY_CONFIG_FILE_DIR"
+mypy_path = "$MYPY_CONFIG_FILE_DIR/src:$MYPY_CONFIG_FILE_DIR/bootstrap/src:$MYPY_CONFIG_FILE_DIR"
 disallow_untyped_defs = true
 disallow_any_generics = true
 check_untyped_defs = true
@@ -44,7 +55,7 @@ line-length = 160
 select = ["F", "I", "TID251"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-"bootstrap".msg = "tools/ is permanent and must work after bootstrap/ is deleted"
+"sonar_iac_bootstrap".msg = "sonar_iac is permanent and must work after bootstrap/ is deleted"
 
 [tool.ruff.lint.per-file-ignores]
 "bootstrap/**" = ["TID251"]

@@ -1,7 +1,7 @@
 # Settings for bootstrapping this repository from an existing SonarQube (bootstrap/README.md).
 # Every key is optional; a missing key uses the value shown here.
 
-# --- GitHub (bootstrap/fetch/github.py, bootstrap/transform/github_properties.py) -------------
+# --- GitHub (sonar-iac-bootstrap fetch-github, sonar-iac-bootstrap transform-properties) -------------
 github:
   host: github.com                  # GitHub Enterprise Server: your host name
   orgs: []                          # orgs whose repository custom properties are fetched
@@ -9,7 +9,7 @@ github:
   properties:
     sof_code: sof_code
     service_id: service_id
-  # Which SonarQube project belongs to which repository (bootstrap/transform/match_projects.py):
+  # Which SonarQube project belongs to which repository (sonar-iac-bootstrap transform-match):
   # 1. its GitHub binding in SonarQube, if it has one (strongest - the key is not looked at);
   # 2. otherwise these regexes on the key, tried in order; group `repo` = repository name,
   #    optional group `org` = its org. The first pattern that finds a repository decides.
@@ -22,7 +22,7 @@ github:
       - '^(?P<repo>.+)$'                     # <repo>
 # Fetched with `gh api` (authentication: `gh auth login`, or GH_TOKEN in .mise.local.toml).
 
-# --- where each project goes (bootstrap/generate/config/) ------------------------------
+# --- where each project goes (sonar-iac-bootstrap generate-config) ------------------------------
 # Every SonarQube project is generated (so all can be imported), into exactly one folder:
 #   data/projects/_cleanup/       no analysis within cleanup_after_days of the fetch, or never analyzed
 #   data/projects/_conflict/      ambiguous GitHub match (see github.match) - fix by hand

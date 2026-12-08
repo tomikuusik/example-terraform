@@ -10,7 +10,7 @@ SONAR_HOST = "https://sonarqube.example.com"
 SONAR_TOKEN = "replace-me"
 
 # --- GitHub (optional) -----------------------------------------------------------------
-# bootstrap/fetch/github.py calls `gh api`, which uses your `gh auth login` by default. Set a token
+# sonar-iac-bootstrap fetch-github calls `gh api`, which uses your `gh auth login` by default. Set a token
 # only to override it: read access to the org custom properties. Not needed with NO_GITHUB=1.
 # GH_TOKEN = "replace-me"              # github.com
 # GH_ENTERPRISE_TOKEN = "replace-me"   # GitHub Enterprise Server (github.host in bootstrap.yaml)

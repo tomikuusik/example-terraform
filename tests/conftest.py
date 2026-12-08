@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.lib.common import Json
+from sonar_iac.common import Json
 
 # What a small instance's environments/base.tfvars.json holds: no testbed, no SonarQube.
 PLATFORM: Json = {

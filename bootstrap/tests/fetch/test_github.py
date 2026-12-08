@@ -1,4 +1,4 @@
-from bootstrap.fetch.github import gh_command
+from sonar_iac_bootstrap.fetch.github import gh_command
 
 
 def test_gh_command_only_reads() -> None:

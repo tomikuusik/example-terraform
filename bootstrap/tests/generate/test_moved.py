@@ -1,8 +1,7 @@
 from pathlib import Path
 
 import pytest
-
-from bootstrap.generate.moved import (
+from sonar_iac_bootstrap.generate.moved import (
     BEGIN,
     CONFIG,
     Moves,
@@ -14,8 +13,9 @@ from bootstrap.generate.moved import (
     resource_address,
     write_files,
 )
-from bootstrap.lib import sonar_ids
-from tools.lib.common import Json
+from sonar_iac_bootstrap.lib import sonar_ids
+
+from sonar_iac.common import Json
 
 RULES, FORGET = load_rules(CONFIG["config"])
 TPL = {"mode": "managed", "type": "sonarqube_permission_template", "address": "sonarqube_permission_template.t", "values": {"id": "T1", "name": "Tpl"}}

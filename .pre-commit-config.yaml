@@ -2,29 +2,29 @@ repos:
   - repo: local
     hooks:
       - id: issue-form-check
-        name: issue form up to date, nothing under data/ OpenTofu ignores (tools/issue_form.py --check)
+        name: issue form up to date, nothing under data/ OpenTofu ignores (sonar-iac issue-form --check)
         language: system
-        entry: uv run python -m tools.issue_form --check
+        entry: uv run sonar-iac issue-form --check
         pass_filenames: false
-        files: ^(data/|environments/base\.tfvars\.json|environments/main/terraform\.auto\.tfvars\.json|tools/issue_form\.py|tools/lib/platform\.py|\.github/ISSUE_TEMPLATE/)
+        files: ^(data/|environments/base\.tfvars\.json|environments/main/terraform\.auto\.tfvars\.json|src/sonar_iac/(issue_form|platform)\.py|\.github/ISSUE_TEMPLATE/)
       - id: folders-check
-        name: data folders' variables.tf, outputs.tf, teams.tf up to date (tools/folders.py --check)
+        name: data folders' variables.tf, outputs.tf, teams.tf up to date (sonar-iac folders --check)
         language: system
-        entry: uv run python -m tools.folders --check
+        entry: uv run sonar-iac folders --check
         pass_filenames: false
-        files: ^(data/|environments/[^/]+/projects/|environments/main/teams\.tf|tools/folders\.py|tools/lib/hcl\.py)
+        files: ^(data/|environments/[^/]+/projects/|environments/main/teams\.tf|src/sonar_iac/(folders|hcl)\.py)
       - id: ruff
-        name: ruff (unused names, import order, tools/ never imports bootstrap/)
+        name: ruff (unused names, import order, sonar_iac never imports sonar_iac_bootstrap)
         language: system
-        entry: uv run ruff check tools bootstrap tests
+        entry: uv run ruff check src bootstrap tests
         pass_filenames: false
-        files: ^(tools|bootstrap|tests)/.*\.py$
+        files: ^(src|bootstrap|tests)/.*\.py$
       - id: mypy
         name: mypy (every function typed)
         language: system
         entry: uv run mypy
         pass_filenames: false
-        files: ^((tools|bootstrap|tests)/.*\.py|pyproject\.toml)$
+        files: ^((src|bootstrap|tests)/.*\.py|pyproject\.toml)$
       - id: shellcheck
         name: shellcheck bin/, .github/scripts/
         language: system

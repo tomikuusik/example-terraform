@@ -1,5 +1,6 @@
-from bootstrap.transform.github_properties import parse
-from tools.lib.common import Json
+from sonar_iac_bootstrap.transform.github_properties import parse
+
+from sonar_iac.common import Json
 
 
 def test_parse() -> None:

@@ -3,7 +3,7 @@
 import pytest
 
 from bootstrap.tests import fakes
-from tools.lib.common import Json
+from sonar_iac.common import Json
 
 
 @pytest.fixture
