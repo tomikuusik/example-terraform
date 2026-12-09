@@ -1,12 +1,15 @@
 from pathlib import Path
+from time import monotonic
 
 import pytest
 
+from sonar_iac import folders
 from sonar_iac.cleanup import CleanupError, apply, read_rows
 from sonar_iac.common import Json
 from sonar_iac.folders import stale
 from sonar_iac.hcl import Ref, Team, modules
 from sonar_iac.projects import ROOT_MOVED, compose, moved_block, removed_block, service_tag
+from sonar_iac.repository import Repository
 from tests.helpers import at
 
 
@@ -67,3 +70,22 @@ def test_service_tag() -> None:
     assert attrs["tags"] == ["x", "service-10"], attrs
     service_tag(attrs, "team_x")
     assert attrs["tags"] == ["x", "service-10"], "only s<N> folders are services"
+
+
+def test_many_moves_regenerate_the_folders_once(repo: Path, rows: list[Json], monkeypatch: pytest.MonkeyPatch) -> None:
+    unowned = repo / "data/projects/_unowned"
+    many = [{"key": f"acme:m{n}", "action": "move", "team": "s7"} for n in range(200)]
+    for r in many:
+        (unowned / f"{r['key'].replace(':', '_')}.tf").write_text(f'module "{r["key"].replace(":", "_")}" {{\n  key = "{r["key"]}"\n}}\n')
+    calls = []
+    original = folders.update
+
+    def counted(repo: Repository) -> list[str]:
+        calls.append(1)
+        return original(repo)
+
+    monkeypatch.setattr(folders, "update", counted)
+    start = monotonic()
+    done, _ = apply(many, at(repo))
+    assert len(done) == 200 and len(calls) == 1 and monotonic() - start < 5, (len(calls), monotonic() - start)
+    assert (repo / "environments/main" / ROOT_MOVED).read_text().count("moved {") == 200

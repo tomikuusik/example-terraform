@@ -7,7 +7,7 @@ Columns used (others are ignored): key, action, team, and optionally sof_code.
                    moved_projects.tf of each environment that calls both folders; a team folder s<N> sets the tag service-<N>, a sof_code
                    cell the tag sof-<code>
   delete           deletes the file and the key in applications / portfolios (as an issue `delete`)
-Every row is checked before anything is written; then the folders' generated files (sonar-iac folders). A delete only
+Every row is checked before anything is written; then the folders' generated files (sonar-iac folders), once; then the moved blocks. A delete only
 forgets the project (a removed block); the deleted keys go to a CSV for the deletion in SonarQube by hand.
 
   mise run project:cleanup -- decisions.csv
@@ -71,7 +71,7 @@ def apply(rows: list[Json], repo: Repository) -> tuple[list[str], list[Json]]:
         raise CleanupError(str(e)) from None
     if errors := check(rows, files, repo):
         raise CleanupError("\n".join(errors))
-    done, deleted = [], []
+    done, deleted, moves = [], [], []
     for r in rows:
         key, action, team, p = r["key"], r.get("action") or "keep", r.get("team", ""), files[r["key"]]
         if action == "move":
@@ -82,16 +82,16 @@ def apply(rows: list[Json], repo: Repository) -> tuple[list[str], list[Json]]:
                 store.write(p)
                 done.append(f"tagged {key}: {p.path}")
                 continue
-            new = store.move(p, store.team(team))
-            folders.update(repo)
-            _, lost = repo.root_moves(p, new)
-            done.append(f"moved {key}: {p.path} -> {new.path}"
-                        + "".join(f"; {repo.cfg.environments_dir.as_posix()}/{e} calls only {p.team}: move it there by hand" for e in lost))
+            moves.append((p, store.move(p, store.team(team))))
         elif action == "delete":
             moved = store.delete(p)
             deleted.append({"key": key, "name": p.attrs.get("name", "")})
             done.append(f"deleted {p.path}, removed block in {moved}")
     folders.update(repo)
+    for p, new in moves:
+        _, lost = repo.root_moves(p, new)
+        done.append(f"moved {p.key}: {p.path} -> {new.path}"
+                    + "".join(f"; {repo.cfg.environments_dir.as_posix()}/{e} calls only {p.team}: move it there by hand" for e in lost))
     return done, deleted
 
 

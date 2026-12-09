@@ -8,6 +8,7 @@ A tool gets a Repository and asks it; no tool builds a path of its own.
 """
 
 import os
+import re
 from pathlib import Path
 
 from sonar_iac.common import Json
@@ -77,7 +78,7 @@ class TeamFolder:
 
     def free_module(self, key: str, but: Path | None = None) -> str:
         """ident(key), else with _2, _3 …: a module name no other file of the folder uses and no removed block forgets."""
-        taken = {read(f).module for f in self.project_files() if f != but} | removed_modules(self.moved_file)
+        taken = {m for f in self.project_files() if f != but for m in re.findall(r'^module\s+"([^"]+)"', f.read_text(), re.M)} | removed_modules(self.moved_file)
         base, n = ident(key), 1
         name = base
         while name in taken:
@@ -199,7 +200,7 @@ class Repository:
     def callers(self, folder: Path) -> dict[Path, str]:
         """Environment root => the name of its module block whose source is folder (teams.tf in main, main.tf elsewhere)."""
         out = {}
-        for f in sorted(self.cfg.environments.glob("*/*.tf")):
+        for f in sorted(f for f in self.cfg.environments.glob("*/*.tf") if f.name != ROOT_MOVED):
             for name, attrs in blocks(f, "module"):
                 if isinstance(src := attrs.get("source"), str) and (f.parent / src).resolve() == folder.resolve():
                     out[f.parent] = name

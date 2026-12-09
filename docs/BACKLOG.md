@@ -59,7 +59,6 @@ Rules:
 | SQ-110 | Trim `sonar-iac.toml` to the keys the whole repository honours | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-111 | Make the image reproducible and cheaper to build | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-113 | Secrets in pull-request plans: who can read the admin token | ![decision](badges/decision.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
-| SQ-114 | `sonar-iac cleanup` regenerates every folder after each move | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-115 | The bootstrap is not deletable as one folder | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-116 | Bootstrap internals: typed step calls, HCL-era model keys, smaller writer | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-117 | Stale references in code and docs | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -252,16 +251,6 @@ Rules:
 | **Why** | Anyone who can push a branch can read the admin token today. |
 | **Notes** | Maintainability review 2026-12-08 (M6), Sceptical review 2026-12-08 (#4). Owner decides. |
 | **Done when** | The owner picks an option; then the README "Set up once" and `environment.yml` match it. |
-
-### SQ-114: `sonar-iac cleanup` regenerates every folder after each move
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | Do all moves, call `folders.update` once, then write the root moves (`cleanup.py`). |
-| **Why** | 0.6 s per move at 500 projects; a CSV of a few hundred moves takes minutes on a 2,200-project repo. |
-| **Notes** | Maintainability review 2026-12-08 (M7), measured. |
-| **Done when** | A test with 200 moves calls `folders.update` once and runs in under 5 s. |
 
 ### SQ-115: The bootstrap is not deletable as one folder
 
