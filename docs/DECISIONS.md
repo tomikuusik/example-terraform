@@ -1,6 +1,17 @@
 # Decisions
 
-Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
+Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
+
+## 2026-12-09: staged onboarding through test (SQ-156, owner)
+
+The owner chose these in the session; the rest of SQ-156 follows `docs/work/SQ-156/contract.md`.
+
+| Decision | Why |
+|---|---|
+| A project not onboarded yet carries a guide link, not a tag. | Tags are one list: a catch-all tag would own every tag and revert UI edits. A link adds to the UI's links. |
+| Test's own team folders are generated from test's own fetch. | Test is onboarded from its raw data; prod's plan at promotion shows every difference as the change to the standard. |
+| The catch-all enforces group permissions and a quality gate, nothing else. | Owner's choice of rules. |
+| At promotion, what the team's definition does not set is destroyed and resets in SonarQube. | The definition is the truth once a team is promoted. |
 
 ## 2026-12-09: delete by forgetting, guard every destroy (SQ-100, SQ-101)
 

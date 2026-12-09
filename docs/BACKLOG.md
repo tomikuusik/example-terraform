@@ -42,6 +42,13 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
+| SQ-157 | Catch-all module `modules/unmanaged` and its root file | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
+| SQ-158 | An environment's own team folders in its `teams.tf`, and `sonar-iac promote` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
+| SQ-159 | Bootstrap: onboard into an environment's own folders, and write the catch-all map | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
+| SQ-160 | Keep projects deleted in the UI out of the catch-all plan, and report drift | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![S](badges/size-s.svg) |
+| SQ-161 | How-to for staged onboarding through test | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![S](badges/size-s.svg) |
+| SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -73,6 +80,76 @@ Rules:
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
+
+### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
+| **What** | Parent of SQ-157 to SQ-162. Test holds every project as code (its own team folders, generated from test's fetch); prod holds the projects not onboarded yet in a catch-all (`modules/unmanaged`) that keeps them in state, lets the UI edit them, and enforces a guide link, group permissions and a quality gate. `sonar-iac promote <env> <team>` moves a team folder into the shared `data/projects/` and moves its projects out of every catch-all. Interfaces: `docs/work/SQ-156/contract.md`. |
+| **Why** | Lets prod be taken over one team at a time without leaving projects unmanaged, and rehearses every team on test first. |
+| **Notes** | Owner decisions 2026-12-09 in `docs/DECISIONS.md` (marker: guide link; test from its own fetch; rules: group permissions and gate; at promotion what the definition does not set resets). Testbed runs happen on `experiment` only. |
+| **Done when** | SQ-157 to SQ-161 are closed and SQ-162 has run on the testbed; `docs/work/SQ-156/` is deleted. |
+
+### SQ-157: Catch-all module `modules/unmanaged` and its root file
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | Add `modules/unmanaged` (project with `ignore_changes = all` and `prevent_destroy`, guide link, group permissions, gate association, all keyed by project) and `environments/<env>/unmanaged.tf` (module call and an `import` block with `for_each`) in every team root, with the `unmanaged` and `unmanaged_rules` variables in every root, as `docs/work/SQ-156/contract.md` says. |
+| **Why** | Prod must hold projects in state before they are onboarded, without overriding the UI. |
+| **Notes** | Part of SQ-156. OpenTofu allows `import` blocks only in the root module. |
+| **Done when** | `tofu test` in `modules/unmanaged`: a map plans the projects and the rules; a UI-changed name plans no update; a root test moves one key into a team module with a `moved` block and plans 0 to destroy; `same-root-files` compares `unmanaged.tf`. |
+
+### SQ-158: An environment's own team folders in its `teams.tf`, and `sonar-iac promote`
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | `sonar-iac folders` writes each sharing root's `teams.tf` with `data/projects/<team>` and the root's own `environments/<env>/projects/<team>` (same `module "team_<team>"` naming; a team in both fails). New command `sonar-iac promote <env> <team>`: move the folder into `data/projects/`, drop its keys from every `unmanaged.auto.tfvars.json`, write the `moved` blocks of the contract into each root that held them. |
+| **Why** | Promotion must be one checked step, and test's address must not change when a folder is promoted. |
+| **Notes** | Part of SQ-156. Owner: what a definition does not set resets at promotion (no `moved` for it). |
+| **Done when** | Tests: `teams.tf` calls an environment's own folder; `promote` moves it, edits the maps and writes the moved blocks; the wiring fixture plans 0 to destroy for test after a promotion. |
+
+### SQ-159: Bootstrap: onboard into an environment's own folders, and write the catch-all map
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | `generate --into <env>` (with `ONBOARD`) writes project files into `environments/<env>/projects/<team>/` from that environment's own fetch, and its `imports.tf`; gates, profiles and the platform stay the shared ones in `data/`. Every `generate` writes `environments/<env>/unmanaged.auto.tfvars.json`: the environment's fetched projects that no data file defines. |
+| **Why** | Test is onboarded from its own raw data; prod's catch-all must list exactly the projects not onboarded yet. |
+| **Notes** | Part of SQ-156. Owner: test's values come from test's fetch. |
+| **Done when** | Tests in `bootstrap/tests/`: `--into test` writes test's own folder and imports from test's snapshot; the map lists exactly the undefined projects, and shrinks after an onboarding. |
+
+### SQ-160: Keep projects deleted in the UI out of the catch-all plan, and report drift
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![S](badges/size-s.svg) |
+| **What** | `bin/tofu-plan` drops keys of `unmanaged` that SonarQube no longer has (one `api/projects/search` listing, as `bin/sonar-usage`) and passes the result as a var file; it fails if the listing fails. New `bin/tofu-drift <env>`: a refresh-only plan summarised per resource. |
+| **Why** | `ignore_changes` does not stop a create: a project deleted in the UI would be created again by the next apply. |
+| **Notes** | Part of SQ-156. Only `bin/tofu-*` run OpenTofu. |
+| **Done when** | `tests/bin`: a key that the fake API no longer lists is not in the plan's variables; a failed listing stops the plan; `tofu-drift` prints the changed attributes. |
+
+### SQ-161: How-to for staged onboarding through test
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![S](badges/size-s.svg) |
+| **What** | A how-to in `bootstrap/README.md` for the whole flow (catch-all in prod, `--into test`, plan and apply test, `promote`, prod's plan and apply), the layout and file rows in `README.md`, and the new generated files in `AGENTS.md`. |
+| **Why** | Without it the flow is spread over four tools. |
+| **Notes** | Part of SQ-156. |
+| **Done when** | `grep -n "promote" bootstrap/README.md README.md` shows the how-to and the command row; every command in the how-to exists. |
+
+### SQ-162: Run staged onboarding on the testbed
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | On `experiment`: import N projects through the catch-all; edit one in the UI (no update planned, `tofu-drift` reports it); delete one in the UI (not created again); onboard a team into test; promote it (test plans no change, prod plans moves and 0 destroy; unset rules reset). |
+| **Why** | The mock provider cannot show the import, the refresh or the API listing. |
+| **Notes** | Part of SQ-156. Testbed work happens on `experiment` only; merge `refactor` into it first. |
+| **Done when** | Each step's plan summary is recorded under SQ-156's commit; every surprise is filed. |
 
 ### SQ-151: Dependency updates and the issue-to-PR workflows
 
