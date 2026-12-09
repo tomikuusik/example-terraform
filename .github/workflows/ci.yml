@@ -15,31 +15,28 @@ permissions:
   contents: read
 
 jobs:
-  environments:
-    runs-on: ubuntu-latest
-    outputs:
-      list: ${{ steps.list.outputs.list }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - id: list
-        env:
-          ONLY: ${{ inputs.environment }}
-        run: bin/environments "$ONLY" >> "$GITHUB_OUTPUT"
+  checks:
+    uses: ./.github/workflows/checks.yml
 
-  environment:
-    needs: environments
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    strategy:
-      fail-fast: false
-      matrix:
-        env: ${{ fromJSON(needs.environments.outputs.list) }}
-    concurrency:
-      group: tofu-${{ matrix.env }}
-      cancel-in-progress: false
+  test:
+    needs: checks
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      && (inputs.environment == '' || inputs.environment == 'test')
     uses: ./.github/workflows/environment.yml
     with:
-      environment: ${{ matrix.env }}
+      environment: test
+      apply: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    secrets: inherit
+
+  main:
+    needs: [checks, test]
+    if: >-
+      !cancelled() && needs.checks.result == 'success' && contains('success skipped', needs.test.result)
+      && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      && (inputs.environment == '' || inputs.environment == 'main')
+    uses: ./.github/workflows/environment.yml
+    with:
+      environment: main
       apply: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets: inherit

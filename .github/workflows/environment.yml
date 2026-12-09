@@ -21,6 +21,9 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    concurrency:
+      group: plan-${{ inputs.environment }}-${{ github.ref }}
+      cancel-in-progress: true
     environment: ${{ inputs.environment }}-plan
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -54,12 +57,15 @@ jobs:
           path: .reports/${{ inputs.environment }}/plan.tfplan.enc
           include-hidden-files: true
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 30
 
   apply:
     needs: plan
     if: inputs.apply
     runs-on: ubuntu-latest
+    concurrency:
+      group: apply-${{ inputs.environment }}
+      cancel-in-progress: false
     environment: ${{ inputs.environment }}
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
