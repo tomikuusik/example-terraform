@@ -3,7 +3,7 @@ the folders' generated files, the platform data, the report and needs_rename.csv
 force, a file that exists is kept (staged onboarding, SQ-83); the workspace's written.json lists what this run
 wrote, for generate-imports. Without force, written.json and model.json add to the previous ones (SQ-129): the
 imports of an earlier run stay (a kept file keeps its recorded entry); reset or force starts over. With --into
-(write_into) the workspace is the environment's, and only its own team folders are written. A source other than the
+(write_into) the workspace is the environment's, and only its own team and view folders are written. A source other than the
 main environment (SQ-167) runs write, then write_into, with one Writer."""
 
 import csv
@@ -18,7 +18,7 @@ from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config
 from sonar_iac.platform import ENV_FILE
 from sonar_iac.repository import GENERATED, Repository
-from sonar_iac_bootstrap.generate.config.hcl import Layout, module_names, out_file, render, teams
+from sonar_iac_bootstrap.generate.config.hcl import Layout, module_names, out_file, render, teams, views
 from sonar_iac_bootstrap.generate.config.model import Report
 from sonar_iac_bootstrap.generate.config.run import Generated
 from sonar_iac_bootstrap.generate.config.shared import Shared
@@ -93,13 +93,16 @@ class Writer:
         write_report(result.report, report)
 
     def write_into(self, result: Generated, report: Path, force: bool, env: str, shared: Shared) -> None:
-        """Only the projects, into the environment's own team folders (environments/<env>/projects/<team>), referring to
-        the gates and profiles of data/; no platform data, no view."""
+        """The projects, into the environment's own team folders (environments/<env>/projects/<team>), referring to
+        the gates and profiles of data/, and the views data/ cannot hold yet into its own applications/ and portfolios/
+        (SQ-171); no platform data."""
         layout = dataclasses.replace(self.layout, data=self.cfg.environment(env).relative_to(self.cfg.root).as_posix())
         model = result.model
         mods = module_names(model)
-        objects = {p: out_file(p, mods, layout) for p in model if p.startswith("data/projects/") and not p.endswith("_team.yml")}
-        kept = self.put(teams(model, *shared.modules_of(model), layout), objects, force)
+        own = shared.own_views(model)
+        objects = {p: out_file(p, mods, layout) for p in model if (p.startswith("data/projects/") and not p.endswith("_team.yml")) or p in own}
+        files = teams(model, *shared.modules_of(model), layout) | views(model, {p: m for p, m in (mods["applications"] | mods["portfolios"]).items() if p in own}, layout)
+        kept = self.put(files, objects, force)
         self.generated()
         self.record(model, objects, kept, force, False)
         write_report(result.report, report)

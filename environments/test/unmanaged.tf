@@ -5,6 +5,10 @@ module "unmanaged" {
   rules      = var.unmanaged_rules
 }
 
+locals {
+  view_projects = merge({ for k in module.unmanaged.keys : k => k }, local.projects)
+}
+
 import {
   for_each = var.unmanaged
   to       = module.unmanaged.sonarqube_project.this[each.key]

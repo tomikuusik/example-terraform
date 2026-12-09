@@ -10,18 +10,29 @@ data/projects/<team>, so every sharing root runs it, and its projects out of the
 
 It refuses a missing folder, an existing data/projects/<team>, a sharing root with its own folder of that name, and a
 key another team folder defines. Everything is checked before anything is written.
+
+  mise run project:promote -- ENV --view KEY
+
+moves the application or portfolio KEY of environments/<env>/applications or portfolios to data/ (SQ-171), keeping
+its module name, with a moved block from module.own_<kind> in the root's moved_projects.tf. It refuses while a sharing
+root has one of its projects neither in a team folder it runs nor in its catch-all map (a view may name a catch-all
+project), while a portfolio names an application not in data/applications, and when data/ has the key or the module
+name. A folder left without views is deleted. The view is new to the other roots: one that has it (prod, a copy of
+test) adopts it with the bootstrap's generate-imports.
 """
 
 import argparse
 import os
+import re
 import sys
 from pathlib import Path
 
 from sonar_iac import folders
 from sonar_iac.command import Command
 from sonar_iac.config import Config
-from sonar_iac.hcl import ident
-from sonar_iac.repository import Repository, TeamFolder
+from sonar_iac.hcl import blocks, ident, modules
+from sonar_iac.projects import ROOT_MOVED, append, moved_block
+from sonar_iac.repository import GENERATED, Repository, TeamFolder
 
 
 class PromoteError(Exception):
@@ -59,19 +70,59 @@ def promote(repo: Repository, env: str, team: str) -> list[Path]:
     return [dst.path, *(repo.root / f for f in folders.update(repo))]
 
 
+def promote_view(repo: Repository, env: str, key: str) -> list[Path]:
+    """Promote the view (application or portfolio) `key` of environments/<env>/applications or portfolios; the files
+    written or moved to."""
+    root, rel = repo.cfg.environment(env), lambda path: path.relative_to(repo.root).as_posix()
+    found = [(k, f, m) for k in folders.VIEWS for f in sorted((root / k).glob("*.tf")) if f.name not in GENERATED
+             for m, a in blocks(f, "module") if a.get("key") == key]
+    if len(found) != 1:
+        raise PromoteError(f"no view {key!r} in {rel(root)}/applications or portfolios" if not found else f"view {key!r} is in {len(found)} files")
+    kind, src, module = found[0]
+    data = repo.cfg.data / kind
+    dst, taken = data / src.name, modules(data)
+    if dst.exists() or module in taken or key in {a.get("key") for a in taken.values()}:
+        raise PromoteError(f"{rel(data)} already has {key!r}, module {module} or {dst.name}: rename one")
+    text = src.read_text()
+    if missing := sorted(set(re.findall(r'var\.applications\["([^"]+)"\]', text)) - {a.get("key") for a in modules(repo.cfg.data / "applications").values()}):
+        raise PromoteError(f"application {', '.join(missing)} is not in {rel(repo.cfg.data)}/applications: promote it first")
+    maps = repo.unmanaged()
+    for e in repo.sharing():
+        code = {p.key for s in (repo.projects, repo.own(e)) for p in s.all()} | maps.get(e, {}).keys()
+        if missing := sorted(set(re.findall(r'var\.projects\["([^"]+)"\]', text)) - code):
+            raise PromoteError(f"{rel(e)} has {', '.join(missing)} neither in a team folder it runs nor in its catch-all: promote the team first")
+    old, new = (Path(os.path.relpath(repo.cfg.modules / kind[:-1], d)).as_posix() for d in (src.parent, data))
+    dst.write_text(re.sub(rf'^(\s*source\s*=\s*)"{re.escape(old)}"', lambda m: f'{m[1]}"{new}"', text, flags=re.M))
+    src.unlink()
+    if not [f for f in src.parent.glob("*.tf") if f.name not in GENERATED]:
+        for f in src.parent.iterdir():
+            f.unlink()
+        src.parent.rmdir()
+    append(root / ROOT_MOVED, moved_block(f"module.own_{kind}.module.{module}", f"module.{kind}.module.{module}"))
+    return [dst, root / ROOT_MOVED, *(repo.root / f for f in folders.update(repo))]
+
+
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("environment", help="the environment whose projects/<team> moves to data/projects")
-    p.add_argument("team", help="the team folder")
+    p.add_argument("team", nargs="?", help="the team folder")
+    p.add_argument("--view", metavar="KEY", help="instead of a team: the application or portfolio KEY of the environment's own applications/ or portfolios/")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
+    if (args.team is None) == (args.view is None):
+        sys.exit("give a team folder or --view KEY")
     repo = Repository(cfg)
     try:
-        for path in promote(repo, cfg.environment_name(args.environment), args.team):
+        env = cfg.environment_name(args.environment)
+        for path in promote(repo, env, args.team) if args.team else promote_view(repo, env, args.view):
             print(f"wrote {path.relative_to(cfg.root).as_posix()}")
     except (PromoteError, ValueError) as e:
         sys.exit(str(e))
-    print("Plan every environment: the one promoted from changes nothing; each whose map held a key shows moves, 0 to destroy.")
+    if args.view:
+        print(f"Plan {env}: a move into module.applications / module.portfolios, no change. Other roots create the view: where it exists, "
+              "adopt it first (mise run bootstrap -- all <env> writes its import).")
+    else:
+        print("Plan every environment: the one promoted from changes nothing; each whose map held a key shows moves, 0 to destroy.")
 
 
-COMMAND = Command("promote", "Move an environment's own team folder to data/projects and its projects out of every catch-all map", arguments, run, __doc__)
+COMMAND = Command("promote", "Move an environment's own team folder to data/projects and its projects out of the catch-all; or a view (--view) to data/", arguments, run, __doc__)

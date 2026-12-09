@@ -14,6 +14,11 @@ module "team_beta" {
   conventions = module.platform.conventions
 }
 
+module "own_applications" {
+  source   = "./applications"
+  projects = local.view_projects
+}
+
 locals {
   projects = merge(module.team_alpha.projects, module.team_beta.projects)
   resolved = merge(module.team_alpha.resolved, module.team_beta.resolved)

@@ -1,14 +1,16 @@
 """Write the generated files of every data folder from its object files (SQ-77): variables.tf, outputs.tf,
 terraform.tf, and each sharing environment's teams.tf (one module per data/projects folder and per folder of its
-own projects/). Run it after adding, renaming
-or deleting an object file or a team folder; the bootstrap writes the same files.
+own projects/). Run it after adding, renaming or deleting an object file or a team folder; the bootstrap writes the
+same files.
 
   uv run sonar-iac folders           # (re)write the files
   uv run sonar-iac folders --check   # exit 1 if any is stale (bin/check)
 
 Folders: data/quality_gates, data/quality_profiles, data/applications, data/portfolios, data/projects/<team>,
-environments/<env>/projects/<team>. teams.tf is kept in the main environment and in every environment that has one
-(`test`: the same data, another instance); an environment without one calls the folders it manages in its main.tf.
+environments/<env>/projects/<team>, environments/<env>/applications and portfolios (SQ-171; a sharing root's teams.tf
+calls them as module.own_applications and module.own_portfolios). teams.tf is kept in the main
+environment and in every environment that has one (`test`: the same data, another instance); an environment without
+one calls the folders it manages in its main.tf.
 A team in both data/projects and an environment's own projects/ fails.
 
 A key a root's catch-all map (unmanaged.auto.tfvars.json) holds and a team folder that root runs defines leaves the
@@ -90,13 +92,17 @@ def folder_files(rel: str, mods: dict[str, Json]) -> dict[str, str]:
     return out
 
 
-def teams(sources: dict[str, str]) -> str:
+def teams(sources: dict[str, str], views: tuple[str, ...] = ()) -> str:
     """A sharing root's teams.tf: one module per team folder it runs (team => source from the root module), and their
-    projects merged."""
+    projects merged; a module per view folder of its own (views: "applications", "portfolios"), reading the projects
+    and the catch-all's (local.view_projects, unmanaged.tf)."""
     names = sorted(sources)
     blocks = [block("module", [f"team_{ident(t)}"], [
         ("source", sources[t]), ("depends_on", Ref("[module.platform]")),
         ("gates", Ref("module.gates.all")), ("profiles", Ref("module.profiles.all")), ("conventions", Ref("module.platform.conventions"))]) for t in names]
+    apps = "merge(module.applications.all, module.own_applications.all)" if "applications" in views else "module.applications.all"
+    blocks += [block("module", [f"own_{k}"], [("source", f"./{k}"), ("projects", Ref("local.view_projects")),
+                                               ("applications", Ref(apps) if k == "portfolios" else None)]) for k in VIEWS if k in views]
     merged = lambda out: "merge(" + ", ".join(f"module.team_{ident(t)}.{out}" for t in names) + ")" if names else "{}"
     locals_ = "locals {\n  projects = " + merged("projects") + "\n  resolved = " + merged("resolved") + "\n}\n"
     return "\n".join([*blocks, locals_])
@@ -117,12 +123,12 @@ def all_files(repo: Repository) -> dict[str, str]:
     cfg = repo.cfg
     check_unique_keys(repo)
     out: dict[str, str] = {}
-    for d in [*(cfg.data / k for k in KINDS), *(t.path for t in repo.team_folders())]:
+    for d in [*(cfg.data / k for k in KINDS), *(t.path for t in repo.team_folders()), *(d for k in VIEWS for d in sorted(cfg.environments.glob(f"*/{k}")))]:
         if d.is_dir():
             out |= folder_files(d.relative_to(cfg.root).as_posix(), modules(d))
     out |= catch_all(repo)
     for env in repo.sharing():
-        out[(env / TEAMS).relative_to(cfg.root).as_posix()] = teams(team_sources(repo, env))
+        out[(env / TEAMS).relative_to(cfg.root).as_posix()] = teams(team_sources(repo, env), tuple(k for k in VIEWS if (env / k).is_dir()))
     return out
 
 

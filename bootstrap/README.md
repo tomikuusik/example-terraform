@@ -269,8 +269,9 @@ source_environment: test
    mise run tofu:plan -- test       # imports the platform and test's projects
    ```
 
-   Apply, delete `imports.tf` and commit. A view (application, portfolio) waits until its projects are all in
-   `data/projects`: `.bootstrap/test/reports/config.md` lists it. Operate test until its folders are the standard.
+   Apply, delete `imports.tf` and commit. A view (application, portfolio) goes to test's own
+   `environments/test/applications/` or `portfolios/` once its projects are all code in test, else it waits:
+   `.bootstrap/test/reports/config.md` lists it. Operate test until its folders are the standard.
 
    To start with every project in test's catch-all, set test's `unmanaged_rules` and onboard nothing first, then
    team by team:
@@ -297,7 +298,15 @@ source_environment: test
    so there is no difference report: the first prod plan shows any drift; review it, apply, delete `imports.tf`.
    A project only on prod stays in prod's catch-all.
 3. Promote team by team: `mise run project:promote -- test <team>`, as in step 4 of
-   [Onboard through test, then prod](#onboard-through-test-then-prod).
+   [Onboard through test, then prod](#onboard-through-test-then-prod). A view follows on its own once each of its
+   projects is in `data/projects` or prod's catch-all:
+
+   ```bash
+   mise run project:promote -- test --view shop   # environments/test/applications -> data/applications
+   mise run bootstrap -- all prod                 # prod has the view already: its import
+   mise run tofu:plan -- test                     # a move into module.applications, no change
+   mise run tofu:plan -- prod                     # imports the view, 0 to destroy
+   ```
 
 ### Start again: reset an environment
 

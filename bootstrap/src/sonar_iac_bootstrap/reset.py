@@ -2,9 +2,10 @@
 
   uv run sonar-iac-bootstrap reset [ENV] [--dry-run] [--force]      # mise run bootstrap:reset -- [ENV]
 
-For every environment: environments/<env>/imports.tf, unmanaged.auto.tfvars.json, its own team folders
-(environments/<env>/projects/<team>, from generate --into), .bootstrap/<env>/ and .reports/<env>/; its
-terraform.auto.tfvars.json goes back to the copy in .bootstrap/<env>/starter/ if the bootstrap wrote its host.
+For every environment: environments/<env>/imports.tf, unmanaged.auto.tfvars.json, its own team and view folders
+(environments/<env>/projects/<team>, applications/, portfolios/, from generate --into), .bootstrap/<env>/ and
+.reports/<env>/; its terraform.auto.tfvars.json goes back to the copy in .bootstrap/<env>/starter/ if the bootstrap
+wrote its host.
 For the source environment (source_environment of the settings, default: the main one) also the data, back to the
 starter: every team folder of data/projects, every object file of data/quality_gates, quality_profiles, applications
 and portfolios, then the generated files again (the folders' variables.tf / outputs.tf / terraform.tf, each teams.tf,
@@ -50,7 +51,8 @@ def state_resources(cfg: Config, env: str) -> int:
 def generated(cfg: Config, env: str, src: str) -> list[Path]:
     """What the bootstrap wrote for the environment and is on disk: files and whole folders; src: the source environment."""
     root = cfg.environment(env)
-    out = [root / IMPORTS, root / UNMANAGED, *(t.path for t in ProjectStore(cfg, root / "projects").teams()), Workspace.of(cfg, env).dir, cfg.reports / env]
+    out = [root / IMPORTS, root / UNMANAGED, *(t.path for t in ProjectStore(cfg, root / "projects").teams()), *(root / k for k in folders.VIEWS),
+           Workspace.of(cfg, env).dir, cfg.reports / env]
     if env == src:
         repo = Repository(cfg)
         out += [t.path for t in repo.projects.teams()]

@@ -155,14 +155,15 @@ PLATFORM = '''module "platform" {{
 
 
 def environment(layout: Layout) -> dict[str, str]:
-    """The environment's main.tf and outputs.tf; its teams.tf (sonar-iac folders) gives local.projects, local.resolved."""
+    """The environment's main.tf and outputs.tf; its teams.tf (sonar-iac folders) gives local.projects, local.resolved,
+    its unmanaged.tf local.view_projects (the projects and the catch-all's: what views may name)."""
     env_dir = layout.env_dir
     data = posixpath.relpath(layout.data, env_dir)
     platform = PLATFORM.format(source=posixpath.relpath(f"{layout.modules}/platform", env_dir))
     mods = [block("module", ["gates"], [("source", f"{data}/quality_gates")]),
             block("module", ["profiles"], [("source", f"{data}/quality_profiles")]),
-            block("module", ["applications"], [("source", f"{data}/applications"), ("projects", Ref("local.projects"))]),
-            block("module", ["portfolios"], [("source", f"{data}/portfolios"), ("projects", Ref("local.projects")),
+            block("module", ["applications"], [("source", f"{data}/applications"), ("projects", Ref("local.view_projects"))]),
+            block("module", ["portfolios"], [("source", f"{data}/portfolios"), ("projects", Ref("local.view_projects")),
                                              ("applications", Ref("module.applications.all"))])]
     return {f"{env_dir}/main.tf": platform + "\n" + "\n".join(mods),
             f"{env_dir}/outputs.tf": block("output", ["projects_resolved"], [

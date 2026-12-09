@@ -93,3 +93,44 @@ def test_promote_refuses(root: Path, setup: Callable[[Path], object], args: tupl
     with pytest.raises(SystemExit, match=message):
         promote(root, *args)
     assert (root / "environments/prod/unmanaged.auto.tfvars.json").read_text() == before and not (root / "environments/prod/moved_unmanaged.tf").exists()
+
+
+APP = 'module "app_1" {\n  source   = "../../../modules/application"\n  key      = "app:1"\n  name     = "App"\n  projects = [%s]\n}\n'
+
+
+def own_app(root: Path, *keys: str) -> None:
+    write(root / "environments/test/applications/app_1.tf", APP % ", ".join(f'var.projects["{k}"]' for k in keys))
+    cli.main(["--root", str(root), "folders"])
+
+
+def test_promote_view_moves_it_into_data(root: Path) -> None:
+    """SQ-171: k:a is in prod's catch-all, k:s in data/projects: every root has both."""
+    own_app(root, "k:a", "k:s")
+    assert 'module "own_applications" {\n  source   = "./applications"\n' in (root / "environments/test/teams.tf").read_text()
+    promote(root, "test", "--view", "app:1")
+    assert (root / "data/applications/app_1.tf").read_text() == (APP % 'var.projects["k:a"], var.projects["k:s"]').replace("../../../modules", "../../modules")
+    assert not (root / "environments/test/applications").exists() and "own_applications" not in (root / "environments/test/teams.tf").read_text()
+    assert (root / "environments/test/moved_projects.tf").read_text() == moved_block("module.own_applications.module.app_1", "module.applications.module.app_1")
+    assert '"app:1" = module.app_1.key' in (root / "data/applications/outputs.tf").read_text() and stale(at(root)) == {}
+
+
+def test_promote_view_waits_for_its_projects_in_prod(root: Path) -> None:
+    write(root / "environments/test/projects/t1/k_q.tf", f'module "k_q" {{\n  {SOURCE}\n  key  = "k:q"\n  name = "Q"\n}}\n')
+    own_app(root, "k:a", "k:q")
+    with pytest.raises(SystemExit, match="environments/prod has k:q neither in a team folder it runs nor in its catch-all"):
+        promote(root, "test", "--view", "app:1")
+    assert (root / "environments/test/applications/app_1.tf").exists() and not (root / "data/applications/app_1.tf").exists()
+    promote(root, "test", "t1")
+    promote(root, "test", "--view", "app:1")
+    assert (root / "data/applications/app_1.tf").exists()
+
+
+@pytest.mark.parametrize(("args", "message"), [
+    (("test",), "give a team folder or --view KEY"),
+    (("test", "t1", "--view", "app:1"), "give a team folder or --view KEY"),
+    (("test", "--view", "nope"), "no view 'nope' in environments/test/applications or portfolios"),
+])
+def test_promote_view_refuses(root: Path, args: tuple[str, ...], message: str) -> None:
+    own_app(root, "k:a")
+    with pytest.raises(SystemExit, match=message):
+        promote(root, *args)

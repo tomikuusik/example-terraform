@@ -60,10 +60,11 @@ def project_address(team: str, module: str) -> str:
     return f"module.team_{ident(team)}.module.{module}"
 
 
-def objects(model: dict[str, Json], tfvars: Json, written: Json | None = None) -> dict[Scope, list[tuple[str, Any]]]:
+def objects(model: dict[str, Json], tfvars: Json, written: Json | None = None, own: set[str] = set()) -> dict[Scope, list[tuple[str, Any]]]:
     """Per scope: (address prefix, object) of everything the data produce resources for. Mirrors the data folders'
     module names. written (generate-config's written.json): only the objects that run wrote, and the platform only
-    if it wrote the platform data (else it is onboarded already)."""
+    if it wrote the platform data (else it is onboarded already). own: the views in the root's own folders
+    (module.own_applications, module.own_portfolios)."""
     every = module_names(model)
     only = None if written is None else set(written["paths"])
     mods = {k: {p: m for p, m in v.items() if only is None or p in only} for k, v in every.items()}
@@ -71,17 +72,17 @@ def objects(model: dict[str, Json], tfvars: Json, written: Json | None = None) -
     profile_names = {(model[p]["language"], PurePosixPath(p).stem): model[p]["name"] for p in every["quality_profiles"]}
     out: dict[Scope, list[tuple[str, Any]]] = {Scope.PLATFORM: [(PLATFORM, tfvars)] if written is None or written["platform"] else []}
     for scope, root in ((Scope.GATE, "gates"), (Scope.PROFILE, "profiles"), (Scope.APPLICATION, "applications"), (Scope.PORTFOLIO, "portfolios")):
-        out[scope] = [(f"module.{root}.module.{m}.", Item(path, model[path])) for path, m in mods[scope.value].items()]
+        out[scope] = [(f"module.{'own_' * (path in own)}{root}.module.{m}.", Item(path, model[path])) for path, m in mods[scope.value].items()]
     out[Scope.PROJECT] = [
         (project_address(folder, m) + ".", ProjectItem([model.get(f"data/projects/{folder}/_team.yml") or {}, model[path]], tfvars, gate_names, profile_names))
         for k, members in mods.items() if k.startswith("projects/") for folder in [k.split("/", 1)[1]] for path, m in members.items()]
     return out
 
 
-def planned(model: dict[str, Json], tfvars: Json, written: Json | None = None) -> list[tuple[str, str, Json]]:
+def planned(model: dict[str, Json], tfvars: Json, written: Json | None = None, own: set[str] = set()) -> list[tuple[str, str, Json]]:
     """(address, resource type, attribute values) of every resource the data produce - what a plan against an
     empty state would create: each object of a scope through the kinds of that scope, in the registry's order."""
-    scopes = objects(model, tfvars, written)
+    scopes = objects(model, tfvars, written, own)
     return [(f"{prefix}{kind.type}.{kind.name}{index}", kind.type, values)
             for scope, kinds in groupby(KINDS, key=lambda k: k.scope) for group in [list(kinds)]
             for prefix, obj in scopes[scope] for kind in group for index, values in kind.instances(obj)]
@@ -92,6 +93,12 @@ def in_data(cfg: Config, model: dict[str, Json]) -> Json:
     source's own team folders."""
     mods, layout = module_names(model), Layout.of(cfg)
     return {"platform": True, "paths": sorted(p for v in mods.values() for p in v if (cfg.root / out_file(p, mods, layout)).exists())}
+
+
+def own_views(root: Path, model: dict[str, Json]) -> set[str]:
+    """The model's views whose file is in the root's own applications/ or portfolios/ (SQ-171)."""
+    mods = module_names(model)
+    return {p for k in ("applications", "portfolios") for p, m in mods[k].items() if (root / k / f"{m}.tf").exists()}
 
 
 def classify(creates: list[tuple[str, str, Json]], snap: Snapshot) -> dict[str, list[Any]]:
@@ -154,9 +161,10 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
         write_own(cfg, ws, env, own_values(snap))
         print(f"wrote {env}'s own host and URLs into {cfg.environment(env) / ENV_FILE}")
         tfvars = load_platform(cfg, env)
-    creates = planned(data, tfvars, staged)
+    root = cfg.environment(env)
+    creates = planned(data, tfvars, staged, own_views(root, data))
     if env != src and ws.model.exists():
-        creates += planned(json.loads(ws.model.read_text()), tfvars, json.loads(ws.written.read_text()))
+        creates += planned(own := json.loads(ws.model.read_text()), tfvars, json.loads(ws.written.read_text()), own_views(root, own))
     result = classify(creates, snap)
     moved = cfg.environment(env) / folders.MOVED_UNMANAGED
     if targets := set(re.findall(r"^  to   = (.+)$", moved.read_text(), re.M)) if moved.exists() else set():

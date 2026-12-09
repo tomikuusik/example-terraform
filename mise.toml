@@ -29,7 +29,7 @@ description = "Change a project key in place: file, file name, applications / po
 run = "uv run sonar-iac rename"
 
 [tasks."project:promote"]
-description = "Move an environment's own team folder to data/projects, its keys out of every catch-all map, with moved blocks. Usage: mise run project:promote -- ENV TEAM"
+description = "Move an environment's own team folder to data/projects, its keys out of the catch-all, with moved blocks; or a view to data/. Usage: mise run project:promote -- ENV TEAM | ENV --view KEY"
 run = "uv run sonar-iac promote"
 
 [tasks."project:cleanup"]

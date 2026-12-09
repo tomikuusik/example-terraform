@@ -66,7 +66,7 @@ class Generator:
                          f"{sum(len(v) for k, v in folders.items() if not k.startswith('_'))} in {sum(1 for k in folders if not k.startswith('_'))} service folders")
 
         self.platform.views()
-        self.views_wait({p["key"] for ms in folders.values() for p in ms} | set(self.onboarding.onboarded))
+        self.views_wait({p["key"] for ms in folders.values() for p in ms} | set(self.onboarding.onboarded) | (self.shared.keys if self.shared else set()))
         host = self.snap["instance.json"].get("host")
         tfvars = ({"sonar_host": host} if host else {}) | {
             "permission_template_name": conventions.template,

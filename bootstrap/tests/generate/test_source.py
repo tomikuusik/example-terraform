@@ -111,3 +111,19 @@ def test_a_team_onboarded_after_the_catch_all_moves_out_of_it(root: Path) -> Non
     imports = (root / "environments/test/imports.tf").read_text()
     assert "to = module.team_s42.module.org_one.sonarqube_project.this\n" not in imports, "in the state already, through the move"
     assert "to = module.team_s42.module.org_one." in imports, "the rest of the project is adopted"
+
+
+def test_a_view_over_the_sources_own_projects_goes_to_its_own_folder(root: Path) -> None:
+    """SQ-171: app names org:one, which is code only in test's own folders: test's own applications/, never data/."""
+    (root / "environments/test/teams.tf").write_text("")
+    run(root, "generate-config", "--onboard", "none")
+    assert not (root / "environments/test/applications").exists() and not (root / "data/applications/app.tf").exists(), "org:one is no code yet"
+    run(root, "generate-config", "--onboard", "s42")
+    app = (root / "environments/test/applications/app.tf").read_text()
+    assert '  source     = "../../../modules/application"\n' in app and '[var.projects["org:one"]]' in app, app
+    assert not (root / "data/applications/app.tf").exists()
+    assert 'module "own_applications" {\n  source   = "./applications"\n  projects = local.view_projects\n}\n' in (root / "environments/test/teams.tf").read_text()
+    run(root, "generate-imports", "--env", "test")
+    assert 'to = module.own_applications.module.app.sonarqube_application.this\n  id = "app"' in (root / "environments/test/imports.tf").read_text()
+    run(root, "reset", "test", "--force")
+    assert not (root / "environments/test/applications").exists() and "own_applications" not in (root / "environments/test/teams.tf").read_text()

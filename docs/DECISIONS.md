@@ -2,6 +2,18 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: a root's own views, promoted into `data/` (SQ-171)
+
+| Decision | Why |
+|---|---|
+| Views read `local.view_projects` (in `unmanaged.tf`): `local.projects` and `module.unmanaged.keys`. `main.tf` of every sharing root and the bootstrap's `main.tf` pass it to `data/applications` and `data/portfolios`. | A view may name a catch-all project; `unmanaged.tf` is in every sharing root, `main.tf` must stay the same in all of them. |
+| A root's own `applications/` and `portfolios/` are called from its generated `teams.tf` as `module.own_applications` and `module.own_portfolios`; own portfolios get `merge(module.applications.all, module.own_applications.all)`. | No hand edit of `main.tf`, which every sharing root shares; the folders exist only in some roots. |
+| `generate --into` (and a source other than prod) writes a view to the root's own folders when it is not in `data/` and names a project or an application `data/` lacks; a view over `data/` only stays `data/`'s. The run's "Views waiting" section is now the own run's. | A view over `data/projects` alone is written to `data/` by the data run; two copies would be two objects with one key. |
+| A view is promoted on its own: `promote ENV --view KEY`, not with its team. It keeps its module name (refused on a clash) and gets a `moved` block from `module.own_<kind>` in the root's `moved_projects.tf`. | Each view is its own change to prod; the name keeps `generate-imports`'s address (`in_data`, from the model) right. The move is one-time, as the other blocks of that file. |
+| `promote --view` checks every sharing root: each project in a team folder it runs or in its catch-all map; a portfolio's applications in `data/applications`. | Prod's check is the item's; another sharing root would fail its plan on the same missing key. |
+| Prod adopts a promoted view through the bootstrap (`mise run bootstrap -- all prod`: `generate-imports` imports every `data/` object prod has; an import of an object in the state is a no-op). Not a hand-written import in `promote`. | `promote` cannot know whether prod has the view (local files only); the bootstrap reads prod. Owner may prefer another path (e.g. views in the catch-all). |
+| `reset ENV` also deletes the root's own `applications/` and `portfolios/`. | They are bootstrap output, as its own team folders. |
+
 ## 2026-12-09: `folders` moves keys out of a catch-all (SQ-170)
 
 | Decision | Why |

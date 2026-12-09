@@ -1,5 +1,14 @@
 mock_provider "sonarqube" {}
 
+override_module {
+  target  = module.unmanaged
+  outputs = { keys = ["acme:legacy"] }
+}
+
+variables {
+  unmanaged = { "acme:legacy" = { name = "Legacy", visibility = "private" } }
+}
+
 run "plan" {
   command = plan
 
@@ -26,5 +35,9 @@ run "plan" {
   assert {
     condition     = jsonencode(module.applications.all) == jsonencode({ shop = "shop" }) && jsonencode(module.portfolios.all) == jsonencode({ everything = "everything" })
     error_message = "the application and the portfolio: ${jsonencode([module.applications.all, module.portfolios.all])}"
+  }
+  assert {
+    condition     = jsonencode(module.own_applications.all) == jsonencode({ mine = "mine" }) && local.view_projects["acme:legacy"] == "acme:legacy"
+    error_message = "the root's own application, over a team's project and a catch-all project: ${jsonencode(module.own_applications.all)}"
   }
 }

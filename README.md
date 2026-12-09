@@ -135,6 +135,7 @@ SonarQube, you keep editing it in the UI, and only three rules are enforced. Onb
 |---|---|
 | `data/projects/<team>/<KEY>.tf` | Onboarded on every environment. Change it with a pull request ([Change a project](#edit-the-project-file)). |
 | `environments/test/projects/<team>/<KEY>.tf` | Onboarded on `test` only, waiting for promotion. Prod still holds it in the catch-all. |
+| `environments/test/applications/<key>.tf`, `portfolios/<key>.tf` | A view managed on `test` only; promoted on its own once each of its projects is in `data/projects` or prod's catch-all. |
 | The key in `environments/prod/unmanaged.auto.tfvars.json`, and an onboarding link on the project in SonarQube | Not onboarded on prod: in the catch-all. |
 
 #### What the catch-all does to your project
@@ -413,7 +414,7 @@ Every command that touches one instance takes the environment; without one it is
 | `mise run tofu:init`, `tofu:check`, `tofu:plan`, `tofu:apply -- <env>` (`bin/tofu-*`) | Required. |
 | `mise run plan:csv -- [<env>]` | `environments/<env>/plan.json` to `.reports/<env>/plan.csv`. |
 | `mise run bootstrap -- <step> [<env>]`, `mise run moved:generate -- [--env <env>]` | `.bootstrap/<env>/`, `environments/<env>/imports.tf` ([Bootstrap](bootstrap/README.md#bootstrap-another-environment)). |
-| `mise run project:promote -- <env> <team>` (`sonar-iac promote`) | Moves `environments/<env>/projects/<team>` to `data/projects/<team>` and its keys out of every sharing root's `unmanaged.auto.tfvars.json`, with `moved` blocks ([Tools reference](docs/TOOLS.md#projectpromote)). |
+| `mise run project:promote -- <env> <team>` (`sonar-iac promote`) | Moves `environments/<env>/projects/<team>` to `data/projects/<team>` and its keys out of every sharing root's `unmanaged.auto.tfvars.json`, with `moved` blocks; `-- <env> --view <key>` moves an application or portfolio of `environments/<env>/applications/` or `portfolios/` to `data/` ([Tools reference](docs/TOOLS.md#projectpromote)). |
 | `bin/sonar-usage [<env>]`, `bin/environments [<env>]` | The instance's project list; the environments `ci.yml` must have a job for. |
 | CI | One job per environment. |
 
@@ -637,7 +638,7 @@ Where a file goes. Every tracked top-level entry is in this table (`tests/test_l
 | `modules/` | The OpenTofu modules the data files call: one object each, and `platform`. | `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tf`, a `tests/` with `tofu test` cases; no provider block, no data. |
 | `environments/` | One root module per SonarQube instance (`prod` and `test`; `example` is the sample), and `base.tfvars.json`, the platform data every environment starts from. | An environment holds only what differs: backend, `terraform.auto.tfvars.json`, its own `projects/`, `secrets.enc.json`. `base.tf` and `variables.tf` are the same in every environment. |
 | `src/sonar_iac/` | The day-to-day tools: the package behind `sonar-iac` ([Tools reference](docs/TOOLS.md)). | One module per command or job; local files only, never OpenTofu, never SonarQube; never imports the bootstrap. |
-| `tests/` | The tests of `src/sonar_iac/` (`test_<module>.py`) and of the scripts (`tests/bin/`); `fixtures/wiring`, a fake repository whose `environments/prod` links to the real root's files and plans filled data folders (one gate, one profile, two team folders, an application, a portfolio) in its `tofu test`. | pytest; fake data only; shared fixtures in `conftest.py`, shared text in `helpers.py`. A fixture's generated files are those of `sonar-iac --root <fixture> folders` (`test_folders.py` checks it). |
+| `tests/` | The tests of `src/sonar_iac/` (`test_<module>.py`) and of the scripts (`tests/bin/`); `fixtures/wiring`, a fake repository whose `environments/prod` links to the real root's files and plans filled data folders (one gate, one profile, two team folders, an application, a portfolio, a catch-all project and an application of the root's own) in its `tofu test`. | pytest; fake data only; shared fixtures in `conftest.py`, shared text in `helpers.py`. A fixture's generated files are those of `sonar-iac --root <fixture> folders` (`test_folders.py` checks it). |
 | `bootstrap/` | The one-time bootstrap, whole: the package `sonar_iac_bootstrap` (`src/`), its tests, `bootstrap.yaml`, its mise tasks and shell scripts ([Bootstrap](bootstrap/README.md)). | Reads SonarQube and GitHub with GET only. Nothing outside the folder depends on it: delete it when done. |
 | `bin/` | Every script, and so every step of CI: the checks (`check`, `test`), OpenTofu per environment (`tofu-init`, `tofu-check`, `tofu-plan`, `tofu-drift`, `tofu-apply`, `tofu-state`, with `tofu-functions.sh`, and what they call: `summary`, `project-guard`, `plan-file`), the issue and cleanup steps (`issue-request`, `cleanup-request`, `cleanup-scan`, `sonar-usage`), the list of environments `ci.yml` is checked against (`environments`), GitHub's side (`gh-pull-request`, `gh-cleanup-issues`) and `in-image`, which runs any of them in the image ([Scripts](#scripts)). | Bash, no extension unless sourced; runs the same on a machine, in the image and in CI; the only place that runs `tofu`, and (`gh-*`) the only place that talks to GitHub. shellcheck and `tests/bin/` cover it. |
 | `.github/` | The issue form (generated) and the workflows. | A workflow only says when, with which secrets and in which order: each step is one `bin/` script, in the image where it can be. |
@@ -662,6 +663,7 @@ no header comment; `mise run check` runs `folders --check` and `issue-form --che
 | `environments/<env>/imports.tf` | The bootstrap's `generate` (`sonar-iac-bootstrap generate-imports`) |
 | `environments/<env>/unmanaged.auto.tfvars.json` | The bootstrap's `generate` (`sonar-iac-bootstrap generate-unmanaged`); `mise run folders` drops the keys a team folder of the root defines |
 | `environments/<env>/moved_unmanaged.tf` (appended; the moves stay once applied) | `mise run folders`: the moves of each key it drops from the root's map |
+| `environments/<env>/applications/`, `portfolios/` (once, then edited by hand) | The bootstrap's `generate --into <env>`, or with a source other than prod |
 | `environments/<env>/projects/<team>/` (once, then edited by hand) | The bootstrap's `generate --into <env>` (`INTO=<env>`) |
 | `environments/<env>/moved.tf` (between its markers), `moved_imports.tf` | `mise run moved:generate` (`sonar-iac-bootstrap moved`) |
 | `environments/<env>/.terraform.lock.hcl` | `tofu init` (`bin/tofu-init`) |
@@ -682,7 +684,8 @@ Local output is git-ignored and never committed:
 | `environments/base.tfvars.json` | The platform data every environment starts from, one root variable each (types in `variables.tf`): `permission_sets`, `standard_groups` (also the default permission template), `standard_tags`, `project_key_pattern`; global settings `settings` (`sonar.auth.*` included), `multi_settings`, `field_settings`; `secured_setting_keys`; `new_code_period`; `alm` (GitHub integrations with `url`, `app_id`, `client_id`, or `managed = false`); `permission_template_name`. Written by the bootstrap from the instance it reads, then edited by hand; the instance's own `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl` go to `environments/prod/terraform.auto.tfvars.json` instead. Each environment's `terraform.auto.tfvars.json` overrides it (`base.tf`). No secrets. |
 | `data/quality_gates/<slug>.tf` | One gate per file, one `module` block (`_2`, `_3`, … when two names give the same slug); `outputs.tf` lists them as `all`. At most one has `is_default` (a second fails at plan); with none, the built-in default stays. |
 | `data/quality_profiles/<language>_<slug>.tf` | One profile per file: name, parent (a managed parent as `module.<x>.name`), default, editors, `activate` (rule key to `severity` / `params` where they differ from the rule's default) and `deactivate` (parent rules turned off). The apply reverts a rule changed in the UI. |
-| `data/applications/`, `data/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). Applied as they are; on a lower edition the apply fails. |
+| `data/applications/`, `data/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). Applied as they are; on a lower edition the apply fails. A view may name a project of a team folder or of the root's catch-all. |
+| `environments/<env>/applications/`, `environments/<env>/portfolios/` | The root's own views, waiting for promotion (`module.own_applications`, `module.own_portfolios` in `teams.tf`): written by the bootstrap's `generate --into` while one of their projects is code only in that root. |
 | `data/projects/s<service_id>/` | The projects of one service, from the GitHub match; a module the environment calls as `team_s<service_id>`. `_team.tf` holds `local.team`, the values its projects share; each project file names the ones it uses. |
 | `data/projects/_cleanup/` | No analysis within `cleanup_after_days`, or never analyzed: candidates for deletion. |
 | `data/projects/_conflict/` | Ambiguous GitHub match: one key, several repositories, or several keys (`FOO:pay`, `FOO_pay`) for one repository. Generated anyway; fix by hand (`.bootstrap/prod/reports/match.md`). |
@@ -822,8 +825,10 @@ merged in `base.tf`; environment resources that need it use `local.*`. It calls 
    standard groups and tags, permission sets into permissions. It waits for `module.platform`
    (`depends_on`), so new projects get the template's grants and bindings find their integration. The teams'
    `projects` outputs merge into `local.projects`.
-4. `data/applications` and `data/portfolios` take `local.projects` (and the applications), so a view
-   refers to each project as `var.projects["KEY"]`.
+4. `data/applications` and `data/portfolios` take `local.view_projects` (and the applications), so a view
+   refers to each project as `var.projects["KEY"]`. `local.view_projects` (`unmanaged.tf`) is `local.projects`
+   and the catch-all's keys: a view may name a project not onboarded yet. A root's own `applications/` and
+   `portfolios/` take the same map; its own portfolios also get its own applications.
 
 `tofu validate` checks every reference: a gate, profile, project or parent that doesn't exist fails it.
 

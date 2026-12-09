@@ -27,11 +27,11 @@ module "profiles" {
 
 module "applications" {
   source   = "../../data/applications"
-  projects = local.projects
+  projects = local.view_projects
 }
 
 module "portfolios" {
   source       = "../../data/portfolios"
-  projects     = local.projects
+  projects     = local.view_projects
   applications = module.applications.all
 }

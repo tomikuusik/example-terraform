@@ -15,13 +15,15 @@ the rest; a project added to a team folder on disk gets its own values in full. 
 and what --onboard adds; a project on disk keeps its folder.
 --into ENV (SQ-159) writes the projects into that environment's own team folders, environments/<env>/projects/<team>/,
 from its own raw data (<bootstrap_dir>/<env>/raw/sonarqube), placed with the main environment's GitHub match; its
-workspace records them for generate-imports --env ENV. Gates, profiles, views and the platform data stay the ones of
-data/: a project in data/projects is left out, and one whose team is in data/projects or that names a gate or profile
-data/ does not define is reported, not written. --onboard and --force work as for the main environment.
+workspace records them for generate-imports --env ENV. Gates, profiles and the platform data stay the ones of data/:
+a project in data/projects is left out, and one whose team is in data/projects or that names a gate or profile data/
+does not define is reported, not written. A view (application, portfolio) not in data/ whose projects are all code in
+that root (data/projects and its own folders), and that names one data/ lacks, goes to its own applications/ or
+portfolios/ (SQ-171). --onboard and --force work as for the main environment.
 A source environment other than the main one (source_environment of the settings, SQ-167) does both in one run: the
 platform data, gates, profiles and the views whose projects are all in data/projects (as --onboard none), its own
-host and URLs into its terraform.auto.tfvars.json, then its projects into its own team folders (as --into), never
-into data/projects: they reach it only by sonar-iac promote.
+host and URLs into its terraform.auto.tfvars.json, then its projects and views into its own folders (as --into),
+never into data/: they reach it only by sonar-iac promote.
 Everything that cannot be expressed in the data files is listed in .bootstrap/<env>/reports/config.md -
 read it before planning.
 """
@@ -35,7 +37,7 @@ from sonar_iac.command import Command
 from sonar_iac.config import Config
 from sonar_iac.repository import ProjectStore
 from sonar_iac_bootstrap.generate.config.onboarding import Onboarding
-from sonar_iac_bootstrap.generate.config.run import VIEWS_WAITING, Generator
+from sonar_iac_bootstrap.generate.config.run import Generator
 from sonar_iac_bootstrap.generate.config.shared import Shared
 from sonar_iac_bootstrap.generate.config.write import Writer
 from sonar_iac_bootstrap.lib.snapshot import Snapshot
@@ -71,19 +73,13 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     if not props_file.exists():
         print(f"note: {props_file} not found - no sof_code / service_id (run the GitHub fetch + transform steps first)")
     writer = Writer(cfg, ws)
-    waiting = None
     if own and not into:
-        platform = Generator(snap, settings, properties, Onboarding.from_disk(ProjectStore(cfg), "none", args.force)).run()
-        writer.write(platform, report, args.force, src)
-        waiting = platform.report.sections.get(VIEWS_WAITING)
+        writer.write(Generator(snap, settings, properties, Onboarding.from_disk(ProjectStore(cfg), "none", args.force)).run(), report, args.force, src)
     shared = Shared.from_disk(cfg) if own else None
     store = ProjectStore(cfg, cfg.environment(own) / "projects") if own else ProjectStore(cfg)
     onboarding = Onboarding.from_disk(store, args.onboard, args.force)
     result = Generator(snap, settings, properties, onboarding, shared).run()
     if own and shared:
-        if not into:
-            result.report.sections.pop(VIEWS_WAITING, None)
-            result.report.sections |= {VIEWS_WAITING: waiting} if waiting else {}
         writer.write_into(result, report, args.force, own, shared)
     else:
         writer.write(result, report, args.force, src)

@@ -45,7 +45,6 @@ Rules:
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
-| SQ-171 | Test's own applications and portfolios, promoted into `data/` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-172 | Migrate an existing state into the test-first flow with the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-173 | `bin/` runs OpenTofu only; the tools live in `tools/` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -110,19 +109,6 @@ Rules:
 | **Why** | The owner's instances are `test` and `prod`; test is a copy of prod's database and is where the solution is tried first. |
 | **Notes** | Owner, 2026-12-09: rename `main` to `prod` now (SQ-166); test and prod databases are copies, so no difference report: the first prod plan shows any drift and the owner reviews it; projects only on prod go to prod's catch-all. The owner copies this repository's changes into another repository whose prod must keep working until the cut-over; nothing here targets that prod. Checked on the testbed with SQ-162. |
 | **Done when** | SQ-166 to SQ-168 are closed and the flow is in `docs/maintainer-guide/bootstrap/onboarding.md`; the testbed run of SQ-162 follows this order. |
-| **Created** | 2026-12-09 |
-| **Type** | feature |
-
-### SQ-171: Test's own applications and portfolios, promoted into `data/`
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | Applications and portfolios are generated only into `data/applications` / `data/portfolios`, and only once all their projects are in `data/projects` (`run.py` `views_wait`), so with test as the source they are never written. Give a root its own `environments/<env>/applications/` and `portfolios/`, called from its root as `data/` ones are; the bootstrap's `generate --into` writes a view there once all its projects are code in that root; `promote` (and `folders`) move a view into `data/` once each of its projects is in prod: promoted, or still in prod's catch-all. A view may therefore refer to a catch-all project (`module.unmanaged` keys joined into the map views read). |
-| **Why** | The owner's phase 3 manages applications and portfolios in test; phase 4 propagates them to prod gradually. |
-| **Links** | parent: SQ-165 · blocked-by: SQ-170 |
-| **Notes** | Owner, 2026-12-09. Views keep their edition rules (applications Developer+, portfolios Enterprise+). |
-| **Done when** | Bootstrap and tool tests: a view whose projects are in test's own folders is written to `environments/test/applications/`; `promote` moves it into `data/applications/` and refuses while one of its projects is neither in `data/projects` nor in prod's catch-all; `tofu test` plans a view over a catch-all project. |
 | **Created** | 2026-12-09 |
 | **Type** | feature |
 
