@@ -66,3 +66,12 @@ def test_parse_body_refuses_a_repeated_label(root: Path) -> None:
     body = "### Action\n\ncreate\n\n### Why?\n\nx\n### Action\n\ndelete\n### Project key\n\nacme:victim\n"
     with pytest.raises(RequestError, match="'Action' appears twice"):
         parse_body(body, form)
+
+
+@pytest.mark.parametrize("teams", [[], ["s1", "s2"]])
+def test_form_has_no_anchor_and_no_empty_dropdown(root: Path, teams: list[str]) -> None:
+    text = build_issue_form(collect(at(root)) | {"teams": teams})
+    assert "&id" not in text and "*id" not in text, text
+    dropdowns = [f for f in yaml.safe_load(text)["body"] if f["type"] == "dropdown"]
+    assert all(f["attributes"]["options"] for f in dropdowns)
+    assert ({"team", "new_team"} <= {f["id"] for f in dropdowns}) == bool(teams)

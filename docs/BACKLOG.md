@@ -59,7 +59,6 @@ Rules:
 | SQ-150 | Verify on the testbed what the mock provider cannot show | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-129 | A second `generate` run loses the imports of the first | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | SQ-130 | Reserved names: a key or name that equals a generated file or a data kind is lost | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-131 | The generated issue form has an empty dropdown and a YAML anchor | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-133 | Rename and delete drop the other blocks of an application or portfolio file | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-135 | Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-136 | `moved` blocks pile up and break a later create of an old key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -273,16 +272,6 @@ Rules:
 | **Why** | The object is silently dropped or becomes invisible to rename and delete; `teams.tf` passes inputs the folder does not declare. |
 | **Notes** | Ponytail audit 2026-12-08 (#3: key `moved` reproduced), Clean maintainability review 2026-12-08 (L1: team `applications` reproduced). |
 | **Done when** | Tests: create with each reserved key is refused; the bootstrap renames such a file; a team named `applications` is refused. |
-
-### SQ-131: The generated issue form has an empty dropdown and a YAML anchor
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | `.github/ISSUE_TEMPLATE/sonarqube-project.yml` has `options: &id001 []` and `options: *id001`: PyYAML writes the shared list as an anchor, and with no team folder the list is empty. GitHub requires at least one option. Dump a copy of the list for each dropdown, and leave out the team dropdowns while there are no teams. |
-| **Why** | GitHub likely refuses the form, so the first team cannot be requested through it. |
-| **Notes** | Ponytail audit 2026-12-08 (#4); the anchor and the empty list are confirmed in the committed file. GitHub's behaviour is not checked (SQ-97 runs the flow). |
-| **Done when** | The generated form has no `&` / `*` anchor and no empty `options`; a test checks both. |
 
 ### SQ-133: Rename and delete drop the other blocks of an application or portfolio file
 

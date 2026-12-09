@@ -53,6 +53,7 @@ def unread(data_dir: Path) -> list[Path]:
 
 
 def build_issue_form(d: Json) -> str:
+    """The form as YAML: no anchors, and no team dropdowns while there is no team (GitHub needs an option)."""
     def dropdown(id_: str, label: str, options: list[str], required: bool = False, description: str = "") -> Json:
         return {
             "type": "dropdown",
@@ -78,9 +79,10 @@ def build_issue_form(d: Json) -> str:
             dropdown("action", "Action", list(ACTIONS), True,
                      "delete stops managing the project (it stays in SonarQube); rename and move keep its history; "
                      "team creates a team folder with the values below as its projects' shared values"),
-            dropdown("team", "Team folder", d["teams"], description="Every action but team; rename / move / delete: the team the project is in now"),
+            *([dropdown("team", "Team folder", list(d["teams"]), description="Every action but team; rename / move / delete: the team the project is in now")]
+              if d["teams"] else []),
             text("team_name", "New team folder", "team only: lower-case letters, digits and _, e.g. s4711 or payments"),
-            dropdown("new_team", "Move to team", d["teams"], description="move only"),
+            *([dropdown("new_team", "Move to team", list(d["teams"]), description="move only")] if d["teams"] else []),
             text("key", "Project key", "<org>:<repo_name>, e.g. my-org:my-repo; every action but team"),
             text("new_key", "New project key", "rename only"),
             text("name", "Project name", "Display name; create only (later, rename in the SonarQube UI)"),

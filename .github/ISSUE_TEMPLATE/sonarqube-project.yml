@@ -18,27 +18,11 @@ body:
     - team
   validations:
     required: true
-- type: dropdown
-  id: team
-  attributes:
-    label: Team folder
-    description: 'Every action but team; rename / move / delete: the team the project is in now'
-    options: &id001 []
-  validations:
-    required: false
 - type: input
   id: team_name
   attributes:
     label: New team folder
     description: 'team only: lower-case letters, digits and _, e.g. s4711 or payments'
-  validations:
-    required: false
-- type: dropdown
-  id: new_team
-  attributes:
-    label: Move to team
-    description: move only
-    options: *id001
   validations:
     required: false
 - type: input
