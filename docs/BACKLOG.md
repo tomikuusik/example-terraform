@@ -67,7 +67,6 @@ Rules:
 | SQ-116 | Bootstrap internals: typed step calls, HCL-era model keys, smaller writer | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-117 | Stale references in code and docs | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-118 | Small code cleanups and a wider ruff rule set | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
-| SQ-119 | Tests depend on the developer's mise and on import-time state | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-120 | `bin/check`: show the failing tofu test, cache providers | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-122 | Cleanup flow gaps: exemptions re-checked, no silent issue cap | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-123 | Data format: HCL module per file, or data files with `for_each` | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
@@ -79,7 +78,6 @@ Rules:
 | SQ-105 | The CLI prints tracebacks on ordinary bad input | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-107 | Encrypt plans with OpenTofu's native encryption and delete `bin/plan-file` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-97 | First run of the rebuilt workflows on GitHub | ![waiting](badges/waiting.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
-| SQ-71 | `tests/bin/test_bin.py` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create managed quality profiles after the managed profile they inherit from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-44 | Weekly cleanup scan workflow: one issue per candidate | ![waiting](badges/waiting.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
@@ -339,16 +337,6 @@ Rules:
 | **Notes** | Maintainability review 2026-12-08 (Low). Taste where noted in the review. Also: `resources.import_id` is called only by tests; `FORCE=0` / `NO_GITHUB=false` count as set (`bootstrap/.../cli.py`); `VIEWS` names two different constants (Clean maintainability review 2026-12-08 L2, Taste; Ponytail audit 2026-12-08 #18). |
 | **Done when** | `uv run ruff check` with the new rules passes; no duplicate definitions left. |
 
-### SQ-119: Tests depend on the developer's mise and on import-time state
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `tests/bin/test_bin.py` runs `mise which jq` at import, so a missing tool or an untrusted copy breaks collection of the whole file; `common.py` `RUN_STAMP` is fixed at import. Resolve tools lazily in a fixture that skips with a reason; compute the stamp per run. |
-| **Why** | In a copy without trusted mise the file fails to collect and nothing in it runs; SQ-71 is in the same file. |
-| **Notes** | Maintainability review 2026-12-08 (Low), Sceptical review 2026-12-08 (#15, reproduced). |
-| **Done when** | `uv run pytest -k other` passes on a machine without mise; `bin/test` in the image collects every test. |
-
 ### SQ-120: `bin/check`: show the failing tofu test, cache providers
 
 | | |
@@ -458,16 +446,6 @@ Rules:
 | **Why** | What only GitHub decides is unproven: `secrets: inherit` reaching a called job's GitHub Environment, the artifact of a hidden folder, `gh pr create` from a detached checkout, buildah on the runner. A broken apply path blocks every change. |
 | **Notes** | Waits on the user, who runs every GitHub operation: create the GitHub Environments `main-plan`, `main`, `test-plan`, `test` (README, Set up once), then a pull request, a push to `main` and one issue of each kind. Also confirm SQ-102 and SQ-103 (done in code, not run): a PR plan does not cancel a pending apply; `main` runs after `test`, is skipped after a failed `test`, and a manual run with `environment` `main` runs it alone; the sealed plan lasts the approval wait. |
 | **Done when** | Each workflow ran once with the expected result, or its failure is filed. |
-
-### SQ-71: `tests/bin/test_bin.py` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | The first `require_secrets` case listed `secured_settings["a.secured"]` as missing although `TF_VAR_secured_settings` set it; `alm_secrets` in the same call was read right. |
-| **Why** | A flaky check hides real failures, and the same code guards CI. |
-| **Notes** | Seen 2026-12-08, each time on the first test run after an edit or `mise run check`; never with `bash -x`, nor in 40+ runs in a loop. Ruled out: the system `jq` (1.8.1, same result), `secret_value`, the env passed. 2026-12-08, on pytest (SQ-85): not seen in about 70 runs of `tests/bin`, 4 of them in the image without mise, in a worktree without `.mise.local.toml`. A clue, not verified: that file sets `TF_VAR_secured_settings` (to another key) and not `TF_VAR_alm_secrets`, which fits a value replaced by mise's environment; and `jq` through the mise shim fails outright when the test replaces `HOME`. Try to reproduce with and without the file. |
-| **Done when** | The cause is found and fixed, or 200 runs of `uv run pytest tests/bin -k require_secrets` pass in a row. |
 
 ### SQ-54: Schema-check environment project files against their own environment's platform data
 

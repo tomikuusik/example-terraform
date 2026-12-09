@@ -12,3 +12,11 @@ def test_keep_history(tmp_path: Path) -> None:
 def test_load_yaml(tmp_path: Path) -> None:
     (tmp_path / "d.yaml").write_text("b: 1\na: ü\n")
     assert load_yaml(tmp_path / "d.yaml") == {"b": 1, "a": "ü"}
+
+
+def test_keep_history_puts_one_run_in_one_folder(tmp_path: Path) -> None:
+    a, b = tmp_path / "a.md", tmp_path / "b.csv"
+    a.write_text("a")
+    b.write_text("b")
+    first = keep_history(a, b)
+    assert (first.parent / "b.csv").read_text() == "b"

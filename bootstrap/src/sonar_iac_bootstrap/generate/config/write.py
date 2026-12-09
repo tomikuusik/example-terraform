@@ -90,8 +90,7 @@ class Writer:
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text("\n".join(lines))
         write_needs_rename(result.report, report.parent / "needs_rename.csv")
-        keep_history(report)
-        keep_history(report.parent / "needs_rename.csv")
+        keep_history(report, report.parent / "needs_rename.csv")
 
 
 def write_needs_rename(report: Report, path: Path) -> None:

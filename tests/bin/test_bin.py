@@ -55,19 +55,25 @@ def fake_repo(tmp: Path, backend: str = "art.example-x.com") -> Path:
 
 def real_bin(tool: str) -> str:
     """The folder of the tool's binary. On a machine `mise which` finds it behind the shim, which needs the real
-    HOME that the tests replace; in the image there is no mise and the binary is on PATH."""
-    found = subprocess.run(["mise", "which", tool], check=True, capture_output=True, text=True).stdout.strip() if shutil.which("mise") else shutil.which(tool)
-    assert found, f"{tool} is not installed"
+    HOME that the tests replace; in the image there is no mise and the binary is on PATH. Skips the test when the
+    tool cannot be found."""
+    found = None
+    if shutil.which("mise"):
+        found = subprocess.run(["mise", "which", tool], capture_output=True, text=True).stdout.strip() or None
+    found = found or shutil.which(tool)
+    if not found:
+        pytest.skip(f"{tool} is not installed (no mise, or an untrusted mise.toml, and not on PATH)")
     return str(Path(found).parent)
 
 
-REAL_BINS = ":".join(real_bin(t) for t in ("jq", "sops"))
+def real_bins() -> str:
+    return ":".join(real_bin(t) for t in ("jq", "sops"))
 
 
 def sourced(root: Path, call: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
     """Run one tofu-functions.sh call on environments/prod with exactly the variables in env (plus PATH)."""
     script = f'source "{root}/bin/tofu-functions.sh" && {call} "{root}/environments/prod"'
-    return subprocess.run(["bash", "-c", script], capture_output=True, text=True, env={"PATH": f"{REAL_BINS}:{os.environ['PATH']}"} | env)
+    return subprocess.run(["bash", "-c", script], capture_output=True, text=True, env={"PATH": f"{real_bins()}:{os.environ['PATH']}"} | env)
 
 
 def usage(tmp: Path, total: int, fail: str = "") -> subprocess.CompletedProcess[str]:
@@ -142,7 +148,7 @@ def test_tofu_state_counts_the_resources(tmp_path: Path, state: str, count: str)
     fake.mkdir()
     (fake / "tofu").write_text('#!/usr/bin/env bash\necho "$*" >> "$CALLS"\nprintf "%s" "$STATE"\n')
     (fake / "tofu").chmod(0o755)
-    env = {"PATH": f"{fake}:{REAL_BINS}:{os.environ['PATH']}", "STATE": state, "CALLS": str(tmp_path / "calls"), "HOME": str(tmp_path)}
+    env = {"PATH": f"{fake}:{real_bins()}:{os.environ['PATH']}", "STATE": state, "CALLS": str(tmp_path / "calls"), "HOME": str(tmp_path)}
     r = subprocess.run([str(root / "bin/tofu-state"), "prod"], capture_output=True, text=True, env=env)
     assert (r.returncode, r.stdout) == (0, count + "\n"), r
     assert (tmp_path / "calls").read_text().splitlines() == [f"-chdir={root}/environments/prod state pull"], "it only reads"
@@ -175,7 +181,7 @@ def fake_tofu(tmp_path: Path, plan: list[dict[str, object]]) -> tuple[Path, dict
                                '  plan*) touch "$dir/plan.tfplan" ;;\n  show*-json*) printf "%s" "$PLAN" ;;\nesac\n')
     (fake / "tofu").chmod(0o755)
     (tmp_path / "calls").touch()
-    return root, {"PATH": f"{fake}:{REAL_BINS}:{os.environ['PATH']}", "PLAN": json.dumps({"resource_changes": plan}), "SONAR_TOKEN": "t",
+    return root, {"PATH": f"{fake}:{real_bins()}:{os.environ['PATH']}", "PLAN": json.dumps({"resource_changes": plan}), "SONAR_TOKEN": "t",
                   "HOME": str(tmp_path), "CALLS": str(tmp_path / "calls")}
 
 
@@ -363,7 +369,7 @@ def gh_env(tmp: Path) -> dict[str, str]:
     fake.mkdir()
     (fake / "gh").write_text('#!/bin/bash\necho "gh $*" >> "$CALLS"\nif [[ "$1 $2" == "pr list" ]]; then echo "${OPEN:-0}"; fi\n')
     (fake / "gh").chmod(0o755)
-    return {"PATH": f"{fake}:{REAL_BINS}:{os.environ['PATH']}", "CALLS": str(tmp / "calls"), "GH_TOKEN": "SECRET", "HOME": str(tmp)}
+    return {"PATH": f"{fake}:{real_bins()}:{os.environ['PATH']}", "CALLS": str(tmp / "calls"), "GH_TOKEN": "SECRET", "HOME": str(tmp)}
 
 
 def test_gh_pull_request(tmp_path: Path) -> None:
@@ -461,6 +467,8 @@ def test_project_guard() -> None:
 
 
 def test_decrypt_secrets(tmp_path: Path) -> None:
+    if not (shutil.which("sops") and shutil.which("age-keygen")):
+        pytest.skip("sops or age-keygen is not on PATH")
     tmp = str(tmp_path)
     key = tmp_path / "key.agekey"
     subprocess.run(["age-keygen", "-o", str(key)], check=True, capture_output=True)
@@ -488,7 +496,7 @@ def logging_tool(directory: Path, name: str, body: str = "") -> None:
 def test_no_secret_value_reaches_an_argv(tmp_path: Path) -> None:
     root = fake_repo(tmp_path, backend="")
     (root / "environments/base.tfvars.json").write_text(json.dumps({"secured_setting_keys": ["a.secured"]}))
-    real_jq = shutil.which("jq", path=REAL_BINS)
+    real_jq = shutil.which("jq", path=real_bins())
     assert real_jq
     fake = tmp_path / "fake"
     fake.mkdir()
@@ -511,7 +519,7 @@ def test_a_hand_made_secrets_file_survives(tmp_path: Path) -> None:
     logging_tool(fake, "tofu")
     secrets = root / "environments/prod/secrets.auto.tfvars.json"
     secrets.write_text(json.dumps({"secured_settings": {}, "alm_secrets": {}}))
-    env = {"PATH": f"{fake}:{REAL_BINS}:{os.environ['PATH']}", "SONAR_TOKEN": "t", "HOME": str(tmp_path), "ARGV_LOG": str(tmp_path / "argv")}
+    env = {"PATH": f"{fake}:{real_bins()}:{os.environ['PATH']}", "SONAR_TOKEN": "t", "HOME": str(tmp_path), "ARGV_LOG": str(tmp_path / "argv")}
     r = subprocess.run([str(root / "bin/tofu-check"), "prod"], capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stderr
     assert secrets.exists()

@@ -8,15 +8,18 @@ from typing import Any
 import yaml
 
 Json = dict[str, Any]
-RUN_STAMP = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%M%SZ")
 
 
-def keep_history(path: Path) -> Path:
-    """Copy a just-written report to <its folder>/history/<run time>/: the reports are
-    overwritten on every run, the history keeps each run for a later audit."""
-    dest = Path(path).parent / "history" / RUN_STAMP
-    dest.mkdir(parents=True, exist_ok=True)
-    return Path(shutil.copy2(path, dest / Path(path).name))
+def keep_history(path: Path, *more: Path) -> Path:
+    """Copy just-written reports to <their folder>/history/<run time>/ (one time for all, so one run's reports stay
+    together): the reports are overwritten on every run, the history keeps each run for a later audit. The first copy."""
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H%M%SZ")
+    copies = []
+    for p in (path, *more):
+        dest = Path(p).parent / "history" / stamp
+        dest.mkdir(parents=True, exist_ok=True)
+        copies.append(Path(shutil.copy2(p, dest / Path(p).name)))
+    return copies[0]
 
 
 def load_yaml(path: Path) -> Any:
