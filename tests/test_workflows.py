@@ -1,9 +1,12 @@
+import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 WORKFLOWS = Path(__file__).parents[1] / ".github" / "workflows"
+BIN = Path(__file__).parents[1] / "bin"
 
 
 def load(name: str) -> dict[Any, Any]:
@@ -37,3 +40,13 @@ def test_only_apply_holds_the_environment_group_and_never_cancels() -> None:
 def test_sealed_plan_outlives_the_approval_wait() -> None:
     upload = [s for s in load("environment.yml")["jobs"]["plan"]["steps"] if "upload-artifact" in s.get("uses", "")]
     assert upload[0]["with"]["retention-days"] >= 30
+
+
+def test_ci_has_one_job_per_environment_and_an_input_option_for_each() -> None:
+    ci = load("ci.yml")
+    listed = subprocess.run([str(BIN / "environments")], capture_output=True, text=True, check=True).stdout
+    envs = set(json.loads(listed.removeprefix("list=")))
+    jobs = {j["with"]["environment"] for j in ci["jobs"].values() if j.get("uses") == "./.github/workflows/environment.yml"}
+    assert jobs == envs
+    inp = ci[True]["workflow_dispatch"]["inputs"]["environment"]
+    assert inp["type"] == "choice" and set(inp["options"]) == envs | {"all"}

@@ -7,9 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       environment:
-        description: Environment to check and plan (empty - every environment)
-        type: string
-        default: ""
+        description: Environment to check and plan
+        type: choice
+        options: [all, test, main]
+        default: all
 
 permissions:
   contents: read
@@ -22,7 +23,7 @@ jobs:
     needs: checks
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      && (inputs.environment == '' || inputs.environment == 'test')
+      && (inputs.environment == 'all' || inputs.environment == 'test')
     uses: ./.github/workflows/environment.yml
     with:
       environment: test
@@ -34,7 +35,7 @@ jobs:
     if: >-
       !cancelled() && needs.checks.result == 'success' && contains('success skipped', needs.test.result)
       && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      && (inputs.environment == '' || inputs.environment == 'main')
+      && (inputs.environment == 'all' || inputs.environment == 'main')
     uses: ./.github/workflows/environment.yml
     with:
       environment: main
