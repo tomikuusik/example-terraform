@@ -89,7 +89,7 @@ Before your first `mise run tofu:apply -- main`, replace the Artifactory placeho
 1. Add the file or the folder, one `module` block per file:
 
    - a gate: `data/quality_gates/<slug>.tf`, `module "<slug>"` with `source = "../../modules/gate"`, `name`,
-     `conditions`;
+     `conditions` keyed by metric (`{ new_coverage = { op = "LT", threshold = "80" } }`);
    - a profile: `data/quality_profiles/<language>_<slug>.tf`, `module "<language>_<slug>"` with
      `source = "../../modules/profile"`. Its rules are relative to its parent; a managed parent is a reference:
 
@@ -572,7 +572,7 @@ Local output is git-ignored and never committed:
 | Path | Contents |
 |---|---|
 | `environments/base.tfvars.json` | The platform data every environment starts from, one root variable each (types in `variables.tf`): `permission_sets`, `standard_groups` (also the default permission template), `standard_tags`, `project_key_pattern`; global settings `settings` (`sonar.auth.*` included), `multi_settings`, `field_settings`; `secured_setting_keys`; `new_code_period`; `alm` (GitHub integrations with `url`, `app_id`, `client_id`, or `managed = false`); `permission_template_name`. Written by the bootstrap from the instance it reads, then edited by hand; the instance's own `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl` go to `environments/main/terraform.auto.tfvars.json` instead. Each environment's `terraform.auto.tfvars.json` overrides it (`base.tf`). No secrets. |
-| `data/quality_gates/<slug>.tf` | One gate per file, one `module` block (`_2`, `_3`, … when two names give the same slug); `outputs.tf` lists them as `all`. At most one has `is_default`; with none, the built-in default stays. |
+| `data/quality_gates/<slug>.tf` | One gate per file, one `module` block (`_2`, `_3`, … when two names give the same slug); `outputs.tf` lists them as `all`. At most one has `is_default` (a second fails at plan); with none, the built-in default stays. |
 | `data/quality_profiles/<language>_<slug>.tf` | One profile per file: name, parent (a managed parent as `module.<x>.name`), default, editors, `activate` (rule key to `severity` / `params` where they differ from the rule's default) and `deactivate` (parent rules turned off). The apply reverts a rule changed in the UI. |
 | `data/applications/`, `data/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). Applied as they are; on a lower edition the apply fails. |
 | `data/projects/s<service_id>/` | The projects of one service, from the GitHub match; a module the environment calls as `team_s<service_id>`. `_team.tf` holds `local.team`, the values its projects share; each project file names the ones it uses. |
@@ -585,7 +585,7 @@ Local output is git-ignored and never committed:
 | `modules/platform` | One input per platform value: the checks of each, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys` and `conventions` (what every `modules/project` follows). |
 | `modules/profile` | One quality profile: the profile (`prevent_destroy`; `parent` and `is_default` at creation only), its editor grants, its rule activations and deactivations, keyed by rule. |
 | `modules/project` | One project (`prevent_destroy`), one input per field: key, name, visibility, tags, roles, settings, gate, profiles, links, main branch, new code period, GitHub binding, and `conventions`. Project settings are inline `setting` blocks, because `sonarqube_setting` is global only. Applies them (standard groups and tags, permission sets into permissions) and checks the key pattern, set and standard group names, `binding.alm`. Outputs `key` and `resolved`. |
-| `modules/gate`, `modules/application`, `modules/portfolio` | One gate (outputs `name`), application or portfolio (output `key`); views take the keys of their projects and applications. |
+| `modules/gate`, `modules/application`, `modules/portfolio` | One gate (outputs `name`, `is_default`), application or portfolio (output `key`); views take the keys of their projects and applications. |
 
 The platform data is JSON with literal values: `src/sonar_iac/platform.py` reads the base and an environment's own
 file and merges them as `base.tf` does. Until the first `generate`, `base.tfvars.json` and `data/` hold a starter,

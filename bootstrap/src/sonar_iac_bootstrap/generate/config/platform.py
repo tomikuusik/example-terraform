@@ -80,8 +80,8 @@ class PlatformMapper:
                 self.report.note("File names", f"gate '{g['name']}': {path} (slug taken by another gate)")
             names[g["name"]] = s
             data = {"name": g["name"], "is_default": bool(g.get("isDefault")),
-                    "conditions": [{"metric": x["metric"], "op": x["op"], "threshold": x["error"]}
-                                   for x in sorted(g["conditions"], key=lambda x: x["metric"])]}
+                    "conditions": {x["metric"]: {"op": x["op"], "threshold": x["error"]}
+                                   for x in sorted(g["conditions"], key=lambda x: x["metric"])}}
             for who in editor_names(g):
                 self.report.note("Not managed", f"gate '{g['name']}' editor {who} - gates are code; remove it in the UI")
             self.model.emit(path, data)

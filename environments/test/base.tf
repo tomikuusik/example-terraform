@@ -28,7 +28,7 @@ locals {
 }
 
 output "platform_data_checked" {
-  description = "true once the base and the host passed their checks (every root runs them)."
+  description = "true once the base, the host and the gates passed their checks (every root runs them)."
   value       = true
 
   precondition {
@@ -42,5 +42,9 @@ output "platform_data_checked" {
   precondition {
     condition     = basename(abspath(path.root)) == "main" || var.sonar_host != local.main_host
     error_message = "sonar_host ${var.sonar_host == null ? "(unset)" : var.sonar_host} is main's: only environments/main targets main's instance"
+  }
+  precondition {
+    condition     = length([for g in module.gates.all : g if g.is_default]) <= 1
+    error_message = "more than one default gate (is_default = true): ${join(", ", [for m, g in module.gates.all : m if g.is_default])}; the instance has one"
   }
 }

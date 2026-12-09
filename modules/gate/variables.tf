@@ -11,9 +11,9 @@ variable "is_default" {
 }
 
 variable "conditions" {
-  description = "Conditions: metric key, operator (GT, LT), error threshold."
-  type        = list(object({ metric = string, op = string, threshold = string }))
-  default     = []
+  description = "Conditions: metric key => operator (GT, LT) and error threshold. Keyed by metric, so their order in the file plans no change."
+  type        = map(object({ op = string, threshold = string }))
+  default     = {}
   nullable    = false
 }
 

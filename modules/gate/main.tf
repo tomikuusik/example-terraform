@@ -5,7 +5,7 @@ resource "sonarqube_qualitygate" "this" {
   dynamic "condition" {
     for_each = var.conditions
     content {
-      metric    = condition.value.metric
+      metric    = condition.key
       op        = condition.value.op
       threshold = condition.value.threshold
     }

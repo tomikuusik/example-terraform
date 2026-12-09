@@ -137,6 +137,7 @@ def test_write_hcl(snap: Json, props: Json, tmp_path: Path) -> None:
     assert not list(tmp_path.rglob("*.yaml")), "SQ-75: HCL only"
     gate = read("data/quality_gates/strict_gate.tf")
     assert gate.startswith('module "strict_gate" {\n  source = "../../modules/gate"\n  name   = "Strict Gate"\n'), gate
+    assert "  conditions = {\n    coverage = {\n" in gate, "SQ-146: conditions keyed by metric"
     assert "module.strict_gate" in read("data/quality_gates/outputs.tf")
     assert 'parent   = "Sonar way"' in read("data/quality_profiles/java_my_java.tf"), "a built-in parent stays a name"
     assert "parent   = module.java_my_java.name" in read("data/quality_profiles/java_my_child.tf"), "SQ-75: a managed parent is a reference"

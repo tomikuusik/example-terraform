@@ -84,3 +84,20 @@ run "none_opts_out_of_base_new_code_period" {
     error_message = "not managed: ${jsonencode(local.new_code_period)}"
   }
 }
+
+run "one_default_gate" {
+  command = plan
+  override_module {
+    target  = module.gates
+    outputs = { all = { strict = { name = "Strict", is_default = true }, lax = { name = "Lax", is_default = false } } }
+  }
+}
+
+run "second_default_gate_fails" {
+  command = plan
+  override_module {
+    target  = module.gates
+    outputs = { all = { strict = { name = "Strict", is_default = true }, lax = { name = "Lax", is_default = true } } }
+  }
+  expect_failures = [output.platform_data_checked]
+}

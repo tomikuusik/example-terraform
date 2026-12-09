@@ -857,8 +857,8 @@ the objects again under the new one. Nothing in SonarQube changes either way.
   a lower edition has none.
 - **Last analysis.** `lastAnalysisDate` is only in the `projects/search` listing; without it, the project was never
   analyzed.
-- **Gate conditions** are written sorted by metric: the provider reads them back in that order, so any other
-  order is a change in every plan.
+- **Gate conditions** are a map keyed by metric, which the gate module passes on sorted by metric: the
+  provider reads them back in that order, so their order in the file plans no change.
 - **Permission imports.** The importer splits its ID on `:`, so a key such as `org:repo` can't be expressed, and
   a login with upper-case letters is not found back (SonarQube 26.11: `resource missing an identifier`). Both
   are idempotent creates instead.
