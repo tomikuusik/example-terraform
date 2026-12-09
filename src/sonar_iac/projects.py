@@ -139,6 +139,12 @@ def service_tag(attrs: Json, team: str) -> None:
         set_tag(attrs, "service-", m[1])
 
 
+def drop_team_service_tag(attrs: Json, team_values: Json) -> None:
+    """Before a move: resolve the tags against the old team's values and drop that team's service- tag."""
+    if isinstance(tags := resolved(attrs, team_values).get("tags"), list):
+        attrs["tags"] = [t for t in tags if not (str(t).startswith("service-") and t in team_values.get("tags", []))]
+
+
 def project_ref(key: str) -> Ref:
     return Ref(f"var.projects[{string(key)}]")
 

@@ -12,7 +12,19 @@ from typing import ClassVar
 from sonar_iac import folders
 from sonar_iac.common import Json
 from sonar_iac.hcl import Ref
-from sonar_iac.projects import FORGET_PLAN, RENAME_PLAN, RESERVED_TEAMS, Project, drop_moved_from, own_list, put, resolved, service_tag, set_list, set_tag
+from sonar_iac.projects import (
+    FORGET_PLAN,
+    RENAME_PLAN,
+    RESERVED_TEAMS,
+    Project,
+    drop_moved_from,
+    drop_team_service_tag,
+    own_list,
+    put,
+    service_tag,
+    set_list,
+    set_tag,
+)
 from sonar_iac.rename_project import RenameError, rename
 from sonar_iac.repository import Repository, TeamFolder
 
@@ -207,9 +219,7 @@ class Move(ProjectAction):
         teams, new_team = ctx.offers["teams"], request.answer("new_team")
         if new_team not in teams or new_team == team.name:
             raise RequestError(f"move needs another team as new_team; known: {', '.join(teams)}")
-        old_values = TeamFolder(existing.path.parent).values()
-        if isinstance(tags := resolved(existing.attrs, old_values).get("tags"), list):
-            existing.attrs["tags"] = [t for t in tags if not (str(t).startswith("service-") and t in old_values.get("tags", []))]
+        drop_team_service_tag(existing.attrs, TeamFolder(existing.path.parent).values())
         service_tag(existing.attrs, new_team)
         new = ctx.repo.projects.move(existing, ctx.repo.projects.team(new_team))
         folders.update(ctx.repo)
