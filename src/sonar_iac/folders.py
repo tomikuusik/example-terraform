@@ -87,9 +87,20 @@ def teams(names: list[str], projects: str = "../../data/projects") -> str:
     return "\n".join([*blocks, locals_])
 
 
+def check_unique_keys(repo: Repository) -> None:
+    """ValueError naming the files when a project key is used twice, in one team folder or across folders."""
+    files: dict[str, list[str]] = {}
+    for t in repo.team_folders():
+        for p in t.projects():
+            files.setdefault(p.key, []).append(p.path.relative_to(repo.root).as_posix())
+    if dup := {k: f for k, f in sorted(files.items()) if len(f) > 1}:
+        raise ValueError("; ".join(f"project key {k!r} is in {', '.join(f)}" for k, f in dup.items()))
+
+
 def all_files(repo: Repository) -> dict[str, str]:
     """Every generated file of the repository (path from its root => text), from the object files on disk."""
     cfg = repo.cfg
+    check_unique_keys(repo)
     out: dict[str, str] = {}
     for d in [*(cfg.data / k for k in KINDS), *(t.path for t in repo.team_folders())]:
         if d.is_dir():
@@ -119,12 +130,15 @@ def arguments(p: argparse.ArgumentParser) -> None:
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
     repo = Repository(cfg)
-    if args.check:
-        for rel in stale(repo):
-            print(f"stale: {rel} - run `mise run folders` and commit the result", file=sys.stderr)
-        sys.exit(1 if stale(repo) else 0)
-    for rel in update(repo):
-        print(f"wrote {rel}")
+    try:
+        if args.check:
+            for rel in (files := stale(repo)):
+                print(f"stale: {rel} - run `mise run folders` and commit the result", file=sys.stderr)
+            sys.exit(1 if files else 0)
+        for rel in update(repo):
+            print(f"wrote {rel}")
+    except ValueError as e:
+        sys.exit(str(e))
 
 
 COMMAND = Command("folders", "Write each data folder's variables.tf, outputs.tf, terraform.tf and environments/main/teams.tf (--check: fail if stale)", arguments, run, __doc__)

@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from sonar_iac import cli
 from sonar_iac.folders import all_files
 from tests.helpers import at
 
@@ -44,7 +45,7 @@ def test_teams_tf(root: Path) -> None:
 
 def test_project_module_without_key_is_refused(root: Path) -> None:
     (root / "data/projects/s1/bad.tf").write_text('module "bad" {\n  name = "x"\n}\n')
-    with pytest.raises(ValueError, match="module bad has no key"):
+    with pytest.raises(ValueError, match="bad.tf: not a project file"):
         all_files(at(root))
 
 
@@ -53,3 +54,16 @@ def test_an_environment_with_a_teams_tf_runs_every_team_folder(root: Path) -> No
     f = all_files(at(root))
     assert f["environments/test/teams.tf"] == f["environments/main/teams.tf"], "one module per data/projects folder, as in main"
     assert "own" not in f["environments/test/teams.tf"], "its own projects/ folders stay in its main.tf"
+
+
+def test_a_key_repeated_across_folders_fails_folders_check(root: Path) -> None:
+    (root / "data/projects/_cleanup/again.tf").write_text('module "again" {\n  key = "acme:a"\n}\n')
+    with pytest.raises(SystemExit) as one:
+        cli.main(["--root", str(root), "folders", "--check"])
+    assert one.value.code != 0 and all(f in str(one.value.code) for f in ("data/projects/s1/acme_a.tf", "data/projects/_cleanup/again.tf")), one.value.code
+
+
+def test_a_key_repeated_in_one_folder_fails_folders(root: Path) -> None:
+    (root / "data/projects/s1/other.tf").write_text('module "other" {\n  key = "acme:a"\n}\n')
+    with pytest.raises(SystemExit, match="'acme:a' is in data/projects/s1/acme_a.tf, data/projects/s1/other.tf"):
+        cli.main(["--root", str(root), "folders", "--check"])

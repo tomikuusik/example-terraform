@@ -78,7 +78,6 @@ Rules:
 | SQ-128 | Build the CI image once and reuse it from a registry | ![decision](badges/decision.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-100 | `prevent_destroy` does not stop a delete when a project or profile file is removed: guard every destroy | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | SQ-101 | Delete a project with a `removed` block in its team folder instead of `tofu state rm` | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
-| SQ-104 | A project key used twice passes every check: `folders` must fail | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-105 | The CLI prints tracebacks on ordinary bad input | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-107 | Encrypt plans with OpenTofu's native encryption and delete `bin/plan-file` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-97 | First run of the rebuilt workflows on GitHub | ![waiting](badges/waiting.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
@@ -451,16 +450,6 @@ Rules:
 | **Why** | Today a delete needs a person with state-write credentials to run `state rm` per environment at the right moment; the docs' reason ("`removed` can't take a module instance") is wrong for this layout. |
 | **Notes** | Sceptical review 2026-12-08: `removed` inside the folder module planned `0 to destroy, 1 to forget`. |
 | **Done when** | `uv run pytest` covers the written block; on the testbed a delete plans `1 to forget, 0 to destroy` with no state command. |
-
-### SQ-104: A project key used twice passes every check: `folders` must fail
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `sonar-iac folders` (and `--check`) fails on a key repeated in one folder or across folders, naming the files. |
-| **Why** | Duplicates collapse into one `local.projects` entry and two modules fight over one project. |
-| **Notes** | Sceptical review 2026-12-08, reproduced: three blocks with one key passed folders, fmt and validate. Terraform piece review 2026-12-09 (data F1): reproduced again; `merge()` of team outputs and `keyed()` also hide the duplicate from applications and portfolios. |
-| **Done when** | A test with a duplicate key in one folder and across folders: `sonar-iac folders --check` exits 1. |
 
 ### SQ-105: The CLI prints tracebacks on ordinary bad input
 
