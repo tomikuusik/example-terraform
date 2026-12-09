@@ -7,6 +7,9 @@
   data/applications/<key>.tf, data/portfolios/<key>.tf
   <env>/main.tf, <env>/outputs.tf          the platform, gates, profiles and views; the teams are in teams.tf
 
+With --into <env> (SQ-159) only the team folders, under environments/<env>/projects/, referring to the gates and
+profiles of data/ (teams with the Layout's data set to the environment's root).
+
 Input: the model the generator builds (path => data, model.py); output: path from the repository root => text,
 in the folders of the Layout (the configuration's data, modules and main environment). Each folder's
 variables.tf, outputs.tf, terraform.tf and <env>/teams.tf: sonar-iac folders, from these files.
@@ -198,7 +201,12 @@ def render(model: dict[str, Json], layout: Layout = Layout()) -> dict[str, str]:
     out = gates(model, gate_mods, layout) | profiles(model, profile_mods, layout) | views(model, mods["applications"] | mods["portfolios"], layout)
     by_slug = {PurePosixPath(p).stem: m for p, m in gate_mods.items()}
     by_lang_slug = {(model[p]["language"], PurePosixPath(p).stem): m for p, m in profile_mods.items()}
-    folders = [k.split("/", 1)[1] for k in mods if k.startswith("projects/")]
-    for f in folders:
-        out |= team(f, mods[f"projects/{f}"], model, model.get(f"data/projects/{f}/_team.yml") or {}, by_slug, by_lang_slug, layout)
-    return out | environment(layout)
+    return out | teams(model, by_slug, by_lang_slug, layout) | environment(layout)
+
+
+def teams(model: dict[str, Json], gate_mods: dict[str, str], profile_mods: dict[tuple[str, str], str], layout: Layout) -> dict[str, str]:
+    """Every team folder's files of the model; gate_mods and profile_mods: the module each gate and profile slug refers to."""
+    mods, out = module_names(model), dict[str, str]()
+    for f in [k.split("/", 1)[1] for k in mods if k.startswith("projects/")]:
+        out |= team(f, mods[f"projects/{f}"], model, model.get(f"data/projects/{f}/_team.yml") or {}, gate_mods, profile_mods, layout)
+    return out

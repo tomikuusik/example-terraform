@@ -5,6 +5,7 @@
   Onboarding       which projects this run writes
   ProjectMapper    each project's data
   TeamFactoring    the values a service folder's projects share
+  Shared           with --into: what data/ defines, which the environment's own folders refer to or leave out
 
 Each part gets what it needs when it is built; none knows the others. hcl.py renders the result, write.py writes it.
 """
@@ -20,6 +21,7 @@ from sonar_iac_bootstrap.generate.config.permissions import PermissionSets
 from sonar_iac_bootstrap.generate.config.placement import CLEANUP, CONFLICT, UNOWNED, Placement
 from sonar_iac_bootstrap.generate.config.platform import Conventions, PlatformMapper
 from sonar_iac_bootstrap.generate.config.projects import ProjectMapper
+from sonar_iac_bootstrap.generate.config.shared import Shared
 from sonar_iac_bootstrap.generate.config.teams import TeamFactoring
 from sonar_iac_bootstrap.lib.snapshot import Snapshot
 from sonar_iac_bootstrap.settings import Settings
@@ -33,8 +35,9 @@ class Generated:
 
 
 class Generator:
-    def __init__(self, snap: Snapshot, settings: Settings, properties: Json | None = None, onboarding: Onboarding | None = None) -> None:
-        self.snap, self.settings, self.properties = snap, settings, properties or {}
+    def __init__(self, snap: Snapshot, settings: Settings, properties: Json | None = None, onboarding: Onboarding | None = None,
+                 shared: Shared | None = None) -> None:
+        self.snap, self.settings, self.properties, self.shared = snap, settings, properties or {}, shared
         self.onboarding = onboarding or Onboarding()
         self.model, self.report = Model(), Report()
         self.sets = PermissionSets(settings.permission_set_names)
@@ -82,11 +85,16 @@ class Generator:
             on_disk = self.onboarding.folder_of(key)
             name, reason = (on_disk, "") if on_disk is not None else self.placement.of(p)
             known |= {key, name}
+            if self.shared and key in self.shared.keys:
+                continue
             choice = self.onboarding.choose(key, name)
             if choice is Choice.KEEP:
                 continue
             if choice is Choice.WAIT:
                 waiting[name] += 1
+                continue
+            if self.shared and (why := self.shared.refusal(p, name, gates, profiles)):
+                self.report.note("Not written (fix data/, then generate again)", f"{key}: {why}")
                 continue
             if reason:
                 self.report.note(f"Folder {name}", f"{key}: {reason}")

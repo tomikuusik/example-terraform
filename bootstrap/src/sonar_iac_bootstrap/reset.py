@@ -2,7 +2,8 @@
 
   uv run sonar-iac-bootstrap reset [ENV] [--dry-run] [--force]      # mise run bootstrap:reset -- [ENV]
 
-For every environment: environments/<env>/imports.tf, .bootstrap/<env>/ and .reports/<env>/.
+For every environment: environments/<env>/imports.tf, unmanaged.auto.tfvars.json, its own team folders
+(environments/<env>/projects/<team>, from generate --into), .bootstrap/<env>/ and .reports/<env>/.
 For the main environment also the data, back to the starter: every team folder of data/projects, every object
 file of data/quality_gates, quality_profiles, applications and portfolios, then the generated files again (the
 folders' variables.tf / outputs.tf / terraform.tf, each teams.tf, the issue form) and environments/base.tfvars.json
@@ -23,8 +24,9 @@ from sonar_iac import folders, issue_form
 from sonar_iac.command import Command
 from sonar_iac.config import Config
 from sonar_iac.platform import ENV_FILE
-from sonar_iac.repository import GENERATED, Repository
+from sonar_iac.repository import GENERATED, ProjectStore, Repository
 from sonar_iac_bootstrap.generate.imports import IMPORTS
+from sonar_iac_bootstrap.generate.unmanaged import UNMANAGED
 from sonar_iac_bootstrap.workspace import Workspace
 
 STATE_SCRIPT = Path("bin/tofu-state")
@@ -44,7 +46,8 @@ def state_resources(cfg: Config, env: str) -> int:
 
 def generated(cfg: Config, env: str) -> list[Path]:
     """What the bootstrap wrote for the environment and is on disk: files and whole folders."""
-    out = [cfg.environment(env) / IMPORTS, Workspace.of(cfg, env).dir, cfg.reports / env]
+    root = cfg.environment(env)
+    out = [root / IMPORTS, root / UNMANAGED, *(t.path for t in ProjectStore(cfg, root / "projects").teams()), Workspace.of(cfg, env).dir, cfg.reports / env]
     if env == cfg.main_environment:
         repo = Repository(cfg)
         out += [t.path for t in repo.projects.teams()]
@@ -74,11 +77,10 @@ def reset(cfg: Config, env: str) -> list[str]:
         else:
             path.unlink()
             done.append(f"deleted {path}")
-    if main:
-        repo = Repository(cfg)
-        done += [f"regenerated {rel}" for rel in folders.update(repo)]
-        if issue_form.update(repo):
-            done.append(f"regenerated {cfg.issue_form_file}")
+    repo = Repository(cfg)
+    done += [f"regenerated {rel}" for rel in folders.update(repo)]
+    if main and issue_form.update(repo):
+        done.append(f"regenerated {cfg.issue_form_file}")
     return done
 
 

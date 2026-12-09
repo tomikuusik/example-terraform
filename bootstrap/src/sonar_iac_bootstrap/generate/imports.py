@@ -7,7 +7,9 @@ come from the raw SonarQube data.
   uv run sonar-iac-bootstrap generate-imports [--env ENV]
 
 An environment other than the main one shares the data files, so it is only adopted: the same addresses, looked up
-in its own raw data (.bootstrap/<env>/raw/sonarqube), written to its own root. No data file is written for it.
+in its own raw data (.bootstrap/<env>/raw/sonarqube), written to its own root. No data file is written for it. The
+projects generate-config --into wrote into its own folders (SQ-159) are added from its own workspace's model and
+written.json, every staged run's.
 
 Every resource the data produces is sorted into one of:
   import      exists in the raw data and the provider can import it -> imports.tf
@@ -132,7 +134,10 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     snap = Snapshot.load(snapshot)
     written = model.with_name(main.written.name)
     staged = json.loads(written.read_text()) if env == cfg.main_environment and written.exists() else None
-    result = classify(planned(json.loads(model.read_text()), tfvars, staged), snap)
+    creates = planned(json.loads(model.read_text()), tfvars, staged)
+    if env != cfg.main_environment and ws.model.exists():
+        creates += planned(json.loads(ws.model.read_text()), tfvars, json.loads(ws.written.read_text()))
+    result = classify(creates, snap)
     uncovered: list[str] = []
     if args.only_creates:
         result, uncovered = only_creates(result, json.loads(Path(args.only_creates).read_text()))

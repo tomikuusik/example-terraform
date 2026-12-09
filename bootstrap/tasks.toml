@@ -1,6 +1,6 @@
 
 [bootstrap]
-description = "Read-only bootstrap from an existing SonarQube + GitHub: mise run bootstrap -- all|fetch|transform|generate [ENV] (default: main, which generates data/; another environment is only adopted. sonar-iac-bootstrap --help; bootstrap/README.md)"
+description = "Read-only bootstrap from an existing SonarQube + GitHub: mise run bootstrap -- all|fetch|transform|generate [ENV] (default: main, which generates data/; another environment is only adopted, or onboarded into its own folders with INTO=<env>. sonar-iac-bootstrap --help; bootstrap/README.md)"
 run = "uv run sonar-iac-bootstrap"
 
 ["moved:generate"]
@@ -8,7 +8,7 @@ description = "moved blocks (import + removed where a move would replace) for re
 run = "uv run sonar-iac-bootstrap moved"
 
 ["bootstrap:reset"]
-description = "Delete what the bootstrap generated for an environment (data/ back to the starter for main; imports.tf, .bootstrap/<env>/, .reports/<env>/), to bootstrap again. Never the state or SonarQube; refuses when the state holds resources. Usage: mise run bootstrap:reset -- [ENV] [--dry-run] [--force]"
+description = "Delete what the bootstrap generated for an environment (data/ back to the starter for main; imports.tf, unmanaged.auto.tfvars.json, environments/<env>/projects/, .bootstrap/<env>/, .reports/<env>/), to bootstrap again. Never the state or SonarQube; refuses when the state holds resources. Usage: mise run bootstrap:reset -- [ENV] [--dry-run] [--force]"
 run = "uv run sonar-iac-bootstrap reset"
 
 ["bootstrap:try"]

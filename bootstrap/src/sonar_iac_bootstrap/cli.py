@@ -1,6 +1,7 @@
 """sonar-iac-bootstrap: bootstrap this repository from an existing SonarQube (+ GitHub custom properties).
 STRICTLY READ-ONLY: SonarQube and GitHub are only read (GET), OpenTofu is never run. The commands write local files
-only (.bootstrap/<env>/, data/, the issue form, environments/base.tfvars.json, environments/<env>/imports.tf). Plans
+only (.bootstrap/<env>/, data/, the issue form, environments/base.tfvars.json, environments/<env>/imports.tf and
+unmanaged.auto.tfvars.json, environments/<env>/projects/ with INTO). Plans
 and applies are yours.
 
   uv run sonar-iac-bootstrap all [ENV]         # fetch + transform + generate, then prints the manual steps
@@ -11,7 +12,9 @@ and applies are yours.
 ENV is an environment (a folder of environments/); without one, the main environment. The main environment's
 bootstrap generates data/, which every environment shares. Any other environment is only adopted: its instance is
 fetched to .bootstrap/<env>/ and environments/<env>/imports.tf is written for what the data files describe and that
-instance has. No data file is written for it.
+instance has. No data file is written for it. With INTO=<env> it is onboarded instead: its own projects go to its own
+team folders (environments/<env>/projects/<team>), from its own raw data. Every generate writes the environment's
+catch-all map (unmanaged.auto.tfvars.json): its projects that no data file defines.
 
 generate writes the import blocks too - from the model of the data files + raw SonarQube data, no plan needed.
 Review your plan as a spreadsheet afterwards: mise run plan:csv -- ENV. Connection data comes from the environment -
@@ -20,6 +23,7 @@ SONAR_HOST / SONAR_TOKEN, or SONAR_HOST_<ENV> / SONAR_TOKEN_<ENV> for one enviro
 
 The steps take their settings from flags or, without one, from the environment:
   SETTINGS     bootstrap settings (default: bootstrap/bootstrap.yaml)
+  INTO=<env>   the environment of every step, and `generate` writes its projects into its own folders
   ONBOARD=...  what `generate` adds: team folders and project keys, or none (the platform only); default: all
   FORCE=1      let `generate` overwrite existing data files (it never deletes any)
   NO_GITHUB=1  skip the GitHub fetch + match (no sof_code / service_id)
@@ -36,7 +40,7 @@ from sonar_iac.command import Command, dispatch
 from sonar_iac.config import Config
 from sonar_iac_bootstrap import reset
 from sonar_iac_bootstrap.fetch import github, sonarqube
-from sonar_iac_bootstrap.generate import cleanup, imports, moved
+from sonar_iac_bootstrap.generate import cleanup, imports, moved, unmanaged
 from sonar_iac_bootstrap.generate.config import command as config
 from sonar_iac_bootstrap.transform import github_properties, match_projects
 
@@ -55,6 +59,7 @@ PARTS: list[Command] = [
     match_projects.COMMAND,
     config.COMMAND,
     imports.COMMAND,
+    unmanaged.COMMAND,
     cleanup.COMMAND,
     moved.COMMAND,
     reset.COMMAND,
@@ -75,6 +80,7 @@ def step_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--settings", default=env.get("SETTINGS"), help="bootstrap settings (default: $SETTINGS, else bootstrap_settings of the configuration)")
     p.add_argument("--no-github", action="store_true", default=bool(env.get("NO_GITHUB")), help="skip the GitHub fetch and match (default: $NO_GITHUB set)")
     p.add_argument("--force", action="store_true", default=bool(env.get("FORCE")), help="generate: overwrite existing data files (default: $FORCE set)")
+    p.add_argument("--into", default=env.get("INTO"), help="the environment, whose projects generate writes into its own team folders (default: $INTO)")
     p.add_argument("--onboard", default=env.get("ONBOARD"), help="generate: team folders and project keys to add, or none (default: $ONBOARD, else all)")
 
 
@@ -82,14 +88,21 @@ def settings(args: argparse.Namespace) -> list[str]:
     return ["--settings", args.settings] if args.settings else []
 
 
+def environment(args: argparse.Namespace, cfg: Config) -> str:
+    """The environment of the step: --into, else the argument, else the main one."""
+    if args.into and args.env and args.env != args.into:
+        sys.exit(f"--into {args.into} and the environment {args.env} differ: give one")
+    return cfg.environment_name(args.into or args.env)
+
+
 def adopts(args: argparse.Namespace, cfg: Config) -> str | None:
     """The environment when the step only adopts it: any but the main one, whose bootstrap generates data/."""
-    env = cfg.environment_name(args.env)
+    env = environment(args, cfg)
     return None if env == cfg.main_environment else env
 
 
 def fetch(args: argparse.Namespace, cfg: Config) -> None:
-    part(cfg, sonarqube.COMMAND, "--env", cfg.environment_name(args.env))
+    part(cfg, sonarqube.COMMAND, "--env", environment(args, cfg))
     if not args.no_github and not adopts(args, cfg):
         part(cfg, github.COMMAND, *settings(args))
 
@@ -106,22 +119,25 @@ def transform(args: argparse.Namespace, cfg: Config) -> None:
 
 
 def generate(args: argparse.Namespace, cfg: Config) -> None:
-    if env := adopts(args, cfg):
-        part(cfg, imports.COMMAND, "--env", env)
-        return
-    part(cfg, config.COMMAND, *settings(args), *(["--force"] if args.force else []),
-         *(["--onboard", args.onboard] if args.onboard is not None else []))
-    with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet):
-        part(cfg, issue_form.COMMAND)
-    part(cfg, imports.COMMAND)
-    part(cfg, cleanup.COMMAND, *settings(args))
+    env = environment(args, cfg)
+    flags = [*settings(args), *(["--force"] if args.force else []), *(["--onboard", args.onboard] if args.onboard is not None else [])]
+    if args.into:
+        part(cfg, config.COMMAND, *flags, "--into", env)
+    elif env == cfg.main_environment:
+        part(cfg, config.COMMAND, *flags)
+        with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet):
+            part(cfg, issue_form.COMMAND)
+    part(cfg, imports.COMMAND, "--env", env)
+    part(cfg, unmanaged.COMMAND, "--env", env)
+    if env == cfg.main_environment:
+        part(cfg, cleanup.COMMAND, *settings(args))
 
 
 def everything(args: argparse.Namespace, cfg: Config) -> None:
     fetch(args, cfg)
     transform(args, cfg)
     generate(args, cfg)
-    env = cfg.environment_name(args.env)
+    env = environment(args, cfg)
     print(MANUAL_PLAN.format(env=env, root=cfg.environment(env)), end="")
 
 
@@ -129,7 +145,7 @@ STEPS: list[Command] = [
     Command("all", "fetch + transform + generate, then prints the manual steps", step_arguments, everything, __doc__),
     Command("fetch", "Read SonarQube and, unless --no-github, the GitHub custom properties", step_arguments, fetch, __doc__),
     Command("transform", "Match the projects to the GitHub repositories", step_arguments, transform, __doc__),
-    Command("generate", "Write the data files, the issue form, imports.tf and the cleanup CSVs", step_arguments, generate, __doc__),
+    Command("generate", "Write the data files, the issue form, imports.tf, the catch-all map and the cleanup CSVs", step_arguments, generate, __doc__),
 ]
 
 
