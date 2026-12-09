@@ -42,6 +42,17 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| SQ-140 | A misspelled key in `environments/base.tfvars.json` is dropped silently and plans destroys | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
+| SQ-141 | The shared base holds production's host: a root without its own host plans against production | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-142 | Root tests: none for `main`, `example` pinned to production data, no plan of filled data folders | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| SQ-143 | The `portfolio` module's defaults describe a portfolio the provider refuses | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
+| SQ-144 | Module interfaces: validate at the boundary, `nullable = false`, set types | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| SQ-145 | `platform`: one setting key can be owned by three resources; a missing ALM secret fails with raw index errors | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-146 | `gate`: conditions keyed by position; the instance default is a per-gate flag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-147 | Inputs that `ignore_changes` turns into silent no-ops | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-148 | `exclude_standard_groups` and empty role sets leave the template's grants in place | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-149 | Typed wiring between roots, data folders and modules | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
+| SQ-150 | Verify on the testbed what the mock provider cannot show | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-129 | A second `generate` run loses the imports of the first | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | SQ-130 | Reserved names: a key or name that equals a generated file or a data kind is lost | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-131 | The generated issue form has an empty dropdown and a YAML anchor | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
@@ -91,6 +102,116 @@ Rules:
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
+
+### SQ-140: A misspelled key in `environments/base.tfvars.json` is dropped silently and plans destroys
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
+| **What** | `environments/*/base.tf` reads the base with `jsondecode(file())` and `try(local.base.<key>, <fallback>)`, so nothing checks its keys or types. Fail on an unknown key (a precondition on `setsubtract(keys(local.base), [known keys])`), or decode it through one typed `object({ … optional … })`; keep each fallback default in one place (today also in `modules/platform/variables.tf` and `platform.py`). Give an environment an explicit opt-out for `new_code_period` (null means "inherit", contrary to the variable's description). |
+| **Why** | Renaming `multi_settings` to `multi_setings` passed every check and dropped two resources from the plan: on real state, two destroys on production, applied on push. |
+| **Notes** | Terraform piece review 2026-12-09 (env-main F1, F4; env-example F6), reproduced by the reviewer. The merge is defined three times: SQ-109. |
+| **Done when** | A `tofu test` run with an unknown base key fails with a message naming the key; the opt-out has a test. |
+
+### SQ-141: The shared base holds production's host: a root without its own host plans against production
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | `environments/base.tfvars.json` carries `sonar_host`, `sonar.core.serverBaseURL` and the logo URL of production; `base.tf` falls back to them and `providers.tf` uses the result. Move the host and URL settings to `environments/main/terraform.auto.tfvars.json`, and add a precondition that every root sets its own host (and that `example` never targets main's). |
+| **Why** | A new root, or `example` with a lost tfvars line, plans creates against the production instance with an empty state; `bin/tofu-plan example` is accepted. |
+| **Notes** | Terraform piece review 2026-12-09 (env-main F2, env-example F4). Whether `SONAR_HOST_<ENV>` overrides the configured host is not checked. |
+| **Done when** | A test: a root with no host of its own fails at plan; `example`'s host differs from main's. |
+
+### SQ-142: Root tests: none for `main`, `example` pinned to production data, no plan of filled data folders
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
+| **What** | `environments/main` has no `tests/` (`0 passed`); `environments/example/tests` asserts exact equality on base settings and permission sets, so any new base value breaks it; no `tofu test` plans a data folder with content, so the gate → project → application → portfolio wiring and the multi-team `merge` are checked only as generated text. Add a mock-provider plan test for `main` with resource counts and keys; assert only what `example` adds; add a fixture root with one gate, one profile, two team folders, an application and a portfolio, generated in the test. |
+| **Why** | A broken wiring or a dropped resource (as in SQ-140) passes every check today. |
+| **Notes** | Terraform piece review 2026-12-09 (env-main F3, env-example F2 F3, data F2). Assertion quality in general: SQ-138. |
+| **Done when** | The three tests exist and fail on a mutation of the wiring (one reviewer-style mutation per test). |
+
+### SQ-143: The `portfolio` module's defaults describe a portfolio the provider refuses
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
+| **What** | `selection_mode` defaults to `MANUAL` with `projects = []`; the provider (`validatePortfolioResource`) requires a project for `MANUAL`, a `regexp` for `REGEXP` and tags for `TAGS`, and the mock plan does not show it. `NONE`, which an applications-only portfolio from the generator needs, is not a documented value. Add cross-variable validations for each mode, enum validations, non-empty `key` / `name`, `description` `default = ""` and `nullable = false`, `set(string)` for `projects` and `applications`, and default `selection_mode` to `NONE` (or derive it). |
+| **Why** | Errors surface at apply, inside a module line the caller did not write; the generator's applications-only portfolios may fail. |
+| **Notes** | Terraform piece review 2026-12-09 (portfolio F1, F2, F4, F5). Where the provider runs the check (plan or apply) is not verified: SQ-150. |
+| **Done when** | `expect_failures` runs for each invalid combination; a run per selection mode passes. |
+
+### SQ-144: Module interfaces: validate at the boundary, `nullable = false`, set types
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
+| **What** | Add the missing validations and types the piece reviews reproduced: `project` (empty or invalid tags after normalising, link name and URL, `new_code_period` value per type, `nullable = false` on `name` / `key`, null profile values, settings checks on their own variable); `gate` (non-empty name up to 100 characters, not `Sonar way`, `op` in `GT`/`LT`, non-empty metric, one condition per metric); `profile` (non-empty `name` without `/`, `language` pattern, no `;` / `=` in rule params, non-empty editors as `set(string)`); `application` (key charset, non-empty name and project keys, tag format, `set(string)` for `projects` and `tags`, `nullable = false`); `platform` (`nullable = false` and empty defaults for optional maps, `project_key_pattern` must compile); every `cleanup_exempt` date must parse, not only match `\d{4}-\d{2}-\d{2}`. |
+| **Why** | Bad input from an issue or a hand edit passes plan and fails at apply, or reaches SonarQube; duplicates in lists collapse silently. |
+| **Notes** | Terraform piece review 2026-12-09 (project F4 F5, gate F4 F5, profile F5 F6, application F1 F2, platform F5 F6). Each module also gets an `expect_failures` run per validation (SQ-138). |
+| **Done when** | Each listed input has a validation and an `expect_failures` run; `tofu test` passes in every module. |
+
+### SQ-145: `platform`: one setting key can be owned by three resources; a missing ALM secret fails with raw index errors
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | A key may appear in `settings`, `multi_settings` and `field_settings` at once (three `sonarqube_setting` resources for one key, last writer wins); moving a key between maps is an unordered destroy and create. Validate that the three key sets are disjoint (or merge them into one typed variable with `moved` blocks). Add a precondition on `sonarqube_alm_github.this` that `alm_secrets` has the key, as the secured setting already has. |
+| **Why** | A perpetual diff, or a setting left unset while state says it is set. |
+| **Notes** | Terraform piece review 2026-12-09 (platform F2, F3), reproduced by the reviewer. |
+| **Done when** | `expect_failures` runs for a duplicate key and for a missing ALM secret. |
+
+### SQ-146: `gate`: conditions keyed by position; the instance default is a per-gate flag
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | `conditions` is a list, so reordering rewrites every condition in place; take a map keyed by metric. Nothing stops two gates from setting `is_default = true`, and removing the default gate likely resets the instance default to `Sonar way` (provider behaviour, unverified): output `is_default`, check at most one in the root (or one `default_gate` value), and refuse to remove the default gate in the cleanup tools. |
+| **Why** | Plan noise on reorder; a silent change of every unassigned project's gate. |
+| **Notes** | Terraform piece review 2026-12-09 (gate F2, F3). The read-back order of conditions is in SQ-150. |
+| **Done when** | Reordering conditions plans no change; a second default gate fails at plan. |
+
+### SQ-147: Inputs that `ignore_changes` turns into silent no-ops
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | `profile` ignores `parent` and `is_default` after creation (`main.tf:9`) and `project` ignores `name`: an edit is accepted and does nothing, and `candidates.py` decides "unused profile" from those fields. Keep `ignore_changes` where a change would force a replace, but add a `check` block (warning) or postcondition comparing the input with `self`, naming the manual step. |
+| **Why** | The data files drift from SonarQube without any signal. |
+| **Notes** | Terraform piece review 2026-12-09 (profile F2, project F7), reproduced with the mock provider. |
+| **Done when** | A mock test: changing `parent` after apply raises the warning. |
+
+### SQ-148: `exclude_standard_groups` and empty role sets leave the template's grants in place
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | The default permission template grants every standard group on project creation; `modules/project` filters excluded groups and empty role sets out of its `for_each`, so nothing removes those grants. Reject a group in both `group_roles` and `exclude_standard_groups`; for the revocation, either keep a resource with an empty permission set (if the provider accepts one) or grant standard groups per project instead of through the template. |
+| **Why** | A project that excludes a standard group still grants it access. |
+| **Notes** | Terraform piece review 2026-12-09 (project F1). The server-side effect is not verified against an instance (SQ-150). What the data files do not control in general: SQ-125. |
+| **Done when** | A testbed run: a project with an excluded standard group has no grant for it after apply. |
+
+### SQ-149: Typed wiring between roots, data folders and modules
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![M](badges/size-m.svg) |
+| **What** | Every generated data-folder variable is `type = any`, gate and profile outputs export whole module objects although described as "(name)", the roots type `alm_secrets` as `any`, and `example` ties a group to its grants by a repeated string plus `depends_on` / `after`. Generate `map(string)` / `map(object({ name = string }))` and the `conventions` type; emit `{ name = module.<m>.name }`; copy the module's `alm_secrets` type into the roots; wire the example group by reference; raise in `teams()` on a team `ident` collision (`a-b` and `a_b`); add `required_version` to the generated `terraform.tf`; make the platform dependency implicit through `conventions` instead of `depends_on` on every team module. |
+| **Why** | A wrong wiring is caught late or not at all, far from its cause. |
+| **Notes** | Terraform piece review 2026-12-09 (data F4 F5 F7, env-main F7, env-example F1 F5). |
+| **Done when** | `tofu validate` rejects a wrongly typed wiring at the module boundary; a test covers the ident collision. |
+
+### SQ-150: Verify on the testbed what the mock provider cannot show
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![M](badges/size-m.svg) |
+| **What** | Settle each with an import or apply, then a second plan, on the testbed, and record the result as a test or a validation: the `setting` block order of a project; gate condition order; portfolio tag order; when the portfolio mode check runs; whether removing a profile rule override deactivates an inherited rule, and whether `severity = null` diffs; private-to-public permission order; that a `key` change on an application and a `visibility` change on a portfolio replace; what destroying the default permission template, a new-code period or the default gate does; whether `SONAR_HOST_<ENV>` overrides the configured host. |
+| **Why** | Each is a possible perpetual diff, a replace, or a silent change that `tofu test` with mocks cannot see. |
+| **Notes** | Terraform piece review 2026-12-09 (project, profile F4, gate F2 F3, application F5, portfolio F1 F3 F5, platform F1, env-main F2). Testbed work happens on `experiment` only. |
+| **Done when** | Each question has a recorded answer, and each confirmed problem an item or a fix. |
 
 ### SQ-129: A second `generate` run loses the imports of the first
 
@@ -209,7 +330,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
 | **What** | "Which environments exist" is defined three ways (`platform.py` `*/main.tf`, `tofu-functions.sh` and `bin/environments` `*/terraform.tf`); the merge of `base.tfvars.json` with an environment is written three times (`environments/*/base.tf`, `platform.py`, jq in `tofu-functions.sh`). Make `bin/environments` (or one Python command bash calls) the only list, and one implementation of the merge that the others call or that a test compares. |
 | **Why** | Three definitions disagree today (`example` is in one list, not another) and nothing tests that the merges agree. |
-| **Notes** | Maintainability review 2026-12-08 (M2), Sceptical review 2026-12-08 (#11, #13). Also from #11: `alm_secrets` is `any`, `base.tfvars.json` bypasses the root variable types, and an environment cannot unset a base `new_code_period` (null means "use the base"). |
+| **Notes** | Maintainability review 2026-12-08 (M2), Sceptical review 2026-12-08 (#11, #13). Also from #11: `alm_secrets` is `any`, `base.tfvars.json` bypasses the root variable types, and an environment cannot unset a base `new_code_period` (null means "use the base"). Terraform piece review 2026-12-09 (env-main F6, data F6): `main.tf`, `outputs.tf` and `providers.tf` of the roots are copies the `same-root-files` check does not compare. |
 | **Done when** | A test runs the three merge paths on one fixture and compares; `bin/environments`, `bin/tofu-*` and `sonar-iac` list the same environments. |
 
 ### SQ-110: Trim `sonar-iac.toml` to the keys the whole repository honours
@@ -409,7 +530,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![M](badges/size-m.svg) |
 | **What** | The docs say it does (`README.md` delete and move sections, `docs/TOOLS.md`, `docs/AUDIT.md`); a removed module block takes its lifecycle with it and plans a destroy. Extend `bin/project-guard` to `sonarqube_qualityprofile` and `sonarqube_permission_template`, run it in `bin/tofu-apply` too, make every doc use `bin/tofu-*` and correct the claim. |
 | **Why** | A hand-deleted file applied outside the wrapper deletes the project and its history; a deleted profile is never guarded. |
-| **Notes** | Found by the sceptical review 2026-12-08, reproduced in a scratch config. |
+| **Notes** | Found by the sceptical review 2026-12-08, reproduced in a scratch config. Terraform piece review 2026-12-09: profile F1 reproduced again; `application` `key` and `portfolio` `visibility` changes replace silently and the guard does not see them; the hard-coded `prevent_destroy` also blocks every apply-mode `tofu test` (project F3, platform F1, profile F3), so once the guard covers every destroy, consider dropping it. |
 | **Done when** | A test deletes a project file and a profile file: `bin/tofu-plan` and `bin/tofu-apply` both stop; `grep -rn prevent_destroy README.md docs` claims nothing it does not do. |
 
 ### SQ-101: Delete a project with a `removed` block in its team folder instead of `tofu state rm`
@@ -449,7 +570,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | `sonar-iac folders` (and `--check`) fails on a key repeated in one folder or across folders, naming the files. |
 | **Why** | Duplicates collapse into one `local.projects` entry and two modules fight over one project. |
-| **Notes** | Sceptical review 2026-12-08, reproduced: three blocks with one key passed folders, fmt and validate. |
+| **Notes** | Sceptical review 2026-12-08, reproduced: three blocks with one key passed folders, fmt and validate. Terraform piece review 2026-12-09 (data F1): reproduced again; `merge()` of team outputs and `keyed()` also hide the duplicate from applications and portfolios. |
 | **Done when** | A test with a duplicate key in one folder and across folders: `sonar-iac folders --check` exits 1. |
 
 ### SQ-105: The CLI prints tracebacks on ordinary bad input
@@ -469,7 +590,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | Pin the provider exactly (`= 0.16.30`) in every module, generated folder and root; `tests/test_versions.py` keeps them equal. Also tighten `required_version` (`>= 1.10` / `>= 1.9`) and `requires-python` (`>=3.12`) to what is tested. |
 | **Why** | The code works around behaviour of exactly 0.16.30; `~> 0.16.30` plus ignored module lock files lets tests drift. |
-| **Notes** | Maintainability review 2026-12-08; confirmed in `modules/project/.terraform`. |
+| **Notes** | Maintainability review 2026-12-08; confirmed in `modules/project/.terraform`. Terraform piece review 2026-12-09: module tests resolved 0.16.31 again (application F4, portfolio F7, env-main F8); align the modules' `>= 1.9` with the roots and bound the roots (`~> 1.13`). |
 | **Done when** | After a clean init, every `modules/*/.terraform` holds 0.16.30; `uv run pytest tests/test_versions.py` passes. |
 
 ### SQ-107: Encrypt plans with OpenTofu's native encryption and delete `bin/plan-file`
