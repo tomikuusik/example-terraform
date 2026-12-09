@@ -74,7 +74,6 @@ Rules:
 | SQ-118 | Small code cleanups and a wider ruff rule set | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-119 | Tests depend on the developer's mise and on import-time state | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-120 | `bin/check`: show the failing tofu test, cache providers | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
-| SQ-121 | Workflows: `timeout-minutes` on every job, a pinned runner image | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-122 | Cleanup flow gaps: exemptions re-checked, no silent issue cap | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-123 | Data format: HCL module per file, or data files with `for_each` | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
 | SQ-124 | State size: one state of ~17,500 resources per environment | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
@@ -418,16 +417,6 @@ Rules:
 | **Why** | A failing check must say what failed; a cold run downloads the provider nine times. |
 | **Notes** | Maintainability review 2026-12-08 (Low). |
 | **Done when** | A failing tofu test prints its name; a second cold run with the cache downloads nothing. |
-
-### SQ-121: Workflows: `timeout-minutes` on every job, a pinned runner image
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![XS](badges/size-xs.svg) |
-| **What** | Add `timeout-minutes` to every job; use `ubuntu-24.04` instead of `ubuntu-latest`. |
-| **Why** | A hung job holds the concurrency group (SQ-102) for six hours; `latest` changes under the pipeline. |
-| **Notes** | Maintainability review 2026-12-08 (Low). |
-| **Done when** | `actionlint` passes; a test fails on a job without `timeout-minutes`. |
 
 ### SQ-122: Cleanup flow gaps: exemptions re-checked, no silent issue cap
 

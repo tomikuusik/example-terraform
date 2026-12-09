@@ -50,3 +50,10 @@ def test_ci_has_one_job_per_environment_and_an_input_option_for_each() -> None:
     assert jobs == envs
     inp = ci[True]["workflow_dispatch"]["inputs"]["environment"]
     assert inp["type"] == "choice" and set(inp["options"]) == envs | {"all"}
+
+
+def test_every_runner_job_is_pinned_and_has_a_timeout() -> None:
+    for f in sorted(WORKFLOWS.glob("*.yml")):
+        for name, job in yaml.safe_load(f.read_text())["jobs"].items():
+            if "runs-on" in job:
+                assert job["runs-on"] == "ubuntu-24.04" and job.get("timeout-minutes"), f"{f.name}: {name}"

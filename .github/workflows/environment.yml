@@ -20,7 +20,8 @@ env:
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     concurrency:
       group: plan-${{ inputs.environment }}-${{ github.ref }}
       cancel-in-progress: true
@@ -62,7 +63,8 @@ jobs:
   apply:
     needs: plan
     if: inputs.apply
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     concurrency:
       group: apply-${{ inputs.environment }}
       cancel-in-progress: false
