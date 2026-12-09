@@ -2,6 +2,16 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: test first, prod renamed (SQ-165, owner)
+
+| Decision | Why |
+|---|---|
+| The platform is bootstrapped from test; prod is onboarded after it, its projects into its catch-all, then promoted team by team. | The owner tries the solution on test first. |
+| The environment `main` is renamed `prod` now; the git branch `main` keeps its name. | The owner's environments are `test` and `prod`. |
+| No difference report between test and prod: the first prod plan shows any drift, and the owner reviews it. | Test is a copy of prod's database. |
+| Projects only on prod go to prod's catch-all. | As every project not onboarded yet. |
+| Nothing in this repository targets the owner's real prod: the owner copies these changes into another repository, whose prod keeps working until the cut-over. | Owner's constraint. |
+
 ## 2026-12-09: the docs site (SQ-164)
 
 | Decision | Why |
