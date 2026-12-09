@@ -4,7 +4,7 @@ from typing import Any
 import hcl2
 import pytest
 
-from sonar_iac.hcl import OPTIONS, Ref, block, ident, literal, modules, string
+from sonar_iac.hcl import OPTIONS, Ref, block, ident, key, literal, modules, string
 
 TF = r'''
 # comment
@@ -83,3 +83,8 @@ def test_block_is_in_tofu_fmt_form() -> None:
   }
 }
 ''', got
+
+
+def test_key_with_trailing_newline_is_quoted() -> None:
+    assert key("a") == "a"
+    assert key("a\n") == '"a\\n"'

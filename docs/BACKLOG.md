@@ -65,7 +65,6 @@ Rules:
 | SQ-134 | A plan the guard refuses stays applicable locally | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-135 | Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-136 | `moved` blocks pile up and break a later create of an old key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
-| SQ-137 | `hcl.key` writes a key with a trailing newline bare | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-138 | Tests that assert too little or depend on the real repository | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-139 | Bootstrap details to verify: `moved.py` default, tag case, duplicated import IDs | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-109 | One definition of an environment and one base-plus-environment merge | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
@@ -336,16 +335,6 @@ Rules:
 | **Why** | The check refuses the PR, so nothing is misapplied, but the issue flow is stuck until someone edits `moved.tf` by hand. |
 | **Notes** | Clean sceptical review 2026-12-08 (F9), reproduced by the reviewer. |
 | **Done when** | A test of that sequence creates `b` and passes `tofu validate`. |
-
-### SQ-137: `hcl.key` writes a key with a trailing newline bare
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![XS](badges/size-xs.svg) |
-| **What** | `KEY.match` with `$` accepts `"a\n"`, so the file does not parse. Use `KEY.fullmatch`. |
-| **Why** | A SonarQube group or link name ending in a newline breaks the bootstrap output. |
-| **Notes** | Ponytail audit 2026-12-08 (#16); confirmed in `hcl.py`. |
-| **Done when** | A test: `key("a\n")` is quoted. |
 
 ### SQ-138: Tests that assert too little or depend on the real repository
 

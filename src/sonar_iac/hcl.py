@@ -106,7 +106,7 @@ KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
 
 def key(k: str) -> str:
     """An object key: bare when an identifier (not null, true, false), else quoted."""
-    return k if KEY.match(k) and k not in ("null", "true", "false") else string(k)
+    return k if KEY.fullmatch(k) and k not in ("null", "true", "false") else string(k)
 
 
 class Ref(str):
