@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
-| SQ-158 | An environment's own team folders in its `teams.tf`, and `sonar-iac promote` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-159 | Bootstrap: onboard into an environment's own folders, and write the catch-all map | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-161 | How-to for staged onboarding through test | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![S](badges/size-s.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
@@ -88,16 +87,6 @@ Rules:
 | **Why** | Lets prod be taken over one team at a time without leaving projects unmanaged, and rehearses every team on test first. |
 | **Notes** | Owner decisions 2026-12-09 in `docs/DECISIONS.md` (marker: guide link; test from its own fetch; rules: group permissions and gate; at promotion what the definition does not set resets). Testbed runs happen on `experiment` only. |
 | **Done when** | SQ-157 to SQ-161 are closed and SQ-162 has run on the testbed; `docs/work/SQ-156/` is deleted. |
-
-### SQ-158: An environment's own team folders in its `teams.tf`, and `sonar-iac promote`
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | `sonar-iac folders` writes each sharing root's `teams.tf` with `data/projects/<team>` and the root's own `environments/<env>/projects/<team>` (same `module "team_<team>"` naming; a team in both fails). New command `sonar-iac promote <env> <team>`: move the folder into `data/projects/`, drop its keys from every `unmanaged.auto.tfvars.json`, write the `moved` blocks of the contract into each root that held them. |
-| **Why** | Promotion must be one checked step, and test's address must not change when a folder is promoted. |
-| **Notes** | Part of SQ-156. Owner: what a definition does not set resets at promotion (no `moved` for it). |
-| **Done when** | Tests: `teams.tf` calls an environment's own folder; `promote` moves it, edits the maps and writes the moved blocks; the wiring fixture plans 0 to destroy for test after a promotion. |
 
 ### SQ-159: Bootstrap: onboard into an environment's own folders, and write the catch-all map
 

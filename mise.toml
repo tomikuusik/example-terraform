@@ -28,6 +28,10 @@ run = "uv run sonar-iac folders"
 description = "Change a project key in place: file, file name, applications / portfolios, moved block. Usage: mise run project:rename -- OLD NEW"
 run = "uv run sonar-iac rename"
 
+[tasks."project:promote"]
+description = "Move an environment's own team folder to data/projects, its keys out of every catch-all map, with moved blocks. Usage: mise run project:promote -- ENV TEAM"
+run = "uv run sonar-iac promote"
+
 [tasks."project:cleanup"]
 description = "Apply a decisions CSV (key, action keep / move / delete, team): moves and deletes project files. Usage: mise run project:cleanup -- FILE"
 run = "uv run sonar-iac cleanup"

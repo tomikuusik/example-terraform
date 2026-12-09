@@ -310,6 +310,7 @@ Every command that touches one instance takes the environment; without one it is
 | `mise run tofu:init`, `tofu:check`, `tofu:plan`, `tofu:apply -- <env>` (`bin/tofu-*`) | Required. |
 | `mise run plan:csv -- [<env>]` | `environments/<env>/plan.json` to `.reports/<env>/plan.csv`. |
 | `mise run bootstrap -- <step> [<env>]`, `mise run moved:generate -- [--env <env>]` | `.bootstrap/<env>/`, `environments/<env>/imports.tf` ([bootstrap/README.md](bootstrap/README.md#bootstrap-another-environment)). |
+| `mise run project:promote -- <env> <team>` (`sonar-iac promote`) | Moves `environments/<env>/projects/<team>` to `data/projects/<team>` and its keys out of every `unmanaged.auto.tfvars.json`, with `moved` blocks ([docs/TOOLS.md](docs/TOOLS.md#projectpromote)). |
 | `bin/sonar-usage [<env>]`, `bin/environments [<env>]` | The instance's project list; the environments `ci.yml` must have a job for. |
 | CI | One job per environment. |
 

@@ -6,7 +6,7 @@ only: none calls SonarQube or runs OpenTofu (bin/tofu-* do). Run one from the re
 
 from collections.abc import Sequence
 
-from sonar_iac import approve_cleanup, candidates, cleanup, cleanup_issues, folders, issue_form, issue_to_project, plan_csv, rename_project
+from sonar_iac import approve_cleanup, candidates, cleanup, cleanup_issues, folders, issue_form, issue_to_project, plan_csv, promote, rename_project
 from sonar_iac.command import Command, dispatch
 
 COMMANDS: list[Command] = [
@@ -14,6 +14,7 @@ COMMANDS: list[Command] = [
     issue_form.COMMAND,
     issue_to_project.COMMAND,
     rename_project.COMMAND,
+    promote.COMMAND,
     cleanup.COMMAND,
     candidates.COMMAND,
     cleanup_issues.COMMAND,
