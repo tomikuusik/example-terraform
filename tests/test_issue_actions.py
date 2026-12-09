@@ -35,3 +35,11 @@ def test_a_new_action_is_one_handler(repo: Path, platform: Json) -> None:
 def test_request_answers() -> None:
     r = Request({"a": " x ", "b": "_No response_", "c": "None", "d": KEEP, "e": None, "f": 3})
     assert [r.answer(k) for k in "abcdefg"] == ["x", "", "", "", "", "", ""]
+
+
+def test_create_refuses_a_key_in_a_catch_all_map(repo: Path, platform: Json) -> None:
+    (repo / "data/projects/team_x").mkdir()
+    (repo / "environments/main/unmanaged.auto.tfvars.json").write_text('{"unmanaged": {"my-org:old": {"name": "Old", "visibility": "private"}}}')
+    with pytest.raises(RequestError, match=r"my-org:old is a SonarQube project not onboarded yet \(the catch-all of environments/main\).*promote"):
+        apply_request({"action": "create", "team": "team_x", "key": "my-org:old", "name": "Old"}, at(repo))
+    assert not list((repo / "data/projects/team_x").iterdir()), "nothing written"

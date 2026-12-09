@@ -158,6 +158,9 @@ class Create(ProjectAction):
     def handle(self, request: Request, ctx: Context, team: TeamFolder, key: str, existing: Project | None) -> Result:
         if existing:
             raise RequestError(f"{key} already exists in {existing.path} - use action 'update'")
+        if held := [e.relative_to(ctx.repo.root).as_posix() for e, m in ctx.repo.unmanaged().items() if key in m]:
+            raise RequestError(f"{key} is a SonarQube project not onboarded yet (the catch-all of {', '.join(held)}): onboard it into its "
+                               "environment's own team folder with the bootstrap, then `sonar-iac promote`, not with create")
         if (target := team.file_for(key)).exists():
             raise RequestError(f"{target} already exists for another project key - pick another key or a manual PR")
         p = ctx.repo.projects.new(team, key)

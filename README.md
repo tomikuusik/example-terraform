@@ -552,7 +552,7 @@ no header comment; `mise run check` runs `folders --check` and `issue-form --che
 
 | File | Generator |
 |---|---|
-| `data/<kind>/variables.tf`, `outputs.tf`, `terraform.tf`; the same in every team folder; `teams.tf` of `environments/main` and of every environment that has one (`test`) | `mise run folders` (`sonar-iac folders`) |
+| `data/<kind>/variables.tf`, `outputs.tf`, `terraform.tf`; the same in every team folder; `teams.tf` of `environments/main` and of every environment that has one (`test`): each `data/projects` folder and the root's own `projects/<team>` | `mise run folders` (`sonar-iac folders`) |
 | `.github/ISSUE_TEMPLATE/sonarqube-project.yml` | `mise run issue-form` (`sonar-iac issue-form`) |
 | `environments/base.tfvars.json`, `environments/main/main.tf`, `outputs.tf`, each team folder's `_team.tf` (once, then edited by hand) | The bootstrap's `generate` (`sonar-iac-bootstrap generate-config`) |
 | `environments/<env>/imports.tf` | The bootstrap's `generate` (`sonar-iac-bootstrap generate-imports`) |
@@ -692,9 +692,10 @@ CI runs both on every pull request (`checks.yml`). `mise run check -- <name>` ru
 - **More than 10,000 projects.** `bin/sonar-usage` pages through `projects/search`, which stops at 10,000
   results, and asks `measures/search` for 100 keys at a time, its maximum. A larger instance needs the listing
   split by key prefix (`q=`).
-- **An environment's own team folders.** The tools look for them only in `environments/<env>/projects/`,
-  not where the root's `main.tf` points. Keep them there, or teach `Repository.stores` to read the root's module
-  sources.
+- **An environment's own team folders.** The tools look for them only in `environments/<env>/projects/`.
+  A root with a `teams.tf` calls them there (`folders`); one without (`example`) calls them in its `main.tf`, and
+  the tools do not read where it points. Keep them in `projects/`, or teach `Repository.stores` to read the root's
+  module sources.
 
 ## Explanation
 

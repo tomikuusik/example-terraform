@@ -49,11 +49,33 @@ def test_project_module_without_key_is_refused(root: Path) -> None:
         all_files(at(root))
 
 
-def test_an_environment_with_a_teams_tf_runs_every_team_folder(root: Path) -> None:
+def test_an_environment_with_a_teams_tf_runs_every_team_folder_and_its_own(root: Path) -> None:
     (root / "environments/test/teams.tf").write_text("")
     f = all_files(at(root))
-    assert f["environments/test/teams.tf"] == f["environments/main/teams.tf"], "one module per data/projects folder, as in main"
-    assert "own" not in f["environments/test/teams.tf"], "its own projects/ folders stay in its main.tf"
+    test = f["environments/test/teams.tf"]
+    assert 'module "team_own" {\n  source      = "./projects/own"\n' in test, test
+    assert 'source      = "../../data/projects/s1"' in test and "  projects = merge(module.team__cleanup.projects, module.team_own.projects, module.team_s1.projects)\n" in test, test
+    assert "own" not in f["environments/main/teams.tf"], "another environment's own folder"
+
+
+def test_a_team_in_data_and_in_an_environments_own_folders_fails(root: Path) -> None:
+    (root / "environments/test/teams.tf").write_text("")
+    (root / "environments/test/projects/s1").mkdir()
+    with pytest.raises(SystemExit, match="team 's1' is in data/projects/s1 and in environments/test/projects/s1"):
+        cli.main(["--root", str(root), "folders"])
+
+
+def test_a_key_defined_and_in_the_roots_map_fails_folders_check(root: Path) -> None:
+    (root / "environments/test/teams.tf").write_text("")
+    (root / "environments/test/unmanaged.auto.tfvars.json").write_text('{"unmanaged": {"t:x": {"name": "X", "visibility": "private"}}}')
+    with pytest.raises(SystemExit, match="'t:x' is in environments/test/projects/own/t_x.tf and in environments/test/unmanaged.auto.tfvars.json"):
+        cli.main(["--root", str(root), "folders", "--check"])
+
+
+def test_a_key_another_root_defines_may_be_in_a_map(root: Path) -> None:
+    (root / "environments/main/unmanaged.auto.tfvars.json").write_text('{"unmanaged": {"t:x": {"name": "X", "visibility": "private"}}}')
+    (root / "environments/test/unmanaged.auto.tfvars.json").write_text('{"unmanaged": {"acme:a": {"name": "A", "visibility": "private"}}}')
+    assert "environments/main/teams.tf" in all_files(at(root)), "main does not run test's own folder; test has no teams.tf, so no data/projects"
 
 
 def test_a_key_repeated_across_folders_fails_folders_check(root: Path) -> None:

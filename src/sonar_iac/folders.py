@@ -1,5 +1,6 @@
 """Write the generated files of every data folder from its object files (SQ-77): variables.tf, outputs.tf,
-terraform.tf, and each sharing environment's teams.tf (one module per data/projects folder). Run it after adding, renaming
+terraform.tf, and each sharing environment's teams.tf (one module per data/projects folder and per folder of its
+own projects/). Run it after adding, renaming
 or deleting an object file or a team folder; the bootstrap writes the same files.
 
   uv run sonar-iac folders           # (re)write the files
@@ -8,6 +9,8 @@ or deleting an object file or a team folder; the bootstrap writes the same files
 Folders: data/quality_gates, data/quality_profiles, data/applications, data/portfolios, data/projects/<team>,
 environments/<env>/projects/<team>. teams.tf is kept in the main environment and in every environment that has one
 (`test`: the same data, another instance); an environment without one calls the folders it manages in its main.tf.
+A team in both data/projects and an environment's own projects/ fails, and so does a key that a root defines and
+holds in its catch-all map (unmanaged.auto.tfvars.json).
 """
 
 import argparse
@@ -18,6 +21,7 @@ from pathlib import Path
 from sonar_iac.command import Command
 from sonar_iac.config import Config
 from sonar_iac.hcl import Json, Ref, block, ident, literal, modules
+from sonar_iac.platform import UNMANAGED
 from sonar_iac.repository import Repository
 
 PROVIDER = '''terraform {
@@ -76,11 +80,12 @@ def folder_files(rel: str, mods: dict[str, Json]) -> dict[str, str]:
     return out
 
 
-def teams(names: list[str], projects: str = "../../data/projects") -> str:
-    """environments/main/teams.tf: one module per data/projects folder (projects: the path to it from the root module),
-    and their projects merged."""
+def teams(sources: dict[str, str]) -> str:
+    """A sharing root's teams.tf: one module per team folder it runs (team => source from the root module), and their
+    projects merged."""
+    names = sorted(sources)
     blocks = [block("module", [f"team_{ident(t)}"], [
-        ("source", f"{projects}/{t}"), ("depends_on", Ref("[module.platform]")),
+        ("source", sources[t]), ("depends_on", Ref("[module.platform]")),
         ("gates", Ref("module.gates.all")), ("profiles", Ref("module.profiles.all")), ("conventions", Ref("module.platform.conventions"))]) for t in names]
     merged = lambda out: "merge(" + ", ".join(f"module.team_{ident(t)}.{out}" for t in names) + ")" if names else "{}"
     locals_ = "locals {\n  projects = " + merged("projects") + "\n  resolved = " + merged("resolved") + "\n}\n"
@@ -105,10 +110,35 @@ def all_files(repo: Repository) -> dict[str, str]:
     for d in [*(cfg.data / k for k in KINDS), *(t.path for t in repo.team_folders())]:
         if d.is_dir():
             out |= folder_files(d.relative_to(cfg.root).as_posix(), modules(d))
+    check_unmanaged(repo)
     for env in repo.sharing():
-        out[(env / TEAMS).relative_to(cfg.root).as_posix()] = teams(
-            [t.name for t in repo.projects.teams()], Path(os.path.relpath(cfg.projects, env)).as_posix())
+        out[(env / TEAMS).relative_to(cfg.root).as_posix()] = teams(team_sources(repo, env))
     return out
+
+
+def team_sources(repo: Repository, env: Path) -> dict[str, str]:
+    """The team folders a sharing root runs (team => source): every data/projects folder and the root's own
+    projects/<team>. ValueError when a team is in both."""
+    shared = {t.name: Path(os.path.relpath(t.path, env)).as_posix() for t in repo.projects.teams()}
+    own = {t.name: f"./projects/{t.name}" for t in repo.own(env).teams()}
+    if both := sorted(shared.keys() & own.keys()):
+        rel = env.relative_to(repo.root).as_posix()
+        raise ValueError("; ".join(f"team {t!r} is in {repo.cfg.projects.relative_to(repo.root).as_posix()}/{t} and in {rel}/projects/{t}: "
+                                   f"both would be module team_{ident(t)} - promote or rename one" for t in both))
+    return shared | own
+
+
+def check_unmanaged(repo: Repository) -> None:
+    """ValueError naming the files when a key a root defines (a team folder it runs) is also in its catch-all map."""
+    sharing = repo.sharing()
+    errors = []
+    for env, keys in repo.unmanaged().items():
+        stores = [repo.own(env), *([repo.projects] if env in sharing else [])]
+        for p in (p for s in stores for p in s.all() if p.key in keys):
+            errors.append(f"project key {p.key!r} is in {p.path.relative_to(repo.root).as_posix()} and in "
+                          f"{(env / UNMANAGED).relative_to(repo.root).as_posix()} - drop it from the map (`sonar-iac promote` does)")
+    if errors:
+        raise ValueError("; ".join(errors))
 
 
 def stale(repo: Repository) -> dict[str, str]:

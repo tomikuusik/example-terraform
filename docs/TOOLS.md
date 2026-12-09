@@ -98,7 +98,7 @@ Open `.reports/main/plan.csv` and filter the `change` column. For another enviro
 
 | Command (`sonar-iac …`) or module | Task | Reads | Writes |
 |---|---|---|---|
-| `folders` | `mise run folders` (`--check` in `bin/check`) | The object files of each data folder and of `environments/<env>/projects/<team>` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `teams.tf` of `environments/main` and of every environment that has one, such as `test` (one `module "team_<folder>"` per `data/projects` folder) |
+| `folders` | `mise run folders` (`--check` in `bin/check`) | The object files of each data folder and of `environments/<env>/projects/<team>` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `teams.tf` of `environments/main` and of every environment that has one, such as `test` (one `module "team_<folder>"` per `data/projects` folder and per folder of the root's own `projects/`; a team in both fails). Fails on a key a root defines and holds in its `unmanaged.auto.tfvars.json` |
 | `issue-form` | `mise run issue-form` (`--check` in `bin/check`) | `permission_sets`, `project_key_pattern` in the platform data (`environments/base.tfvars.json` + `environments/main`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
 | `issue` | `bin/issue-request` (`issue-to-pr.yml`) | The issue's body (`$ISSUE_BODY`) read with the committed form, or its answers as JSON (`$ISSUE_JSON`) | See [`issue`](#issue). With `--pull-request DIR`, the pull request's `title` and `body.md`. |
 | `rename` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/`, each environment's `project_key_pattern` | The renamed file and module, the views listing the key, a `moved` block in the team folder's `moved.tf` |
@@ -134,7 +134,7 @@ ISSUE_JSON='{"action":"create","team":"s4711","key":"my-org:my-repo","name":"My 
 
 | Action | Effect |
 |---|---|
-| create | Writes `data/projects/<team>/<KEY>.tf` (`:` becomes `_`), one `module` block. Each field the team's `_team.tf` sets is `local.team.<field>`; the form's values go over it (`merge` / `concat`). A `moved` block in the folder's `moved.tf` leaving the new module's name is dropped (an old key created again). |
+| create | Refuses a key in an environment's `unmanaged.auto.tfvars.json`: it exists in SonarQube; onboard it with the bootstrap and `promote`. Writes `data/projects/<team>/<KEY>.tf` (`:` becomes `_`), one `module` block. Each field the team's `_team.tf` sets is `local.team.<field>`; the form's values go over it (`merge` / `concat`). A `moved` block in the folder's `moved.tf` leaving the new module's name is dropped (an old key created again). |
 | update | Fields set in the form replace the file's; `group_roles` and profiles merge; tags replace the project's own tags (`sof-` / `service-` tags stay unless their field is set; the Tags field refuses those prefixes); the rest stays. Comments in the file are dropped; the pull request says so. |
 | rename | As [`project:rename`](#projectrename). |
 | move | To `new_team`, as a `project:cleanup` `move` row, but the old team's `service-` tag is dropped and the new team's set; the pull request names any environment that calls only the old team folder (its plan would delete the project). |

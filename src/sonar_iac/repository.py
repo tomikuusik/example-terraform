@@ -14,7 +14,8 @@ from pathlib import Path
 from sonar_iac.common import Json
 from sonar_iac.config import Config
 from sonar_iac.hcl import Ref, blocks, decode, ident
-from sonar_iac.platform import KEY_PATTERN, environments, load_platform
+from sonar_iac.platform import KEY_PATTERN, UNMANAGED, environments, load_platform
+from sonar_iac.platform import read as read_json
 from sonar_iac.projects import (
     FIELDS,
     MOVED,
@@ -184,6 +185,14 @@ class Repository:
         """The roots that run every data/projects folder: the main environment, and each one with a teams.tf (it
         asks for the same data by having the file). Their teams.tf is generated."""
         return [d for d in sorted(self.cfg.environments.glob("*/")) if d.is_dir() and (d == self.cfg.main or (d / "teams.tf").exists())]
+
+    def own(self, env: Path) -> ProjectStore:
+        """An environment root's own team folders (its projects/)."""
+        return ProjectStore(self.cfg, env / "projects")
+
+    def unmanaged(self) -> dict[Path, dict[str, Json]]:
+        """Environment root => its catch-all map (var.unmanaged in unmanaged.auto.tfvars.json), for each root with the file."""
+        return {f.parent: read_json(f).get("unmanaged", {}) for f in sorted(self.cfg.environments.glob(f"*/{UNMANAGED}"))}
 
     def platform(self, env: str | None = None) -> Json:
         """The platform data of an environment (the main one by default): the base with its own file over it."""
