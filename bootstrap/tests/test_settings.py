@@ -26,6 +26,7 @@ def test_a_file_sets_only_its_keys(tmp_path: Path) -> None:
     ("cleanup_after_day: 90\n", "s.yaml: unknown key cleanup_after_day"),
     ("cleanup_after_days: soon\n", "s.yaml: cleanup_after_days must be an integer, got 'soon'"),
     ("github:\n  orgs: acme\n", "s.yaml: github: orgs must be a list"),
+    ("manage_profile_rules: maybe\n", "s.yaml: manage_profile_rules must be true or false"),
     ("github:\n  match:\n    ignore_case: 1\n", "s.yaml: github: match: ignore_case must be true or false"),
 ])
 def test_an_error_names_the_key_and_the_file(tmp_path: Path, text: str, message: str) -> None:

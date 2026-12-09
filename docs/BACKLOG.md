@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-174](#sq-174-test_python_and_jq_merge_base_and_environment_alike-fails-in-the-ci-image) | test_python_and_jq_merge_base_and_environment_alike fails in the CI image | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-178](#sq-178-setting-manage_profile_rules-to-leave-profile-rules-unmanaged) | Setting manage_profile_rules to leave profile rules unmanaged | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -93,17 +92,6 @@ Rules:
 
 #### Evidence
 Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image's environment sets a `TF_VAR_*` or SOPS variable that overrides the test's `TF_VAR_secured_settings="{}"`, or the `require_secrets` code in `bin/tofu-functions.sh` reads the value another way in the image. Compare `env` in the image with the host first.
-
-### SQ-178 Setting manage_profile_rules to leave profile rules unmanaged
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
-|---|---|
-| **What** | The bootstrap always fetches and writes the active rules of quality profiles; `rules/search` is slow and fails on some rule data (`KeyError: 'plsql:S2278'`). |
-| **Why** | Setups that keep rules in the UI cannot bootstrap profiles without the rule fetch and its errors. |
-| **Notes** | Owner decision 2026-12-09: boolean `manage_profile_rules`, default `true`; `false` skips the rule fetch and writes profiles without `activate` / `deactivate`; old rule activations are forgotten by `--forget-unmatched`. |
-| **Done when** | `mise run check` and `mise run tools:test` pass, with tests in `bootstrap/tests` for fetch, generate, settings validation and imports. |
-| **Created** | 2026-12-09 |
-| **Type** | feature |
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 

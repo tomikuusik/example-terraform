@@ -52,6 +52,13 @@ def test_gates_and_profiles(snap: Json, props: Json) -> None:
             "custom rules - made in the UI; a profile activates them by key"} <= set(conv.sections["Not managed"]), conv.sections["Not managed"]
 
 
+def test_manage_profile_rules_false_writes_no_rules_even_when_the_raw_data_has_them(snap: Json, props: Json) -> None:
+    conv, tfvars, f = generate(snap, props, manage_profile_rules=False)
+    assert "rules" not in f["data/quality_profiles/java/my-java.yaml"] and "rules" not in f["data/quality_profiles/java/my-child.yaml"]
+    assert "rules of profile 'My Java' (java) - manage_profile_rules is false" in conv.sections["Not managed"]
+    assert not [a for a, t, _ in planned(f, tfvars) if t.endswith(("_activate_rule", "_deactivate_rule"))], "no rule, so no rule import"
+
+
 def test_project_folders(snap: Json, props: Json) -> None:
     _, _, f = generate(snap, props)
     projects = sorted(k for k in f if k.startswith("data/projects/") and not k.endswith("_team.yml"))

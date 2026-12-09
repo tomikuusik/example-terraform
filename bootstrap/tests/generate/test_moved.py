@@ -140,6 +140,14 @@ def test_forget_unmatched() -> None:
     assert "--forget-unmatched" in r5.forgotten["module.old.sonarqube_qualitygate_project_association.this"]
 
 
+def test_an_old_rule_activation_without_a_partner_is_forgotten() -> None:
+    """manage_profile_rules: false plans no rule resources, so an activation in an old state has no partner."""
+    old = rc('module.old.sonarqube_qualityprofile_activate_rule.this["java:S1"]', "sonarqube_qualityprofile_activate_rule", ["delete"],
+             {"key": "PK", "rule": "java:S1"})
+    r = plan_moves({"resource_changes": [old]}, RULES, forget_unmatched=True)
+    assert set(r.forgotten) == {"module.old.sonarqube_qualityprofile_activate_rule.this"} and not r.unmatched and not r.moved, r
+
+
 def test_forget_by_provider() -> None:
     r4 = plan_moves({"resource_changes": [CUSTOM]}, RULES, [{"provider": r"artifactory\.acme\.example/.*"}])
     assert list(r4.forgotten) == ["acme_sonar_report.weekly"] and not r4.unmatched, r4

@@ -50,7 +50,7 @@ def test_steps_run_their_parts_with_the_settings(ran: list[tuple[str, tuple[str,
     cli.main(["fetch"])
     cli.main(["transform"])
     cli.main(["generate"])
-    assert ran[0] == ("fetch-sonarqube", ("--env", "prod")) and ran[1] == ("generate-config", ("--settings", str(x), "--force", "--onboard", "none")), ran
+    assert ran[0] == ("fetch-sonarqube", ("--env", "prod", "--settings", str(x))) and ran[1] == ("generate-config", ("--settings", str(x), "--force", "--onboard", "none")), ran
     assert "skipping the GitHub match" in capsys.readouterr().out
 
     ran.clear()
@@ -64,12 +64,12 @@ def test_the_source_environment_is_a_setting(ran: list[tuple[str, tuple[str, ...
     monkeypatch.setenv("SETTINGS", str(tmp_path / "s.yaml"))
     s = ("--settings", str(tmp_path / "s.yaml"))
     cli.main(["all", "test"])
-    assert ran == [("fetch-sonarqube", ("--env", "test")), ("fetch-github", s), ("transform-properties", s), ("transform-match", s),
+    assert ran == [("fetch-sonarqube", ("--env", "test", *s)), ("fetch-github", s), ("transform-properties", s), ("transform-match", s),
                    ("generate-config", s), ("issue-form", ()), ("generate-imports", ("--env", "test", *s)), ("generate-unmanaged", ("--env", "test")),
                    ("generate-cleanup", s)], ran
     ran.clear()
     cli.main(["all"])
-    assert ran == [("fetch-sonarqube", ("--env", "prod")), ("generate-imports", ("--env", "prod", *s)), ("generate-unmanaged", ("--env", "prod"))], ran
+    assert ran == [("fetch-sonarqube", ("--env", "prod", *s)), ("generate-imports", ("--env", "prod", *s)), ("generate-unmanaged", ("--env", "prod"))], ran
 
 
 def test_another_environment_is_only_adopted(ran: list[tuple[str, tuple[str, ...]]], capsys: pytest.CaptureFixture[str]) -> None:

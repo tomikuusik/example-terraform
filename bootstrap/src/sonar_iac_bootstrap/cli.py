@@ -107,7 +107,7 @@ def adopts(args: argparse.Namespace, cfg: Config) -> str | None:
 
 
 def fetch(args: argparse.Namespace, cfg: Config) -> None:
-    part(cfg, sonarqube.COMMAND, "--env", environment(args, cfg), *(["--skip-existing"] if args.skip_existing else []))
+    part(cfg, sonarqube.COMMAND, "--env", environment(args, cfg), *settings(args), *(["--skip-existing"] if args.skip_existing else []))
     if not args.no_github and not adopts(args, cfg):
         part(cfg, github.COMMAND, *settings(args))
 

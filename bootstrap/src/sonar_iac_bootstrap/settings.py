@@ -45,6 +45,7 @@ class Settings:
     factor_team_defaults: bool = True
     min_projects_for_team_defaults: int = 2
     manage_alm: bool = False
+    manage_profile_rules: bool = True
     add_matched_bindings: bool = False
     matched_binding_alm: str | None = None
     follow_standard_permissions: bool = False

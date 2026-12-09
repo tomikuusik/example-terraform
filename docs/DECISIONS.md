@@ -2,6 +2,15 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: `manage_profile_rules` leaves profile rules unmanaged (SQ-178, owner)
+
+| Decision | Why |
+|---|---|
+| Setting `manage_profile_rules`, default `true` (today's behaviour). With `false`, `fetch` skips `rules/search` / `rules/show`, and `generate` writes profiles without `rules` even if the raw data has `active_rules`. | Faster fetch, no rule-data errors such as `KeyError: 'plsql:S2278'`; some setups keep rules in the UI. |
+| `fetch-sonarqube` takes `--settings`; the steps pass it as they do for `fetch-github`. A log line says the rules were not fetched; the report lists each profile under "Not managed". | One way to read settings; `quality_profiles.json` stays a plain list. |
+| Nothing is changed in `imports.py` or `resources.py`: imports come from the generated files, which then hold no rules. | An old state's rule activations have no partner, and `moved:generate --forget-unmatched` forgets them (`removed`, `destroy = false`); a test covers it. |
+| Turning it on later: `true`, `fetch`, `FORCE=1 … generate`. | Generate only writes rules the raw data has. |
+
 ## 2026-12-09: the SonarQube fetch resumes and never drops a profile rule (SQ-177)
 
 | Decision | Why |

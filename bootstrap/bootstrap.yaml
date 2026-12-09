@@ -29,6 +29,7 @@ factor_team_defaults: true
 min_projects_for_team_defaults: 2
 
 manage_alm: false
+manage_profile_rules: true
 add_matched_bindings: false
 matched_binding_alm:
 follow_standard_permissions: false

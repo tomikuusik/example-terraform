@@ -9,6 +9,8 @@ are listed in unreadable.json, bindings it cannot read in unreadable_bindings.js
 API and so never end up in the snapshot; other setting values may still be sensitive, so
 keep .bootstrap/ out of git (it is ignored).
 
+With manage_profile_rules: false in the settings (--settings), the active rules of the profiles are not fetched.
+
 Each file is written, atomically, as soon as its area is fetched. After a failure, --skip-existing (or SKIP_EXISTING=1 in
 the steps) keeps the files already there and fetches the rest; delete a file to fetch its area again.
 """
@@ -28,6 +30,7 @@ from sonar_iac.command import Command
 from sonar_iac.common import Json
 from sonar_iac.config import Config
 from sonar_iac_bootstrap.lib.sonar import Sonar, log, progress
+from sonar_iac_bootstrap.settings import settings_for
 from sonar_iac_bootstrap.workspace import Workspace
 
 truststore.inject_into_ssl()
@@ -119,7 +122,8 @@ def active_rules(api: Sonar, profile: Json) -> Json:
         p += 1
 
 
-def export_profiles(api: Sonar) -> list[Any]:
+def export_profiles(api: Sonar, rules: bool = True) -> list[Any]:
+    """rules false (manage_profile_rules: false): no rules/search or rules/show, so no active_rules."""
     profiles = api.get("qualityprofiles/search")["profiles"]
     rules_of = {p["key"] for p in profiles if not p["isBuiltIn"]} | {p["parentKey"] for p in profiles if not p["isBuiltIn"] and p.get("parentKey")}
     for p in progress(profiles, "quality profiles"):
@@ -127,7 +131,7 @@ def export_profiles(api: Sonar) -> list[Any]:
             q = {"qualityProfile": p["name"], "language": p["language"], "selected": "selected"}
             p["groups"] = api.pages("qualityprofiles/search_groups", "groups", ps=100, **q)
             p["users"] = api.pages("qualityprofiles/search_users", "users", ps=100, **q)
-        if p["key"] in rules_of:
+        if rules and p["key"] in rules_of:
             p["active_rules"] = active_rules(api, p)
     return profiles
 
@@ -191,7 +195,7 @@ def write_json(path: Path, data: object) -> None:
     tmp.replace(path)
 
 
-def export_all(api: Sonar, workers: int, out: Path, skip_existing: bool = False) -> None:
+def export_all(api: Sonar, workers: int, out: Path, skip_existing: bool = False, rules: bool = True) -> None:
     """Fetch every area and write its file as soon as the area is done; with skip_existing, an area whose file exists is kept."""
     def skip(*names: str) -> bool:
         done = skip_existing and all((out / n).exists() for n in names)
@@ -216,7 +220,7 @@ def export_all(api: Sonar, workers: int, out: Path, skip_existing: bool = False)
         "instance.json": lambda: export_instance(api),
         "permissions.json": lambda: export_permissions(api),
         "quality_gates.json": lambda: export_gates(api),
-        "quality_profiles.json": lambda: export_profiles(api),
+        "quality_profiles.json": lambda: export_profiles(api, rules),
         "alm.json": lambda: api.get_or_none("alm_settings/list_definitions") or {},
         "measures.json": lambda: export_measures(api, keys),
         "applications.json": lambda: [api.get("applications/show", application=k)["application"] for k in view_keys(api, "APP")],
@@ -224,7 +228,7 @@ def export_all(api: Sonar, workers: int, out: Path, skip_existing: bool = False)
     }
     for name, fetch in areas.items():
         if not skip(name):
-            log(name.removesuffix(".json").replace("_", " "))
+            log(name.removesuffix(".json").replace("_", " ") + ("" if rules or name != "quality_profiles.json" else " (active rules not fetched: manage_profile_rules is false)"))
             write_json(out / name, fetch())
 
 
@@ -234,6 +238,7 @@ def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--host", help="SonarQube URL (default: SONAR_HOST_<ENV>, else SONAR_HOST)")
     p.add_argument("--skip-existing", action="store_true", default=bool(os.environ.get("SKIP_EXISTING")),
                    help="keep an area whose file is already in the snapshot directory, to resume a failed fetch (default: $SKIP_EXISTING set)")
+    p.add_argument("--settings", help="bootstrap settings, for manage_profile_rules (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
     p.add_argument("--workers", type=int, default=8, help="parallel requests (default: %(default)s)")
 
 
@@ -242,7 +247,7 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     api = Sonar.from_env(env, args.host)
     out = Path(args.out) if args.out else Workspace.of(cfg, env).snapshot
     out.mkdir(parents=True, exist_ok=True)
-    export_all(api, args.workers, out, args.skip_existing)
+    export_all(api, args.workers, out, args.skip_existing, settings_for(args.settings, cfg).manage_profile_rules)
     print(f"wrote snapshot of {api.host} to {out}/")
 
 

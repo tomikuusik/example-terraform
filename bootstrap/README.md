@@ -415,6 +415,7 @@ Each step reads only files, so you can rerun any step on its own:
 |---|---|
 | SonarQube or GitHub (new projects, bindings, properties), the token, `github.host`, `github.orgs` | `fetch`, `transform`, `FORCE=1 … generate` |
 | `github.properties`, `github.match` | `transform`, `FORCE=1 … generate` |
+| `manage_profile_rules` from `false` to `true` | `fetch` (without `--skip-existing`, or delete `quality_profiles.json`), `FORCE=1 … generate` |
 | Any other setting, including `manage_alm` and `add_matched_bindings` | `FORCE=1 … generate` |
 
 `FORCE=1` overwrites data files one by one, so hand edits to generated files are lost. Commit or back them up
@@ -588,7 +589,9 @@ Set `source_environment: test` in `bootstrap/bootstrap.yaml` and the rules in
    resource of another provider (a move can't cross providers; the object is imported again). Read
    `.bootstrap/test/reports/moved.md`: "Forgotten" must hold only what the new code does not model. An object the
    new code models that is forgotten, as a delete without a partner, is imported again if `imports.tf` has it, else
-   created.
+   created. With `manage_profile_rules: false` (set it in the same settings file), `generate` writes no profile rules, so an
+   old `activate_rule` or `deactivate_rule` in the state has no partner: `--forget-unmatched` forgets it (`removed`,
+   `destroy = false`) and the rule stays active in SonarQube. To manage the rules later, set `true`, `fetch`, `FORCE=1 … generate`.
 8. Plan again and review: `mise run tofu:plan -- test`, then `mise run plan:csv -- test`.
    - 0 to destroy, and the guard passes.
    - `move` rows, `forget` rows (`.bootstrap/test/reports/moved.md`), `import` rows from `imports.tf`.
@@ -742,7 +745,7 @@ each other only through files.
 
 | Part or file | Reads | Writes |
 |---|---|---|
-| `fetch-sonarqube` | SonarQube Web API (GET only) | `.bootstrap/prod/raw/sonarqube/*.json` (`quality_profiles.json` holds each managed profile's and parent's `active_rules`) |
+| `fetch-sonarqube` | SonarQube Web API (GET only) | `.bootstrap/prod/raw/sonarqube/*.json` (`quality_profiles.json` holds each managed profile's and parent's `active_rules`, unless `manage_profile_rules` is `false`) |
 | `fetch-github` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`. A repository list the token can't read only warns. | `.bootstrap/<source>/raw/github/<org>.json`, `.bootstrap/<source>/raw/github_repos/<org>.json` |
 | `transform-properties` | `.bootstrap/<source>/raw/github/` | `.bootstrap/<source>/derived/github_properties.json` (`<org>:<repo>` to `sof_code`, `service_id`) |
 | `transform-match` | Raw SonarQube projects, GitHub properties | `.bootstrap/<source>/derived/project_properties.json`, `.bootstrap/<source>/reports/match.md` |
@@ -785,6 +788,7 @@ or a value of the wrong type, stops the step with the key and the file named.
 | `factor_team_defaults` | `true` | Values shared by every project of an `s<service_id>` folder go to its `_team.tf` (`local.team`), and each project names them. |
 | `min_projects_for_team_defaults` | `2` | Fewest projects a folder needs for a `_team.tf`. |
 | `manage_alm` | `false` | `false` writes the GitHub integrations key-only (`managed = false`) to `alm` in `environments/base.tfvars.json`; `true` writes each key with its `url`, `app_id`, `client_id`, to be managed. GitHub bindings are written to project files either way. |
+| `manage_profile_rules` | `true` | `false` leaves the rules of quality profiles unmanaged (SQ-178): `fetch` does not ask `rules/search` or `rules/show` (faster, and no rule-data errors), and `generate` writes each profile with its name, parent, default flag and editors but no `activate` / `deactivate`, even when the raw data has `active_rules` from an earlier fetch. No rule activation or deactivation is planned or imported. To turn it on later, set `true`, run `fetch`, then `FORCE=1 … generate`. |
 | `add_matched_bindings` | `false` | `true` writes each `suggested_binding` (a project without a binding that the key patterns matched to exactly one repository) as a real binding, so the next plan creates it. An existing binding is never replaced; a conflict gets none. |
 | `matched_binding_alm` | empty | Integration key for those bindings. Empty: the only GitHub integration in SonarQube. |
 | `follow_standard_permissions` | `false` | `true` gives projects whose standard groups differ the standard permissions on the next apply. See [Project permissions and the standard](#project-permissions-and-the-standard). |
@@ -902,7 +906,7 @@ provider source. Copy the file for another provider. Where a rule is not what it
   A setting has no force-new attribute, so a move is enough.
 - An empty `project` and `branch` (`sonarqube_new_code_periods`) or `component` (`sonarqube_secured_setting`) is
   the instance-wide setting.
-- The profile rule activations, deactivations and editor grants have no importer, and `sonarqube_alm_github` is
+- The profile rule activations, deactivations and editor grants have no importer (with `manage_profile_rules: false` there are none), and `sonarqube_alm_github` is
   not importable: a force-new difference is unmatched.
 
 ### Forget rules
@@ -975,6 +979,8 @@ The fetch now asks `rules/show?key=<rule>&actives=true` and uses the activation 
 stops naming the profile (name, language, key) and the rule: check the rule in the profile in SonarQube (removed or
 deprecated rule, inherited activation) and rerun. Files written before the failure stay: rerun with `SKIP_EXISTING=1`
 so the projects are not fetched again. A profile with more than 10,000 active rules stops the fetch too (the `rules/search` limit).
+Alternative: set `manage_profile_rules: false` in `bootstrap/bootstrap.yaml`. The fetch then never asks `rules/search` or `rules/show`,
+and the profiles are written without rules (the rules stay as they are in SonarQube).
 
 **`generate` exits with `CONFLICT - exist in SonarQube but cannot be imported`.** With `manage_alm: true`
 this is the GitHub integration, and expected. See step 5 of

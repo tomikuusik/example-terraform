@@ -106,8 +106,10 @@ class PlatformMapper:
             data["is_default"] = bool(p["isDefault"])
             if eds := editors(p):
                 data["editors"] = eds
-            rules = profile_rules(p, by_key)
-            if rules is None:
+            rules = profile_rules(p, by_key) if self.settings.manage_profile_rules else None
+            if not self.settings.manage_profile_rules:
+                self.report.note("Not managed", f"rules of profile '{p['name']}' ({p['language']}) - manage_profile_rules is false")
+            elif rules is None:
                 self.report.note("Not managed", f"rules of profile '{p['name']}' ({p['language']}) - the raw data has none: fetch again")
             elif rules:
                 data["rules"] = rules

@@ -55,6 +55,21 @@ def test_export_profiles_reads_rules_of_managed_profiles_and_their_parents() -> 
     assert sorted(asked) == ["mine", "sw"] and "active_rules" not in profiles[1], "managed profiles and their parents only"
 
 
+def test_export_profiles_without_rules_asks_neither_rules_search_nor_rules_show() -> None:
+    asked: list[str] = []
+
+    class Profiles(Sonar):
+        def get(self, path: str, **params: Any) -> Json:
+            asked.append(path)
+            if path == "qualityprofiles/search":
+                return {"profiles": [{"key": "sw", "isBuiltIn": True}, {"key": "mine", "isBuiltIn": False, "parentKey": "sw", "name": "Mine", "language": "java"}]}
+            return {"groups": [], "users": [], "paging": {"total": 0}}
+
+    profiles = export_profiles(Profiles("http://127.0.0.1:9", "t"), rules=False)
+    assert not any(a.startswith("rules/") for a in asked) and not any("active_rules" in p for p in profiles), asked
+    assert profiles[1]["groups"] == [], "the editors are still fetched"
+
+
 def test_export_measures_asks_100_keys_at_a_time() -> None:
     calls: list[Json] = []
 
