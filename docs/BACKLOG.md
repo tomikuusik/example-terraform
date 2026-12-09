@@ -43,6 +43,7 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-174](#sq-174-test_python_and_jq_merge_base_and_environment_alike-fails-in-the-ci-image) | test_python_and_jq_merge_base_and_environment_alike fails in the CI image | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| [SQ-179](#sq-179-bring-the-sonar-tf-sandbox-repos-closer-to-the-standard-lock-files-and-a-short-agentsmd) | Bring the sonar-tf sandbox repos closer to the standard: lock files and a short AGENTS.md | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -92,6 +93,17 @@ Rules:
 
 #### Evidence
 Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image's environment sets a `TF_VAR_*` or SOPS variable that overrides the test's `TF_VAR_secured_settings="{}"`, or the `require_secrets` code in `bin/tofu-functions.sh` reads the value another way in the image. Compare `env` in the image with the host first.
+
+### SQ-179 Bring the sonar-tf sandbox repos closer to the standard: lock files and a short AGENTS.md
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p3.svg" alt="P3"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | `sandbox/sonar-tf/iac-refactor` and `sandbox/sonar-tf/sonarqube-iac-example` have no `mise.lock` and no `.python-version` (they set `UV_PYTHON` in `mise.toml` instead), have no `agents:fragments` block in `AGENTS.md`, and their `AGENTS.md` files are about 830 and 640 words, over the roughly 1,000-token limit once counted as tokens. |
+| **Why** | Tier `none` exempts them from `mise run standard`, but they are still repos where agents work, and global rules ask for committed `.python-version` and pinned tools. Found by the 2026-12-09 audit. |
+| **Notes** | Both folders are branches of one repository (same branch list). Run `wsctl rules init <repo> --defaults` rather than editing a fragments block by hand. |
+| **Done when** | `ls mise.lock .python-version` succeeds in the repo, `wc -w AGENTS.md` is under 700, and `wsctl rules check` stays ok. |
+| **Created** | 2026-12-09 |
+| **Type** | chore |
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 
