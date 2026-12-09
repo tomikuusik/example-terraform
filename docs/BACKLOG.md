@@ -43,7 +43,7 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-174](#sq-174-test_python_and_jq_merge_base_and_environment_alike-fails-in-the-ci-image) | test_python_and_jq_merge_base_and_environment_alike fails in the CI image | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-179](#sq-179-bring-the-sonar-tf-sandbox-repos-closer-to-the-standard-lock-files-and-a-short-agentsmd) | Bring the sonar-tf sandbox repos closer to the standard: lock files and a short AGENTS.md | ![decision](badges/decision.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| [SQ-179](#sq-179-bring-the-sonar-tf-sandbox-repos-closer-to-the-standard-lock-files-and-a-short-agentsmd) | Bring the sonar-tf sandbox repos closer to the standard: lock files and a short AGENTS.md | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -96,7 +96,7 @@ Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image'
 
 ### SQ-179 Bring the sonar-tf sandbox repos closer to the standard: lock files and a short AGENTS.md
 
-| Status | <div align="right"><img src="badges/decision.svg" alt="decision"> <img src="badges/p3.svg" alt="P3"> <img src="badges/size-s.svg" alt="S"></div> |
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p3.svg" alt="P3"> <img src="badges/size-s.svg" alt="S"></div> |
 |---|---|
 | **What** | `sandbox/sonar-tf/iac-refactor` and `sandbox/sonar-tf/sonarqube-iac-example` have no `mise.lock` and no `.python-version` (they set `UV_PYTHON` in `mise.toml` instead), have no `agents:fragments` block in `AGENTS.md`, and their `AGENTS.md` files are about 830 and 640 words, over the roughly 1,000-token limit once counted as tokens. |
 | **Why** | Tier `none` exempts them from `mise run standard`, but they are still repos where agents work, and global rules ask for committed `.python-version` and pinned tools. Found by the 2026-12-09 audit. |
@@ -107,14 +107,15 @@ Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image'
 
 #### Decision: How far should the sonar-tf sandbox repos follow the workspace standard?
 Context: `.agents/profiles.toml` gives `sandbox` no rules block (WS-21, "Agent rules"), the repos are tier `none`, and both folders are branches of `github.com/tomikuusik/example-terraform`, so a commit here reaches that repository's history. Trimming `AGENTS.md` below 700 words means choosing which of its rules to drop.
-- [ ] `locks-only` Add `mise.lock` (`mise lock`) and `.python-version` (`3.14`, replacing `UV_PYTHON` in `mise.toml`) in both repos; leave `AGENTS.md` and the missing rules block as they are (sandbox gets none). **Then:** open
+- [x] `locks-only` Add `mise.lock` (`mise lock`) and `.python-version` (`3.14`, replacing `UV_PYTHON` in `mise.toml`) in both repos; leave `AGENTS.md` and the missing rules block as they are (sandbox gets none). **Then:** open
 - [ ] `locks-and-trim` As `locks-only`, and move how-to text out of each `AGENTS.md` into `docs/` until `wc -w AGENTS.md` is under 700. **Then:** open
 - [ ] `leave` Sandbox repos stay exempt; close the item. **Then:** closed
 - **Recommended:** `locks-only` (rules-concepts worker, 2026-12-09): the locks follow the global mise and uv rules at no risk; the trim and a rules block would go against the sandbox profile and edit a repository that also lives on GitHub.
-- **Answer:** —
+- **Answer:** `locks-only` (owner, 2026-12-09, session)
 
 #### Log
 - 2026-12-09 agent: asked Q1
+- 2026-12-09 owner (session): answered Q1 `locks-only`
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 
