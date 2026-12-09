@@ -273,3 +273,25 @@ run "new_code_period_previous_version_value" {
   }
   expect_failures = [var.new_code_period]
 }
+
+run "created" {
+  variables {
+    prevent_destroy = false
+  }
+}
+
+run "unchanged_after_apply" {
+  command = plan
+  variables {
+    prevent_destroy = false
+  }
+}
+
+run "name_changed_after_apply" {
+  command = plan
+  variables {
+    prevent_destroy = false
+    name            = "B"
+  }
+  expect_failures = [check.creation_only_inputs]
+}

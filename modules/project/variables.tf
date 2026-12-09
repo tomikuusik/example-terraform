@@ -221,3 +221,10 @@ variable "cleanup_exempt" {
     error_message = "cleanup_exempt must be \"<reason> until <YYYY-MM-DD>\", with a date that exists."
   }
 }
+
+variable "prevent_destroy" {
+  description = "Refuse to destroy or replace the project (lifecycle prevent_destroy). Only tests set it to false, so their cleanup can destroy what an apply run created."
+  type        = bool
+  default     = true
+  nullable    = false
+}

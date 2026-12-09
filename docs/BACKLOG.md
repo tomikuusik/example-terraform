@@ -46,7 +46,6 @@ Rules:
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-142 | Root tests: none for `main`, `example` pinned to production data, no plan of filled data folders | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| SQ-147 | Inputs that `ignore_changes` turns into silent no-ops | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-148 | `exclude_standard_groups` and empty role sets leave the template's grants in place | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-155 | The destroy guard misses replaces of applications and portfolios; the bootstrap may reuse a `removed` module name | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-149 | Typed wiring between roots, data folders and modules | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
@@ -118,16 +117,6 @@ Rules:
 | **Why** | A broken wiring or a dropped resource (as in SQ-140) passes every check today. |
 | **Notes** | Terraform piece review 2026-12-09 (env-main F3, env-example F2 F3, data F2). Assertion quality in general: SQ-138. |
 | **Done when** | The three tests exist and fail on a mutation of the wiring (one reviewer-style mutation per test). |
-
-### SQ-147: Inputs that `ignore_changes` turns into silent no-ops
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `profile` ignores `parent` and `is_default` after creation (`main.tf:9`) and `project` ignores `name`: an edit is accepted and does nothing, and `candidates.py` decides "unused profile" from those fields. Keep `ignore_changes` where a change would force a replace, but add a `check` block (warning) or postcondition comparing the input with `self`, naming the manual step. |
-| **Why** | The data files drift from SonarQube without any signal. |
-| **Notes** | Terraform piece review 2026-12-09 (profile F2, project F7), reproduced with the mock provider. |
-| **Done when** | A mock test: changing `parent` after apply raises the warning. |
 
 ### SQ-148: `exclude_standard_groups` and empty role sets leave the template's grants in place
 

@@ -38,7 +38,7 @@ resource "sonarqube_project" "this" {
   }
 
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = var.prevent_destroy
     ignore_changes  = [name]
   }
 }

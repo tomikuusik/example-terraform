@@ -5,7 +5,7 @@ resource "sonarqube_qualityprofile" "this" {
   is_default = var.is_default
 
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = var.prevent_destroy
     ignore_changes  = [parent, is_default]
   }
 }

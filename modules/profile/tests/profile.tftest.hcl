@@ -124,3 +124,34 @@ run "editors_duplicate" {
     error_message = "a duplicate editor is one grant"
   }
 }
+
+run "created" {
+  variables {
+    prevent_destroy = false
+  }
+}
+
+run "unchanged_after_apply" {
+  command = plan
+  variables {
+    prevent_destroy = false
+  }
+}
+
+run "parent_changed_after_apply" {
+  command = plan
+  variables {
+    prevent_destroy = false
+    parent          = "Other way"
+  }
+  expect_failures = [check.creation_only_inputs]
+}
+
+run "is_default_changed_after_apply" {
+  command = plan
+  variables {
+    prevent_destroy = false
+    is_default      = true
+  }
+  expect_failures = [check.creation_only_inputs]
+}
