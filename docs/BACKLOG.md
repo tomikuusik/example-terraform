@@ -45,7 +45,6 @@ Rules:
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
-| SQ-142 | Root tests: none for `main`, `example` pinned to production data, no plan of filled data folders | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-148 | `exclude_standard_groups` and empty role sets leave the template's grants in place | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-149 | Typed wiring between roots, data folders and modules | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-150 | Verify on the testbed what the mock provider cannot show | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
@@ -104,16 +103,6 @@ Rules:
 | **Why** | Each is small; together they make the modules harder to read and to trust. |
 | **Notes** | Terraform piece review 2026-12-09 (profile F7, gate F6, portfolio F8, env-example F8, project, platform F7 F9), Clean sceptical review 2026-12-08 (F15). |
 | **Done when** | Each point is changed or recorded as a choice in the docs. |
-
-### SQ-142: Root tests: none for `main`, `example` pinned to production data, no plan of filled data folders
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
-| **What** | `environments/main` has no `tests/` (`0 passed`); `environments/example/tests` asserts exact equality on base settings and permission sets, so any new base value breaks it; no `tofu test` plans a data folder with content, so the gate → project → application → portfolio wiring and the multi-team `merge` are checked only as generated text. Add a mock-provider plan test for `main` with resource counts and keys; assert only what `example` adds; add a fixture root with one gate, one profile, two team folders, an application and a portfolio, generated in the test. |
-| **Why** | A broken wiring or a dropped resource (as in SQ-140) passes every check today. |
-| **Notes** | Terraform piece review 2026-12-09 (env-main F3, env-example F2 F3, data F2). Assertion quality in general: SQ-138. |
-| **Done when** | The three tests exist and fail on a mutation of the wiring (one reviewer-style mutation per test). |
 
 ### SQ-148: `exclude_standard_groups` and empty role sets leave the template's grants in place
 

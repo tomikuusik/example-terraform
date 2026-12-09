@@ -1,0 +1,1 @@
+../../../../../environments/main/providers.tf

@@ -15,7 +15,7 @@ CHECKS=(
   "tf-file-layout:modules/* and environments/* have main.tf, variables.tf, outputs.tf, terraform.tf; only environments have providers.tf"
   "tofu-fmt:tofu fmt -check -recursive"
   "tofu-validate:tofu validate of every environments/<env> (no backend, no SonarQube, no token)"
-  "tofu-test:tofu test of every module and environment with tests/ (mock provider)"
+  "tofu-test:tofu test of every module and environment with tests/, and of the fixture roots in tests/fixtures (mock provider)"
 )
 
 check_issue_form() { uv run sonar-iac issue-form --check; }
@@ -70,7 +70,7 @@ check_tofu_validate() {
 
 check_tofu_test() {
   local d m
-  for d in modules/*/tests/ environments/*/tests/; do
+  for d in modules/*/tests/ environments/*/tests/ tests/fixtures/*/environments/*/tests/; do
     m=${d%/tests/}
     echo "$m"
     tofu -chdir="$m" init -backend=false -input=false >/dev/null 2>&1 || tofu -chdir="$m" init -backend=false -input=false -upgrade >/dev/null

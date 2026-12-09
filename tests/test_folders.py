@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from sonar_iac import cli
-from sonar_iac.folders import all_files
+from sonar_iac.folders import all_files, stale
 from tests.helpers import at
 
 
@@ -67,3 +67,8 @@ def test_a_key_repeated_in_one_folder_fails_folders(root: Path) -> None:
     (root / "data/projects/s1/other.tf").write_text('module "other" {\n  key = "acme:a"\n}\n')
     with pytest.raises(SystemExit, match="'acme:a' is in data/projects/s1/acme_a.tf, data/projects/s1/other.tf"):
         cli.main(["--root", str(root), "folders", "--check"])
+
+
+def test_the_wiring_fixture_is_generated() -> None:
+    fixture = Path(__file__).parent / "fixtures/wiring"
+    assert stale(at(fixture)) == {}, "run `uv run sonar-iac --root tests/fixtures/wiring folders` and commit the result"
