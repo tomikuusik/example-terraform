@@ -13,8 +13,8 @@ from pathlib import Path
 
 from sonar_iac.common import Json
 from sonar_iac.config import Config
-from sonar_iac.hcl import Ref, blocks, decode, ident
-from sonar_iac.platform import KEY_PATTERN, UNMANAGED, environments, load_platform
+from sonar_iac.hcl import Ref, blocks, decode, ident, locals_value
+from sonar_iac.platform import KEY_PATTERN, RULES_FILE, UNMANAGED, environments, load_platform
 from sonar_iac.platform import read as read_json
 from sonar_iac.projects import (
     FIELDS,
@@ -197,6 +197,10 @@ class Repository:
     def platform(self, env: str | None = None) -> Json:
         """The platform data of an environment (the main one by default): the base with its own file over it."""
         return load_platform(self.cfg, env or self.cfg.main_environment)
+
+    def unmanaged_rules(self, env: str) -> Json:
+        """What the environment's catch-all gives every project: local.unmanaged_rules of its unmanaged_rules.tf; {} without."""
+        return locals_value(self.cfg.environment(env) / RULES_FILE, "unmanaged_rules") or {}
 
     def key_patterns(self) -> dict[str, str]:
         """Each CI environment's project_key_pattern, as its root resolves it."""

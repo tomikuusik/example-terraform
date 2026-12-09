@@ -87,11 +87,11 @@ def test_prod_after_test_gets_its_own_host_and_keeps_its_other_values(root: Path
                                     "settings": [{"key": "sonar.core.serverBaseURL", "value": "https://sq.prod.example"}, {"key": "sonar.a", "value": "2"}]}
     (Workspace.of(Config(root=root), "prod").snapshot / "instance.json").write_text(json.dumps(inst))
     own = root / "environments/prod/terraform.auto.tfvars.json"
-    before = {"unmanaged_rules": {"quality_gate": "Sonar way"}, "settings": {"sonar.lf.logoUrl": "https://logo", "sonar.x": "1"}}
+    before = {"standard_tags": ["a"], "settings": {"sonar.lf.logoUrl": "https://logo", "sonar.x": "1"}}
     own.write_text(json.dumps(before))
     run(root, "generate-config")
     run(root, "generate-imports", "--env", "prod")
-    assert json.loads(own.read_text()) == {"unmanaged_rules": {"quality_gate": "Sonar way"}, "sonar_host": "https://prod.internal",
+    assert json.loads(own.read_text()) == {"standard_tags": ["a"], "sonar_host": "https://prod.internal",
                                            "settings": {"sonar.lf.logoUrl": "https://logo", "sonar.x": "1", "sonar.core.serverBaseURL": "https://sq.prod.example"}}
     assert json.loads((root / "environments/test/terraform.auto.tfvars.json").read_text())["sonar_host"] == "https://sq.internal:9000", "test keeps its own"
     run(root, "reset", "prod", "--force")

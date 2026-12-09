@@ -54,7 +54,6 @@ run "unmanaged" {
       "acme:a" = { name = "A", visibility = "private" }
       "acme:b" = { name = "B", visibility = "public" }
     }
-    unmanaged_rules = { quality_gate = "Strict", group_permissions = { viewers = ["codeviewer", "user"] } }
   }
   assert {
     condition     = output.unmanaged_checked

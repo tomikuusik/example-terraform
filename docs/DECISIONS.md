@@ -2,6 +2,16 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: `unmanaged_rules` is a hand-edited `unmanaged_rules.tf` per root (SQ-175, owner)
+
+| Decision | Why |
+|---|---|
+| `environments/<env>/unmanaged_rules.tf` holds `locals { unmanaged_rules = {...} }`, `{}` active, presets commented; the only file allowed comments (`tests/test_no_comments.py`). The root variable is gone; `modules/unmanaged` keeps the validation. | Owner: the maintainers edit the rules by hand, with examples at hand, not in JSON. |
+| `unmanaged_rules.tf` is per root, not compared by `check same-root-files`; `example` has one although it has no `unmanaged.tf` (it shares `variables.tf` only); the wiring fixture symlinks prod's. | The rules differ per instance; the file set is the same in every root. |
+| The tools read it with `hcl.locals_value` (`Repository.unmanaged_rules`); a missing file is `{}`. A `terraform.auto.tfvars.json` with the key stops every tool (`load_platform`) naming the new file. | The key can no longer reach OpenTofu from JSON (undeclared variable), so a stale one must be loud. |
+| The prod root test no longer sets rules; `modules/unmanaged/tests` (`projects_and_rules`, `built_in_link`, `link_without_scheme`) keeps the coverage. | A root test cannot set a local, and the module is where the rules take effect and are validated. |
+| The SQ-156 contract lists the new file in place of the variable. | It states the interfaces until SQ-156 closes. |
+
 ## 2026-12-09: `bin/` runs OpenTofu, `tools/` holds the tools (SQ-173, owner)
 
 | Decision | Why |
@@ -108,7 +118,7 @@ Decisions agents made without asking, and owner decisions marked "owner", newest
 | Decision | Why |
 |---|---|
 | A key defined in a root and in that root's map fails `folders`; a key defined in test and still in main's map is allowed. | That is the staged state: test owns the project as code, prod still holds it in the catch-all. |
-| `promote` moves a grant or the gate only when both the root's `unmanaged_rules` and the resolved definition set it; the rest resets (owner). | A `moved` block to an address the definition does not create would be an error. |
+| `promote` moves a grant or the gate only when both the root's `unmanaged_rules.tf` and the resolved definition set it; the rest resets (owner). | A `moved` block to an address the definition does not create would be an error. |
 | Issue create and rename refuse a key that is in any catch-all map. | The project exists in SonarQube; it is taken over by the bootstrap and `promote`, not created again. |
 | The bootstrap's `generate` drops from every map the keys a data file now defines (`folders.drop_defined`) before it regenerates the folders. | Otherwise onboarding a project fails the folders' own check until `generate-unmanaged` runs. |
 | `generate --into <env>` keeps the shared imports (platform, gates, profiles, data/ projects) in that environment's `imports.tf`. | A plain `generate <env>` followed by `--into` would otherwise drop the first set before it is applied. |

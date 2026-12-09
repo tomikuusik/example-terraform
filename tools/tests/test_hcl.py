@@ -4,7 +4,7 @@ from typing import Any
 import hcl2
 import pytest
 
-from sonar_iac.hcl import OPTIONS, Ref, block, ident, key, literal, modules, string
+from sonar_iac.hcl import OPTIONS, Ref, block, ident, key, literal, locals_value, modules, string
 
 TF = r'''
 # comment
@@ -88,3 +88,13 @@ def test_block_is_in_tofu_fmt_form() -> None:
 def test_key_with_trailing_newline_is_quoted() -> None:
     assert key("a") == "a"
     assert key("a\n") == '"a\\n"'
+
+
+def test_locals_value(tmp_path: Path) -> None:
+    tf = tmp_path / "r.tf"
+    assert locals_value(tf, "r") is None, "no file"
+    tf.write_text('locals {\n  other = 1\n  r = { group_permissions = { Devs = ["user"] }, quality_gate = "Strict" }\n}\n')
+    assert locals_value(tf, "r") == {"group_permissions": {"Devs": ["user"]}, "quality_gate": "Strict"}
+    assert locals_value(tf, "missing") is None
+    tf.write_text("locals {\n  r = {}\n}\n")
+    assert locals_value(tf, "r") == {}

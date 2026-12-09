@@ -9,6 +9,7 @@ from sonar_iac.config import Config
 
 ENV_FILE = "terraform.auto.tfvars.json"
 UNMANAGED = "unmanaged.auto.tfvars.json"
+RULES_FILE = "unmanaged_rules.tf"
 KEY_PATTERN = "^[A-Za-z0-9_.:-]+$"
 MAPS = {"permission_sets", "standard_groups", "settings", "multi_settings", "field_settings", "alm"}
 
@@ -30,7 +31,10 @@ def overlay(base: Json, env: Json) -> Json:
 
 def load_platform(cfg: Config, env: str) -> Json:
     """The environment's variables after the merge; {} with neither file."""
-    return overlay(read(cfg.base_file), read(cfg.environment(env) / ENV_FILE))
+    own = read(cfg.environment(env) / ENV_FILE)
+    if "unmanaged_rules" in own:
+        raise SystemExit(f"{cfg.environment(env) / ENV_FILE}: unmanaged_rules moved to {cfg.environment(env) / RULES_FILE}; set it there and remove the key")
+    return overlay(read(cfg.base_file), own)
 
 
 def environments(cfg: Config) -> list[str]:

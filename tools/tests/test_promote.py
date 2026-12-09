@@ -10,7 +10,7 @@ from sonar_iac.projects import moved_block
 from tools.tests.helpers import at, write
 
 SOURCE = 'source = "../../../../modules/project"'
-RULES = {"unmanaged_rules": {"group_permissions": {"Devs": ["user"], "Ops": ["admin"], "Guests": ["user"]}, "quality_gate": "Strict"}}
+RULES = 'locals {\n  unmanaged_rules = {\n    group_permissions = { Devs = ["user"], Ops = ["admin"], Guests = ["user"] }\n    quality_gate      = "Strict"\n  }\n}\n'
 
 
 def entry(name: str) -> dict[str, str]:
@@ -23,7 +23,7 @@ def root(repo: Path) -> Path:
     write(repo / "environments/base.tfvars.json", json.dumps({
         "permission_sets": {"reader": ["user"], "admin": ["admin", "user"], "browse": ["architectureadmin"]},
         "standard_groups": {"Devs": "reader", "Guests": "browse"}}))
-    write(repo / "environments/prod/terraform.auto.tfvars.json", json.dumps(RULES))
+    write(repo / "environments/prod/unmanaged_rules.tf", RULES)
     write(repo / "environments/prod/unmanaged.auto.tfvars.json", json.dumps({"unmanaged": {"k:b": entry("B"), "k:a": entry("A"), "k:z": entry("Z")}}))
     write(repo / "environments/test/terraform.tf", "")
     write(repo / "environments/test/teams.tf", "")
@@ -74,7 +74,7 @@ def test_promote_writes_the_moved_blocks_of_the_contract(root: Path) -> None:
 
 
 def test_no_gate_rule_moves_no_gate(root: Path) -> None:
-    write(root / "environments/prod/terraform.auto.tfvars.json", json.dumps({"unmanaged_rules": {"group_permissions": {}}}))
+    write(root / "environments/prod/unmanaged_rules.tf", "locals {\n  unmanaged_rules = { group_permissions = {} }\n}\n")
     promote(root, "test", "t1")
     assert "qualitygate" not in (moved := (root / "environments/prod/moved_unmanaged.tf").read_text()) and "permissions" not in moved, moved
 

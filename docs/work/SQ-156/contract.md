@@ -8,9 +8,9 @@ The shared contract of SQ-157 to SQ-161. Deleted when SQ-156 closes.
 |---|---|---|
 | `modules/unmanaged/` | hand (SQ-157) | The catch-all module. |
 | `environments/<env>/unmanaged.tf` | hand, the same in every root with a `teams.tf` (SQ-157) | `module "unmanaged"` and the `import` block. |
-| `environments/<env>/variables.tf` | hand, the same in every root | Adds `unmanaged` and `unmanaged_rules`. |
+| `environments/<env>/variables.tf` | hand, the same in every root | Adds `unmanaged`. |
 | `environments/<env>/unmanaged.auto.tfvars.json` | the bootstrap's `generate` (SQ-159), `sonar-iac promote` (SQ-158) | `{"unmanaged": {"<key>": {"name": "…", "visibility": "private"}}}`, keys sorted. |
-| `environments/<env>/terraform.auto.tfvars.json` | hand | `unmanaged_rules`, per environment. |
+| `environments/<env>/unmanaged_rules.tf` | hand, per root | `locals { unmanaged_rules = {...} }` (SQ-175); same shape as `module.unmanaged`'s `rules`. |
 | `environments/<env>/projects/<team>/` | `generate --into <env>` (SQ-159), the day-to-day tools | The environment's own team folders. |
 | `environments/<env>/teams.tf` | `sonar-iac folders` (SQ-158) | `module "team_<ident(team)>"` per `data/projects/<team>` (source `../../data/projects/<team>`) and per own folder (source `./projects/<team>`); a team in both fails. |
 
@@ -19,16 +19,6 @@ The shared contract of SQ-157 to SQ-161. Deleted when SQ-156 closes.
 ```hcl
 variable "unmanaged" {
   type     = map(object({ name = string, visibility = string }))
-  default  = {}
-  nullable = false
-}
-
-variable "unmanaged_rules" {
-  type = object({
-    link              = optional(object({ name = string, url = string }))
-    group_permissions = optional(map(set(string)), {})
-    quality_gate      = optional(string)
-  })
   default  = {}
   nullable = false
 }

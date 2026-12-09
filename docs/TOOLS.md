@@ -102,7 +102,7 @@ Open `.reports/prod/plan.csv` and filter the `change` column. For another enviro
 | `issue-form` | `mise run issue-form` (`--check` in `bin/check`) | `permission_sets`, `project_key_pattern` in the platform data (`environments/base.tfvars.json` + `environments/prod`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
 | `issue` | `tools/bin/issue-request` (`issue-to-pr.yml`) | The issue's body (`$ISSUE_BODY`) read with the committed form, or its answers as JSON (`$ISSUE_JSON`) | See [`issue`](#issue). With `--pull-request DIR`, the pull request's `title` and `body.md`. |
 | `rename` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/`, each environment's `project_key_pattern` | The renamed file and module, the views listing the key, a `moved` block in the team folder's `moved.tf` |
-| `promote` | `mise run project:promote -- ENV TEAM`, `-- ENV --view KEY` | `environments/ENV/projects/TEAM`, every `environments/*/unmanaged.auto.tfvars.json`, each root's `unmanaged_rules` and platform data | See [`project:promote`](#projectpromote). |
+| `promote` | `mise run project:promote -- ENV TEAM`, `-- ENV --view KEY` | `environments/ENV/projects/TEAM`, every `environments/*/unmanaged.auto.tfvars.json`, each root's `unmanaged_rules.tf` and platform data | See [`project:promote`](#projectpromote). |
 | `cleanup` | `mise run project:cleanup -- FILE` | A decisions CSV, `data/projects/`, views | Moved or deleted project files, `moved` blocks in `environments/<env>/moved_projects.tf`, a `removed` block per deleted project in its team folder's `moved.tf`, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` (`key`, `name`) |
 | `candidates` | `mise run cleanup:candidates` | `data/`, `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` |
 | `cleanup-issues` | `tools/bin/cleanup-scan` (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup-issues`](#cleanup-issues). |
@@ -178,8 +178,8 @@ Makes an environment's own team folder shared, after its plan and apply there:
   (its comments are lost). `teams.tf` keeps `module "team_<team>"`, so the plan of `<env>` changes nothing.
 - Rewrites the folders' generated files (`sonar-iac folders`): every sharing root now runs the folder, so the
   team's keys leave each such root's `unmanaged.auto.tfvars.json`, and its `moved_unmanaged.tf` moves the
-  catch-all's objects into the team's module: the project; the grant of each group of that root's `unmanaged_rules.group_permissions` the definition grants
-  (standard groups and `group_roles`, as `modules/project`); the gate association when `unmanaged_rules.quality_gate`
+  catch-all's objects into the team's module: the project; the grant of each group of that root's `unmanaged_rules.tf`'s `group_permissions` the definition grants
+  (standard groups and `group_roles`, as `modules/project`); the gate association when its `quality_gate`
   and the definition both set a gate. The guide link and every other grant or gate is destroyed: SonarQube resets it.
   The plan there shows moves and 0 projects to destroy. The moves stay in the file once applied.
 

@@ -1,4 +1,5 @@
-"""No comment in any tracked file outside the Markdown docs: the explanation lives in the docs (README.md#checks)."""
+"""No comment in any tracked file outside the Markdown docs: the explanation lives in the docs (README.md#checks).
+The one exception: environments/<env>/unmanaged_rules.tf, the owner's hand-edited rules with commented presets."""
 
 import io
 import re
@@ -188,6 +189,8 @@ def scanner(path: str, text: str) -> Callable[[str], list[int]] | None:
 
 
 def comments(path: str, text: str) -> list[int]:
+    if Path(path).name == "unmanaged_rules.tf":
+        return []
     scan = scanner(path, text)
     assert scan, f"{path}: no comment syntax known for this file: add it to scanner()"
     return [n for n in scan(text) if not (n == 1 and text.startswith("#!"))]
@@ -210,6 +213,8 @@ def test_no_tracked_file_outside_the_docs_has_a_comment() -> None:
         ("w.yml", "on: push # c\njobs:\n  a:\n    steps:\n      - run: |\n          echo \"$#\"\n          # c\n        name: '# n'\n", [1, 7]),
         (".gitignore", "# c\n*.log\n", [1]),
         (".terraform.lock.hcl", TOFU_LOCK_HEADER + "# c\nprovider \"x\" {}\n", [3]),
+        ("environments/test/unmanaged_rules.tf", "# c\nlocals {}\n", []),
+        ("environments/test/other.tf", "# c\nlocals {}\n", [1]),
     ],
 )
 def test_a_comment_is_found_and_data_is_not(path: str, text: str, lines_: list[int]) -> None:

@@ -206,13 +206,16 @@ Test holds every project as code from the start; prod keeps the projects not onb
 catch-all (`modules/unmanaged`) and takes them over a team at a time. Interfaces: `docs/work/SQ-156/contract.md`
 (until SQ-156 closes).
 
-1. Set the rules every catch-all project in prod gets, in `environments/prod/terraform.auto.tfvars.json`:
+1. Set the rules every catch-all project in prod gets, in `environments/prod/unmanaged_rules.tf` (uncomment and edit
+   the presets in `locals`):
 
-   ```json
-   "unmanaged_rules": {
-     "link": { "name": "Onboarding guide", "url": "https://<your guide>" },
-     "group_permissions": { "sonar-users": ["user", "codeviewer"] },
-     "quality_gate": "Sonar way"
+   ```hcl
+   locals {
+     unmanaged_rules = {
+       link              = { name = "Onboarding guide", url = "https://<your guide>" }
+       group_permissions = { sonar-users = ["user", "codeviewer"] }
+       quality_gate      = "Sonar way"
+     }
    }
    ```
 
@@ -274,7 +277,7 @@ source_environment: test
    `environments/test/applications/` or `portfolios/` once its projects are all code in test, else it waits:
    `.bootstrap/test/reports/config.md` lists it. Operate test until its folders are the standard.
 
-   To start with every project in test's catch-all, set test's `unmanaged_rules` and onboard nothing first, then
+   To start with every project in test's catch-all, set `environments/test/unmanaged_rules.tf` and onboard nothing first, then
    team by team:
 
    ```bash
@@ -286,7 +289,7 @@ source_environment: test
    The second `generate` drops s42's keys from `environments/test/unmanaged.auto.tfvars.json`, appends their
    `moved` blocks to `environments/test/moved_unmanaged.tf` (`sonar-iac folders`) and writes no import for what
    they move. Apply each stage before the next.
-2. Onboard prod: set its `unmanaged_rules` in `environments/prod/terraform.auto.tfvars.json` (step 1 of
+2. Onboard prod: set its rules in `environments/prod/unmanaged_rules.tf` (step 1 of
    [Onboard through test, then prod](#onboard-through-test-then-prod)), then:
 
    ```bash
@@ -522,8 +525,8 @@ replaced. Phase 1 puts the platform, gates and profiles under code, and every pr
 to its new address, or forgotten (`removed { destroy = false }`) when the new code does not model it (project settings,
 other links, user grants, webhooks, bindings, views).
 
-Set `source_environment: test` in `bootstrap/bootstrap.yaml` and `unmanaged_rules` in
-`environments/test/terraform.auto.tfvars.json` (step 1 of
+Set `source_environment: test` in `bootstrap/bootstrap.yaml` and the rules in
+`environments/test/unmanaged_rules.tf` (step 1 of
 [Onboard through test, then prod](#onboard-through-test-then-prod)). Then, for test:
 
 1. Stop the old repository's applies to test (its pipeline, its schedules). From here until step 11 only this
@@ -597,7 +600,7 @@ Set `source_environment: test` in `bootstrap/bootstrap.yaml` and `unmanaged_rule
     until prod is done.
 
 Then prod, the same way: stop the old repository's applies to prod, back up its state
-(`~/sonarqube-prod-before-migration.tfstate`), set prod's `unmanaged_rules`, `ONBOARD=none mise run bootstrap -- all prod`
+(`~/sonarqube-prod-before-migration.tfstate`), set `environments/prod/unmanaged_rules.tf`, `ONBOARD=none mise run bootstrap -- all prod`
 (imports of the shared objects, every prod project into prod's catch-all), and steps 4 to 11 with `prod` for `test`.
 Later, teams become code and are promoted (`mise run project:promote -- test <team>`).
 

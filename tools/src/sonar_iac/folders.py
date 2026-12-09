@@ -15,7 +15,7 @@ A team in both data/projects and an environment's own projects/ fails.
 
 A key a root's catch-all map (unmanaged.auto.tfvars.json) holds and a team folder that root runs defines leaves the
 map, and its moves from module.unmanaged into the team's module are appended to the root's moved_unmanaged.tf (SQ-170):
-the project; the grant of each group of the root's unmanaged_rules the definition grants; the gate association when
+the project; the grant of each group of the root's unmanaged_rules.tf the definition grants; the gate association when
 the rules and the definition both set a gate. The rest of the catch-all is destroyed: SonarQube resets it. Moves
 already applied stay in the file.
 """
@@ -183,7 +183,7 @@ def root_moves(repo: Repository, env: Path, found: list[Project]) -> list[str]:
     """The moved blocks of env's root for the projects found (each in a team folder env runs, module team_<folder>).
     ValueError when one cannot be computed."""
     platform = repo.platform(env.name)
-    rules = platform.get("unmanaged_rules") or {}
+    rules = repo.unmanaged_rules(env.name)
     return [b for p in found for b in moves(p, TeamFolder(p.path.parent).values(), f"team_{ident(p.path.parent.name)}", rules, platform)]
 
 

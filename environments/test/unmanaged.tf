@@ -2,7 +2,7 @@ module "unmanaged" {
   source     = "../../modules/unmanaged"
   depends_on = [module.platform, module.gates]
   projects   = var.unmanaged
-  rules      = var.unmanaged_rules
+  rules      = local.unmanaged_rules
 }
 
 locals {

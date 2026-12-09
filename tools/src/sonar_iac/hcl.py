@@ -38,6 +38,15 @@ def modules(folder: Path) -> dict[str, Json]:
     return out
 
 
+def locals_value(path: Path, name: str) -> Any:
+    """The literal value of local `name` in the file; None when the file or the local is missing."""
+    if not path.exists():
+        return None
+    with path.open() as f:
+        found = [v[name] for v in hcl2.load(f, serialization_options=OPTIONS).get("locals", []) if name in v]
+    return literal(found[-1], f"{path}: {name}") if found else None
+
+
 EXPR = re.compile(r"\$\{(.*)\}", re.S)
 COMPOSED = re.compile(r"(merge|concat)\(local\.team\.(\w+), (.*)\)", re.S)
 

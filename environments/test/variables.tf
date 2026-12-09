@@ -97,14 +97,3 @@ variable "unmanaged" {
   default     = {}
   nullable    = false
 }
-
-variable "unmanaged_rules" {
-  description = "What every project of the catch-all gets: a guide link, group => project permissions, a quality gate name. Unset: not managed."
-  type = object({
-    link              = optional(object({ name = string, url = string }))
-    group_permissions = optional(map(set(string)), {})
-    quality_gate      = optional(string)
-  })
-  default  = {}
-  nullable = false
-}

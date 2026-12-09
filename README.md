@@ -142,7 +142,7 @@ SonarQube, you keep editing it in the UI, and only three rules are enforced. Onb
 
 - OpenTofu knows the project and never deletes it. A project deleted in the UI is not created again.
 - You keep changing everything else in the UI: name, tags, settings, other permissions, links, profiles.
-- Three things are enforced on every catch-all project, set by the maintainers in `unmanaged_rules`:
+- Three things are enforced on every catch-all project, set by the maintainers in each environment's `unmanaged_rules.tf`:
   - the onboarding link (it points to this page or the team's guide);
   - the group permissions listed there;
   - the quality gate.
@@ -636,7 +636,7 @@ Where a file goes. Every tracked top-level entry is in this table (`tests/test_l
 |---|---|---|
 | `data/` | The data files: what the instance should look like. | One object per `.tf` file, one `module` block; only `data/<kind>/*.tf` and `data/projects/<team>/*.tf` (anything else fails the check). Shared by every environment. Details: [Data files](#data-files). |
 | `modules/` | The OpenTofu modules the data files call: one object each, and `platform`. | `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tf`, a `tests/` with `tofu test` cases; no provider block, no data. |
-| `environments/` | One root module per SonarQube instance (`prod` and `test`; `example` is the sample), and `base.tfvars.json`, the platform data every environment starts from. | An environment holds only what differs: backend, `terraform.auto.tfvars.json`, its own `projects/`, `secrets.enc.json`. `base.tf` and `variables.tf` are the same in every environment. |
+| `environments/` | One root module per SonarQube instance (`prod` and `test`; `example` is the sample), and `base.tfvars.json`, the platform data every environment starts from. | An environment holds only what differs: backend, `terraform.auto.tfvars.json`, `unmanaged_rules.tf`, its own `projects/`, `secrets.enc.json`. `base.tf` and `variables.tf` are the same in every environment. |
 | `tools/` | The day-to-day tools: `src/sonar_iac/`, the package behind `sonar-iac` ([Tools reference](docs/TOOLS.md)); its tests in `tests/` (`test_<module>.py`, shared fixtures in `conftest.py`, shared text in `helpers.py`); `bin/`, the scripts that run it (the issue and cleanup steps `issue-request`, `cleanup-request`, `cleanup-scan`, `sonar-usage`, and GitHub's side `gh-pull-request`, `gh-cleanup-issues`; [Scripts](#scripts)). | One module per command or job; local files only, never OpenTofu, never SonarQube; never imports the bootstrap. The `gh-*` scripts are the only place that talks to GitHub. shellcheck and `tests/bin/` cover the scripts. |
 | `tests/` | The repository's own tests (layout, workflows, versions, no comments, environments), those of the scripts (`tests/bin/`); `fixtures/wiring`, a fake repository whose `environments/prod` links to the real root's files and plans filled data folders (one gate, one profile, two team folders, an application, a portfolio, a catch-all project and an application of the root's own) in its `tofu test`. | pytest; fake data only. A fixture's generated files are those of `sonar-iac --root <fixture> folders` (`tools/tests/test_folders.py` checks it). |
 | `bootstrap/` | The one-time bootstrap, whole: the package `sonar_iac_bootstrap` (`src/`), its tests, `bootstrap.yaml`, its mise tasks and shell scripts ([Bootstrap](bootstrap/README.md)). | Reads SonarQube and GitHub with GET only. Nothing outside the folder depends on it: delete it when done. |
@@ -767,7 +767,8 @@ take them from each environment's GitHub Environments ([Run OpenTofu in CI](#run
 
 No file but the Markdown docs holds a comment: the explanation is in the docs, a tool's setting in its config file
 (`pyproject.toml`, `.shellcheckrc`, `.hadolint.yaml`). `tests/test_no_comments.py` fails on a comment in any tracked
-file; a shebang and the header `tofu init` writes in `.terraform.lock.hcl` are the only ones allowed.
+file; a shebang, the header `tofu init` writes in `.terraform.lock.hcl` and the commented presets of each
+`environments/<env>/unmanaged_rules.tf` (the file the owner edits by hand) are the only ones allowed.
 
 CI runs both on every pull request (`checks.yml`). `mise run check -- <name>` runs one check (`bin/check --list`);
 `pre-commit install` runs, on every commit, the checks whose files changed.

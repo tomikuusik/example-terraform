@@ -15,7 +15,7 @@ variable "projects" {
 }
 
 variable "rules" {
-  description = "What every project of the catch-all gets (the root's var.unmanaged_rules): a guide link, group => project permissions (codeviewer and user left out on public projects, architectureadmin always, as modules/project does), a quality gate name. Unset: not managed."
+  description = "What every project of the catch-all gets (the root's local.unmanaged_rules): a guide link, group => project permissions (codeviewer and user left out on public projects, architectureadmin always, as modules/project does), a quality gate name. Unset: not managed."
   type = object({
     link              = optional(object({ name = string, url = string }))
     group_permissions = optional(map(set(string)), {})

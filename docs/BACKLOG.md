@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-174](#sq-174-test_python_and_jq_merge_base_and_environment_alike-fails-in-the-ci-image) | test_python_and_jq_merge_base_and_environment_alike fails in the CI image | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-175](#sq-175-move-unmanaged_rules-into-environmentsenvunmanaged_rulestf) | Move unmanaged_rules into environments/<env>/unmanaged_rules.tf | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -93,20 +92,6 @@ Rules:
 
 #### Evidence
 Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image's environment sets a `TF_VAR_*` or SOPS variable that overrides the test's `TF_VAR_secured_settings="{}"`, or the `require_secrets` code in `bin/tofu-functions.sh` reads the value another way in the image. Compare `env` in the image with the host first.
-
-### SQ-175 Move unmanaged_rules into environments/<env>/unmanaged_rules.tf
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
-|---|---|
-| **What** | `unmanaged_rules` is a root variable set in `environments/<env>/terraform.auto.tfvars.json`; it should be a hand-edited `locals` value in `environments/<env>/unmanaged_rules.tf`. |
-| **Why** | The owner edits the catch-all rules by hand and wants them in an OpenTofu file with commented preset examples, not in JSON. |
-| **Notes** | Owner decision 2026-12-09. Per root, not a shared file (`unmanaged.tf` uses `local.unmanaged_rules`). Ships `unmanaged_rules = {}` with commented presets (link, group_permissions, quality_gate). The file name is the one exception to the no-comments rule. Tools read it with `hcl.py` (missing file = `{}`); a JSON that still has the key fails naming the file. |
-| **Done when** | `git grep -n unmanaged_rules -- '*.json'` is empty, `environments/test/unmanaged_rules.tf` exists, and `mise run check` and `mise run tools:test` pass. |
-| **Created** | 2026-12-09 |
-| **Type** | chore |
-
-#### Approach
-Root: drop the variable, `unmanaged.tf` reads `local.unmanaged_rules`, one file per root (test, prod, example, and the wiring fixture links prod's). Tools: `hcl.locals_value`, `Repository.unmanaged_rules`. Docs and `tests/test_no_comments.py` name the exception.
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 

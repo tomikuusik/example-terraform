@@ -68,3 +68,13 @@ def test_paths_come_from_the_configuration(tmp_path: Path) -> None:
     team = TeamFolder(tmp_path / "d/projects/t")
     team.create({})
     assert repo.projects.teams()[0].path == team.path and repo.projects.new(team, "k").attrs["source"] == "../../../lib/modules/project"
+
+
+def test_unmanaged_rules_come_from_the_tf_file_and_a_json_key_fails(root: Path) -> None:
+    repo = at(root)
+    assert repo.unmanaged_rules("test") == {}, "no file"
+    write(root / "environments/test/unmanaged_rules.tf", 'locals {\n  unmanaged_rules = { quality_gate = "Strict" }\n}\n')
+    assert repo.unmanaged_rules("test") == {"quality_gate": "Strict"}
+    write(root / "environments/test/terraform.auto.tfvars.json", '{"unmanaged_rules": {}}')
+    with pytest.raises(SystemExit, match="environments/test/unmanaged_rules.tf"):
+        repo.platform("test")
