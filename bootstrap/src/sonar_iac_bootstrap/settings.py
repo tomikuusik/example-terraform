@@ -30,6 +30,7 @@ class GitHub:
 
 @dataclass(frozen=True)
 class Settings:
+    source_environment: str | None = None
     github: GitHub = field(default_factory=GitHub)
     cleanup_after_days: int = 180
     project_key_pattern: str = r"^[A-Za-z0-9_.:-]+$"
@@ -65,3 +66,9 @@ def settings_for(flag: str | None, cfg: Config) -> Settings:
     if flag:
         return load_settings(Path(flag))
     return load_settings(cfg.bootstrap_settings_file if cfg.bootstrap_settings_file.exists() else None)
+
+
+def source(cfg: Config, flag: str | None) -> str:
+    """The environment whose bootstrap reads GitHub and writes data/: source_environment of the settings, else the
+    main environment of the configuration. ConfigError if it has no root module."""
+    return cfg.environment_name(settings_for(flag, cfg).source_environment)

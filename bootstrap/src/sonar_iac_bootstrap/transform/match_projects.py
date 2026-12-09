@@ -28,7 +28,7 @@ from pathlib import Path
 from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config, ConfigError
-from sonar_iac_bootstrap.settings import Match, settings_for
+from sonar_iac_bootstrap.settings import Match, settings_for, source
 from sonar_iac_bootstrap.workspace import Workspace
 
 BINDING = "binding"
@@ -117,14 +117,14 @@ def match(projects: list[Json], repos: dict[str, Json], cfg: Match) -> tuple[dic
 
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--settings", help="bootstrap settings (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
-    p.add_argument("--sonarqube", help="raw SonarQube projects (default: <bootstrap_dir>/<main environment>/raw/sonarqube/projects.json)")
-    p.add_argument("--github", help="the GitHub properties (default: <bootstrap_dir>/<main environment>/derived/github_properties.json)")
-    p.add_argument("--out", help="project key => properties (default: <bootstrap_dir>/<main environment>/derived/project_properties.json)")
-    p.add_argument("--report", help="report file (default: <bootstrap_dir>/<main environment>/reports/match.md)")
+    p.add_argument("--sonarqube", help="raw SonarQube projects (default: <bootstrap_dir>/<source environment>/raw/sonarqube/projects.json)")
+    p.add_argument("--github", help="the GitHub properties (default: <bootstrap_dir>/<source environment>/derived/github_properties.json)")
+    p.add_argument("--out", help="project key => properties (default: <bootstrap_dir>/<source environment>/derived/project_properties.json)")
+    p.add_argument("--report", help="report file (default: <bootstrap_dir>/<source environment>/reports/match.md)")
 
 
 def run(args: argparse.Namespace, config: Config) -> None:
-    ws = Workspace.of(config)
+    ws = Workspace.of(config, source(config, args.settings))
     cfg = settings_for(args.settings, config).github.match
     out = Path(args.out) if args.out else ws.project_properties
     report_file = Path(args.report) if args.report else ws.reports / "match.md"

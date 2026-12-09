@@ -9,6 +9,9 @@ An environment is one root module per SonarQube instance. The repository has two
 | `prod` | The one the data describes. | Generates `data/` and the platform data, and `environments/prod/imports.tf`. |
 | `test` | A second instance that runs the same data; a change goes there first. | Only adopts: `environments/test/imports.tf` for what the data files describe and the instance has. No data file. |
 
+The bootstrap's source is `prod` unless `source_environment` in `bootstrap/bootstrap.yaml` says `test`: then test's
+bootstrap generates `data/` and prod's only adopts it ([Bootstrap from test first](bootstrap/onboarding.md#bootstrap-from-test-first)).
+
 [`environments/example`](../reference/environments.md#environmentsexample) is a sample, never applied: it shows every option once.
 
 Every command that touches one instance takes the environment; without one it is `prod`:

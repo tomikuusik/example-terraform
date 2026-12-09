@@ -8,7 +8,7 @@ required variables; add the optional ones from this table where you need them.
 
 | Variable | Required | Value |
 |---|---|---|
-| `SONAR_HOST` | Yes | URL of the SonarQube instance, for the bootstrap fetch. The bootstrap writes it to `sonar_host` in `environments/prod/terraform.auto.tfvars.json`, where OpenTofu reads it. |
+| `SONAR_HOST` | Yes | URL of the SonarQube instance, for the bootstrap fetch. The bootstrap writes it to `sonar_host` in the source environment's `terraform.auto.tfvars.json` (`environments/prod/` by default), where OpenTofu reads it. |
 | `SONAR_TOKEN` | Yes | For the bootstrap fetch and OpenTofu (the provider reads it from the environment). User token of an admin, not an analysis token: *Administer System*, plus *Browse* on every project, including new ones. The default template must grant *Browse* to a group of the token's user, and no other template's key pattern may match. |
 | `SONAR_HOST_<ENV>`, `SONAR_TOKEN_<ENV>` | No | The same two for one environment, the name in upper case with `-` as `_` (`SONAR_TOKEN_TEST`): they win over the plain ones in `bin/tofu-* <env>`, `bin/sonar-usage <env>` and `mise run bootstrap -- <step> <env>`. |
 | `GH_TOKEN` | No | Read access to the orgs' custom properties, for the bootstrap fetch. Default: your `gh auth login`. For GitHub Enterprise Server, use `GH_ENTERPRISE_TOKEN`. |

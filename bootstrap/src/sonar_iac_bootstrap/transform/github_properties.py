@@ -16,7 +16,7 @@ from pathlib import Path
 from sonar_iac.command import Command
 from sonar_iac.common import Json
 from sonar_iac.config import Config
-from sonar_iac_bootstrap.settings import settings_for
+from sonar_iac_bootstrap.settings import settings_for, source
 from sonar_iac_bootstrap.workspace import Workspace
 
 
@@ -39,12 +39,12 @@ def parse(repos: list[Json], properties: dict[str, str]) -> tuple[dict[str, Json
 
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--settings", help="bootstrap settings (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
-    p.add_argument("--raw", help="raw GitHub files (default: <bootstrap_dir>/<main environment>/raw/github)")
-    p.add_argument("--out", help="output JSON (default: <bootstrap_dir>/<main environment>/derived/github_properties.json)")
+    p.add_argument("--raw", help="raw GitHub files (default: <bootstrap_dir>/<source environment>/raw/github)")
+    p.add_argument("--out", help="output JSON (default: <bootstrap_dir>/<source environment>/derived/github_properties.json)")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
-    ws = Workspace.of(cfg)
+    ws = Workspace.of(cfg, source(cfg, args.settings))
     properties = settings_for(args.settings, cfg).github.properties
     repos = [r for f in sorted((Path(args.raw) if args.raw else ws.github).glob("*.json")) for r in json.loads(f.read_text())]
     result, problems = parse(repos, properties)

@@ -13,21 +13,21 @@ each other only through files.
 | Group | Rule |
 |---|---|
 | `fetch/` | Only grabs raw data from an API and writes it unchanged. No interpretation. |
-| `transform/` | Raw data to derived data (`.bootstrap/prod/derived/`), offline. |
+| `transform/` | Raw data to derived data (`.bootstrap/<source>/derived/`), offline. |
 | `generate/` | Raw and derived data to files of this repository, offline. |
 | `lib/` | Shared code, no command. |
 
 | Part or file | Reads | Writes |
 |---|---|---|
 | `fetch-sonarqube` | SonarQube Web API (GET only) | `.bootstrap/prod/raw/sonarqube/*.json` (`quality_profiles.json` holds each managed profile's and parent's `active_rules`) |
-| `fetch-github` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`. A repository list the token can't read only warns. | `.bootstrap/prod/raw/github/<org>.json`, `.bootstrap/prod/raw/github_repos/<org>.json` |
-| `transform-properties` | `.bootstrap/prod/raw/github/` | `.bootstrap/prod/derived/github_properties.json` (`<org>:<repo>` to `sof_code`, `service_id`) |
-| `transform-match` | Raw SonarQube projects, GitHub properties | `.bootstrap/prod/derived/project_properties.json`, `.bootstrap/prod/reports/match.md` |
-| `generate-config` | Raw SonarQube data, project properties, settings | `data/`, `environments/prod/terraform.auto.tfvars.json` (`sonar_host` from `SONAR_HOST`, `sonar.core.serverBaseURL`, `sonar.lf.logoUrl`; other keys there are kept), `environments/base.tfvars.json` (the other platform data, one variable each: `permission_template_name`, `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `settings`, `multi_settings`, `field_settings`, `secured_setting_keys`, `new_code_period`, `alm`), `environments/prod/main.tf` and `outputs.tf`, and the files `sonar-iac folders` generates (each folder's `variables.tf`, `outputs.tf`, `terraform.tf`, `environments/prod/teams.tf`), `.bootstrap/prod/derived/model.json` (what the data files were written from), `.bootstrap/prod/reports/config.md` |
-| `generate-config --into <env>` | The environment's raw SonarQube data, prod's project properties, settings, the gates, profiles and projects of `data/` | `environments/<env>/projects/<team>/` (the projects `data/projects` does not define; a project whose team is in `data/projects`, or that names a gate or profile `data/` lacks, is reported, not written) and their generated files, `.bootstrap/<env>/derived/model.json` and `written.json`, `.bootstrap/<env>/reports/config.md` |
-| `generate-imports` | `.bootstrap/prod/derived/model.json`, the platform data and raw SonarQube data; for another environment also its own `.bootstrap/<env>/derived/model.json` (from `--into`). No plan. | `environments/<env>/imports.tf`, `.bootstrap/<env>/reports/imports.csv` |
+| `fetch-github` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`. A repository list the token can't read only warns. | `.bootstrap/<source>/raw/github/<org>.json`, `.bootstrap/<source>/raw/github_repos/<org>.json` |
+| `transform-properties` | `.bootstrap/<source>/raw/github/` | `.bootstrap/<source>/derived/github_properties.json` (`<org>:<repo>` to `sof_code`, `service_id`) |
+| `transform-match` | Raw SonarQube projects, GitHub properties | `.bootstrap/<source>/derived/project_properties.json`, `.bootstrap/<source>/reports/match.md` |
+| `generate-config` | The source's raw SonarQube data, project properties, settings | `data/`, `environments/<source>/terraform.auto.tfvars.json` (`sonar_host` from `SONAR_HOST`, `sonar.core.serverBaseURL`, `sonar.lf.logoUrl`; other keys there are kept), `environments/base.tfvars.json` (the other platform data, one variable each: `permission_template_name`, `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `settings`, `multi_settings`, `field_settings`, `secured_setting_keys`, `new_code_period`, `alm`), `environments/prod/main.tf` and `outputs.tf`, and the files `sonar-iac folders` generates (each folder's `variables.tf`, `outputs.tf`, `terraform.tf`, `environments/prod/teams.tf`), `.bootstrap/<source>/derived/model.json` (what the data files were written from), `.bootstrap/<source>/reports/config.md`. With a source other than `prod` (`source_environment: test`): `data/` without projects (as `ONBOARD=none`: a view only once its projects are all in `data/projects`), then the source's projects into its own team folders, as `--into`; never `data/projects` |
+| `generate-config --into <env>` | The environment's raw SonarQube data, the source's project properties, settings, the gates, profiles and projects of `data/` | `environments/<env>/projects/<team>/` (the projects `data/projects` does not define; a project whose team is in `data/projects`, or that names a gate or profile `data/` lacks, is reported, not written) and their generated files, `.bootstrap/<env>/derived/model.json` and `written.json`, `.bootstrap/<env>/reports/config.md` |
+| `generate-imports` | `.bootstrap/<source>/derived/model.json`, the platform data and raw SonarQube data. For the source, what its runs wrote; for another environment, every object of that model whose file is in `data/`, and its own `.bootstrap/<env>/derived/model.json` (from `--into`). No plan. | `environments/<env>/imports.tf`, `.bootstrap/<env>/reports/imports.csv` |
 | `generate-unmanaged` | The environment's raw SonarQube data, `data/projects`, `environments/<env>/projects` | `environments/<env>/unmanaged.auto.tfvars.json`: the catch-all map, each fetched project no data file defines, with its `name` and `visibility`; keys sorted |
-| `generate-cleanup` | Raw SonarQube data (including `measures.json`), project properties, GitHub repository lists, settings | `.bootstrap/prod/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` |
+| `generate-cleanup` | The source's raw SonarQube data (including `measures.json`), project properties, GitHub repository lists, settings | `.bootstrap/<source>/reports/projects.csv`, `quality_gates.csv`, `quality_profiles.csv` |
 | `moved` | Your `environments/prod/plan.json`, `generate/moved_rules.toml` | `moved` blocks in `environments/prod/moved.tf`, plus `moved_imports.tf` |
 | `lib/sonar.py` | — | Read-only SonarQube API client, progress output |
 | `generate/resources.py` | — | The registry of resource kinds: for each, where its instances are, whether one exists in the raw data, its import ID, and whether it can safely be created instead |
@@ -48,6 +48,7 @@ or a value of the wrong type, stops the step with the key and the file named.
 
 | Key | Default | Effect |
 |---|---|---|
+| `source_environment` | empty: `prod` | The environment whose bootstrap reads GitHub and generates `data/` and the platform data. Another environment's bootstrap only adopts them. `test`: [Bootstrap from test first](../maintainer-guide/bootstrap/onboarding.md#bootstrap-from-test-first). |
 | `github.host` | `github.com` | GitHub Enterprise Server: your host name. |
 | `github.orgs` | `[]` | Orgs whose repository custom properties are fetched. |
 | `github.properties` | `sof_code`, `service_id` | Project field to the name of the custom property that holds it. |
@@ -71,7 +72,7 @@ Environment variables of the steps (each also a flag: `--settings`, `--into`, `-
 | Variable | Effect |
 |---|---|
 | `SETTINGS` | Settings file. Default: `bootstrap_settings` of `sonar-iac.toml`, `bootstrap/bootstrap.yaml`. |
-| `INTO` | An environment other than `prod`: every step works on it, and `generate` writes its projects into its own team folders, `environments/<env>/projects/<team>/`, from its own fetch (`generate-config --into`). Default: unset. |
+| `INTO` | An environment other than the source: every step works on it, and `generate` writes its projects into its own team folders, `environments/<env>/projects/<team>/`, from its own fetch (`generate-config --into`). Default: unset. |
 | `ONBOARD` | What `generate` adds: team folders and project keys, or `none` (the platform, gates and profiles). Default: every project. [Onboard step by step](../maintainer-guide/bootstrap/onboarding.md#onboard-step-by-step). |
 | `FORCE=1` | Lets `generate` overwrite existing data files. It never deletes any. |
 | `NO_GITHUB=1` | Skips the GitHub fetch and match: no `sof_code` or `service_id`. |

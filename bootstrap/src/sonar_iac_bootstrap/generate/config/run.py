@@ -26,6 +26,8 @@ from sonar_iac_bootstrap.generate.config.teams import TeamFactoring
 from sonar_iac_bootstrap.lib.snapshot import Snapshot
 from sonar_iac_bootstrap.settings import Settings
 
+VIEWS_WAITING = "Views waiting for projects (onboard them, then generate again)"
+
 
 @dataclass
 class Generated:
@@ -127,5 +129,5 @@ class Generator:
             missing = sorted(set(d.get("projects", [])) - managed) + sorted(a for a in d.get("applications", []) if f"data/applications/{a}.yaml" not in files)
             if missing:
                 del files[path]
-                self.report.note("Views waiting for projects (onboard them, then generate again)", f"{path.split('/')[1][:-1]} {path.rsplit('/', 1)[1][:-5]}: {', '.join(missing[:5])}"
+                self.report.note(VIEWS_WAITING, f"{path.split('/')[1][:-1]} {path.rsplit('/', 1)[1][:-5]}: {', '.join(missing[:5])}"
                                  + (f" and {len(missing) - 5} more" if len(missing) > 5 else ""))

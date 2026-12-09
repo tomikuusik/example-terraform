@@ -1,13 +1,15 @@
 """Write `import` blocks for every object the data files describe that already exists in
 SonarQube, so the first apply adopts instead of duplicating. Offline, and WITHOUT a plan:
-the addresses are computed from the model sonar-iac-bootstrap generate-config wrote the data from (.bootstrap/prod/derived/model.json)
+the addresses are computed from the model sonar-iac-bootstrap generate-config wrote the data from (.bootstrap/<source>/derived/model.json)
 and the root's platform data (base + its own), with the module names the data files got, and existence + server IDs
 come from the raw SonarQube data.
 
   uv run sonar-iac-bootstrap generate-imports [--env ENV]
 
-An environment other than the main one shares the data files, so it is only adopted: the same addresses, looked up
-in its own raw data (.bootstrap/<env>/raw/sonarqube), written to its own root. No data file is written for it. The
+An environment other than the source (source_environment of the settings, default: the main one) shares the data
+files, so it is only adopted: the objects of the source's model whose file is in data/ (not the source's own team
+folders), looked up in its own raw data (.bootstrap/<env>/raw/sonarqube), written to its own root. No data file is
+written for it. The
 projects generate-config --into wrote into its own folders (SQ-159) are added from its own workspace's model and
 written.json, every staged run's.
 
@@ -39,9 +41,10 @@ from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config
 from sonar_iac.hcl import ident, string
 from sonar_iac.platform import load_platform
-from sonar_iac_bootstrap.generate.config.hcl import module_names
+from sonar_iac_bootstrap.generate.config.hcl import Layout, module_names, out_file
 from sonar_iac_bootstrap.generate.resources import BY_TYPE, KINDS, Item, ProjectItem, Scope
 from sonar_iac_bootstrap.lib.snapshot import Snapshot
+from sonar_iac_bootstrap.settings import source
 from sonar_iac_bootstrap.workspace import Workspace
 
 IMPORTS = "imports.tf"
@@ -80,6 +83,13 @@ def planned(model: dict[str, Json], tfvars: Json, written: Json | None = None) -
             for prefix, obj in scopes[scope] for kind in group for index, values in kind.instances(obj)]
 
 
+def in_data(cfg: Config, model: dict[str, Json]) -> Json:
+    """written.json for a root that has data/ only: every object of the model whose file is in data/, not in the
+    source's own team folders."""
+    mods, layout = module_names(model), Layout.of(cfg)
+    return {"platform": True, "paths": sorted(p for v in mods.values() for p in v if (cfg.root / out_file(p, mods, layout)).exists())}
+
+
 def classify(creates: list[tuple[str, str, Json]], snap: Snapshot) -> dict[str, list[Any]]:
     out: dict[str, list[Any]] = {"import": [], "idempotent": [], "new": [], "conflict": []}
     for address, rtype, values in creates:
@@ -114,28 +124,30 @@ def render(imports: list[tuple[str, str]]) -> str:
 
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--env", help="environment to adopt: its raw data is read, its root gets imports.tf (default: main_environment of the configuration)")
-    p.add_argument("--model", help="the model generate-config wrote (default: <bootstrap_dir>/<main environment>/derived/model.json)")
+    p.add_argument("--model", help="the model generate-config wrote (default: <bootstrap_dir>/<source environment>/derived/model.json)")
     p.add_argument("--snapshot", help="raw SonarQube data (default: <bootstrap_dir>/<env>/raw/sonarqube)")
+    p.add_argument("--settings", help="bootstrap settings, for source_environment (default: bootstrap_settings of the configuration)")
     p.add_argument("--only-creates", metavar="PLAN_JSON",
                    help="root with an existing state (e.g. after moved/forgotten blocks): import only what this plan wants to create")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
     env = cfg.environment_name(args.env)
-    ws, main = Workspace.of(cfg, env), Workspace.of(cfg)
+    src = source(cfg, args.settings)
+    ws, origin = Workspace.of(cfg, env), Workspace.of(cfg, src)
     tfvars = load_platform(cfg, env)
     snapshot = Path(args.snapshot) if args.snapshot else ws.snapshot
-    model = Path(args.model) if args.model else main.model
+    model = Path(args.model) if args.model else origin.model
     if not model.exists():
-        sys.exit(f"no model at {model}: generate-config of {cfg.main_environment} writes it, and the addresses of every environment come from it"
-                 + ("" if env == cfg.main_environment else f" - bootstrap {cfg.main_environment} first"))
+        sys.exit(f"no model at {model}: generate-config of {src} writes it, and the addresses of every environment come from it"
+                 + ("" if env == src else f" - bootstrap {src} first"))
     if not list(snapshot.glob("*.json")):
         sys.exit(f"no raw SonarQube data in {snapshot}: run fetch for {env} first")
     snap = Snapshot.load(snapshot)
-    written = model.with_name(main.written.name)
-    staged = json.loads(written.read_text()) if env == cfg.main_environment and written.exists() else None
-    creates = planned(json.loads(model.read_text()), tfvars, staged)
-    if env != cfg.main_environment and ws.model.exists():
+    written, data = model.with_name(origin.written.name), json.loads(model.read_text())
+    staged = (json.loads(written.read_text()) if written.exists() else None) if env == src else in_data(cfg, data)
+    creates = planned(data, tfvars, staged)
+    if env != src and ws.model.exists():
         creates += planned(json.loads(ws.model.read_text()), tfvars, json.loads(ws.written.read_text()))
     result = classify(creates, snap)
     uncovered: list[str] = []

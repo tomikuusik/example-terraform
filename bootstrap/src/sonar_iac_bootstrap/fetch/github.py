@@ -24,7 +24,7 @@ from sonar_iac.command import Command
 from sonar_iac.common import Json
 from sonar_iac.config import Config
 from sonar_iac_bootstrap.lib.sonar import log
-from sonar_iac_bootstrap.settings import settings_for
+from sonar_iac_bootstrap.settings import settings_for, source
 from sonar_iac_bootstrap.workspace import Workspace
 
 
@@ -47,12 +47,12 @@ def fetch_org(org: str, host: str, path: str = "properties/values") -> list[Json
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--settings", help="bootstrap settings (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
     p.add_argument("--org", action="append", help="org to fetch (repeatable; default: github.orgs from the settings)")
-    p.add_argument("--out", help="output directory (default: <bootstrap_dir>/<main environment>/raw/github)")
-    p.add_argument("--repos-out", help="repository lists (default: <bootstrap_dir>/<main environment>/raw/github_repos)")
+    p.add_argument("--out", help="output directory (default: <bootstrap_dir>/<source environment>/raw/github)")
+    p.add_argument("--repos-out", help="repository lists (default: <bootstrap_dir>/<source environment>/raw/github_repos)")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
-    ws = Workspace.of(cfg)
+    ws = Workspace.of(cfg, source(cfg, args.settings))
     gh = settings_for(args.settings, cfg).github
     orgs = args.org or gh.orgs
     if not orgs:

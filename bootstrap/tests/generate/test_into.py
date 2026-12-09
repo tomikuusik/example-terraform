@@ -86,7 +86,7 @@ def test_a_team_in_data_is_not_written_into_the_environment(root: Path) -> None:
     into(root, "s42")
     assert not (root / "environments/test/projects/s42").exists()
     assert "- org:one: team s42 is in data/projects: add the project there" in (root / ".bootstrap/test/reports/config.md").read_text()
-    with pytest.raises(SystemExit, match="--into prod: the main environment's projects go to data/projects"):
+    with pytest.raises(SystemExit, match="--into prod: prod is the bootstrap's source"):
         run(root, "generate-config", "--into", "prod")
 
 

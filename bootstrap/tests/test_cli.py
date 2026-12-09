@@ -30,7 +30,7 @@ def ran(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[tuple[str, tupl
 
 
 def test_steps_run_their_parts_with_the_settings(ran: list[tuple[str, tuple[str, ...]]], monkeypatch: pytest.MonkeyPatch,
-                                                 capsys: pytest.CaptureFixture[str]) -> None:
+                                                 capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
     cli.main(["all"])
     assert [name for name, _ in ran] == ["fetch-sonarqube", "fetch-github", "transform-properties", "transform-match",
                                          "generate-config", "issue-form", "generate-imports", "generate-unmanaged", "generate-cleanup"], ran
@@ -40,19 +40,36 @@ def test_steps_run_their_parts_with_the_settings(ran: list[tuple[str, tuple[str,
     assert "tofu plan -out=plan.tfplan" in out and "environments/prod\n" in out and "mise run plan:csv -- prod" in out, "all prints the manual steps"
 
     ran.clear()
-    monkeypatch.setenv("SETTINGS", "x.yaml")
+    x, y = tmp_path / "x.yaml", tmp_path / "y.yaml"
+    for f in (x, y):
+        f.write_text("cleanup_after_days: 90\n")
+    monkeypatch.setenv("SETTINGS", str(x))
     monkeypatch.setenv("ONBOARD", "none")
     monkeypatch.setenv("FORCE", "1")
     monkeypatch.setenv("NO_GITHUB", "1")
     cli.main(["fetch"])
     cli.main(["transform"])
     cli.main(["generate"])
-    assert ran[0] == ("fetch-sonarqube", ("--env", "prod")) and ran[1] == ("generate-config", ("--settings", "x.yaml", "--force", "--onboard", "none")), ran
+    assert ran[0] == ("fetch-sonarqube", ("--env", "prod")) and ran[1] == ("generate-config", ("--settings", str(x), "--force", "--onboard", "none")), ran
     assert "skipping the GitHub match" in capsys.readouterr().out
 
     ran.clear()
-    cli.main(["generate", "--settings", "y.yaml", "--onboard", "s1 a:b"])
-    assert ran[0][1] == ("--settings", "y.yaml", "--force", "--onboard", "s1 a:b"), "a flag wins over the environment"
+    cli.main(["generate", "--settings", str(y), "--onboard", "s1 a:b"])
+    assert ran[0][1] == ("--settings", str(y), "--force", "--onboard", "s1 a:b"), "a flag wins over the environment"
+
+
+def test_the_source_environment_is_a_setting(ran: list[tuple[str, tuple[str, ...]]], monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """SQ-167: with source_environment test, test's run reads GitHub and generates data/; prod's only adopts."""
+    (tmp_path / "s.yaml").write_text("source_environment: test\n")
+    monkeypatch.setenv("SETTINGS", str(tmp_path / "s.yaml"))
+    s = ("--settings", str(tmp_path / "s.yaml"))
+    cli.main(["all", "test"])
+    assert ran == [("fetch-sonarqube", ("--env", "test")), ("fetch-github", s), ("transform-properties", s), ("transform-match", s),
+                   ("generate-config", s), ("issue-form", ()), ("generate-imports", ("--env", "test", *s)), ("generate-unmanaged", ("--env", "test")),
+                   ("generate-cleanup", s)], ran
+    ran.clear()
+    cli.main(["all"])
+    assert ran == [("fetch-sonarqube", ("--env", "prod")), ("generate-imports", ("--env", "prod", *s)), ("generate-unmanaged", ("--env", "prod"))], ran
 
 
 def test_another_environment_is_only_adopted(ran: list[tuple[str, tuple[str, ...]]], capsys: pytest.CaptureFixture[str]) -> None:

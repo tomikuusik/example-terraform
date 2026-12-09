@@ -45,7 +45,6 @@ Rules:
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
-| SQ-167 | The bootstrap's source environment is a setting; test writes `data/` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-168 | Onboard prod after test: its own values and every project in the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![S](badges/size-s.svg) |
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -112,19 +111,6 @@ Rules:
 | **Created** | 2026-12-09 |
 | **Type** | feature |
 
-### SQ-167: The bootstrap's source environment is a setting; test writes `data/`
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | Add `source_environment` to `bootstrap/bootstrap.yaml` (default: the main environment). Its `fetch` reads GitHub too, `transform` matches, and `generate` writes `data/` (gates, profiles, views), `environments/base.tfvars.json`, the issue form, its own host and URLs into its `terraform.auto.tfvars.json`, and its projects into its own folders `environments/<source>/projects/<team>` (as `INTO`), so `data/projects` fills only by `promote`. `generate-imports` of every environment reads the source's model, not main's. `ONBOARD` still limits what a run adds. |
-| **Why** | Today only `main` can be the source (`generate-imports`: "no model … bootstrap main first"), so test cannot be bootstrapped first. |
-| **Links** | parent: SQ-165 · order: 2 |
-| **Notes** | With `source_environment: test` and nothing generated yet, a run for prod stops and says to bootstrap test first. The default keeps today's behaviour. Projects of the source never go to `data/projects` directly: prod shares it and would take every project at once. |
-| **Done when** | A test in `bootstrap/tests/` with `source_environment: test`: `generate test` writes `data/quality_gates`, `base.tfvars.json`, `environments/test/projects/<team>` and no `data/projects/<team>`; `generate prod` then writes `environments/prod/imports.tf` for the shared objects and `unmanaged.auto.tfvars.json` with every prod project. |
-| **Created** | 2026-12-09 |
-| **Type** | feature |
-
 ### SQ-168: Onboard prod after test: its own values and every project in the catch-all
 
 | | |
@@ -132,7 +118,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![S](badges/size-s.svg) |
 | **What** | When prod is not the source, `generate prod` also writes prod's own `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl` into `environments/prod/terraform.auto.tfvars.json` (today written by hand for any non-main environment), keeps the rest of that file, and puts every prod project no data file defines into its catch-all map (already done by `generate-unmanaged`). Document the whole test-first flow in `docs/maintainer-guide/bootstrap/onboarding.md` and the quick starts. |
 | **Why** | Without it, prod's first plan after a test-first bootstrap needs hand edits, and the docs describe the prod-first order only. |
-| **Links** | parent: SQ-165 · order: 3 · blocked-by: SQ-167 |
+| **Links** | parent: SQ-165 · order: 3 |
 | **Notes** | Owner: no difference report between test and prod (the databases are copies); the first prod plan shows any drift and the owner reviews it. |
 | **Done when** | A bootstrap test: after `generate test` (source), `generate prod` writes prod's host into its `terraform.auto.tfvars.json` without dropping other keys; `bin/check docs` passes with the flow documented. |
 | **Created** | 2026-12-09 |

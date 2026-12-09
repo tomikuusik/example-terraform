@@ -26,7 +26,7 @@ from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config
 from sonar_iac_bootstrap.generate.config.placement import Placement, clean_folder
 from sonar_iac_bootstrap.lib.snapshot import Snapshot
-from sonar_iac_bootstrap.settings import settings_for
+from sonar_iac_bootstrap.settings import settings_for, source
 from sonar_iac_bootstrap.workspace import Workspace
 
 PROJECT_COLUMNS = ["key", "name", "folder", "reason", "last_analysis", "days_since", "branches", "quality_gate",
@@ -140,15 +140,15 @@ def write_csv(path: Path, columns: list[str], rows: list[Json]) -> None:
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--snapshot", help="raw SonarQube data (default: <bootstrap_dir>/<main environment>/raw/sonarqube)")
-    p.add_argument("--properties", help="GitHub match; skipped if missing (default: <bootstrap_dir>/<main environment>/derived/project_properties.json)")
+    p.add_argument("--snapshot", help="raw SonarQube data (default: <bootstrap_dir>/<source environment>/raw/sonarqube)")
+    p.add_argument("--properties", help="GitHub match; skipped if missing (default: <bootstrap_dir>/<source environment>/derived/project_properties.json)")
     p.add_argument("--settings", help="bootstrap settings (default: bootstrap_settings of the configuration, bootstrap/bootstrap.yaml)")
-    p.add_argument("--repos", help="GitHub repository lists; skipped if missing (default: <bootstrap_dir>/<main environment>/raw/github_repos)")
-    p.add_argument("--reports", help="output folder (default: <bootstrap_dir>/<main environment>/reports)")
+    p.add_argument("--repos", help="GitHub repository lists; skipped if missing (default: <bootstrap_dir>/<source environment>/raw/github_repos)")
+    p.add_argument("--reports", help="output folder (default: <bootstrap_dir>/<source environment>/reports)")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
-    ws = Workspace.of(cfg)
+    ws = Workspace.of(cfg, source(cfg, args.settings))
     snap = Snapshot.load(Path(args.snapshot) if args.snapshot else ws.snapshot)
     props = Path(args.properties) if args.properties else ws.project_properties
     placement = Placement(settings_for(args.settings, cfg), json.loads(props.read_text()) if props.exists() else {}, snap.now)

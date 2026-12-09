@@ -2,6 +2,16 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: the bootstrap's source environment (SQ-167)
+
+| Decision | Why |
+|---|---|
+| `source_environment` is a key of `bootstrap.yaml` (`Settings`), read through `settings.source(cfg, --settings)`; `Config.main_environment` stays the tools' default environment. | The source is the bootstrap's concern; `src/sonar_iac` never sees it. |
+| A source other than the main environment runs `generate-config` twice over one `Writer`: `--onboard none` on `data/` (its host into its own `terraform.auto.tfvars.json`), then as `--into <source>`. Its report keeps the second run's sections and the first's "Views waiting". | Reuses both existing paths; the record (model.json, written.json) starts over only once, so `--force` keeps both parts. |
+| A view waits until its projects are all in `data/projects`. | Prod's root has only `data/projects`; a view naming a project of test's own folders would fail prod's plan. |
+| `generate-imports` of a non-source environment imports only the objects of the source's model whose file is in `data/`. | The source's model also holds its own folders' projects, which the other root does not have. |
+| `generate-imports` and `reset` take `--settings`; the steps pass it. | Both need the source. |
+
 ## 2026-12-09: the rename to prod (SQ-166)
 
 | Decision | Why |

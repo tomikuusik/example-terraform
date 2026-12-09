@@ -9,8 +9,10 @@ and applies are yours.
   uv run sonar-iac-bootstrap <command>         # one part of a step, with its own flags (--help)
   uv run sonar-iac-bootstrap reset [ENV]       # delete what the bootstrap generated, to start again
 
-ENV is an environment (a folder of environments/); without one, the main environment. The main environment's
-bootstrap generates data/, which every environment shares. Any other environment is only adopted: its instance is
+ENV is an environment (a folder of environments/); without one, the main environment. The source environment
+(source_environment of the settings, default: the main one) reads GitHub and generates data/, which every
+environment shares; a source other than the main one writes its projects into its own team folders
+(environments/<source>/projects/<team>), never data/projects. Any other environment is only adopted: its instance is
 fetched to .bootstrap/<env>/ and environments/<env>/imports.tf is written for what the data files describe and that
 instance has. No data file is written for it. With INTO=<env> it is onboarded instead: its own projects go to its own
 team folders (environments/<env>/projects/<team>), from its own raw data. Every generate writes the environment's
@@ -42,6 +44,7 @@ from sonar_iac_bootstrap import reset
 from sonar_iac_bootstrap.fetch import github, sonarqube
 from sonar_iac_bootstrap.generate import cleanup, imports, moved, unmanaged
 from sonar_iac_bootstrap.generate.config import command as config
+from sonar_iac_bootstrap.settings import source
 from sonar_iac_bootstrap.transform import github_properties, match_projects
 
 MANUAL_PLAN = """
@@ -96,9 +99,9 @@ def environment(args: argparse.Namespace, cfg: Config) -> str:
 
 
 def adopts(args: argparse.Namespace, cfg: Config) -> str | None:
-    """The environment when the step only adopts it: any but the main one, whose bootstrap generates data/."""
+    """The environment when the step only adopts it: any but the source, whose bootstrap generates data/."""
     env = environment(args, cfg)
-    return None if env == cfg.main_environment else env
+    return None if env == source(cfg, args.settings) else env
 
 
 def fetch(args: argparse.Namespace, cfg: Config) -> None:
@@ -109,7 +112,7 @@ def fetch(args: argparse.Namespace, cfg: Config) -> None:
 
 def transform(args: argparse.Namespace, cfg: Config) -> None:
     if env := adopts(args, cfg):
-        print(f"nothing to transform for {env}: the GitHub match places projects in data/, which {cfg.main_environment}'s bootstrap generates")
+        print(f"nothing to transform for {env}: the GitHub match places projects in data/, which {source(cfg, args.settings)}'s bootstrap generates")
         return
     if args.no_github:
         print("NO_GITHUB set - skipping the GitHub match")
@@ -123,13 +126,13 @@ def generate(args: argparse.Namespace, cfg: Config) -> None:
     flags = [*settings(args), *(["--force"] if args.force else []), *(["--onboard", args.onboard] if args.onboard is not None else [])]
     if args.into:
         part(cfg, config.COMMAND, *flags, "--into", env)
-    elif env == cfg.main_environment:
+    elif env == source(cfg, args.settings):
         part(cfg, config.COMMAND, *flags)
         with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet):
             part(cfg, issue_form.COMMAND)
-    part(cfg, imports.COMMAND, "--env", env)
+    part(cfg, imports.COMMAND, "--env", env, *settings(args))
     part(cfg, unmanaged.COMMAND, "--env", env)
-    if env == cfg.main_environment:
+    if env == source(cfg, args.settings):
         part(cfg, cleanup.COMMAND, *settings(args))
 
 

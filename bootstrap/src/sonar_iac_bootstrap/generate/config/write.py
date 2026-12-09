@@ -3,7 +3,8 @@ the folders' generated files, the platform data, the report and needs_rename.csv
 force, a file that exists is kept (staged onboarding, SQ-83); the workspace's written.json lists what this run
 wrote, for generate-imports. Without force, written.json and model.json add to the previous ones (SQ-129): the
 imports of an earlier run stay (a kept file keeps its recorded entry); reset or force starts over. With --into
-(write_into) the workspace is the environment's, and only its own team folders are written."""
+(write_into) the workspace is the environment's, and only its own team folders are written. A source other than the
+main environment (SQ-167) runs write, then write_into, with one Writer."""
 
 import csv
 import dataclasses
@@ -41,8 +42,10 @@ def split_host(tfvars: Json) -> tuple[Json, Json]:
 class Writer:
     def __init__(self, cfg: Config, ws: Workspace) -> None:
         self.cfg, self.ws, self.layout = cfg, ws, Layout.of(cfg)
+        self.fresh = True
 
-    def write(self, result: Generated, report: Path, force: bool) -> None:
+    def write(self, result: Generated, report: Path, force: bool, env: str | None = None) -> None:
+        """data/ and the platform data; the instance's host and URLs into env's own file (the source; default: the main environment)."""
         cfg, out, model = self.cfg, self.cfg.root, result.model
         existing = [p for p in cfg.data.rglob("*.tf")]
         files = render(model, self.layout)
@@ -65,7 +68,7 @@ class Writer:
         tfvars, host = split_host(tfvars)
         base.write_text(json.dumps(tfvars, indent=2) + "\n")
         if platform and host:
-            own = cfg.environment(cfg.main_environment) / ENV_FILE
+            own = cfg.environment(env or cfg.main_environment) / ENV_FILE
             old = json.loads(own.read_text()) if own.exists() else {}
             if own.exists() and not self.ws.starter_host.exists():
                 self.ws.starter_host.parent.mkdir(parents=True, exist_ok=True)
@@ -109,7 +112,9 @@ class Writer:
         return generated
 
     def record(self, model: dict[str, Json], objects: dict[str, str], kept: set[str], force: bool, platform: bool) -> None:
-        """model.json and written.json of the workspace: added to the previous ones, unless force."""
+        """model.json and written.json of the workspace: added to the previous ones, unless force (only the Writer's first
+        record starts over: a source's run records data/ and its own folders in turn)."""
+        force, self.fresh = force and self.fresh, False
         old_model = json.loads(self.ws.model.read_text()) if not force and self.ws.model.exists() else {}
         old_written: Json = json.loads(self.ws.written.read_text()) if not force and self.ws.written.exists() else {"platform": False, "paths": []}
         fresh = {p: d for p, d in model.items() if p not in old_model or (p in objects and objects[p] not in kept)}

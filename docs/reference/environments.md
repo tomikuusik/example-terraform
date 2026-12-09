@@ -89,7 +89,7 @@ scripts for every environment.
 
 ### Adopt the instance
 
-`data/` is generated once, by `prod`'s bootstrap. For this instance the bootstrap only adopts what the data files
+`data/` is generated once, by the bootstrap's source (`prod` by default). For this instance the bootstrap only adopts what the data files
 describe and the instance already has:
 
 ```bash

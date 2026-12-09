@@ -13,7 +13,7 @@ class Workspace:
 
     @classmethod
     def of(cls, cfg: Config, env: str | None = None) -> "Workspace":
-        """The workspace of an environment; without one, of the main environment, whose bootstrap generates data/."""
+        """The workspace of an environment; without one, of the main environment."""
         return cls(cfg.bootstrap / (env or cfg.main_environment))
 
     @property
@@ -58,7 +58,7 @@ class Workspace:
 
     @property
     def starter_host(self) -> Path:
-        """The main environment's own file as it was before the first generate-config (it holds the instance's host)."""
+        """The source environment's own file as it was before the first generate-config (it holds the instance's host)."""
         return self.dir / "starter/main.auto.tfvars.json"
 
     @property

@@ -15,7 +15,7 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
   testbed is made on `main` and then merged from `main` into `experiment`.
 
 - Environments: `prod` and `test` share `data/`; every command that touches one instance takes the environment
-  (`prod` by default), and only `prod`'s bootstrap writes `data/`
+  (`prod` by default), and only the bootstrap's source (`source_environment`, default `prod`) writes `data/`
   ([Work with the environments](docs/maintainer-guide/environments.md)).
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
 - Checks: `mise run check` (`bin/check`: generated files up to date, ruff, mypy, shellcheck, actionlint, hadolint,

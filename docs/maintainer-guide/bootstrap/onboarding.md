@@ -1,6 +1,7 @@
 # Onboard step by step
 
-Take over the platform first and then teams or projects, adopt a second instance, onboard through `test` into prod, or start again.
+Take over the platform first and then teams or projects, adopt a second instance, onboard through `test` into prod,
+bootstrap from `test` first, or start again.
 
 ## Onboard step by step
 
@@ -46,22 +47,24 @@ manages, so the plan shows only real changes.
 
 ## Bootstrap another environment
 
-`data/` is generated once, from the main environment's instance. Any other environment (`test`) shares it, so its
+`data/` is generated once, from the source environment's instance (`source_environment` of the
+[settings](../../reference/bootstrap.md#settings), `prod` by default). Any other environment shares it, so its
 bootstrap only adopts what the data files describe and its own instance already has:
 
 ```bash
 mise run bootstrap -- all test       # or the steps: fetch test, generate test
 ```
 
-| Step | For `prod` | For another environment |
+| Step | For the source (`prod`) | For another environment |
 |---|---|---|
-| `fetch` | SonarQube and GitHub to `.bootstrap/prod/raw/`. | SonarQube to `.bootstrap/<env>/raw/`, with `SONAR_HOST_<ENV>` / `SONAR_TOKEN_<ENV>` (else the plain variables). No GitHub. |
+| `fetch` | SonarQube and GitHub to `.bootstrap/<source>/raw/`. | SonarQube to `.bootstrap/<env>/raw/`, with `SONAR_HOST_<ENV>` / `SONAR_TOKEN_<ENV>` (else the plain variables). No GitHub. |
 | `transform` | Matches projects to repositories. | Nothing: the match places projects in `data/`. |
-| `generate` | `data/`, the platform data, the issue form, `environments/prod/imports.tf` and `unmanaged.auto.tfvars.json`, the cleanup CSVs. | `environments/<env>/imports.tf`, `unmanaged.auto.tfvars.json` and `.bootstrap/<env>/reports/imports.csv`. No data file; with `INTO`, its own team folders. |
+| `generate` | `data/`, the platform data, the issue form, `environments/<source>/imports.tf` and `unmanaged.auto.tfvars.json`, the cleanup CSVs. | `environments/<env>/imports.tf`, `unmanaged.auto.tfvars.json` and `.bootstrap/<env>/reports/imports.csv`. No data file; with `INTO`, its own team folders. |
 
-The addresses come from the model of the main environment's last `generate` (`.bootstrap/prod/derived/model.json`),
+The addresses come from the model of the source's last `generate` (`.bootstrap/<source>/derived/model.json`): only
+the objects whose file is in `data/`,
 the lookups from the environment's own raw data, and the platform data is the base with the environment's
-`terraform.auto.tfvars.json` over it. So bootstrap `prod` first, and the other environment before you edit the data
+`terraform.auto.tfvars.json` over it. So bootstrap the source first, and the other environment before you edit the data
 by hand. In `imports.csv`, `new` is what the data describes and that instance lacks: the apply creates it. What
 only that instance has is not adopted; `mise run cleanup:candidates -- --usage <file from bin/sonar-usage <env>>`
 lists its projects without a file.
@@ -119,6 +122,42 @@ catch-all (`modules/unmanaged`) and takes them over a team at a time. Interfaces
 A key in a catch-all map cannot be created by an issue or be a rename target; a team cannot be both in
 `data/projects` and in an environment's own folders (`mise run folders -- --check`).
 
+## Bootstrap from test first
+
+The default bootstraps prod first ([Onboard through test, then prod](#onboard-through-test-then-prod)). To try the
+platform on `test` before prod, make test the source in `bootstrap/bootstrap.yaml`:
+
+```yaml
+source_environment: test
+```
+
+1. Bootstrap test: its fetch reads GitHub too, and `generate` writes `data/` (the platform data, gates, profiles),
+   test's own host and URLs into `environments/test/terraform.auto.tfvars.json`, and test's projects into its own
+   team folders `environments/test/projects/<team>/`, never `data/projects`. `ONBOARD` limits which projects a run
+   adds.
+
+   ```bash
+   mise run bootstrap -- all test
+   mise run tofu:plan -- test       # imports the platform and test's projects
+   ```
+
+   Apply, delete `imports.tf` and commit. A view (application, portfolio) waits until its projects are all in
+   `data/projects`: `.bootstrap/test/reports/config.md` lists it. Operate test until its folders are the standard.
+2. Onboard prod: set its `unmanaged_rules` (step 1 of [Onboard through test, then prod](#onboard-through-test-then-prod))
+   and its own `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl` in
+   `environments/prod/terraform.auto.tfvars.json`, then:
+
+   ```bash
+   mise run bootstrap -- all prod    # imports.tf for the shared objects, every prod project into the catch-all
+   mise run tofu:plan -- prod
+   ```
+
+   Without test's bootstrap it stops and says to bootstrap test first. Test and prod run copies of one database,
+   so there is no difference report: the first prod plan shows any drift; review it, apply, delete `imports.tf`.
+   A project only on prod stays in prod's catch-all.
+3. Promote team by team: `mise run project:promote -- test <team>`, as in step 4 of
+   [Onboard through test, then prod](#onboard-through-test-then-prod).
+
 ## Start again: reset an environment
 
 During the bootstrap phase, to get back to a clean start:
@@ -132,7 +171,7 @@ mise run bootstrap:reset -- test          # another environment
 | Environment | Deleted |
 |---|---|
 | Every one | `environments/<env>/imports.tf`, `environments/<env>/unmanaged.auto.tfvars.json`, every team folder of `environments/<env>/projects`, `.bootstrap/<env>/`, `.reports/<env>/`. |
-| `prod` also | Every team folder of `data/projects` and every object file of the other data folders. The generated files are written again for the empty data (the folders' files, each `teams.tf`, the issue form), and `environments/base.tfvars.json` and `environments/prod/terraform.auto.tfvars.json` are put back as they were before the first `generate` (`generate` keeps those copies in `.bootstrap/prod/starter/`; without the copy the file is kept and the command says so). |
+| The source (`prod` by default) also | Every team folder of `data/projects` and every object file of the other data folders. The generated files are written again for the empty data (the folders' files, each `teams.tf`, the issue form), and `environments/base.tfvars.json` and the source's `terraform.auto.tfvars.json` are put back as they were before the first `generate` (`generate` keeps those copies in `.bootstrap/<source>/starter/`; without the copy the file is kept and the command says so). |
 
 It prints each thing it deleted or restored. It deletes local files only: never a state, never anything in
 SonarQube. Hand-written data files go too, so commit or copy what you want to keep. It leaves `main.tf`,
@@ -141,4 +180,4 @@ that are gone.
 
 It refuses when the environment's state holds resources, because their data files would be gone and the next plan
 would destroy them: `bin/tofu-state <env>` reads the count (the backend's token must be set). `--force` skips the
-check. Reset `test` as well when you reset `prod`: its `imports.tf` was written for the old data.
+check. Reset the other environment as well when you reset the source: its `imports.tf` was written for the old data.

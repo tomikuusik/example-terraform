@@ -13,6 +13,7 @@ on them: the package `sonar_iac` never imports `sonar_iac_bootstrap` (ruff enfor
 | Take over the platform first, then team by team | [Onboard step by step](onboarding.md#onboard-step-by-step) |
 | Adopt a second instance that runs the same data | [Bootstrap another environment](onboarding.md#bootstrap-another-environment) |
 | Onboard on `test` first, then promote team by team to prod | [Onboard through test, then prod](onboarding.md#onboard-through-test-then-prod) |
+| Bootstrap the platform from `test`, then onboard prod | [Bootstrap from test first](onboarding.md#bootstrap-from-test-first) |
 | Throw the generated files away and start again | [Start again: reset an environment](onboarding.md#start-again-reset-an-environment) |
 | Take over a state that older code already manages | [Take over an existing state](existing-state.md) |
 | Manage the GitHub integration and bindings | [GitHub integration and bindings](github.md) |
