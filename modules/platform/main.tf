@@ -67,4 +67,11 @@ resource "sonarqube_alm_github" "this" {
   client_secret  = var.alm_secrets[each.key].client_secret
   private_key    = var.alm_secrets[each.key].private_key
   webhook_secret = var.alm_secrets[each.key].webhook_secret
+
+  lifecycle {
+    precondition {
+      condition     = contains(keys(var.alm_secrets), each.key)
+      error_message = "No secrets for GitHub integration ${each.key}: set them in alm_secrets (TF_VAR_alm_secrets or secrets.enc.json)."
+    }
+  }
 }

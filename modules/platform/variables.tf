@@ -30,6 +30,10 @@ variable "settings" {
     condition     = !contains(keys(var.settings), "sonar.multi-quality-mode.enabled")
     error_message = "sonar.multi-quality-mode.enabled (MQR mode) can only be set through API v2: set it in the UI."
   }
+  validation {
+    condition     = length(var.settings) + length(var.multi_settings) + length(var.field_settings) == length(setunion(keys(var.settings), keys(var.multi_settings), keys(var.field_settings)))
+    error_message = "A setting key may be in only one of settings, multi_settings and field_settings."
+  }
 }
 
 variable "multi_settings" {

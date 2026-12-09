@@ -124,3 +124,19 @@ run "alm_key_without_details" {
   }
   expect_failures = [var.alm]
 }
+
+run "duplicate_setting_key" {
+  command = plan
+  variables {
+    multi_settings = { "sonar.a" = ["x"] }
+  }
+  expect_failures = [var.settings]
+}
+
+run "missing_alm_secret" {
+  command = plan
+  variables {
+    alm_secrets = {}
+  }
+  expect_failures = [sonarqube_alm_github.this]
+}

@@ -48,7 +48,6 @@ Rules:
 | SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-142 | Root tests: none for `main`, `example` pinned to production data, no plan of filled data folders | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-144 | Module interfaces: validate at the boundary, `nullable = false`, set types | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| SQ-145 | `platform`: one setting key can be owned by three resources; a missing ALM secret fails with raw index errors | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-146 | `gate`: conditions keyed by position; the instance default is a per-gate flag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-147 | Inputs that `ignore_changes` turns into silent no-ops | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-148 | `exclude_standard_groups` and empty role sets leave the template's grants in place | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -153,16 +152,6 @@ Rules:
 | **Why** | Bad input from an issue or a hand edit passes plan and fails at apply, or reaches SonarQube; duplicates in lists collapse silently. |
 | **Notes** | Terraform piece review 2026-12-09 (project F4 F5, gate F4 F5, profile F5 F6, application F1 F2, platform F5 F6). Each module also gets an `expect_failures` run per validation (SQ-138). |
 | **Done when** | Each listed input has a validation and an `expect_failures` run; `tofu test` passes in every module. |
-
-### SQ-145: `platform`: one setting key can be owned by three resources; a missing ALM secret fails with raw index errors
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | A key may appear in `settings`, `multi_settings` and `field_settings` at once (three `sonarqube_setting` resources for one key, last writer wins); moving a key between maps is an unordered destroy and create. Validate that the three key sets are disjoint (or merge them into one typed variable with `moved` blocks). Add a precondition on `sonarqube_alm_github.this` that `alm_secrets` has the key, as the secured setting already has. |
-| **Why** | A perpetual diff, or a setting left unset while state says it is set. |
-| **Notes** | Terraform piece review 2026-12-09 (platform F2, F3), reproduced by the reviewer. |
-| **Done when** | `expect_failures` runs for a duplicate key and for a missing ALM secret. |
 
 ### SQ-146: `gate`: conditions keyed by position; the instance default is a per-gate flag
 
