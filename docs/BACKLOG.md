@@ -42,6 +42,10 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-152 | Small issue-flow defects | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-140 | A misspelled key in `environments/base.tfvars.json` is dropped silently and plans destroys | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-141 | The shared base holds production's host: a root without its own host plans against production | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-142 | Root tests: none for `main`, `example` pinned to production data, no plan of filled data folders | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
@@ -102,6 +106,46 @@ Rules:
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
+
+### SQ-151: Dependency updates and the issue-to-PR workflows
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
+| **What** | No Dependabot or Renovate config keeps the action SHA pins, the tool versions (`mise.toml` and the `Dockerfile` together) or `uv.lock` current: add one. `issue-to-pr.yml` runs on the `approved-request` label without checking that the issue came from the `sonarqube-request` form; `issue-to-pr.yml` and `cleanup-to-pr.yml` are near-copies: one reusable workflow or one `bin/` script. |
+| **Why** | Pins age silently; a mislabelled issue of another kind reaches the parser. |
+| **Notes** | Clean maintainability review 2026-12-08 (L5); the missing config and the label condition are confirmed. |
+| **Done when** | The update config exists and its PRs pass the version test; the workflow checks the form label; one copy of the issue-to-PR steps. |
+
+### SQ-152: Small issue-flow defects
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
+| **What** | Check and fix: a `removed` block address is wrong when a key contains `]`; the plan summary mislabels setting keys that contain dots; the rename message names a `moved` block that was not written; `create` checks the key against `main`'s pattern only while `rename` checks every environment; renaming a team folder re-addresses every project and no tool writes the root `moved` blocks. |
+| **Why** | Each gives a wrong message or a refused plan for an ordinary request. |
+| **Notes** | Ponytail audit 2026-12-08 (the six smaller findings; `plan-csv` `.format` and the match-pattern crash are in SQ-105), Terraform piece review 2026-12-09 (data F5). Not re-checked. |
+| **Done when** | A test per case; a team rename command or a documented manual step. |
+
+### SQ-153: One home for a project attribute and for a check name
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
+| **What** | Adding a project attribute touches 7 to 9 places, with the field list held four times (`projects.FIELDS`, `teams.py`, `resources.KINDS`, the bootstrap mapper); adding a CI check touches `bin/check`, `.pre-commit-config.yaml`, `mise.toml` and `tests/bin`. Derive the lists from one source, or add a test that they agree. |
+| **Why** | A field or check added in one place and missed in another fails late or not at all. |
+| **Notes** | Clean maintainability review 2026-12-08 (extensibility traces). |
+| **Done when** | Adding a field or a check in one place is enough, or a test names the place that was missed. |
+
+### SQ-154: Module details: outputs, defaults and dependencies
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
+| **What** | `profile` outputs also `language` and `key` (so a language/profile mismatch can be checked); `gate` outputs `id`; `portfolio` does not expose branches and the generator does not report dropped branch selections; the `example` webhook has no `secret`; `project` leaves `summary_comment_enabled = null` to the provider default; `platform`'s `after` is an untyped `any` for `depends_on`, and only `sonarqube_setting.this` waits for the secured settings; `locals` sits in `platform/outputs.tf`; tags are rewritten silently instead of rejected (`modules/project/main.tf:3`). |
+| **Why** | Each is small; together they make the modules harder to read and to trust. |
+| **Notes** | Terraform piece review 2026-12-09 (profile F7, gate F6, portfolio F8, env-example F8, project, platform F7 F9), Clean sceptical review 2026-12-08 (F15). |
+| **Done when** | Each point is changed or recorded as a choice in the docs. |
 
 ### SQ-140: A misspelled key in `environments/base.tfvars.json` is dropped silently and plans destroys
 
@@ -210,7 +254,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![M](badges/size-m.svg) |
 | **What** | Settle each with an import or apply, then a second plan, on the testbed, and record the result as a test or a validation: the `setting` block order of a project; gate condition order; portfolio tag order; when the portfolio mode check runs; whether removing a profile rule override deactivates an inherited rule, and whether `severity = null` diffs; private-to-public permission order; that a `key` change on an application and a `visibility` change on a portfolio replace; what destroying the default permission template, a new-code period or the default gate does; whether `SONAR_HOST_<ENV>` overrides the configured host. |
 | **Why** | Each is a possible perpetual diff, a replace, or a silent change that `tofu test` with mocks cannot see. |
-| **Notes** | Terraform piece review 2026-12-09 (project, profile F4, gate F2 F3, application F5, portfolio F1 F3 F5, platform F1, env-main F2). Testbed work happens on `experiment` only. |
+| **Notes** | Terraform piece review 2026-12-09 (project, profile F4, gate F2 F3, application F5, portfolio F1 F3 F5, platform F1, env-main F2). Testbed work happens on `experiment` only. Also (Clean sceptical review 2026-12-08 F12): permissions on keys with `:` are created "idempotently" instead of imported. |
 | **Done when** | Each question has a recorded answer, and each confirmed problem an item or a fix. |
 
 ### SQ-129: A second `generate` run loses the imports of the first
@@ -310,7 +354,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
 | **What** | `refused()` in `tests/test_issue_to_project.py` checks only the exception type; `environments/test/tests/test.tftest.hcl` compares two empty maps; the `setting_key` run in `modules/project/tests/project.tftest.hcl` triggers two validations at once; `test_environments_list` pins `["main", "test"]` from the real repo; `modules/application` and `modules/portfolio` have one test each and no validation of `visibility` / `selection_mode`. |
 | **Why** | A refusal for the wrong reason passes; adding an environment breaks an unrelated test. |
-| **Notes** | Clean maintainability review 2026-12-08 (Tests), Clean sceptical review 2026-12-08 (F15). |
+| **Notes** | Clean maintainability review 2026-12-08 (Tests), Clean sceptical review 2026-12-08 (F15). Terraform piece review 2026-12-09: three deliberate bugs in `gate` (`is_default`, swapped condition fields, a never-matching regex) passed the tests: assert conditions by value; add an all-inputs-set run in `project`, positive `multi_settings` / `field_settings` / `conventions` runs in `platform`, the defaults path and output in `profile`, `null_means_default` in `application`, one run per selection mode in `portfolio`; compare with `jsonencode` on both sides in `example` (tuple-versus-list asserts). |
 | **Done when** | Each case asserts the message or the value it is about; the environment test uses a fixture repo; the two modules validate and test their enums. |
 
 ### SQ-139: Bootstrap details to verify: `moved.py` default, tag case, duplicated import IDs
