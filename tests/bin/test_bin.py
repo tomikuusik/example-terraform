@@ -45,7 +45,7 @@ def fake_repo(tmp: Path, backend: str = "art.example-x.com") -> Path:
     """A repository with the tofu-* scripts and one environment `prod`, whose remote backend is on `backend`."""
     root = tmp / "repo"
     (root / "bin").mkdir(parents=True)
-    for f in ("tofu-functions.sh", "tofu-init", "tofu-check", "tofu-plan", "tofu-apply"):
+    for f in ("tofu-functions.sh", "tofu-init", "tofu-check", "tofu-plan", "tofu-drift", "tofu-apply"):
         shutil.copy2(BIN / f, root / "bin" / f)
     (root / "environments/prod").mkdir(parents=True)
     (root / "environments/prod/terraform.tf").write_text(f'terraform {{\n  backend "remote" {{\n    hostname = "{backend}"\n  }}\n}}\n')
@@ -94,7 +94,7 @@ def test_sonar_usage(tmp_path: Path) -> None:
     assert usage(tmp_path, 1001, fail="2").returncode != 0, "a failed page fails the script, never a partial list"
 
 
-@pytest.mark.parametrize("script", ["tofu-init", "tofu-check", "tofu-plan", "tofu-apply", "tofu-state"])
+@pytest.mark.parametrize("script", ["tofu-init", "tofu-check", "tofu-plan", "tofu-drift", "tofu-apply", "tofu-state"])
 def test_tofu_scripts_take_one_environment(script: str) -> None:
     for args in ((), ("main", "example")):
         r = run(script, *args)
@@ -193,6 +193,50 @@ def test_plan_refused_by_the_guard_is_deleted(tmp_path: Path, case: str) -> None
     assert r.returncode == (0 if kept else 1), r.stderr
     assert (root / "environments/prod/plan.tfplan").exists() == kept
     assert any(c.split()[1] == "plan" and "-lock-timeout=10m" in c.split() for c in (tmp_path / "calls").read_text().splitlines()), "waits for a running apply's lock"
+
+
+def plan_with_map(tmp_path: Path, keys: list[str], total: int, fail: str = "") -> subprocess.CompletedProcess[str]:
+    root, env = fake_tofu(tmp_path, [])
+    tofu = tmp_path / "fake/tofu"
+    tofu.write_text(tofu.read_text().replace('touch "$dir/plan.tfplan"', 'for a in "$@"; do [[ $a != -var-file=* ]] || cp "${a#-var-file=}" "$VARS"; done; touch "$dir/plan.tfplan"'))
+    curl = tmp_path / "fake/curl"
+    curl.write_text(FAKE_CURL)
+    curl.chmod(0o755)
+    if keys:
+        (root / "environments/prod/unmanaged.auto.tfvars.json").write_text(json.dumps({"unmanaged": {k: {"name": k, "visibility": "private"} for k in keys}}))
+    env |= {"SONAR_HOST": "https://sq/", "FAKE_TOTAL": str(total), "FAKE_FAIL": fail, "VARS": str(tmp_path / "vars.json")}
+    return subprocess.run([str(root / "bin/tofu-plan"), "prod"], capture_output=True, text=True, env=env)
+
+
+def test_plan_drops_unmanaged_keys_the_instance_lost(tmp_path: Path) -> None:
+    r = plan_with_map(tmp_path, ["k0", "k1", "gone"], 2)
+    assert r.returncode == 0, r.stderr
+    assert list(json.loads((tmp_path / "vars.json").read_text())["unmanaged"]) == ["k0", "k1"]
+    assert "(1): gone" in r.stderr
+
+
+def test_plan_stops_when_the_listing_fails(tmp_path: Path) -> None:
+    r = plan_with_map(tmp_path, ["k0"], 2, fail="1")
+    assert r.returncode == 2 and "cannot list" in r.stderr
+    assert not any(c.split()[1] == "plan" for c in (tmp_path / "calls").read_text().splitlines())
+
+
+def test_plan_without_a_map_lists_nothing(tmp_path: Path) -> None:
+    r = plan_with_map(tmp_path, [], 2, fail="1")
+    assert r.returncode == 0, r.stderr
+    assert not (tmp_path / "vars.json").exists()
+
+
+def test_drift_prints_the_changed_attributes(tmp_path: Path) -> None:
+    root, env = fake_tofu(tmp_path, [])
+    drift = [{"address": "module.unmanaged.sonarqube_project.this[\"a\"]", "change": {"before": {"name": "A", "visibility": "private", "token": "s1"}, "after": {"name": "B", "visibility": "private", "token": "s2"}}},
+             {"address": "sonarqube_group.g", "change": {"before": {"name": "g"}, "after": None}}]
+    env["PLAN"] = json.dumps({"resource_drift": drift})
+    r = subprocess.run([str(root / "bin/tofu-drift"), "prod"], capture_output=True, text=True, env=env)
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.splitlines() == ['module.unmanaged.sonarqube_project.this["a"]: name, token', "sonarqube_group.g: deleted"]
+    assert "-refresh-only" in (tmp_path / "calls").read_text()
+    assert subprocess.run([str(root / "bin/tofu-drift"), "prod"], capture_output=True, text=True, env=env | {"PLAN": "{}"}).stdout == "No drift.\n"
 
 
 @pytest.mark.parametrize("case", DELETES)

@@ -52,6 +52,10 @@ run = "bin/tofu-check"
 description = "Plan one environment: .reports/<env>/plan.txt and summary.md, environments/<env>/plan.json for plan:csv. Usage: mise run tofu:plan -- ENV"
 run = "bin/tofu-plan"
 
+[tasks."tofu:drift"]
+description = "Report what changed in SonarQube outside OpenTofu: a refresh-only plan, per resource the changed attributes. Usage: mise run tofu:drift -- ENV"
+run = "bin/tofu-drift"
+
 [tasks."tofu:apply"]
 description = "Apply the plan tofu:plan saved for one environment. Usage: mise run tofu:apply -- ENV"
 run = "bin/tofu-apply"

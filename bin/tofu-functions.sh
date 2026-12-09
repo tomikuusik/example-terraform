@@ -106,3 +106,16 @@ remove_decrypted_secrets() {
 tofu_init() {
   tofu -chdir="$1" init -input=false -no-color
 }
+
+sonar_get() {
+  printf 'user = "%s:"\n' "$SONAR_TOKEN" | curl -sSf --retry 3 --get --config - "${SONAR_HOST%/}/api/$1" "${@:2}"
+}
+
+sonar_project_pages() {
+  local p=1
+  while :; do
+    sonar_get projects/search -d qualifiers=TRK -d ps=500 -d "p=$p" >"$1/p$p.json" || return 1
+    [[ $(jq '.components | length' "$1/p$p.json") -eq 500 ]] || return 0
+    p=$((p + 1))
+  done
+}

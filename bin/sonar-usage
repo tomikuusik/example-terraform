@@ -6,14 +6,9 @@ shopt -s nullglob
 require_env SONAR_HOST SONAR_TOKEN
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-get() { printf 'user = "%s:"\n' "$SONAR_TOKEN" | curl -sSf --retry 3 --get --config - "${SONAR_HOST%/}/api/$1" "${@:2}"; }
+get() { sonar_get "$@"; }
 
-p=1
-while :; do
-  get projects/search -d qualifiers=TRK -d ps=500 -d "p=$p" >"$tmp/p$p.json"
-  [ "$(jq '.components | length' "$tmp/p$p.json")" -eq 500 ] || break
-  p=$((p + 1))
-done
+sonar_project_pages "$tmp"
 jq -s '[.[].components[] | {key, name} + (if .lastAnalysisDate then {lastAnalysisDate} else {} end)]' "$tmp"/p*.json >"$tmp/projects.json"
 
 jq -r '.[].key' "$tmp/projects.json" | split -l 100 - "$tmp/keys."

@@ -46,7 +46,6 @@ Rules:
 | SQ-157 | Catch-all module `modules/unmanaged` and its root file | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-158 | An environment's own team folders in its `teams.tf`, and `sonar-iac promote` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-159 | Bootstrap: onboard into an environment's own folders, and write the catch-all map | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
-| SQ-160 | Keep projects deleted in the UI out of the catch-all plan, and report drift | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![S](badges/size-s.svg) |
 | SQ-161 | How-to for staged onboarding through test | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![S](badges/size-s.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -120,16 +119,6 @@ Rules:
 | **Why** | Test is onboarded from its own raw data; prod's catch-all must list exactly the projects not onboarded yet. |
 | **Notes** | Part of SQ-156. Owner: test's values come from test's fetch. |
 | **Done when** | Tests in `bootstrap/tests/`: `--into test` writes test's own folder and imports from test's snapshot; the map lists exactly the undefined projects, and shrinks after an onboarding. |
-
-### SQ-160: Keep projects deleted in the UI out of the catch-all plan, and report drift
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![S](badges/size-s.svg) |
-| **What** | `bin/tofu-plan` drops keys of `unmanaged` that SonarQube no longer has (one `api/projects/search` listing, as `bin/sonar-usage`) and passes the result as a var file; it fails if the listing fails. New `bin/tofu-drift <env>`: a refresh-only plan summarised per resource. |
-| **Why** | `ignore_changes` does not stop a create: a project deleted in the UI would be created again by the next apply. |
-| **Notes** | Part of SQ-156. Only `bin/tofu-*` run OpenTofu. |
-| **Done when** | `tests/bin`: a key that the fake API no longer lists is not in the plan's variables; a failed listing stops the plan; `tofu-drift` prints the changed attributes. |
 
 ### SQ-161: How-to for staged onboarding through test
 

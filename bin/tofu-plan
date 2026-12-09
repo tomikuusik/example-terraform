@@ -4,14 +4,27 @@ source "$(dirname "$0")/tofu-functions.sh"
 dir=$(environment_dir "$@")
 environment_connection "$1"
 out=$root/.reports/$1
-trap 'remove_decrypted_secrets; [[ -z ${CI:-} ]] || rm -f "$dir/plan.json"' EXIT
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"; remove_decrypted_secrets; [[ -z ${CI:-} ]] || rm -f "$dir/plan.json"' EXIT
 require_connection "$dir"
 decrypt_secrets "$dir"
 require_secrets "$dir"
 
+varfile=()
+unmanaged=$dir/unmanaged.auto.tfvars.json
+if [[ -f $unmanaged ]] && jq -e '.unmanaged | length > 0' "$unmanaged" >/dev/null; then
+  require_env SONAR_HOST
+  sonar_project_pages "$tmp" || die "cannot list the instance's projects; the plan would recreate projects deleted in SonarQube"
+  jq -s '[.[].components[].key]' "$tmp"/p*.json >"$tmp/keys.json"
+  jq --slurpfile k "$tmp/keys.json" '.unmanaged |= with_entries(select(.key as $x | $k[0] | index($x)))' "$unmanaged" >"$tmp/unmanaged.json"
+  dropped=$(jq -r --slurpfile k "$tmp/keys.json" '.unmanaged | keys - ($k[0]) | join(" ")' "$unmanaged")
+  [[ -z $dropped ]] || echo "tofu-plan: unmanaged keys no longer in SonarQube, left out of the plan ($(wc -w <<<"$dropped")): $dropped" >&2
+  varfile=(-var-file="$tmp/unmanaged.json")
+fi
+
 mkdir -p "$out"
 tofu_init "$dir"
-tofu -chdir="$dir" plan -input=false -no-color -lock-timeout=10m -out=plan.tfplan
+tofu -chdir="$dir" plan "${varfile[@]}" -input=false -no-color -lock-timeout=10m -out=plan.tfplan
 tofu -chdir="$dir" show -no-color plan.tfplan > "$out/plan.txt"
 tofu -chdir="$dir" show -json plan.tfplan > "$dir/plan.json"
 "$root/bin/summary" < "$dir/plan.json" > "$out/summary.md"
