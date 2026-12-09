@@ -36,6 +36,8 @@ def rename(repo: Repository, old: str, new: str, patterns: dict[str, str]) -> tu
             raise RenameError(f"no project file has key {old!r}")
         if other := repo.projects.find(new):
             raise RenameError(f"{new} already exists in {other.path}")
+        if held := [e.relative_to(repo.root).as_posix() for e, m in repo.unmanaged().items() if new in m]:
+            raise RenameError(f"{new} is a SonarQube project not onboarded yet (the catch-all of {', '.join(held)}): pick another key")
         team = TeamFolder(p.path.parent)
         target = team.file_for(new)
         if target.exists():

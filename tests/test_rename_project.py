@@ -53,6 +53,12 @@ def test_a_refused_rename_changes_nothing(root: Path, old: str, new: str, patter
     assert sorted(p.name for p in s1.iterdir()) == before, "a refused rename changes nothing"
 
 
+def test_a_rename_to_a_key_in_a_catch_all_map_is_refused(root: Path) -> None:
+    (root / "environments/main/unmanaged.auto.tfvars.json").write_text('{"unmanaged": {"acme:legacy": {"name": "L", "visibility": "private"}}}')
+    with pytest.raises(RenameError, match="acme:legacy is a SonarQube project not onboarded yet .*environments/main"):
+        rename(at(root), "acme:pay", "acme:legacy", ANY)
+
+
 def test_key_patterns(tmp_path: Path) -> None:
     for env in ("main", "prod", "example"):
         (tmp_path / f"environments/{env}").mkdir(parents=True)
