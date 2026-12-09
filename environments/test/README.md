@@ -32,5 +32,5 @@ Apply `imports.tf` once, then delete it.
 
 ## Files
 
-As in [environments/main](../main/README.md#files). `base.tf` and `variables.tf` are the same in every root;
-`teams.tf` is generated here too, because this root has one (`mise run folders`).
+As in [environments/main](../main/README.md#files). `base.tf` and `variables.tf` are the same in every root, `unmanaged.tf` in
+every root with a `teams.tf`; `teams.tf` is generated here too, because this root has one (`mise run folders`).

@@ -42,3 +42,22 @@ run "plan" {
     error_message = "every project of data/projects, through teams.tf: ${jsonencode(keys(output.projects_resolved))}"
   }
 }
+
+run "unmanaged" {
+  command = plan
+  override_module {
+    target  = module.unmanaged
+    outputs = { keys = [] }
+  }
+  variables {
+    unmanaged = {
+      "acme:a" = { name = "A", visibility = "private" }
+      "acme:b" = { name = "B", visibility = "public" }
+    }
+    unmanaged_rules = { quality_gate = "Strict", group_permissions = { viewers = ["codeviewer", "user"] } }
+  }
+  assert {
+    condition     = output.unmanaged_checked
+    error_message = "a root with a catch-all map plans (the module overridden: the mock provider cannot import), no key also in a team folder"
+  }
+}

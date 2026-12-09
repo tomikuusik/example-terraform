@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
-| SQ-157 | Catch-all module `modules/unmanaged` and its root file | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-158 | An environment's own team folders in its `teams.tf`, and `sonar-iac promote` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-159 | Bootstrap: onboard into an environment's own folders, and write the catch-all map | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-161 | How-to for staged onboarding through test | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![S](badges/size-s.svg) |
@@ -90,16 +89,6 @@ Rules:
 | **Notes** | Owner decisions 2026-12-09 in `docs/DECISIONS.md` (marker: guide link; test from its own fetch; rules: group permissions and gate; at promotion what the definition does not set resets). Testbed runs happen on `experiment` only. |
 | **Done when** | SQ-157 to SQ-161 are closed and SQ-162 has run on the testbed; `docs/work/SQ-156/` is deleted. |
 
-### SQ-157: Catch-all module `modules/unmanaged` and its root file
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | Add `modules/unmanaged` (project with `ignore_changes = all` and `prevent_destroy`, guide link, group permissions, gate association, all keyed by project) and `environments/<env>/unmanaged.tf` (module call and an `import` block with `for_each`) in every team root, with the `unmanaged` and `unmanaged_rules` variables in every root, as `docs/work/SQ-156/contract.md` says. |
-| **Why** | Prod must hold projects in state before they are onboarded, without overriding the UI. |
-| **Notes** | Part of SQ-156. OpenTofu allows `import` blocks only in the root module. |
-| **Done when** | `tofu test` in `modules/unmanaged`: a map plans the projects and the rules; a UI-changed name plans no update; a root test moves one key into a team module with a `moved` block and plans 0 to destroy; `same-root-files` compares `unmanaged.tf`. |
-
 ### SQ-158: An environment's own team folders in its `teams.tf`, and `sonar-iac promote`
 
 | | |
@@ -135,7 +124,7 @@ Rules:
 | | |
 |---|---|
 | **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | On `experiment`: import N projects through the catch-all; edit one in the UI (no update planned, `tofu-drift` reports it); delete one in the UI (not created again); onboard a team into test; promote it (test plans no change, prod plans moves and 0 destroy; unset rules reset). |
+| **What** | On `experiment`: import N projects through the catch-all; edit one in the UI (no update planned, `tofu-drift` reports it); delete one in the UI (not created again); onboard a team into test; promote it (test plans no change, prod plans moves and 0 destroy; unset rules reset). The mock provider cannot import, so the import with `for_each` and the promotion `moved` blocks (project, grants, gate) are checked here; SQ-157 checked the project's import and move offline against a stubbed API. |
 | **Why** | The mock provider cannot show the import, the refresh or the API listing. |
 | **Notes** | Part of SQ-156. Testbed work happens on `experiment` only; merge `refactor` into it first. |
 | **Done when** | Each step's plan summary is recorded under SQ-156's commit; every surprise is filed. |

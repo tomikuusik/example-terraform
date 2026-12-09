@@ -2,6 +2,16 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: the catch-all module (SQ-157)
+
+| Decision | Why |
+|---|---|
+| A catch-all grant leaves out what `modules/project` leaves out: `codeviewer` and `user` on a public project, `architectureadmin` always; a grant left empty is not managed. | The grant then plans no change when it moves into the team's project at promotion, and SonarQube refuses those permissions on a public project. |
+| `unmanaged.tf` also holds an output, `unmanaged_checked`, that fails the plan on a key both in `var.unmanaged` and in a team folder. | Two addresses for one project: the import would fail, or two resources would hold it. |
+| `module "unmanaged"` depends on `module.platform` and `module.gates`. | The groups and the gate it names may be created in the same apply, as for the team modules. |
+| `modules/unmanaged` refuses a guide link with a built-in type name or a URL without a scheme. | As `modules/project` does for its links. |
+| The root test overrides `module.unmanaged`; the import is checked offline. | OpenTofu 1.13.11's mock provider crashes on an `import` ("Importing is not supported in testing context"). Checked with the real provider against a stub API: `import` with `for_each` into the module plans `2 to import`, a name changed in the UI plans no update, and a `moved` block from `module.unmanaged.sonarqube_project.this["<key>"]` to a team module's `sonarqube_project.this` plans `0 to destroy` (without it: `1 to destroy`, stopped by `prevent_destroy`). |
+
 ## 2026-12-09: staged onboarding through test (SQ-156, owner)
 
 The owner chose these in the session; the rest of SQ-156 follows `docs/work/SQ-156/contract.md`.
