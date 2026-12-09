@@ -42,6 +42,7 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| [SQ-176](#sq-176-generate-writes-a-profile-with--in-its-name-which-modulesprofile-refuses) | generate writes a profile with "/" in its name, which modules/profile refuses | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | [SQ-174](#sq-174-test_python_and_jq_merge_base_and_environment_alike-fails-in-the-ci-image) | test_python_and_jq_merge_base_and_environment_alike fails in the CI image | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
@@ -78,6 +79,17 @@ Rules:
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
+
+### SQ-176 generate writes a profile with "/" in its name, which modules/profile refuses
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p1.svg" alt="P1"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | The bootstrap's `generate` writes every quality profile to `data/quality_profiles/`, including one whose name contains `/` (only its project associations are left out, `bootstrap/src/sonar_iac_bootstrap/generate/config/projects.py`, listed in `needs_rename.csv`). `modules/profile/variables.tf` validates `!strcontains(var.name, "/")`, so the plan stops: `Profile name 'Foo XX/YYY': not empty, no "/".` Gates with `/` pass (`modules/gate` has no such check). |
+| **Why** | Owner hit it on their own instance (2026-12-09): a bootstrap of an instance with such a profile cannot plan at all until the profile is renamed in SonarQube, and test and prod share copies of one database, so a rename there is a change to prod's old setup too. |
+| **Notes** | The profile itself is imported by its server key (`server_id` in `generate/resources.py`), so `/` in its name is harmless; only the profile-project association breaks (provider 0.16.30 splits its ID `<profile>/<project>/<language>` on `/`, `bootstrap/README.md` Troubleshooting). The fix keeps the profile managed and still refuses the association. |
+| **Done when** | `modules/profile` accepts a name with `/` (like `modules/gate`), a project or team that assigns a profile or gate whose name has `/` fails validation with a message pointing at `needs_rename.csv`, with `tofu test` cases for both; a generate fixture with such a profile plans in `mise run check`. |
+| **Created** | 2026-12-09 |
+| **Type** | bug |
 
 ### SQ-174 test_python_and_jq_merge_base_and_environment_alike fails in the CI image
 
