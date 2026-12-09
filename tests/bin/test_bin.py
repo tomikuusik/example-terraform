@@ -8,7 +8,8 @@ import pytest
 
 ROOT = Path(__file__).parents[2]
 BIN = ROOT / "bin"
-USAGE = BIN / "sonar-usage"
+TOOLS = ROOT / "tools/bin"
+USAGE = TOOLS / "sonar-usage"
 FAKE_CURL = """#!/usr/bin/env python3
 import json, os, sys
 args = sys.argv[1:]
@@ -429,7 +430,7 @@ def test_gh_pull_request(tmp_path: Path) -> None:
     pr.mkdir()
     (pr / "title").write_text("SonarQube: create k\n")
     (pr / "body.md").write_text("Body\n\nCloses #7\n")
-    script = [str(BIN / "gh-pull-request"), "sonarqube-request/issue-7", str(pr)]
+    script = [str(TOOLS / "gh-pull-request"), "sonarqube-request/issue-7", str(pr)]
     r = subprocess.run(script, cwd=work, capture_output=True, text=True, env=env)
     assert r.returncode == 0 and "no change to commit: no pull request" in r.stdout and not (tmp_path / "calls").exists()
 
@@ -453,7 +454,7 @@ def test_gh_cleanup_issues(tmp_path: Path) -> None:
     actions = tmp_path / "actions.json"
     actions.write_text(json.dumps([{"action": "create", "title": "T $(x)", "body": "B"}, {"action": "update", "number": 2, "title": "U", "body": "B2"},
                                    {"action": "close", "number": 3, "comment": "gone"}]))
-    script = str(BIN / "gh-cleanup-issues")
+    script = str(TOOLS / "gh-cleanup-issues")
     dry = subprocess.run([script, "sync", str(actions), "--dry-run"], capture_output=True, text=True, env=env)
     assert dry.stdout == "would create  T $(x)\nwould update 2 U\nwould close 3 gone\n" and not (tmp_path / "calls").exists(), dry
     subprocess.run([script, "sync", str(actions)], capture_output=True, text=True, env=env, check=True)

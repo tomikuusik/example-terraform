@@ -29,14 +29,14 @@ jobs:
           persist-credentials: false
 
       - name: list the open cleanup issues
-        run: mkdir -p .reports && bin/gh-cleanup-issues list > .reports/issues.json
+        run: mkdir -p .reports && tools/bin/gh-cleanup-issues list > .reports/issues.json
 
       - name: read SonarQube's project list, list candidates and the issue changes
         env:
           SONAR_HOST: ${{ vars.SONAR_HOST }}
           SONAR_TOKEN: ${{ secrets.SONAR_READ_TOKEN }}
-        run: bin/in-image bin/cleanup-scan .reports/issues.json
+        run: bin/in-image tools/bin/cleanup-scan .reports/issues.json
 
       - name: sync issues
         if: github.event_name == 'schedule' || !inputs.dry_run
-        run: bin/gh-cleanup-issues sync .reports/cleanup_issues.json
+        run: tools/bin/gh-cleanup-issues sync .reports/cleanup_issues.json

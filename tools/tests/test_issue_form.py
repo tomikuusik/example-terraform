@@ -6,7 +6,7 @@ import yaml
 
 from sonar_iac.issue_actions import RequestError
 from sonar_iac.issue_form import build_issue_form, collect, parse_body, unread
-from tests.helpers import at
+from tools.tests.helpers import at
 
 
 @pytest.fixture

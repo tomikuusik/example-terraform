@@ -9,7 +9,7 @@ import pytest
 from sonar_iac import cli
 from sonar_iac.config import CONFIGURABLE, FILE, Config, ConfigError, build, load
 
-REPO = Path(__file__).parents[1]
+REPO = Path(__file__).parents[2]
 OTHER = {"stale_after_days": 1, "bootstrap_settings": "s.yaml"}
 
 

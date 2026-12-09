@@ -8,7 +8,7 @@ CHECKS=(
   "folders:the data folders' variables.tf, outputs.tf, terraform.tf and each teams.tf are up to date"
   "ruff:unused names, import order, sonar_iac never imports sonar_iac_bootstrap"
   "mypy:every function typed"
-  "shellcheck:bin/, bootstrap/*.sh"
+  "shellcheck:bin/, tools/bin/, bootstrap/*.sh"
   "actionlint:the workflows"
   "hadolint:the Dockerfile"
   "same-root-files:environments/*/base.tf, variables.tf, providers.tf, and main.tf, outputs.tf, unmanaged.tf of roots with a teams.tf, are the same as environments/prod's"
@@ -20,9 +20,9 @@ CHECKS=(
 
 check_issue_form() { uv run sonar-iac issue-form --check; }
 check_folders() { uv run sonar-iac folders --check; }
-check_ruff() { uv run ruff check src bootstrap tests; }
+check_ruff() { uv run ruff check tools bootstrap tests; }
 check_mypy() { uv run mypy; }
-check_shellcheck() { shellcheck bin/* bootstrap/*.sh; }
+check_shellcheck() { shellcheck bin/* tools/bin/* bootstrap/*.sh; }
 check_actionlint() { actionlint; }
 check_hadolint() { hadolint Dockerfile; }
 check_tofu_fmt() { tofu fmt -check -recursive; }

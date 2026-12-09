@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-source "$(dirname "$0")/tofu-functions.sh"
+source "$(dirname "$0")/../../bin/tofu-functions.sh"
 shopt -s nullglob
-[[ $# -le 1 ]] || die "usage: bin/sonar-usage [ENV]"
+[[ $# -le 1 ]] || die "usage: tools/bin/sonar-usage [ENV]"
 [[ -z ${1:-} ]] || environment_connection "$1"
 require_env SONAR_HOST SONAR_TOKEN
 tmp=$(mktemp -d)

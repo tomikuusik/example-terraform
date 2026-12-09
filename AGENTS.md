@@ -19,21 +19,21 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
   ([Work with the environments](README.md#work-with-the-environments)).
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
 - Checks: `mise run check` (`bin/check`: generated files up to date, ruff, mypy, shellcheck, actionlint, hadolint,
-  `tofu fmt`, `tofu validate`, `tofu test`) and `mise run tools:test` (`bin/test`: pytest, `tests/` and
+  `tofu fmt`, `tofu validate`, `tofu test`) and `mise run tools:test` (`bin/test`: pytest, `tests/`, `tools/tests/` and
   `bootstrap/tests/`). Both run without SonarQube or GitHub.
 - CI uses no mise and only `actions/*`: every step is a `bin/` script run in the image of the `Dockerfile`
   (`bin/in-image`); a new step is a script there, never logic in a workflow. A tool's version changes in `mise.toml`
   and the `Dockerfile` together (`tests/test_versions.py`).
-- Python: every function typed (`mypy`, in `check`), short modules with one job, the tests of `src/sonar_iac/x.py` in
-  `tests/test_x.py`, the bootstrap's in `bootstrap/tests/` (pytest; shared fixtures in `conftest.py`). A tool is a
+- Python: every function typed (`mypy`, in `check`), short modules with one job, the tests of `tools/src/sonar_iac/x.py` in
+  `tools/tests/test_x.py`, the bootstrap's in `bootstrap/tests/` (pytest; shared fixtures in `conftest.py`). A tool is a
   command of `sonar-iac` (`sonar-iac-bootstrap` for the bootstrap): a module with a `COMMAND`, listed in `cli.py`. It
-  takes its paths from `Config` (`src/sonar_iac/config.py`; `sonar-iac.toml` sets only `stale_after_days` and `bootstrap_settings`) and works on files through `Repository`, never a path of its own.
+  takes its paths from `Config` (`tools/src/sonar_iac/config.py`; `sonar-iac.toml` sets only `stale_after_days` and `bootstrap_settings`) and works on files through `Repository`, never a path of its own.
 - Every behaviour change gets a check: a case in the touched module's `test_<module>.py`, or a validation with its `tofu test` run.
 - Never break (properties of the code, not agent limits):
-  - `src/sonar_iac` (day to day) never imports `sonar_iac_bootstrap` (`bootstrap/`: one-time, deletable as one
+  - `tools/src/sonar_iac` (day to day) never imports `sonar_iac_bootstrap` (`bootstrap/`: one-time, deletable as one
     folder; ruff enforces it).
   - No tool in either package runs OpenTofu (the bootstrap's `reset` asks `bin/tofu-state` for the size of the state) or writes to SonarQube; `bootstrap/` sends GET requests only
-    (enforced). Local files only. Only `bin/tofu-*` run OpenTofu (mise, CI, Docker); only `bin/gh-*` talk to GitHub.
+    (enforced). Local files only. Only `bin/tofu-*` run OpenTofu (mise, CI, Docker); only `tools/bin/gh-*` talk to GitHub.
   - Generated files (the issue form, the data folders' `variables.tf` / `outputs.tf` / `terraform.tf`, `teams.tf`,
     `environments/base.tfvars.json`, `imports.tf`, `unmanaged.auto.tfvars.json`, `moved_unmanaged.tf`) change only through
     their generator.

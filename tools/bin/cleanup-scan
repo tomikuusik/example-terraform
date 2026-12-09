@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -o nounset -o errexit -o pipefail
-cd "$(dirname "$0")/.."
-[[ $# -ge 1 && $# -le 2 && -f $1 ]] || { echo "usage: bin/cleanup-scan <issues.json> [ENV]" >&2; exit 2; }
+cd "$(dirname "$0")/../.."
+[[ $# -ge 1 && $# -le 2 && -f $1 ]] || { echo "usage: tools/bin/cleanup-scan <issues.json> [ENV]" >&2; exit 2; }
 mkdir -p .reports
-bin/sonar-usage ${2:+"$2"} > .reports/usage.json
+tools/bin/sonar-usage ${2:+"$2"} > .reports/usage.json
 uv run sonar-iac candidates --usage .reports/usage.json
 uv run sonar-iac cleanup-issues --existing "$1"
 jq -r '.[] | "\(.action) \(.number // "") \(.title // .comment)"' .reports/cleanup_issues.json

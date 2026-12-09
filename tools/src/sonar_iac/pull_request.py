@@ -1,4 +1,4 @@
-"""The text of the pull request a data change becomes, as files a script hands to `gh` (bin/gh-pull-request):
+"""The text of the pull request a data change becomes, as files a script hands to `gh` (tools/bin/gh-pull-request):
 <dir>/title (one line) and <dir>/body.md. The tools write the text; no tool talks to GitHub."""
 
 import os

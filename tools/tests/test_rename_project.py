@@ -6,7 +6,7 @@ from sonar_iac.folders import stale
 from sonar_iac.hcl import modules
 from sonar_iac.projects import append, moved_block, view_edits
 from sonar_iac.rename_project import RenameError, rename
-from tests.helpers import at
+from tools.tests.helpers import at
 
 ANY = {"prod": r"^\S+$"}
 

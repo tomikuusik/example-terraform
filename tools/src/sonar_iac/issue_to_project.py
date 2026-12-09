@@ -64,7 +64,7 @@ def request(cfg: Config, json_var: str | None = None) -> Json:
 
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--env-var", help="variable holding the request as JSON (default: ISSUE_JSON)")
-    p.add_argument("--pull-request", metavar="DIR", help="write the pull request's title and body.md to this folder (bin/gh-pull-request)")
+    p.add_argument("--pull-request", metavar="DIR", help="write the pull request's title and body.md to this folder (tools/bin/gh-pull-request)")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:

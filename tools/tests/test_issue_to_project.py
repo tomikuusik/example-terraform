@@ -10,7 +10,7 @@ from sonar_iac.hcl import modules
 from sonar_iac.issue_form import KEEP
 from sonar_iac.issue_to_project import RequestError, apply_request
 from sonar_iac.projects import moved_block, removed_block
-from tests.helpers import at
+from tools.tests.helpers import at
 
 CREATE: Json = {"action": "create", "team": "team_x", "key": "my-org:demo", "name": 'Demo "${x}"\nline', "tags": "B, a, b",
                 "sof_code": "SOF-1", "service_id": "42", "group_roles": "Team Search: reader", "quality_gate": "strict",

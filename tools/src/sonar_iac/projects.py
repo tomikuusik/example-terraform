@@ -3,7 +3,7 @@ edit its maps, lists and tags over its team's values, the text of a team's _team
 that list a project, and of moved and removed blocks. Where the files are and what moves or deletes one: repository.py.
 
 A read file keeps its expressions as references (Ref) and the generator's merge / concat with local.team as Team;
-writing goes through src/sonar_iac/hcl.py's writer, so issue text only ever reaches HCL as an escaped string.
+writing goes through tools/src/sonar_iac/hcl.py's writer, so issue text only ever reaches HCL as an escaped string.
 Comments in a rewritten file are lost.
 """
 

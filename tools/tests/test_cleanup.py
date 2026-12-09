@@ -10,7 +10,7 @@ from sonar_iac.folders import stale
 from sonar_iac.hcl import Ref, Team, modules
 from sonar_iac.projects import ROOT_MOVED, compose, moved_block, removed_block, service_tag
 from sonar_iac.repository import Repository
-from tests.helpers import at
+from tools.tests.helpers import at
 
 
 @pytest.fixture

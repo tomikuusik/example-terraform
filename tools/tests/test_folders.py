@@ -6,7 +6,7 @@ import pytest
 from sonar_iac import cli
 from sonar_iac.folders import all_files, stale
 from sonar_iac.projects import moved_block
-from tests.helpers import at
+from tools.tests.helpers import at
 
 
 @pytest.fixture
@@ -124,5 +124,5 @@ def test_a_key_repeated_in_one_folder_fails_folders(root: Path) -> None:
 
 
 def test_the_wiring_fixture_is_generated() -> None:
-    fixture = Path(__file__).parent / "fixtures/wiring"
+    fixture = Path(__file__).parents[2] / "tests/fixtures/wiring"
     assert stale(at(fixture)) == {}, "run `uv run sonar-iac --root tests/fixtures/wiring folders` and commit the result"

@@ -195,7 +195,7 @@ the objects whose file is in `data/`,
 the lookups from the environment's own raw data, and the platform data is the base with the environment's
 `terraform.auto.tfvars.json` over it. So bootstrap the source first, and the other environment before you edit the data
 by hand. In `imports.csv`, `new` is what the data describes and that instance lacks: the apply creates it. What
-only that instance has is not adopted; `mise run cleanup:candidates -- --usage <file from bin/sonar-usage <env>>`
+only that instance has is not adopted; `mise run cleanup:candidates -- --usage <file from tools/bin/sonar-usage <env>>`
 lists its projects without a file.
 
 Then plan and apply that environment (`mise run tofu:plan -- <env>`), and delete its `imports.tf`.

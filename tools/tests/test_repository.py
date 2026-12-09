@@ -6,7 +6,7 @@ from sonar_iac.config import Config
 from sonar_iac.hcl import Ref
 from sonar_iac.projects import removed_block
 from sonar_iac.repository import ProjectStore, Repository, TeamFolder
-from tests.helpers import at, project, write
+from tools.tests.helpers import at, project, write
 
 
 @pytest.fixture

@@ -7,7 +7,7 @@ import pytest
 from sonar_iac import cli
 from sonar_iac.folders import stale
 from sonar_iac.projects import moved_block
-from tests.helpers import at, write
+from tools.tests.helpers import at, write
 
 SOURCE = 'source = "../../../../modules/project"'
 RULES = {"unmanaged_rules": {"group_permissions": {"Devs": ["user"], "Ops": ["admin"], "Guests": ["user"]}, "quality_gate": "Strict"}}

@@ -82,7 +82,7 @@ RUN base="https://github.com/astral-sh/uv/releases/download/${UV_VERSION}" \
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON_INSTALL_DIR=/opt/python UV_CACHE_DIR=/tmp/uv-cache UV_LINK_MODE=copy
 WORKDIR /repo
 COPY pyproject.toml uv.lock ./
-COPY src src
+COPY tools/src tools/src
 COPY bootstrap/src bootstrap/src
 RUN uv python install "${PYTHON_VERSION}" \
  && uv sync --frozen \

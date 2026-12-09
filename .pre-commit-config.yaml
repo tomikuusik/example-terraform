@@ -6,31 +6,31 @@ repos:
         language: system
         entry: bin/check issue-form
         pass_filenames: false
-        files: ^(data/|environments/base\.tfvars\.json|environments/prod/terraform\.auto\.tfvars\.json|src/sonar_iac/(issue_form|issue_actions|platform)\.py|\.github/ISSUE_TEMPLATE/)
+        files: ^(data/|environments/base\.tfvars\.json|environments/prod/terraform\.auto\.tfvars\.json|tools/src/sonar_iac/(issue_form|issue_actions|platform)\.py|\.github/ISSUE_TEMPLATE/)
       - id: folders-check
         name: data folders' variables.tf, outputs.tf, teams.tf up to date
         language: system
         entry: bin/check folders
         pass_filenames: false
-        files: ^(data/|environments/[^/]+/projects/|environments/[^/]+/teams\.tf|src/sonar_iac/(folders|hcl)\.py)
+        files: ^(data/|environments/[^/]+/projects/|environments/[^/]+/teams\.tf|tools/src/sonar_iac/(folders|hcl)\.py)
       - id: ruff
         name: ruff (unused names, import order, sonar_iac never imports sonar_iac_bootstrap)
         language: system
         entry: bin/check ruff
         pass_filenames: false
-        files: ^(src|bootstrap|tests)/.*\.py$
+        files: ^(tools|bootstrap|tests)/.*\.py$
       - id: mypy
         name: mypy (every function typed)
         language: system
         entry: bin/check mypy
         pass_filenames: false
-        files: ^((src|bootstrap|tests)/.*\.py|pyproject\.toml)$
+        files: ^((tools|bootstrap|tests)/.*\.py|pyproject\.toml)$
       - id: shellcheck
-        name: shellcheck bin/, bootstrap/*.sh
+        name: shellcheck bin/, tools/bin/, bootstrap/*.sh
         language: system
         entry: bin/check shellcheck
         pass_filenames: false
-        files: ^(bin/|bootstrap/[^/]+\.sh$)
+        files: ^(bin/|tools/bin/|bootstrap/[^/]+\.sh$)
       - id: actionlint
         name: actionlint (workflows)
         language: system

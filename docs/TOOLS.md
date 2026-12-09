@@ -1,11 +1,11 @@
 # sonar-iac: the day-to-day tools
 
 Day-to-day helpers for the data files (`.tf`, one `module` block per object). A tool that edits a project file
-rewrites the whole block through the writer in `src/sonar_iac/hcl.py`, so its comments are lost and issue text is only ever an
+rewrites the whole block through the writer in `tools/src/sonar_iac/hcl.py`, so its comments are lost and issue text is only ever an
 escaped string; a tool that adds, moves or deletes a file then rewrites the folders' generated files (`sonar-iac folders`).
 
  Each tool reads and writes local files only: none calls SonarQube or
-runs OpenTofu. The code is the package `src/sonar_iac`. It stays when [`bootstrap/`](../bootstrap/README.md) is deleted: nothing in it imports
+runs OpenTofu. The code is the package `tools/src/sonar_iac`. It stays when [`bootstrap/`](../bootstrap/README.md) is deleted: nothing in it imports
 `sonar_iac_bootstrap`, and ruff enforces that.
 
 Run a tool through its mise task, or as a command of `sonar-iac` from the repository root:
@@ -15,13 +15,13 @@ uv run sonar-iac --help             # every command
 uv run sonar-iac <command> --help
 ```
 
-Each command is a module `src/sonar_iac/<name>.py` with a `COMMAND` that `cli.py` lists, and its tests in
-`tests/test_<name>.py`.
+Each command is a module `tools/src/sonar_iac/<name>.py` with a `COMMAND` that `cli.py` lists, and its tests in
+`tools/tests/test_<name>.py`.
 
 ### Configuration
 
 Only what no other file hard-codes is a key of [`sonar-iac.toml`](../sonar-iac.toml) (it shows each with its
-default; `src/sonar_iac/config.py` is the typed definition). Every key is optional; paths are relative to the root.
+default; `tools/src/sonar_iac/config.py` is the typed definition). Every key is optional; paths are relative to the root.
 The repository's layout (`data/`, `modules/`, `environments/`, `prod`, `example`, `.reports/`, `.bootstrap/`, the
 issue form, `ISSUE_JSON` / `ISSUE_BODY`) is fixed: bash, HCL, the workflows and pre-commit use the same paths, so a key
 for it would make Python disagree with them. The file refuses such a key.
@@ -72,7 +72,7 @@ Move or delete gates and profiles by hand. For the rules, see [`project:cleanup`
 ### Find unused gates, profiles and projects
 
 1. Optional: to include projects, export the project list as a JSON list of
-   `{key, name?, lastAnalysisDate?, ncloc?}`: `mise exec -- bin/sonar-usage > usage.json`
+   `{key, name?, lastAnalysisDate?, ncloc?}`: `mise exec -- tools/bin/sonar-usage > usage.json`
    (GET requests only). It joins `api/projects/search` with `api/measures/search` `ncloc`. The token needs
    *Administer System*: a *Browse*-only token lists only what it can browse.
 2. Run the tool:
@@ -100,13 +100,13 @@ Open `.reports/prod/plan.csv` and filter the `change` column. For another enviro
 |---|---|---|---|
 | `folders` | `mise run folders` (`--check` in `bin/check`) | The object files of each data folder and of `environments/<env>/projects/<team>`, `applications/`, `portfolios/` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `teams.tf` of `environments/prod` and of every environment that has one, such as `test` (one `module "team_<folder>"` per `data/projects` folder and per folder of the root's own `projects/`, a team in both fails; `module "own_applications"` and `"own_portfolios"` for the root's own view folders). A key a root holds in its `unmanaged.auto.tfvars.json` and defines in a team folder it runs leaves the map, and its moves out of the catch-all are appended to the root's `moved_unmanaged.tf` (see [`project:promote`](#projectpromote) for what moves); a move from a key that is in the map again is dropped |
 | `issue-form` | `mise run issue-form` (`--check` in `bin/check`) | `permission_sets`, `project_key_pattern` in the platform data (`environments/base.tfvars.json` + `environments/prod`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
-| `issue` | `bin/issue-request` (`issue-to-pr.yml`) | The issue's body (`$ISSUE_BODY`) read with the committed form, or its answers as JSON (`$ISSUE_JSON`) | See [`issue`](#issue). With `--pull-request DIR`, the pull request's `title` and `body.md`. |
+| `issue` | `tools/bin/issue-request` (`issue-to-pr.yml`) | The issue's body (`$ISSUE_BODY`) read with the committed form, or its answers as JSON (`$ISSUE_JSON`) | See [`issue`](#issue). With `--pull-request DIR`, the pull request's `title` and `body.md`. |
 | `rename` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/`, each environment's `project_key_pattern` | The renamed file and module, the views listing the key, a `moved` block in the team folder's `moved.tf` |
 | `promote` | `mise run project:promote -- ENV TEAM`, `-- ENV --view KEY` | `environments/ENV/projects/TEAM`, every `environments/*/unmanaged.auto.tfvars.json`, each root's `unmanaged_rules` and platform data | See [`project:promote`](#projectpromote). |
 | `cleanup` | `mise run project:cleanup -- FILE` | A decisions CSV, `data/projects/`, views | Moved or deleted project files, `moved` blocks in `environments/<env>/moved_projects.tf`, a `removed` block per deleted project in its team folder's `moved.tf`, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` (`key`, `name`) |
 | `candidates` | `mise run cleanup:candidates` | `data/`, `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` |
-| `cleanup-issues` | `bin/cleanup-scan` (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup-issues`](#cleanup-issues). |
-| `approve-cleanup` | `bin/cleanup-request` (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `data/`, `environments/` | See [`approve-cleanup`](#approve-cleanup). |
+| `cleanup-issues` | `tools/bin/cleanup-scan` (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup-issues`](#cleanup-issues). |
+| `approve-cleanup` | `tools/bin/cleanup-request` (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `data/`, `environments/` | See [`approve-cleanup`](#approve-cleanup). |
 | `plan-csv` | `mise run plan:csv [-- ENV]` | Your `environments/<env>/plan.json` (default `prod`) | `.reports/<env>/plan.csv` |
 | `common.py` | — | — | `Json`, YAML in, report history |
 | `repository.py` | — | — | The objects every tool works through: `Repository` (the configured paths, the environments and their platform data, the environments' `moved` blocks), `ProjectStore` (find, read, write, new, move, delete a project file) and `TeamFolder` (`_team.tf`, the folder's files and names) |
@@ -125,7 +125,7 @@ mise run tools:test
 
 ### `issue`
 
-Runs in `issue-to-pr.yml` (`bin/issue-request`) when a maintainer adds the `approved-request` label to an issue from
+Runs in `issue-to-pr.yml` (`tools/bin/issue-request`) when a maintainer adds the `approved-request` label to an issue from
 the form. It reads the issue's body as GitHub sends it (`### <label>`, then the answer) with the committed form, so
 no parser action is needed; to try a request on a machine, give the answers as JSON:
 
@@ -142,9 +142,9 @@ ISSUE_JSON='{"action":"create","team":"s4711","key":"my-org:my-repo","name":"My 
 | delete | Deletes the file and the key in applications and portfolios, and appends `removed { from = module.<module>  lifecycle { destroy = false } }` to the team folder's `moved.tf`: each environment's plan forgets the project (it stays in SonarQube). A later project in the folder never takes that module name. |
 | team | Writes `data/projects/<team_name>/_team.tf`: the form's gate, profiles, tags, `sof_code` / `service_id` and group permissions as `local.team`, which every project created there uses; a folder `s<N>` also gets the tag `service-<N>`. The folder must not exist. |
 
-Each action is one handler class in `src/sonar_iac/issue_actions.py`, registered with `@action`; the form's
+Each action is one handler class in `tools/src/sonar_iac/issue_actions.py`, registered with `@action`; the form's
 *Action* dropdown lists the registered names. To add one, write the class (`name`, and `run` for any request or
-`handle` of `ProjectAction` for one about a project of a team), give it a test in `tests/test_issue_actions.py`,
+`handle` of `ProjectAction` for one about a project of a team), give it a test in `tools/tests/test_issue_actions.py`,
 and run `mise run issue-form`.
 
 The tool checks the key against `prod`'s `project_key_pattern`, the team against the folders (not `_<name>`; a new
@@ -237,7 +237,7 @@ its team's `local.team`). Gates and profiles are named by their module name. It 
 
 ### `cleanup-issues`
 
-Runs in the weekly `cleanup-scan.yml` workflow, after `bin/sonar-usage` and
+Runs in the weekly `cleanup-scan.yml` workflow, after `tools/bin/sonar-usage` and
 `cleanup:candidates --usage`. It keeps one open issue labelled `cleanup-candidate` per candidate, found by a
 hidden marker `<!-- cleanup:<id> -->` (for example `<!-- cleanup:gate:strict -->`):
 
@@ -249,13 +249,13 @@ hidden marker `<!-- cleanup:<id> -->` (for example `<!-- cleanup:gate:strict -->
 | Two issues for one candidate | Close the newer one. |
 
 Issues without a marker are left alone. The tool sends nothing: it writes the changes as JSON
-(`.reports/cleanup_issues.json`), and `bin/gh-cleanup-issues sync` runs them with `gh`. A manual run (`workflow_dispatch`) only prints them unless `dry_run` is off.
+(`.reports/cleanup_issues.json`), and `tools/bin/gh-cleanup-issues sync` runs them with `gh`. A manual run (`workflow_dispatch`) only prints them unless `dry_run` is off.
 
 ### `approve-cleanup`
 
 Runs in `cleanup-to-pr.yml` when a maintainer adds the `approved-cleanup` label to a `cleanup-candidate`
 issue. It reads the candidate from the issue's marker and changes the files; with `--pull-request DIR` it writes
-the pull request's `title` and `body.md`, and `bin/gh-pull-request` opens it.
+the pull request's `title` and `body.md`, and `tools/bin/gh-pull-request` opens it.
 
 | Candidate | Change | The pull request says |
 |---|---|---|

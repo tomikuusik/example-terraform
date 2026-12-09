@@ -77,7 +77,7 @@ description = "tofu test every module and environment with tests/ (no SonarQube,
 run = "bin/check tofu-test"
 
 [tasks."tools:test"]
-description = "pytest: the tests of sonar-iac and bin/ (tests/) and of the bootstrap (bootstrap/tests/); no SonarQube or GitHub needed. Usage: mise run tools:test [-- PYTEST_ARGS]"
+description = "pytest: the tests of the repository and bin/ (tests/), of sonar-iac (tools/tests/) and of the bootstrap (bootstrap/tests/); no SonarQube or GitHub needed. Usage: mise run tools:test [-- PYTEST_ARGS]"
 run = "bin/test"
 
 [tasks.ci]

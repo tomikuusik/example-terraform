@@ -6,7 +6,7 @@ from sonar_iac.common import Json
 from sonar_iac.issue_actions import ACTIONS, Action, Context, Request, RequestError, Result, action
 from sonar_iac.issue_form import KEEP, build_issue_form, collect
 from sonar_iac.issue_to_project import apply_request
-from tests.helpers import at
+from tools.tests.helpers import at
 
 
 def test_the_form_and_the_command_know_the_same_actions(repo: Path, platform: Json) -> None:

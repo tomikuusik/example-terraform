@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -o nounset -o errexit -o pipefail
-[[ $# -eq 2 && -f $2/title && -f $2/body.md ]] || { echo "usage: bin/gh-pull-request <branch> <dir with title and body.md>" >&2; exit 2; }
+[[ $# -eq 2 && -f $2/title && -f $2/body.md ]] || { echo "usage: tools/bin/gh-pull-request <branch> <dir with title and body.md>" >&2; exit 2; }
 branch=$1 dir=$2
-[[ -n ${GH_TOKEN:-} ]] || { echo "bin/gh-pull-request: GH_TOKEN is not set" >&2; exit 2; }
+[[ -n ${GH_TOKEN:-} ]] || { echo "tools/bin/gh-pull-request: GH_TOKEN is not set" >&2; exit 2; }
 title=$(<"$dir/title")
 
 git add --all

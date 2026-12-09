@@ -29,7 +29,7 @@ jobs:
       - name: apply the cleanup
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
-        run: bin/in-image bin/cleanup-request
+        run: bin/in-image tools/bin/cleanup-request
 
       - name: check the result
         run: bin/in-image bin/check
@@ -37,7 +37,7 @@ jobs:
       - name: open the pull request
         env:
           GH_TOKEN: ${{ secrets.PR_TOKEN || github.token }}
-        run: bin/gh-pull-request "sonarqube-cleanup/issue-$ISSUE_NUMBER" .reports/pull-request
+        run: tools/bin/gh-pull-request "sonarqube-cleanup/issue-$ISSUE_NUMBER" .reports/pull-request
 
       - name: report a refusal on the issue
         if: failure()

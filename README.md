@@ -415,7 +415,7 @@ Every command that touches one instance takes the environment; without one it is
 | `mise run plan:csv -- [<env>]` | `environments/<env>/plan.json` to `.reports/<env>/plan.csv`. |
 | `mise run bootstrap -- <step> [<env>]`, `mise run moved:generate -- [--env <env>]` | `.bootstrap/<env>/`, `environments/<env>/imports.tf` ([Bootstrap](bootstrap/README.md#bootstrap-another-environment)). |
 | `mise run project:promote -- <env> <team>` (`sonar-iac promote`) | Moves `environments/<env>/projects/<team>` to `data/projects/<team>` and its keys out of every sharing root's `unmanaged.auto.tfvars.json`, with `moved` blocks; `-- <env> --view <key>` moves an application or portfolio of `environments/<env>/applications/` or `portfolios/` to `data/` ([Tools reference](docs/TOOLS.md#projectpromote)). |
-| `bin/sonar-usage [<env>]`, `bin/environments [<env>]` | The instance's project list; the environments `ci.yml` must have a job for. |
+| `tools/bin/sonar-usage [<env>]`, `bin/environments [<env>]` | The instance's project list; the environments `ci.yml` must have a job for. |
 | CI | One job per environment. |
 
 Commands on the shared data (`folders`, `issue-form`, `project:rename`, `project:cleanup`, `cleanup:candidates`)
@@ -478,9 +478,9 @@ To update an action, change its commit in every workflow and here (`tests/test_l
 | `checks.yml` (reusable) | Called by `ci.yml`: every pull request, every push to `main` | `bin/check` (generated files, ruff, mypy, shellcheck, actionlint, hadolint, `tofu fmt` / `validate` / `test`) and `bin/test` (pytest). No secret: it runs for a fork's pull request too. |
 | `ci.yml` | Pull request, push to `main`, manual run (`environment` input: `all`, `test` or `prod`) | Job `checks` (`checks.yml`), then `environment.yml` for `test`, then for `prod` (`needs`: a failed `test` stops `prod`; nothing applies before `checks` pass), with `secrets: inherit`: the called jobs name a GitHub Environment, whose secrets are the ones they read. Concurrency: an `apply` job holds the group `apply-<env>` and is never cancelled; a `plan` job holds `plan-<env>-<ref>` and a newer run of the same ref cancels it, so a pull request's plan cannot cancel a pending apply; `bin/tofu-plan` and `bin/tofu-apply` wait up to 10 minutes for the state lock (`-lock-timeout=10m`). The environments are fixed in `ci.yml` and in the input's options; a new one needs a job and an option there (a test fails until it has them). The environment jobs are skipped for a fork's pull request, which gets no secret. |
 | `environment.yml` (reusable) | Called by `ci.yml` | Job `plan`, in the GitHub Environment `<env>-plan`: `bin/tofu-check <env>`, `bin/tofu-plan <env>`; the job summary shows a table of changes per resource type and every delete, replace and forget, the job log the full plan. On a push to `main` it seals the plan (`bin/plan-file seal`) and uploads it (kept 30 days, GitHub's longest approval wait); job `apply`, in the GitHub Environment `<env>`, downloads it, opens it and runs `bin/tofu-apply <env>`: it applies exactly the plan the `plan` job made and a reviewer read, or fails if the state changed since. |
-| `issue-to-pr.yml` | The label `approved-request` on an issue | `bin/issue-request` (the issue's body through `ISSUE_BODY`), `bin/check`, then `bin/gh-pull-request` on the runner: commit, push, open the pull request with `gh`. |
-| `cleanup-scan.yml` | Weekly, manual run (`dry_run`) | `bin/gh-cleanup-issues list`, `bin/cleanup-scan` in the image, `bin/gh-cleanup-issues sync`; `GH_TOKEN` is set for the job, for the `bin/gh-*` steps on the runner (`bin/in-image` does not pass it on) ([Find what could be deleted](#find-what-could-be-deleted)). |
-| `cleanup-to-pr.yml` | The label `approved-cleanup` on a `cleanup-candidate` issue | `bin/cleanup-request`, `bin/check`, `bin/gh-pull-request`. |
+| `issue-to-pr.yml` | The label `approved-request` on an issue | `tools/bin/issue-request` (the issue's body through `ISSUE_BODY`), `bin/check`, then `tools/bin/gh-pull-request` on the runner: commit, push, open the pull request with `gh`. |
+| `cleanup-scan.yml` | Weekly, manual run (`dry_run`) | `tools/bin/gh-cleanup-issues list`, `tools/bin/cleanup-scan` in the image, `tools/bin/gh-cleanup-issues sync`; `GH_TOKEN` is set for the job, for the `tools/bin/gh-*` steps on the runner (`bin/in-image` does not pass it on) ([Find what could be deleted](#find-what-could-be-deleted)). |
+| `cleanup-to-pr.yml` | The label `approved-cleanup` on a `cleanup-candidate` issue | `tools/bin/cleanup-request`, `bin/check`, `tools/bin/gh-pull-request`. |
 
 A plan holds the variables, secrets included, and a workflow artifact can be downloaded by everyone who can read the
 repository. So only the sealed plan is uploaded: AES-256 with the key `PLAN_KEY`, or the environment's `SONAR_TOKEN`
@@ -502,12 +502,12 @@ it with your user and group id, so the files it writes are yours; rootless podma
 bin/in-image bin/check                      # what checks.yml runs
 bin/in-image bin/test -k rename
 bin/in-image bin/tofu-plan test             # needs SONAR_TOKEN (or SONAR_TOKEN_TEST) and the backend's token
-ISSUE_BODY="$(cat issue.md)" ISSUE_NUMBER=7 bin/in-image bin/issue-request
+ISSUE_BODY="$(cat issue.md)" ISSUE_NUMBER=7 bin/in-image tools/bin/issue-request
 ```
 
 `mise run ci -- <step>` is the same. With the tools of `mise.toml` installed, run a script directly:
-`mise run check`, `mise run tools:test`, `mise run tofu:plan -- test`. `bin/gh-pull-request` and
-`bin/gh-cleanup-issues` talk to GitHub with `gh` and are not for a machine.
+`mise run check`, `mise run tools:test`, `mise run tofu:plan -- test`. `tools/bin/gh-pull-request` and
+`tools/bin/gh-cleanup-issues` talk to GitHub with `gh` and are not for a machine.
 
 #### Set up once
 
@@ -609,15 +609,15 @@ Without Docker: `mise run tofu:check -- prod`, `mise run tofu:plan -- prod`, `mi
 | `bin/test [PYTEST ARGS]` (`tools:test`) | pytest. | As `bin/check`. |
 | `bin/in-image <command…>` (`ci`) | Builds the image and runs the command in it. | buildah and podman, or podman, or docker. |
 | `bin/environments [ENV]` | The environments that exist, as a list (`tests/test_workflows.py` checks that `ci.yml` has one job for each). Plain bash. | — |
-| `bin/issue-request`, `bin/cleanup-request` | An approved issue into the data files, and the pull request's text into `.reports/pull-request/`. | `ISSUE_BODY`, `ISSUE_NUMBER`. |
-| `bin/cleanup-scan <issues.json> [ENV]`, `bin/sonar-usage [ENV]` | The cleanup candidates and the issue changes; the instance's project list. | `SONAR_HOST`, `SONAR_TOKEN` (read). |
-| `bin/gh-pull-request <branch> <dir>`, `bin/gh-cleanup-issues list\|sync` | On the runner: commit and open or update the pull request; list and sync the cleanup issues. Titles and bodies come from data files and SonarQube, so they are only ever passed as arguments or files. | `git`, `gh`, `GH_TOKEN`. |
+| `tools/bin/issue-request`, `tools/bin/cleanup-request` | An approved issue into the data files, and the pull request's text into `.reports/pull-request/`. | `ISSUE_BODY`, `ISSUE_NUMBER`. |
+| `tools/bin/cleanup-scan <issues.json> [ENV]`, `tools/bin/sonar-usage [ENV]` | The cleanup candidates and the issue changes; the instance's project list. | `SONAR_HOST`, `SONAR_TOKEN` (read). |
+| `tools/bin/gh-pull-request <branch> <dir>`, `tools/bin/gh-cleanup-issues list\|sync` | On the runner: commit and open or update the pull request; list and sync the cleanup issues. Titles and bodies come from data files and SonarQube, so they are only ever passed as arguments or files. | `git`, `gh`, `GH_TOKEN`. |
 
 An environment is a folder `environments/<env>/` with a `terraform.tf`; any other argument, or more than one,
 exits 2 and lists the environments.
 
 The scripts run with `errexit`. A command whose failure must stop a script is never the condition of an `if` or a
-`while`, where bash ignores the failure: `bin/check` runs each check outside an `if`, and `bin/sonar-usage` calls
+`while`, where bash ignores the failure: `bin/check` runs each check outside an `if`, and `tools/bin/sonar-usage` calls
 the API in the loop's body.
 
 ### Review a plan
@@ -637,10 +637,10 @@ Where a file goes. Every tracked top-level entry is in this table (`tests/test_l
 | `data/` | The data files: what the instance should look like. | One object per `.tf` file, one `module` block; only `data/<kind>/*.tf` and `data/projects/<team>/*.tf` (anything else fails the check). Shared by every environment. Details: [Data files](#data-files). |
 | `modules/` | The OpenTofu modules the data files call: one object each, and `platform`. | `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tf`, a `tests/` with `tofu test` cases; no provider block, no data. |
 | `environments/` | One root module per SonarQube instance (`prod` and `test`; `example` is the sample), and `base.tfvars.json`, the platform data every environment starts from. | An environment holds only what differs: backend, `terraform.auto.tfvars.json`, its own `projects/`, `secrets.enc.json`. `base.tf` and `variables.tf` are the same in every environment. |
-| `src/sonar_iac/` | The day-to-day tools: the package behind `sonar-iac` ([Tools reference](docs/TOOLS.md)). | One module per command or job; local files only, never OpenTofu, never SonarQube; never imports the bootstrap. |
-| `tests/` | The tests of `src/sonar_iac/` (`test_<module>.py`) and of the scripts (`tests/bin/`); `fixtures/wiring`, a fake repository whose `environments/prod` links to the real root's files and plans filled data folders (one gate, one profile, two team folders, an application, a portfolio, a catch-all project and an application of the root's own) in its `tofu test`. | pytest; fake data only; shared fixtures in `conftest.py`, shared text in `helpers.py`. A fixture's generated files are those of `sonar-iac --root <fixture> folders` (`test_folders.py` checks it). |
+| `tools/` | The day-to-day tools: `src/sonar_iac/`, the package behind `sonar-iac` ([Tools reference](docs/TOOLS.md)); its tests in `tests/` (`test_<module>.py`, shared fixtures in `conftest.py`, shared text in `helpers.py`); `bin/`, the scripts that run it (the issue and cleanup steps `issue-request`, `cleanup-request`, `cleanup-scan`, `sonar-usage`, and GitHub's side `gh-pull-request`, `gh-cleanup-issues`; [Scripts](#scripts)). | One module per command or job; local files only, never OpenTofu, never SonarQube; never imports the bootstrap. The `gh-*` scripts are the only place that talks to GitHub. shellcheck and `tests/bin/` cover the scripts. |
+| `tests/` | The repository's own tests (layout, workflows, versions, no comments, environments), those of the scripts (`tests/bin/`); `fixtures/wiring`, a fake repository whose `environments/prod` links to the real root's files and plans filled data folders (one gate, one profile, two team folders, an application, a portfolio, a catch-all project and an application of the root's own) in its `tofu test`. | pytest; fake data only. A fixture's generated files are those of `sonar-iac --root <fixture> folders` (`tools/tests/test_folders.py` checks it). |
 | `bootstrap/` | The one-time bootstrap, whole: the package `sonar_iac_bootstrap` (`src/`), its tests, `bootstrap.yaml`, its mise tasks and shell scripts ([Bootstrap](bootstrap/README.md)). | Reads SonarQube and GitHub with GET only. Nothing outside the folder depends on it: delete it when done. |
-| `bin/` | Every script, and so every step of CI: the checks (`check`, `test`), OpenTofu per environment (`tofu-init`, `tofu-check`, `tofu-plan`, `tofu-drift`, `tofu-apply`, `tofu-state`, with `tofu-functions.sh`, and what they call: `summary`, `project-guard`, `plan-file`), the issue and cleanup steps (`issue-request`, `cleanup-request`, `cleanup-scan`, `sonar-usage`), the list of environments `ci.yml` is checked against (`environments`), GitHub's side (`gh-pull-request`, `gh-cleanup-issues`) and `in-image`, which runs any of them in the image ([Scripts](#scripts)). | Bash, no extension unless sourced; runs the same on a machine, in the image and in CI; the only place that runs `tofu`, and (`gh-*`) the only place that talks to GitHub. shellcheck and `tests/bin/` cover it. |
+| `bin/` | The scripts of OpenTofu and of the repository, and so most steps of CI (the tools' are in `tools/bin/`): the checks (`check`, `test`), OpenTofu per environment (`tofu-init`, `tofu-check`, `tofu-plan`, `tofu-drift`, `tofu-apply`, `tofu-state`, with `tofu-functions.sh`, and what they call: `summary`, `project-guard`, `plan-file`), the list of environments `ci.yml` is checked against (`environments`), and `in-image`, which runs any script, `tools/bin/` too, in the image ([Scripts](#scripts)). | Bash, no extension unless sourced; runs the same on a machine, in the image and in CI; the only place that runs `tofu`. shellcheck and `tests/bin/` cover it. |
 | `.github/` | The issue form (generated) and the workflows. | A workflow only says when, with which secrets and in which order: each step is one `bin/` script, in the image where it can be. |
 | `docs/` | `BACKLOG.md` (open work), `DECISIONS.md`, `TOOLS.md`, `AUDIT.md`, the backlog's `badges/`, and `work/` (an open item's working files). | A README sits next to what it describes (`README.md`, `bootstrap/`, `environments/<env>/`); everything else is here. Relative links and anchors in every tracked Markdown file must resolve (`tests/test_layout.py`). |
 | `Dockerfile`, `.dockerignore` | The image CI and Docker users run `bin/` in: every tool the scripts need, linux/amd64 only. | The versions of `mise.toml` (a test compares them; `pre-commit` is only in `mise.toml`, because CI runs `bin/check`), each download checked against a checksum (`age` and `shellcheck` publish no checksum file: the `Dockerfile` holds the checksum of their archive, changed with the version); the repository is mounted, never copied in. The Python environment is in `/opt/venv`, outside `/repo`: the checkout is mounted over `/repo`, and the package, installed editable, is read from there. `uv run` uses that environment as it is (no sync, no download); `HOME` is `/tmp`, so any user id can run the image. |
@@ -699,7 +699,7 @@ Local output is git-ignored and never committed:
 | `modules/unmanaged` | The catch-all: the projects not onboarded yet, keyed by project key (`sonarqube_project.this[key]`, `prevent_destroy`, `ignore_changes = all`: the UI keeps editing them), and the rules every one of them gets: a guide link (`sonarqube_project_links.guide[key]`), group permissions (`sonarqube_permissions.groups["<key>/<group>"]`, codeviewer and user left out on public projects) and a quality gate (`sonarqube_qualitygate_project_association.this[key]`). Checks visibility, empty names and the link. Outputs `keys`. |
 | `modules/gate`, `modules/application`, `modules/portfolio` | One gate (outputs `name`, `is_default`), application or portfolio (output `key`); views take the keys of their projects and applications. |
 
-The platform data is JSON with literal values: `src/sonar_iac/platform.py` reads the base and an environment's own
+The platform data is JSON with literal values: `tools/src/sonar_iac/platform.py` reads the base and an environment's own
 file and merges them as `base.tf` does. Until the first `generate`, `base.tfvars.json` and `data/` hold a starter,
 so the checks pass.
 
@@ -749,7 +749,7 @@ required variables; add the optional ones from this table where you need them.
 |---|---|---|
 | `SONAR_HOST` | Yes | URL of the SonarQube instance, for the bootstrap fetch. The bootstrap writes it to `sonar_host` in the source environment's `terraform.auto.tfvars.json` (`environments/prod/` by default), where OpenTofu reads it. |
 | `SONAR_TOKEN` | Yes | For the bootstrap fetch and OpenTofu (the provider reads it from the environment). User token of an admin, not an analysis token: *Administer System*, plus *Browse* on every project, including new ones. The default template must grant *Browse* to a group of the token's user, and no other template's key pattern may match. |
-| `SONAR_HOST_<ENV>`, `SONAR_TOKEN_<ENV>` | No | The same two for one environment, the name in upper case with `-` as `_` (`SONAR_TOKEN_TEST`): they win over the plain ones in `bin/tofu-* <env>`, `bin/sonar-usage <env>` and `mise run bootstrap -- <step> <env>`. |
+| `SONAR_HOST_<ENV>`, `SONAR_TOKEN_<ENV>` | No | The same two for one environment, the name in upper case with `-` as `_` (`SONAR_TOKEN_TEST`): they win over the plain ones in `bin/tofu-* <env>`, `tools/bin/sonar-usage <env>` and `mise run bootstrap -- <step> <env>`. |
 | `GH_TOKEN` | No | Read access to the orgs' custom properties, for the bootstrap fetch. Default: your `gh auth login`. For GitHub Enterprise Server, use `GH_ENTERPRISE_TOKEN`. |
 | `TF_VAR_secured_settings` | Once the environment's `secured_setting_keys` lists keys | JSON map `{"<key>.secured": "<value>"}`. The API never returns these values. |
 | `TF_VAR_alm_secrets` | Once the environment's `alm` has managed integrations | JSON `{"<alm key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
@@ -762,8 +762,8 @@ take them from each environment's GitHub Environments ([Run OpenTofu in CI](#run
 
 | Command | What it runs |
 |---|---|
-| `mise run check` (`bin/check`) | Generated files up to date, ruff, mypy, shellcheck (`bin/`, `bootstrap/*.sh`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment (with a placeholder `SONAR_TOKEN` when none is set: the provider block wants one, and validate never connects), `tofu test` of the modules, the environments and `tests/fixtures/wiring` (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
-| `mise run tools:test` (`bin/test`) | pytest: `tests/` (the tools and `bin/`) and `bootstrap/tests/`. One case: `mise run tools:test -- -k <name>`. |
+| `mise run check` (`bin/check`) | Generated files up to date, ruff, mypy, shellcheck (`bin/`, `tools/bin/`, `bootstrap/*.sh`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment (with a placeholder `SONAR_TOKEN` when none is set: the provider block wants one, and validate never connects), `tofu test` of the modules, the environments and `tests/fixtures/wiring` (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
+| `mise run tools:test` (`bin/test`) | pytest: `tests/` (the repository and `bin/`), `tools/tests/` (the tools) and `bootstrap/tests/`. One case: `mise run tools:test -- -k <name>`. |
 
 No file but the Markdown docs holds a comment: the explanation is in the docs, a tool's setting in its config file
 (`pyproject.toml`, `.shellcheckrc`, `.hadolint.yaml`). `tests/test_no_comments.py` fails on a comment in any tracked
@@ -799,7 +799,7 @@ CI runs both on every pull request (`checks.yml`). `mise run check -- <name>` ru
   the plan (rename in the UI first, then in its file). To stop managing a profile, delete its file with its
   `removed` block ([Tools reference](docs/TOOLS.md#approve-cleanup)); the file alone plans a destroy, which
   `bin/project-guard` refuses.
-- **More than 10,000 projects.** `bin/sonar-usage` pages through `projects/search`, which stops at 10,000
+- **More than 10,000 projects.** `tools/bin/sonar-usage` pages through `projects/search`, which stops at 10,000
   results, and asks `measures/search` for 100 keys at a time, its maximum. A larger instance needs the listing
   split by key prefix (`q=`).
 - **An environment's own team folders.** The tools look for them only in `environments/<env>/projects/`.

@@ -47,4 +47,4 @@ def test_a_difference_names_the_tool_and_both_values() -> None:
 def test_every_root_and_module_pins_the_provider_the_generated_files_pin(path: str) -> None:
     want = re.search(r'version = "([^"]+)"', PROVIDER)
     got = re.search(r'sonarqube = \{[^}]*version\s*=\s*"([^"]+)"', (REPO / path).read_text())
-    assert want and got and got[1] == want[1], f"{path} has {got and got[1]}, sonar-iac folders writes {want and want[1]} (src/sonar_iac/folders.py PROVIDER)"
+    assert want and got and got[1] == want[1], f"{path} has {got and got[1]}, sonar-iac folders writes {want and want[1]} (tools/src/sonar_iac/folders.py PROVIDER)"

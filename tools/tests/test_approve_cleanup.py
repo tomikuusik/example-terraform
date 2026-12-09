@@ -7,7 +7,7 @@ from sonar_iac.approve_cleanup import ApproveError, approve
 from sonar_iac.folders import stale
 from sonar_iac.hcl import modules
 from sonar_iac.projects import removed_block
-from tests.helpers import at, gate, profile, project, write
+from tools.tests.helpers import at, gate, profile, project, write
 
 
 @pytest.fixture

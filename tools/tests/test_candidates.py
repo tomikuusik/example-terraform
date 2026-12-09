@@ -5,7 +5,7 @@ import pytest
 
 from sonar_iac.candidates import CandidatesError, find, find_projects, gate_actions, load_projects, project_rule, split_exempt
 from sonar_iac.common import Json
-from tests.helpers import at, gate, profile, project, write
+from tools.tests.helpers import at, gate, profile, project, write
 
 NOW = datetime(2026, 7, 1, tzinfo=timezone.utc)
 BASE: Json = {"id": "gate:x", "file": "x.yaml", "evidence": "no project uses it"}

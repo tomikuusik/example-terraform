@@ -2,6 +2,14 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: `bin/` runs OpenTofu, `tools/` holds the tools (SQ-173, owner)
+
+| Decision | Why |
+|---|---|
+| `tools/src/sonar_iac`, `tools/tests` and `tools/bin/` (`issue-request`, `cleanup-request`, `cleanup-scan`, `sonar-usage`, `gh-*`) are the day-to-day tools; `bin/` keeps the OpenTofu scripts and `check`, `test`, `in-image`. Commands and mise tasks keep their names. | Owner: `bin/` holds only what runs the plan. |
+| `tests/` keeps the repository-level tests, `tests/bin/test_bin.py` (it also covers the scripts of `tools/bin/`, which share its helpers) and `tests/fixtures/wiring`, which `bin/check` runs and `tools/tests/test_folders.py` reads. Tools' tests import `tools.tests.helpers`, like `bootstrap.tests.fakes`. | One file of shared bash-test helpers, and one fixture, instead of two copies. |
+| `tools/bin/sonar-usage` sources `bin/tofu-functions.sh` by `../../bin`. `pyproject.toml` sets ruff's `src` to `.` and `tools/src`, so `sonar_iac` stays first-party in import order. | The connection helpers have one home; import order does not change. |
+
 ## 2026-12-09: a promoted view is imported by the other roots (SQ-171 follow-up, owner)
 
 | Decision | Why |
