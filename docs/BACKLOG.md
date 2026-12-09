@@ -48,6 +48,7 @@ Rules:
 | SQ-170 | `folders` writes the moves out of a root's catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-171 | Test's own applications and portfolios, promoted into `data/` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-172 | Migrate an existing state into the test-first flow with the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
+| SQ-173 | `bin/` runs OpenTofu only; the tools live in `tools/` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -151,6 +152,19 @@ Rules:
 | **Done when** | `mise run moved:generate` on a plan of phase 1 against an old state writes moves into `module.unmanaged…["<key>"]` for old projects of the same provider and forgets the rest it cannot pair (a mode named in the guide), with bootstrap tests for both provider cases; an offline check with the real provider against a stubbed API plans 0 to destroy (or the gap is left to SQ-162 and said so); `bootstrap/README.md` has a numbered guide "Migrate an existing state, test first, then prod" whose every command exists. |
 | **Created** | 2026-12-09 |
 | **Type** | feature |
+
+### SQ-173: `bin/` runs OpenTofu only; the tools live in `tools/`
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | `bin/` mixes OpenTofu with the tools. Keep in `bin/`: `tofu-init`, `tofu-check`, `tofu-plan`, `tofu-drift`, `tofu-apply`, `tofu-state`, `tofu-functions.sh`, `plan-file`, `project-guard`, `summary`, `environments`, and the repository's dev scripts `check`, `test`, `in-image`. Move to `tools/bin/`: `issue-request`, `cleanup-request`, `cleanup-scan`, `sonar-usage`, `gh-pull-request`, `gh-cleanup-issues`. Move the Python package `src/sonar_iac` to `tools/src/sonar_iac` and its tests to `tools/tests` (as `bootstrap/src`, `bootstrap/tests`); repository-level tests (layout, workflows, versions, no comments, `bin/`, the HCL fixtures `bin/check` runs) stay in `tests/`. Update `pyproject.toml` (`packages`, mypy and pytest paths), `Dockerfile`, the workflows, `mise.toml`, `.pre-commit-config.yaml`, `bin/check`, `AGENTS.md` (the rules "only `bin/tofu-*` run OpenTofu" and "only `bin/gh-*` talk to GitHub" become `tools/bin/gh-*`), the README layout table and every doc path. |
+| **Why** | Owner, 2026-12-09: `bin/` holds only what is relevant for running the plan; the tools (bootstrap, promote, the issue and cleanup steps) live in `tools/` or `bootstrap/`. |
+| **Links** | blocked-by: SQ-170, SQ-171, SQ-172 |
+| **Notes** | Owner decisions: the Python tools go to `tools/` (`tools/src/sonar_iac`, `tools/tests`); `check`, `test`, `in-image` stay in `bin/`. The commands (`sonar-iac`, `sonar-iac-bootstrap`) and mise task names stay. `bin/in-image` must still run `tools/bin/*` in the image. Do it after the open SQ-170 to SQ-172 merge: they change `src/sonar_iac`. |
+| **Done when** | `ls bin` shows only the scripts kept above; `ls tools` shows `bin/`, `src/sonar_iac/`, `tests/`; the README layout test names every top-level entry; `mise run check`, `mise run tools:test` and `bin/in-image bin/check` pass; `git grep -nE "src/sonar_iac\b|bin/(issue-request|cleanup-request|cleanup-scan|sonar-usage|gh-)"` finds only `tools/` paths and history. |
+| **Created** | 2026-12-09 |
+| **Type** | chore |
 
 ### SQ-151: Dependency updates and the issue-to-PR workflows
 
