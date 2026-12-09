@@ -10,9 +10,6 @@ hadolint = "2.15.1"
 sops = "3.13.3"
 age = "1.3.2"
 
-[env]
-UV_PYTHON = "3.14"
-
 [task_config]
 includes = ["bootstrap/tasks.toml"]
 

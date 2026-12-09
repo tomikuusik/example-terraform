@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-174](#sq-174-test_python_and_jq_merge_base_and_environment_alike-fails-in-the-ci-image) | test_python_and_jq_merge_base_and_environment_alike fails in the CI image | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-179](#sq-179-bring-the-sonar-tf-sandbox-repos-closer-to-the-standard-lock-files-and-a-short-agentsmd) | Bring the sonar-tf sandbox repos closer to the standard: lock files and a short AGENTS.md | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -93,32 +92,6 @@ Rules:
 
 #### Evidence
 Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image's environment sets a `TF_VAR_*` or SOPS variable that overrides the test's `TF_VAR_secured_settings="{}"`, or the `require_secrets` code in `bin/tofu-functions.sh` reads the value another way in the image. Compare `env` in the image with the host first.
-
-### SQ-179 Bring the sonar-tf sandbox repos closer to the standard: lock files and a short AGENTS.md
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p3.svg" alt="P3"> <img src="badges/size-s.svg" alt="S"></div> |
-|---|---|
-| **What** | The owner chose `locks-only`: `sandbox/sonar-tf/iac-refactor` and `sandbox/sonar-tf/sonarqube-iac-example` get a committed `mise.lock` (`mise lock`) and a `.python-version` (`3.14`) that replaces `UV_PYTHON = "3.14"` in the `[env]` table of `mise.toml`. `AGENTS.md` and the missing rules block stay as they are (sandbox gets no managed block, WS-21). |
-| **Why** | Tier `none` exempts them from `mise run standard`, but they are still repos where agents work, and global rules ask for committed `.python-version` and pinned tools. Found by the 2026-12-09 audit. |
-| **Links** | `working: 563b2989, 2026-12-09T21:58Z` |
-| **Notes** | Both folders are branches of one repository (same branch list). Run `wsctl rules init <repo> --defaults` rather than editing a fragments block by hand. |
-| **Done when** | `ls mise.lock .python-version` succeeds and `grep -n UV_PYTHON mise.toml` finds nothing in both repos, and `mise run check` passes in both. |
-| **Created** | 2026-12-09 |
-| **Type** | chore |
-
-#### Decision: How far should the sonar-tf sandbox repos follow the workspace standard?
-Context: `.agents/profiles.toml` gives `sandbox` no rules block (WS-21, "Agent rules"), the repos are tier `none`, and both folders are branches of `github.com/tomikuusik/example-terraform`, so a commit here reaches that repository's history. Trimming `AGENTS.md` below 700 words means choosing which of its rules to drop.
-- [x] `locks-only` Add `mise.lock` (`mise lock`) and `.python-version` (`3.14`, replacing `UV_PYTHON` in `mise.toml`) in both repos; leave `AGENTS.md` and the missing rules block as they are (sandbox gets none). **Then:** open
-- [ ] `locks-and-trim` As `locks-only`, and move how-to text out of each `AGENTS.md` into `docs/` until `wc -w AGENTS.md` is under 700. **Then:** open
-- [ ] `leave` Sandbox repos stay exempt; close the item. **Then:** closed
-- **Recommended:** `locks-only` (rules-concepts worker, 2026-12-09): the locks follow the global mise and uv rules at no risk; the trim and a rules block would go against the sandbox profile and edit a repository that also lives on GitHub.
-- **Answer:** `locks-only` (owner, 2026-12-09, session)
-
-#### Log
-- 2026-12-09 agent: asked Q1
-- 2026-12-09 owner (session): answered Q1 `locks-only`
-- 2026-12-10 agent: edited what
-- 2026-12-10 agent: edited done-when
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 
