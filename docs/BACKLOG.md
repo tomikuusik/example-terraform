@@ -48,6 +48,7 @@ Rules:
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
+| SQ-163 | An integration test of the catch-all import and promotion against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-148 | `exclude_standard_groups` and empty role sets leave the template's grants in place | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-149 | Typed wiring between roots, data folders and modules | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-150 | Verify on the testbed what the mock provider cannot show | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
@@ -136,6 +137,53 @@ Rules:
 | **Why** | Each is small; together they make the modules harder to read and to trust. |
 | **Notes** | Terraform piece review 2026-12-09 (profile F7, gate F6, portfolio F8, env-example F8, project, platform F7 F9), Clean sceptical review 2026-12-08 (F15). |
 | **Done when** | Each point is changed or recorded as a choice in the docs. |
+
+### SQ-163: An integration test of the catch-all import and promotion against a stubbed API
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
+| **What** | No committed check plans `modules/unmanaged`'s `import` with `for_each` or a promotion's `moved` blocks (written by `sonar-iac promote`) with the real `jdamata/sonarqube` provider. `tests/unmanaged.tftest.hcl` and the root test in `environments/main/tests/main.tftest.hcl` use the mock provider and `override_module`. Add a test that starts a stub of the SonarQube API on a free port and runs `tofu plan` with the real provider in a scratch copy of a fixture root: step 1 (import 2 projects) plans "2 to import, 0 to change"; step 2 (one project promoted, with the `moved` blocks `promote` writes) plans 0 to destroy. |
+| **Why** | The mock provider cannot import ("Importing is not supported in testing context") and a `tofu test` cannot change config between runs, so a regression in the import or the move addresses is only found on the testbed (SQ-162) or in prod. The offline run in SQ-157 showed the real provider does this against a stub: without the `moved` block it plans "1 to destroy". |
+| **Notes** | Only `bin/tofu-*` run OpenTofu: run it from a `bin/` script or extend `bin/check`, not from Python. Needs the provider in the plugin cache (no network in CI beyond the registry). The stub answers GET only, with fake data; extend it for grants (`/api/permissions/*`) and gates (`/api/qualitygates/*`) to check those moves too. |
+| **Done when** | `mise run check` runs the stub plan and fails when a `moved` block of `promote` is dropped (shown by a test that removes one). |
+| **Created** | 2026-12-09 |
+| **Type** | chore |
+
+#### Details
+
+The stub used in SQ-157 (scratch, not committed; `PROJECTS` is the state of SonarQube):
+
+```python
+import json, sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import urlparse, parse_qs
+PROJECTS = {"acme:a": ("A (renamed in UI)", "private"), "acme:b": ("B", "public")}
+class H(BaseHTTPRequestHandler):
+    def _send(self, body, ctype="application/json"):
+        data = body.encode() if isinstance(body, str) else json.dumps(body).encode()
+        self.send_response(200); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
+    def do_GET(self):
+        u = urlparse(self.path); q = parse_qs(u.query)
+        sys.stderr.write(f"GET {self.path}\n")
+        if u.path == "/api/server/version": return self._send("10.6.0.92116", "text/plain")
+        if u.path == "/api/system/info": return self._send({"System": {"Version": "10.6.0.92116", "Edition": "Community"}})
+        if u.path == "/api/system/status": return self._send({"status": "UP", "version": "10.6.0.92116"})
+        if u.path == "/api/projects/search":
+            ks = q.get("projects", [""])[0].split(",")
+            comps = [{"key": k, "name": PROJECTS[k][0], "visibility": PROJECTS[k][1], "qualifier": "TRK"} for k in ks if k in PROJECTS]
+            return self._send({"paging": {"pageIndex": 1, "pageSize": 100, "total": len(comps)}, "components": comps})
+        if u.path == "/api/components/show":
+            k = q.get("component", [""])[0]
+            return self._send({"component": {"key": k, "name": PROJECTS.get(k, ("", ""))[0], "tags": [], "visibility": PROJECTS.get(k, ("", "private"))[1]}})
+        if u.path == "/api/settings/values": return self._send({"settings": [], "setSecuredSettings": []})
+        return self._send({})
+    def do_POST(self):
+        sys.stderr.write(f"POST {self.path}\n"); self._send({})
+HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+```
+
+Provider block: `provider "sonarqube" { host = "http://127.0.0.1:<port>" token = "x" }`. Step 1 is a root with `module.unmanaged` and the `import` of `environments/main/unmanaged.tf`; step 2 adds a team folder with the project, drops its key from the map and adds the `moved` block.
 
 ### SQ-148: `exclude_standard_groups` and empty role sets leave the template's grants in place
 
