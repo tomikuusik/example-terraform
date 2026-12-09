@@ -100,6 +100,7 @@ Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image'
 |---|---|
 | **What** | `sandbox/sonar-tf/iac-refactor` and `sandbox/sonar-tf/sonarqube-iac-example` have no `mise.lock` and no `.python-version` (they set `UV_PYTHON` in `mise.toml` instead), have no `agents:fragments` block in `AGENTS.md`, and their `AGENTS.md` files are about 830 and 640 words, over the roughly 1,000-token limit once counted as tokens. |
 | **Why** | Tier `none` exempts them from `mise run standard`, but they are still repos where agents work, and global rules ask for committed `.python-version` and pinned tools. Found by the 2026-12-09 audit. |
+| **Links** | `working: 563b2989, 2026-12-09T21:58Z` |
 | **Notes** | Both folders are branches of one repository (same branch list). Run `wsctl rules init <repo> --defaults` rather than editing a fragments block by hand. |
 | **Done when** | `ls mise.lock .python-version` succeeds in the repo, `wc -w AGENTS.md` is under 700, and `wsctl rules check` stays ok. |
 | **Created** | 2026-12-09 |
