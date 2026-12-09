@@ -31,6 +31,7 @@ placeholders ([Run OpenTofu in CI](../../README.md#run-opentofu-in-ci)).
 | `variables.tf` | Connection, the platform data (one variable per value, over the base), secrets. |
 | `base.tf` | Merges `../base.tfvars.json` and the variables: maps by key (this root wins, `null` removes a key), any other variable replaced when set. It fails the plan (`platform_data_checked`) on a key in the base it does not know (a misspelled key would be dropped), on a root without its own `sonar_host`, and on a root other than `main` that targets main's host. Each fallback default is in its `defaults` local. The same file in every root. |
 | `outputs.tf` | Generated: `projects_resolved`, what the conventions made of each project (tags, permissions). |
+| `tests/` | `tofu test` with a mock provider: the merged platform data reaches `modules/platform`, one resource per key. With data: `tests/fixtures/wiring`. |
 | `terraform.tf` | OpenTofu and provider versions, backend. |
 | `providers.tf` | Provider configuration. |
 | `terraform.auto.tfvars.json` | Where production differs from the base: its `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl` (written by `generate-config`). No secrets; committed. |
