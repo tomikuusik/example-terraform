@@ -1,9 +1,14 @@
 """What a subcommand of `sonar-iac` or `sonar-iac-bootstrap` is, and the parser that runs one."""
 
 import argparse
+import csv
+import json
+import re
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+
+import yaml
 
 from sonar_iac.config import FILE, Config, ConfigError, load
 
@@ -30,9 +35,14 @@ def parser(prog: str, description: str, commands: Sequence[Command]) -> argparse
 
 
 def dispatch(prog: str, description: str, commands: Sequence[Command], argv: Sequence[str] | None) -> None:
-    """Parse argv (None: the process's), load the configuration and run the command with it."""
+    """Parse argv (None: the process's), load the configuration and run the command with it. Bad input (a missing or
+    unreadable file, invalid JSON, CSV, YAML or regex, a configuration error) exits with one line."""
     args = parser(prog, description, commands).parse_args(argv)
     try:
         args.run(args, load(args.repository_root, args.config_file))
     except ConfigError as e:
         sys.exit(f"configuration: {e}")
+    except OSError as e:
+        sys.exit(f"{e.filename}: {e.strerror}" if e.filename else str(e))
+    except (json.JSONDecodeError, csv.Error, re.error, yaml.YAMLError) as e:
+        sys.exit(f"invalid input: {e}")

@@ -75,7 +75,6 @@ Rules:
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-127 | What the `test` environment is: full copy of production data, or a fixture | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-128 | Build the CI image once and reuse it from a registry | ![decision](badges/decision.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
-| SQ-105 | The CLI prints tracebacks on ordinary bad input | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-107 | Encrypt plans with OpenTofu's native encryption and delete `bin/plan-file` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-97 | First run of the rebuilt workflows on GitHub | ![waiting](badges/waiting.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-54 | Schema-check environment project files against their own environment's platform data | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -334,7 +333,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
 | **What** | One `Json` type (`common.py` and `hcl.py`); one home for the `sof-` / `service-` prefixes (4 places); drop the pass-through `ProjectStore.read/write`, the `Result`-to-tuple unpacking in `apply_request` and the double `stale()` in `folders.run`; select ruff `B`, `UP`, `E` and fix or ignore in config; respect the line length. |
 | **Why** | Duplicates drift; `B` and `UP` catch real bugs at no cost today. |
-| **Notes** | Maintainability review 2026-12-08 (Low). Taste where noted in the review. Also: `resources.import_id` is called only by tests; `FORCE=0` / `NO_GITHUB=false` count as set (`bootstrap/.../cli.py`); `VIEWS` names two different constants (Clean maintainability review 2026-12-08 L2, Taste; Ponytail audit 2026-12-08 #18). |
+| **Notes** | Maintainability review 2026-12-08 (Low). Taste where noted in the review. Also: `resources.import_id` is called only by tests; `FORCE=0` / `NO_GITHUB=false` count as set (`bootstrap/.../cli.py`); `VIEWS` names two different constants (Clean maintainability review 2026-12-08 L2, Taste; Ponytail audit 2026-12-08 #18). From SQ-105 (CLI errors are one line since 2026-12-09): one error base class for `CleanupError`, `RequestError` and the rest, caught in `command.py` dispatch; domain code raises instead of calling `sys.exit`. |
 | **Done when** | `uv run ruff check` with the new rules passes; no duplicate definitions left. |
 
 ### SQ-120: `bin/check`: show the failing tofu test, cache providers
@@ -416,16 +415,6 @@ Rules:
 | **Why** | Apply depends on GitHub Releases being up. |
 | **Notes** | Maintainability review 2026-12-08 (M3), Sceptical review 2026-12-08 (#14). Recommendation: (b), which stays inside the owner's rule. |
 | **Done when** | The owner picks; `bin/in-image` and the workflows match. |
-
-### SQ-105: The CLI prints tracebacks on ordinary bad input
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | One error base class caught in `command.py` dispatch with `OSError`, `json.JSONDecodeError`, `csv.Error`; library code raises instead of `sys.exit`; drop the `.format(env=…)` on `plan-csv --plan`. |
-| **Why** | A missing plan, unknown environment or bad CSV should give one line, not a stack trace. |
-| **Notes** | Maintainability review 2026-12-08; confirmed: `sonar-iac plan-csv nope` raises FileNotFoundError. Also: `plan-csv --out` runs `str.format` on the path; `folders` on a templated key; `issue` with a missing form file; `match_projects.py` on a missing input or bad pattern; domain code calls `sys.exit` (Clean maintainability review 2026-12-08 M5, Ponytail audit 2026-12-08). |
-| **Done when** | Tests: `plan-csv` with no plan, `cleanup` with a missing and an empty CSV each exit 1 with one message and no traceback. |
 
 ### SQ-107: Encrypt plans with OpenTofu's native encryption and delete `bin/plan-file`
 

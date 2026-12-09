@@ -27,7 +27,7 @@ from pathlib import Path
 
 from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
-from sonar_iac.config import Config
+from sonar_iac.config import Config, ConfigError
 from sonar_iac_bootstrap.settings import Match, settings_for
 from sonar_iac_bootstrap.workspace import Workspace
 
@@ -65,6 +65,8 @@ def match(projects: list[Json], repos: dict[str, Json], cfg: Match) -> tuple[dic
     ignore_case = cfg.ignore_case
     norm = (lambda s: s.lower()) if ignore_case else (lambda s: s)
     patterns = [re.compile(p) for p in cfg.key_patterns]
+    if bad := [p.pattern for p in patterns if "repo" not in p.groupindex]:
+        raise ConfigError(f"github.match.key_patterns need a named group (?P<repo>...): {', '.join(bad)}")
     repos_by_full = {norm(r): r for r in repos}
     repos_by_name: dict[str, list[str]] = {}
     for r in repos:

@@ -96,8 +96,8 @@ def arguments(p: argparse.ArgumentParser) -> None:
 
 def run(args: argparse.Namespace, cfg: Config) -> None:
     env = args.env or cfg.main_environment
-    plan = Path(args.plan.format(env=env)) if args.plan else cfg.environment(env) / "plan.json"
-    out = Path(args.out.format(env=env)) if args.out else cfg.reports / env / "plan.csv"
+    plan = Path(args.plan) if args.plan else cfg.environment(env) / "plan.json"
+    out = Path(args.out) if args.out else cfg.reports / env / "plan.csv"
     data = rows(json.loads(plan.read_text()))
     write_csv(data, out)
     keep_history(out)

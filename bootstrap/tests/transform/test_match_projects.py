@@ -37,3 +37,12 @@ def test_match() -> None:
 def test_ignore_case_false_matches_exactly() -> None:
     strict, _ = match([{"key": "acme:search"}], PROPS, dataclasses.replace(CFG, ignore_case=False))
     assert strict == {}, "ignore_case: false matches exactly"
+
+
+def test_a_key_pattern_without_a_repo_group_is_a_configuration_error() -> None:
+    import pytest
+
+    from sonar_iac.config import ConfigError
+
+    with pytest.raises(ConfigError, match="repo"):
+        match([{"key": "acme:pay"}], PROPS, dataclasses.replace(CFG, key_patterns=["^acme:(.+)$"]))
