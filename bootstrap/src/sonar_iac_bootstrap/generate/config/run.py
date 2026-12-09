@@ -101,8 +101,7 @@ class Generator:
         """Each folder's team values and projects into the model."""
         for name, members in sorted(folders.items()):
             joins = self.onboarding.joins(name)
-            if joins:
-                self.onboarding.name_joiners(name, members)
+            self.onboarding.name_members(name, members)
             self.model.emit(f"data/projects/{name}/_team.yml", self.teams.factor(members) if self.teams.applies(name, members, joins) else {})
             for p in members:
                 base = f"data/projects/{name}/{p['key'].replace(':', '_')}"

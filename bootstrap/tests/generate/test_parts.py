@@ -34,18 +34,24 @@ def test_onboarding_choices() -> None:
     assert staged.folder_of("on:disk") == "s1" and staged.folder_of("x") is None
     assert staged.joins("s1") and not staged.joins("s2") and staged.unknown({"s2"}) == ["a:key"]
     members: list[Json] = [{"key": "on-disk"}, {"key": "on.disk"}]
-    staged.name_joiners("s1", members)
+    staged.name_members("s1", members)
     assert [m["module"] for m in members] == ["on_disk_2", "on_disk_3"], "a module name the folder does not use"
+    forgotten = Onboarding(removed={"s1": {"p"}})
+    members = [{"key": "p"}, {"key": "q"}]
+    forgotten.name_members("s1", members)
+    assert [m.get("module") for m in members] == ["p_2", None], "SQ-155: a removed block keeps its name taken"
     forced = Onboarding({"on:disk": ("s1", "on_disk")}, set(), force=True)
     assert forced.choose("on:disk", "s1") is Choice.WRITE and forced.choose("x", "s1") is Choice.WAIT and not forced.joins("s1")
 
 
 def test_onboarding_from_disk(tmp_path: Path) -> None:
+    (tmp_path / "data/projects/s2").mkdir(parents=True)
+    (tmp_path / "data/projects/s2/moved.tf").write_text("removed {\n  from = module.p\n  lifecycle {\n    destroy = false\n  }\n}\n")
     from sonar_iac.repository import ProjectStore
     (tmp_path / "data/projects/s1").mkdir(parents=True)
     (tmp_path / "data/projects/s1/a_b.tf").write_text('module "a_b_2" {\n  key = "a:b"\n}\n')
     store = ProjectStore(Config(root=tmp_path))
-    assert Onboarding.from_disk(store, "s1, a:c  s2", False) == Onboarding({"a:b": ("s1", "a_b_2")}, {"s1", "a:c", "s2"}, False)
+    assert Onboarding.from_disk(store, "s1, a:c  s2", False) == Onboarding({"a:b": ("s1", "a_b_2")}, {"s1", "a:c", "s2"}, False, {"s2": {"p"}})
     assert Onboarding.from_disk(store, " none ", True).onboard == set() and Onboarding.from_disk(store, None, True).onboard is None
 
 

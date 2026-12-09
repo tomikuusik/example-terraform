@@ -459,12 +459,16 @@ def test_project_guard() -> None:
         project("module.team_a.module.r.sonarqube_project.this", ["create"]),
         project("module.profiles.module.x.sonarqube_qualityprofile.this", ["delete"], "sonarqube_qualityprofile"),
         project("module.platform.sonarqube_permission_template.default", ["delete", "create"], "sonarqube_permission_template"),
-        project("module.team_a.module.s.sonarqube_project.this", ["forget"])]}))
-    assert guarded.returncode == 1 and guarded.stderr.splitlines()[:4] == [
+        project("module.team_a.module.s.sonarqube_project.this", ["forget"]),
+        project("module.applications.module.a.sonarqube_application.this", ["delete", "create"], "sonarqube_application"),
+        project("module.portfolios.module.f.sonarqube_portfolio.this", ["delete", "create"], "sonarqube_portfolio")]}))
+    assert guarded.returncode == 1 and guarded.stderr.splitlines()[:6] == [
         "refused: the plan would delete module.team_a.module.p.sonarqube_project.this",
         "refused: the plan would replace module.team_a.module.q.sonarqube_project.this",
         "refused: the plan would delete module.profiles.module.x.sonarqube_qualityprofile.this",
-        "refused: the plan would replace module.platform.sonarqube_permission_template.default"], guarded.stderr
+        "refused: the plan would replace module.platform.sonarqube_permission_template.default",
+        "refused: the plan would replace module.applications.module.a.sonarqube_application.this",
+        "refused: the plan would replace module.portfolios.module.f.sonarqube_portfolio.this"], guarded.stderr
 
 
 def test_decrypt_secrets(tmp_path: Path) -> None:

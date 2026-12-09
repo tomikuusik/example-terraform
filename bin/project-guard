@@ -2,7 +2,7 @@
 set -o nounset -o errexit -o pipefail
 
 found=$(jq -r '.resource_changes[]?
-  | select((.type | IN("sonarqube_project", "sonarqube_qualityprofile", "sonarqube_permission_template")) and (.change.actions | index("delete")))
+  | select((.type | IN("sonarqube_project", "sonarqube_qualityprofile", "sonarqube_permission_template", "sonarqube_application", "sonarqube_portfolio")) and (.change.actions | index("delete")))
   | "\(if (.change.actions | length) > 1 then "replace" else "delete" end) \(.address)"')
 [[ -z $found ]] && exit 0
 while read -r line; do echo "refused: the plan would $line" >&2; done <<< "$found"

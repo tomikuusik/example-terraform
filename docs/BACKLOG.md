@@ -47,7 +47,6 @@ Rules:
 | SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-142 | Root tests: none for `main`, `example` pinned to production data, no plan of filled data folders | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-148 | `exclude_standard_groups` and empty role sets leave the template's grants in place | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-155 | The destroy guard misses replaces of applications and portfolios; the bootstrap may reuse a `removed` module name | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-149 | Typed wiring between roots, data folders and modules | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-150 | Verify on the testbed what the mock provider cannot show | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-138 | Tests that assert too little or depend on the real repository | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -127,16 +126,6 @@ Rules:
 | **Why** | A project that excludes a standard group still grants it access. |
 | **Notes** | Terraform piece review 2026-12-09 (project F1). The server-side effect is not verified against an instance (SQ-150). What the data files do not control in general: SQ-125. |
 | **Done when** | A testbed run: a project with an excluded standard group has no grant for it after apply. |
-
-### SQ-155: The destroy guard misses replaces of applications and portfolios; the bootstrap may reuse a `removed` module name
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `bin/project-guard` refuses a delete or replace of `sonarqube_project`, `sonarqube_qualityprofile` and `sonarqube_permission_template` only; a `key` change of an application or a `visibility` change of a portfolio replaces it without a refusal. Add `sonarqube_application` and `sonarqube_portfolio` to the guard. Also make the bootstrap's name picker (`Model.free`, `hcl.names`) skip module names that a `removed` block in the folder names, as `free_module` already does. |
-| **Why** | A replace deletes the application or portfolio and its history in SonarQube; a reused name fails the plan with `Removed module block still exists`. |
-| **Notes** | Found while finishing SQ-100 / SQ-101 (2026-12-09). Whether those changes replace on the real provider is in SQ-150. |
-| **Done when** | `tests/bin/test_bin.py`: a plan that replaces an application or a portfolio is refused; a bootstrap test with a `removed` block for `p` writes the next project as `p_2`. |
 
 ### SQ-149: Typed wiring between roots, data folders and modules
 
