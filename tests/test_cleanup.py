@@ -89,3 +89,10 @@ def test_many_moves_regenerate_the_folders_once(repo: Path, rows: list[Json], mo
     done, _ = apply(many, at(repo))
     assert len(done) == 200 and len(calls) == 1 and monotonic() - start < 5, (len(calls), monotonic() - start)
     assert (repo / "environments/main" / ROOT_MOVED).read_text().count("moved {") == 200
+
+
+def test_a_move_drops_the_old_teams_service_tag(repo: Path, rows: list[Json]) -> None:
+    projects = repo / "data/projects"
+    (projects / "_unowned/_team.tf").write_text('locals {\n  team = {\n    tags = ["old", "service-3"]\n  }\n}\n')
+    apply(rows, at(repo))
+    assert modules(projects / "s7")["acme_a"]["tags"] == '${concat(local.team.tags, ["old", "x", "service-7", "sof-sof-9"])}'

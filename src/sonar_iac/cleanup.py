@@ -22,8 +22,8 @@ from sonar_iac import folders
 from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config
-from sonar_iac.projects import FORGET_PLAN, Project, service_tag, set_tag
-from sonar_iac.repository import Repository
+from sonar_iac.projects import FORGET_PLAN, Project, resolved, service_tag, set_tag
+from sonar_iac.repository import Repository, TeamFolder
 
 ACTIONS = ("keep", "move", "delete")
 
@@ -75,6 +75,10 @@ def apply(rows: list[Json], repo: Repository) -> tuple[list[str], list[Json]]:
     for r in rows:
         key, action, team, p = r["key"], r.get("action") or "keep", r.get("team", ""), files[r["key"]]
         if action == "move":
+            if p.team != team:
+                old_values = TeamFolder(p.path.parent).values()
+                if isinstance(tags := resolved(p.attrs, old_values).get("tags"), list):
+                    p.attrs["tags"] = [t for t in tags if not (str(t).startswith("service-") and t in old_values.get("tags", []))]
             service_tag(p.attrs, team)
             if r.get("sof_code"):
                 set_tag(p.attrs, "sof-", r["sof_code"].lower())
