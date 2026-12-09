@@ -9,22 +9,28 @@ or deleting an object file or a team folder; the bootstrap writes the same files
 Folders: data/quality_gates, data/quality_profiles, data/applications, data/portfolios, data/projects/<team>,
 environments/<env>/projects/<team>. teams.tf is kept in the main environment and in every environment that has one
 (`test`: the same data, another instance); an environment without one calls the folders it manages in its main.tf.
-A team in both data/projects and an environment's own projects/ fails, and so does a key that a root defines and
-holds in its catch-all map (unmanaged.auto.tfvars.json).
+A team in both data/projects and an environment's own projects/ fails.
+
+A key a root's catch-all map (unmanaged.auto.tfvars.json) holds and a team folder that root runs defines leaves the
+map, and its moves from module.unmanaged into the team's module are appended to the root's moved_unmanaged.tf (SQ-170):
+the project; the grant of each group of the root's unmanaged_rules the definition grants; the gate association when
+the rules and the definition both set a gate. The rest of the catch-all is destroyed: SonarQube resets it. Moves
+already applied stay in the file.
 """
 
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
 from sonar_iac.command import Command
 from sonar_iac.config import Config
-from sonar_iac.hcl import Json, Ref, block, ident, literal, modules
+from sonar_iac.hcl import Json, Ref, block, ident, literal, modules, string
 from sonar_iac.platform import UNMANAGED
-from sonar_iac.projects import Project
-from sonar_iac.repository import Repository
+from sonar_iac.projects import Project, appended, moved_block, resolved
+from sonar_iac.repository import Repository, TeamFolder
 
 PROVIDER = '''terraform {
   required_providers {
@@ -44,6 +50,8 @@ DESCRIPTIONS = {
 }
 VIEWS = {"applications": ("projects",), "portfolios": ("projects", "applications")}
 TEAMS = "teams.tf"
+MOVED_UNMANAGED = "moved_unmanaged.tf"
+CATCH_ALL = "module.unmanaged"
 KINDS = ("quality_gates", "quality_profiles", "applications", "portfolios")
 
 
@@ -112,7 +120,7 @@ def all_files(repo: Repository) -> dict[str, str]:
     for d in [*(cfg.data / k for k in KINDS), *(t.path for t in repo.team_folders())]:
         if d.is_dir():
             out |= folder_files(d.relative_to(cfg.root).as_posix(), modules(d))
-    check_unmanaged(repo)
+    out |= catch_all(repo)
     for env in repo.sharing():
         out[(env / TEAMS).relative_to(cfg.root).as_posix()] = teams(team_sources(repo, env))
     return out
@@ -141,29 +149,66 @@ def defined_in_maps(repo: Repository) -> dict[Path, list[Project]]:
     return out
 
 
-def check_unmanaged(repo: Repository) -> None:
-    """ValueError naming the files when a key a root defines (a team folder it runs) is also in its catch-all map."""
-    errors = [f"project key {p.key!r} is in {p.path.relative_to(repo.root).as_posix()} and in "
-              f"{(env / UNMANAGED).relative_to(repo.root).as_posix()} - drop it from the map (`sonar-iac promote` does)"
-              for env, found in defined_in_maps(repo).items() for p in found]
-    if errors:
-        raise ValueError("; ".join(errors))
+def granted(attrs: Json, conventions: Json) -> set[str]:
+    """The groups a resolved definition grants, as modules/project computes local.group_permissions."""
+    roles = attrs.get("group_roles") or {}
+    if not isinstance(roles, dict):
+        raise ValueError(f"group_roles is an expression ({roles}) - move it out of the catch-all by hand")
+    unlisted = {"architectureadmin", *(("codeviewer", "user") if attrs.get("visibility", "private") == "public" else ())}
+    excluded = attrs.get("exclude_standard_groups") or []
+    sets = conventions.get("permission_sets", {})
+    return {g for g, s in (conventions.get("standard_groups", {}) | roles).items() if g not in excluded and set(sets.get(s, [])) - unlisted}
+
+
+def moves(p: Project, team: Json, module: str, rules: Json, conventions: Json) -> list[str]:
+    """The moved blocks of one project from the catch-all to module.<module>.module.<its module>: the project; the grant
+    of each group of the rules the definition grants; the gate when the rules and the definition both set one."""
+    attrs, key, to = resolved(p.attrs, team), p.key, f"module.{module}.module.{p.module}"
+    out = [moved_block(f"{CATCH_ALL}.sonarqube_project.this[{string(key)}]", f"{to}.sonarqube_project.this")]
+    for g in sorted(set(rules.get("group_permissions") or {}) & granted(attrs, conventions)):
+        out.append(moved_block(f"{CATCH_ALL}.sonarqube_permissions.groups[{string(f'{key}/{g}')}]", f"{to}.sonarqube_permissions.groups[{string(g)}]"))
+    if rules.get("quality_gate") and attrs.get("quality_gate") is not None:
+        out.append(moved_block(f"{CATCH_ALL}.sonarqube_qualitygate_project_association.this[{string(key)}]",
+                               f"{to}.sonarqube_qualitygate_project_association.this[0]"))
+    return out
+
+
+def root_moves(repo: Repository, env: Path, found: list[Project]) -> list[str]:
+    """The moved blocks of env's root for the projects found (each in a team folder env runs, module team_<folder>).
+    ValueError when one cannot be computed."""
+    platform = repo.platform(env.name)
+    rules = platform.get("unmanaged_rules") or {}
+    return [b for p in found for b in moves(p, TeamFolder(p.path.parent).values(), f"team_{ident(p.path.parent.name)}", rules, platform)]
+
+
+def unmanaged_text(entries: dict[str, Json]) -> str:
+    return json.dumps({"unmanaged": entries}, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
 def write_unmanaged(env: Path, entries: dict[str, Json]) -> None:
     """Write an environment's catch-all map, keys sorted."""
-    (env / UNMANAGED).write_text(json.dumps({"unmanaged": entries}, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+    (env / UNMANAGED).write_text(unmanaged_text(entries))
 
 
-def drop_defined(repo: Repository) -> list[Path]:
-    """Remove from each catch-all map the keys a team folder its root runs defines; the maps changed."""
-    maps = repo.unmanaged()
-    changed = []
-    for env, found in defined_in_maps(repo).items():
-        keys = {p.key for p in found}
-        write_unmanaged(env, {k: v for k, v in maps[env].items() if k not in keys})
-        changed.append(env / UNMANAGED)
-    return changed
+def catch_all(repo: Repository) -> dict[str, str]:
+    """The catch-all files that change (path from the root => text): each root's map without the keys a team folder it
+    runs defines, and its moved_unmanaged.tf with their moves appended. Moves already there stay, but for a key that is
+    in the map again (OpenTofu refuses a move from an address the configuration declares)."""
+    found, out = defined_in_maps(repo), {}
+    rel = lambda f: f.relative_to(repo.root).as_posix()
+    for env, entries in repo.unmanaged().items():
+        drop = {p.key for p in found.get(env, [])}
+        path = env / MOVED_UNMANAGED
+        old = path.read_text() if path.exists() else ""
+        text = re.sub(rf'^moved {{\n  from = {re.escape(CATCH_ALL)}\.\w+\.\w+\["([^"/]+)(?:/[^"]*)?"\]\n  to   = [^\n]+\n}}\n\n?',
+                      lambda m: "" if m[1] in entries and m[1] not in drop else m[0], old, flags=re.M)
+        for b in root_moves(repo, env, found.get(env, [])):
+            text = appended(text, b)
+        if drop:
+            out[rel(env / UNMANAGED)] = unmanaged_text({k: v for k, v in entries.items() if k not in drop})
+        if text != old:
+            out[rel(path)] = text.strip("\n") + "\n" if text.strip() else ""
+    return out
 
 
 def stale(repo: Repository) -> dict[str, str]:

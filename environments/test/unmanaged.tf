@@ -17,6 +17,6 @@ output "unmanaged_checked" {
 
   precondition {
     condition     = length(setintersection(keys(var.unmanaged), keys(local.projects))) == 0
-    error_message = "in unmanaged and in a team folder: ${join(", ", sort(setintersection(keys(var.unmanaged), keys(local.projects))))}; drop them from unmanaged.auto.tfvars.json (sonar-iac promote does)"
+    error_message = "in unmanaged and in a team folder: ${join(", ", sort(setintersection(keys(var.unmanaged), keys(local.projects))))}; run `mise run folders`: it drops them from unmanaged.auto.tfvars.json and moves them"
   }
 }

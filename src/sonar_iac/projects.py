@@ -194,12 +194,16 @@ def append(path: Path, block_: str) -> None:
     that address is in the configuration again, and OpenTofu refuses the plan ("Moved object still exists").
     Earlier blocks moving to its target are chained through its source (A -> B, C -> B becomes A -> C,
     C -> B): two blocks with one target are "Ambiguous move statements"."""
-    old = path.read_text() if path.exists() else ""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(appended(path.read_text() if path.exists() else "", block_))
+
+
+def appended(old: str, block_: str) -> str:
+    """old (a file's text) with block_ appended, as append does."""
     to = re.search(r"^  to   = (.+)$", block_, re.M)
     frm = re.search(r"^  from = (.+)$", block_, re.M)
     if to and frm:
         old = re.sub(rf"^moved {{\n  from = {re.escape(to[1])}\n  to   = [^\n]+\n}}\n\n?", "", old, flags=re.M)
         old = re.sub(rf"^(  to   = ){re.escape(to[1])}$", lambda m: m[1] + frm[1], old, flags=re.M)
         old = old.strip("\n") + "\n" if old.strip() else ""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(old + ("\n" if old else "") + block_)
+    return old + ("\n" if old else "") + block_

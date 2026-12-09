@@ -413,7 +413,7 @@ Every command that touches one instance takes the environment; without one it is
 | `mise run tofu:init`, `tofu:check`, `tofu:plan`, `tofu:apply -- <env>` (`bin/tofu-*`) | Required. |
 | `mise run plan:csv -- [<env>]` | `environments/<env>/plan.json` to `.reports/<env>/plan.csv`. |
 | `mise run bootstrap -- <step> [<env>]`, `mise run moved:generate -- [--env <env>]` | `.bootstrap/<env>/`, `environments/<env>/imports.tf` ([Bootstrap](bootstrap/README.md#bootstrap-another-environment)). |
-| `mise run project:promote -- <env> <team>` (`sonar-iac promote`) | Moves `environments/<env>/projects/<team>` to `data/projects/<team>` and its keys out of every `unmanaged.auto.tfvars.json`, with `moved` blocks ([Tools reference](docs/TOOLS.md#projectpromote)). |
+| `mise run project:promote -- <env> <team>` (`sonar-iac promote`) | Moves `environments/<env>/projects/<team>` to `data/projects/<team>` and its keys out of every sharing root's `unmanaged.auto.tfvars.json`, with `moved` blocks ([Tools reference](docs/TOOLS.md#projectpromote)). |
 | `bin/sonar-usage [<env>]`, `bin/environments [<env>]` | The instance's project list; the environments `ci.yml` must have a job for. |
 | CI | One job per environment. |
 
@@ -660,7 +660,8 @@ no header comment; `mise run check` runs `folders --check` and `issue-form --che
 | `.github/ISSUE_TEMPLATE/sonarqube-project.yml` | `mise run issue-form` (`sonar-iac issue-form`) |
 | `environments/base.tfvars.json`, `environments/prod/main.tf`, `outputs.tf`, each team folder's `_team.tf` (once, then edited by hand) | The bootstrap's `generate` (`sonar-iac-bootstrap generate-config`) |
 | `environments/<env>/imports.tf` | The bootstrap's `generate` (`sonar-iac-bootstrap generate-imports`) |
-| `environments/<env>/unmanaged.auto.tfvars.json` | The bootstrap's `generate` (`sonar-iac-bootstrap generate-unmanaged`); `mise run project:promote` drops a team's keys |
+| `environments/<env>/unmanaged.auto.tfvars.json` | The bootstrap's `generate` (`sonar-iac-bootstrap generate-unmanaged`); `mise run folders` drops the keys a team folder of the root defines |
+| `environments/<env>/moved_unmanaged.tf` (appended; the moves stay once applied) | `mise run folders`: the moves of each key it drops from the root's map |
 | `environments/<env>/projects/<team>/` (once, then edited by hand) | The bootstrap's `generate --into <env>` (`INTO=<env>`) |
 | `environments/<env>/moved.tf` (between its markers), `moved_imports.tf` | `mise run moved:generate` (`sonar-iac-bootstrap moved`) |
 | `environments/<env>/.terraform.lock.hcl` | `tofu init` (`bin/tofu-init`) |

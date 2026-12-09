@@ -58,13 +58,13 @@ def test_promote_drops_the_keys_from_every_map(root: Path) -> None:
     assert (root / "environments/prod/unmanaged.auto.tfvars.json").read_text() == \
         '{\n  "unmanaged": {\n    "k:z": {\n      "name": "Z",\n      "visibility": "private"\n    }\n  }\n}\n'
     assert json.loads((root / "environments/test/unmanaged.auto.tfvars.json").read_text()) == {"unmanaged": {"k:y": entry("Y")}}, "untouched"
-    assert not (root / "environments/test/moved_projects.tf").exists(), "test's map held none of the keys"
+    assert not (root / "environments/test/moved_unmanaged.tf").exists(), "test's map held none of the keys"
 
 
 def test_promote_writes_the_moved_blocks_of_the_contract(root: Path) -> None:
     promote(root, "test", "t1")
     to = "module.team_t1.module"
-    assert (root / "environments/prod/moved_projects.tf").read_text() == "\n".join([
+    assert (root / "environments/prod/moved_unmanaged.tf").read_text() == "\n".join([
         moved_block('module.unmanaged.sonarqube_project.this["k:a"]', f"{to}.k_a.sonarqube_project.this"),
         moved_block('module.unmanaged.sonarqube_permissions.groups["k:a/Devs"]', f'{to}.k_a.sonarqube_permissions.groups["Devs"]'),
         moved_block('module.unmanaged.sonarqube_permissions.groups["k:a/Ops"]', f'{to}.k_a.sonarqube_permissions.groups["Ops"]'),
@@ -76,7 +76,7 @@ def test_promote_writes_the_moved_blocks_of_the_contract(root: Path) -> None:
 def test_no_gate_rule_moves_no_gate(root: Path) -> None:
     write(root / "environments/prod/terraform.auto.tfvars.json", json.dumps({"unmanaged_rules": {"group_permissions": {}}}))
     promote(root, "test", "t1")
-    assert "qualitygate" not in (moved := (root / "environments/prod/moved_projects.tf").read_text()) and "permissions" not in moved, moved
+    assert "qualitygate" not in (moved := (root / "environments/prod/moved_unmanaged.tf").read_text()) and "permissions" not in moved, moved
 
 
 @pytest.mark.parametrize(("setup", "args", "message"), [
@@ -92,4 +92,4 @@ def test_promote_refuses(root: Path, setup: Callable[[Path], object], args: tupl
     before = (root / "environments/prod/unmanaged.auto.tfvars.json").read_text()
     with pytest.raises(SystemExit, match=message):
         promote(root, *args)
-    assert (root / "environments/prod/unmanaged.auto.tfvars.json").read_text() == before and not (root / "environments/prod/moved_projects.tf").exists()
+    assert (root / "environments/prod/unmanaged.auto.tfvars.json").read_text() == before and not (root / "environments/prod/moved_unmanaged.tf").exists()

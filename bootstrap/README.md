@@ -243,9 +243,9 @@ catch-all (`modules/unmanaged`) and takes them over a team at a time. Interfaces
    mise run tofu:plan -- prod      # moves from module.unmanaged, 0 to destroy; unset rules reset
    ```
 
-   `promote` moves the folder to `data/projects/s42`, drops its keys from every `unmanaged.auto.tfvars.json` and
-   writes the `moved` blocks into `moved_projects.tf` of each root whose map held them. Apply test, then prod, and
-   commit.
+   `promote` moves the folder to `data/projects/s42`; `sonar-iac folders` then drops its keys from prod's
+   `unmanaged.auto.tfvars.json` and appends their `moved` blocks to `environments/prod/moved_unmanaged.tf`. Apply
+   test, then prod, and commit.
 
 A key in a catch-all map cannot be created by an issue or be a rename target; a team cannot be both in
 `data/projects` and in an environment's own folders (`mise run folders -- --check`).
@@ -271,6 +271,19 @@ source_environment: test
 
    Apply, delete `imports.tf` and commit. A view (application, portfolio) waits until its projects are all in
    `data/projects`: `.bootstrap/test/reports/config.md` lists it. Operate test until its folders are the standard.
+
+   To start with every project in test's catch-all, set test's `unmanaged_rules` and onboard nothing first, then
+   team by team:
+
+   ```bash
+   ONBOARD=none mise run bootstrap -- all test        # the platform, every project into test's catch-all
+   ONBOARD="s42" mise run bootstrap -- generate test  # s42 out of the catch-all, into environments/test/projects/s42
+   mise run tofu:plan -- test                         # moves from module.unmanaged, imports the rest, 0 to destroy
+   ```
+
+   The second `generate` drops s42's keys from `environments/test/unmanaged.auto.tfvars.json`, appends their
+   `moved` blocks to `environments/test/moved_unmanaged.tf` (`sonar-iac folders`) and writes no import for what
+   they move. Apply each stage before the next.
 2. Onboard prod: set its `unmanaged_rules` in `environments/prod/terraform.auto.tfvars.json` (step 1 of
    [Onboard through test, then prod](#onboard-through-test-then-prod)), then:
 

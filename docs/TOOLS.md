@@ -98,7 +98,7 @@ Open `.reports/prod/plan.csv` and filter the `change` column. For another enviro
 
 | Command (`sonar-iac …`) or module | Task | Reads | Writes |
 |---|---|---|---|
-| `folders` | `mise run folders` (`--check` in `bin/check`) | The object files of each data folder and of `environments/<env>/projects/<team>` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `teams.tf` of `environments/prod` and of every environment that has one, such as `test` (one `module "team_<folder>"` per `data/projects` folder and per folder of the root's own `projects/`; a team in both fails). Fails on a key a root defines and holds in its `unmanaged.auto.tfvars.json` |
+| `folders` | `mise run folders` (`--check` in `bin/check`) | The object files of each data folder and of `environments/<env>/projects/<team>` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `teams.tf` of `environments/prod` and of every environment that has one, such as `test` (one `module "team_<folder>"` per `data/projects` folder and per folder of the root's own `projects/`; a team in both fails). A key a root holds in its `unmanaged.auto.tfvars.json` and defines in a team folder it runs leaves the map, and its moves out of the catch-all are appended to the root's `moved_unmanaged.tf` (see [`project:promote`](#projectpromote) for what moves); a move from a key that is in the map again is dropped |
 | `issue-form` | `mise run issue-form` (`--check` in `bin/check`) | `permission_sets`, `project_key_pattern` in the platform data (`environments/base.tfvars.json` + `environments/prod`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
 | `issue` | `bin/issue-request` (`issue-to-pr.yml`) | The issue's body (`$ISSUE_BODY`) read with the committed form, or its answers as JSON (`$ISSUE_JSON`) | See [`issue`](#issue). With `--pull-request DIR`, the pull request's `title` and `body.md`. |
 | `rename` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/`, each environment's `project_key_pattern` | The renamed file and module, the views listing the key, a `moved` block in the team folder's `moved.tf` |
@@ -176,13 +176,12 @@ Makes an environment's own team folder shared, after its plan and apply there:
 
 - Moves `environments/<env>/projects/<team>` to `data/projects/<team>` and rewrites each project file's `source`
   (its comments are lost). `teams.tf` keeps `module "team_<team>"`, so the plan of `<env>` changes nothing.
-- Drops the team's keys from every `environments/*/unmanaged.auto.tfvars.json`.
-- In `moved_projects.tf` of each root whose map held a key, moves the catch-all's objects into the team's module:
-  the project; the grant of each group of that root's `unmanaged_rules.group_permissions` the definition grants
+- Rewrites the folders' generated files (`sonar-iac folders`): every sharing root now runs the folder, so the
+  team's keys leave each such root's `unmanaged.auto.tfvars.json`, and its `moved_unmanaged.tf` moves the
+  catch-all's objects into the team's module: the project; the grant of each group of that root's `unmanaged_rules.group_permissions` the definition grants
   (standard groups and `group_roles`, as `modules/project`); the gate association when `unmanaged_rules.quality_gate`
   and the definition both set a gate. The guide link and every other grant or gate is destroyed: SonarQube resets it.
-  The plan there shows moves and 0 projects to destroy.
-- Rewrites the folders' generated files.
+  The plan there shows moves and 0 projects to destroy. The moves stay in the file once applied.
 
 It refuses a missing folder, an existing `data/projects/<team>`, a sharing root with its own folder of that name, and
 a key another team folder defines; it checks everything before writing.

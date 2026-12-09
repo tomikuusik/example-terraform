@@ -1,16 +1,12 @@
 """Promote an environment's own team folder to the shared data (SQ-156): move environments/<env>/projects/<team> to
-data/projects/<team>, so every sharing root runs it, and take its projects out of every catch-all.
+data/projects/<team>, so every sharing root runs it, and its projects out of their catch-all.
 
   mise run project:promote -- ENV TEAM
 
 - The folder moves whole; each project file's `source` is rewritten for its new place (the file is rewritten: its
   comments are lost). The root it came from keeps the address module.team_<team>: its plan changes nothing.
-- The team's keys leave every environments/<env>/unmanaged.auto.tfvars.json. Each root whose map held a key gets
-  `moved` blocks in its moved_projects.tf, from module.unmanaged to the team's module: the project always; a group
-  grant for each group of that root's `unmanaged_rules` the definition grants; the gate association when the rules
-  and the definition both set a gate. The rest of the catch-all (the guide link, the grants and gate the definition
-  does not set) is destroyed: SonarQube resets it.
-- Then the folders' generated files (sonar-iac folders).
+- Then sonar-iac folders: each sharing root whose catch-all map held a key now runs the folder, so the key leaves the
+  map and its moves go to the root's moved_unmanaged.tf (folders.py).
 
 It refuses a missing folder, an existing data/projects/<team>, a sharing root with its own folder of that name, and a
 key another team folder defines. Everything is checked before anything is written.
@@ -23,41 +19,13 @@ from pathlib import Path
 
 from sonar_iac import folders
 from sonar_iac.command import Command
-from sonar_iac.common import Json
 from sonar_iac.config import Config
-from sonar_iac.hcl import ident, string
-from sonar_iac.platform import UNMANAGED
-from sonar_iac.projects import ROOT_MOVED, Project, append, moved_block, resolved
+from sonar_iac.hcl import ident
 from sonar_iac.repository import Repository, TeamFolder
-
-CATCH_ALL = "module.unmanaged"
 
 
 class PromoteError(Exception):
     pass
-
-
-def granted(attrs: Json, conventions: Json) -> set[str]:
-    """The groups a resolved definition grants, as modules/project computes local.group_permissions."""
-    roles = attrs.get("group_roles") or {}
-    if not isinstance(roles, dict):
-        raise ValueError(f"group_roles is an expression ({roles}) - promote by hand")
-    unlisted = {"architectureadmin", *(("codeviewer", "user") if attrs.get("visibility", "private") == "public" else ())}
-    excluded = attrs.get("exclude_standard_groups") or []
-    sets = conventions.get("permission_sets", {})
-    return {g for g, s in (conventions.get("standard_groups", {}) | roles).items() if g not in excluded and set(sets.get(s, [])) - unlisted}
-
-
-def moves(p: Project, team: Json, module: str, rules: Json, conventions: Json) -> list[str]:
-    """The moved blocks of one project from the catch-all to module.<module>.module.<its module>."""
-    attrs, key, to = resolved(p.attrs, team), p.key, f"module.{module}.module.{p.module}"
-    out = [moved_block(f"{CATCH_ALL}.sonarqube_project.this[{string(key)}]", f"{to}.sonarqube_project.this")]
-    for g in sorted(set(rules.get("group_permissions") or {}) & granted(attrs, conventions)):
-        out.append(moved_block(f"{CATCH_ALL}.sonarqube_permissions.groups[{string(f'{key}/{g}')}]", f"{to}.sonarqube_permissions.groups[{string(g)}]"))
-    if rules.get("quality_gate") and attrs.get("quality_gate") is not None:
-        out.append(moved_block(f"{CATCH_ALL}.sonarqube_qualitygate_project_association.this[{string(key)}]",
-                               f"{to}.sonarqube_qualitygate_project_association.this[0]"))
-    return out
 
 
 def promote(repo: Repository, env: str, team: str) -> list[Path]:
@@ -72,31 +40,23 @@ def promote(repo: Repository, env: str, team: str) -> list[Path]:
     if clash := [rel(e / "projects" / team) for e in repo.sharing() if e != root and repo.own(e).team(team).exists()]:
         raise PromoteError(f"{', '.join(clash)} would be a second module team_{ident(team)} next to {rel(dst.path)}")
     try:
-        projects, values = src.projects(), src.values()
+        projects = src.projects()
         keys = {p.key for p in projects}
         if twice := sorted(f"{p.key!r} in {rel(p.path)}" for t in repo.team_folders() if t.path != src.path for p in t.projects() if p.key in keys):
             raise PromoteError(f"already defined: {', '.join(twice)}")
-        maps = {e: m for e, m in repo.unmanaged().items() if keys & m.keys()}
-        blocks = {e: [b for p in projects if p.key in m for b in moves(p, values, f"team_{ident(team)}", repo.platform(e.name).get("unmanaged_rules") or {}, repo.platform(e.name))]
-                  for e, m in maps.items()}
+        for e, m in repo.unmanaged().items():
+            folders.root_moves(repo, e, [p for p in projects if p.key in m])
     except ValueError as err:
         raise PromoteError(str(err)) from None
 
     old_source = Path(os.path.relpath(repo.cfg.modules / "project", src.path)).as_posix()
     dst.path.parent.mkdir(parents=True, exist_ok=True)
     src.path.rename(dst.path)
-    written = [dst.path]
     for p in TeamFolder(dst.path).projects():
         if p.attrs.get("source") == old_source:
             p.attrs["source"] = Path(os.path.relpath(repo.cfg.modules / "project", dst.path)).as_posix()
             p.write()
-    for e, m in maps.items():
-        folders.write_unmanaged(e, {k: v for k, v in m.items() if k not in keys})
-        for b in blocks[e]:
-            append(e / ROOT_MOVED, b)
-        written += [e / UNMANAGED, e / ROOT_MOVED]
-    folders.update(repo)
-    return written
+    return [dst.path, *(repo.root / f for f in folders.update(repo))]
 
 
 def arguments(p: argparse.ArgumentParser) -> None:

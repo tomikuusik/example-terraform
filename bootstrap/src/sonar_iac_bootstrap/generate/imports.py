@@ -10,9 +10,9 @@ An environment other than the source (source_environment of the settings, defaul
 files, so it is only adopted: the objects of the source's model whose file is in data/ (not the source's own team
 folders), looked up in its own raw data (.bootstrap/<env>/raw/sonarqube), written to its own root. No data file is
 written for it; the main environment, when it is not the source (SQ-168), gets its own host and URL settings from
-its fetch into its terraform.auto.tfvars.json. The
-projects generate-config --into wrote into its own folders (SQ-159) are added from its own workspace's model and
-written.json, every staged run's.
+its fetch into its terraform.auto.tfvars.json. The projects generate-config --into wrote into its own folders
+(SQ-159) are added from its own workspace's model and written.json, every staged run's. An address a `moved` block
+of the root's moved_unmanaged.tf moves out of the catch-all (SQ-170) is in the state already: it gets no import.
 
 Every resource the data produces is sorted into one of:
   import      exists in the raw data and the provider can import it -> imports.tf
@@ -31,12 +31,14 @@ neither imported nor created, so generate leaves them out.
 import argparse
 import csv
 import json
+import re
 import sys
 from collections import Counter
 from itertools import groupby
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from sonar_iac import folders
 from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config
@@ -156,6 +158,9 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     if env != src and ws.model.exists():
         creates += planned(json.loads(ws.model.read_text()), tfvars, json.loads(ws.written.read_text()))
     result = classify(creates, snap)
+    moved = cfg.environment(env) / folders.MOVED_UNMANAGED
+    if targets := set(re.findall(r"^  to   = (.+)$", moved.read_text(), re.M)) if moved.exists() else set():
+        result["import"] = [x for x in result["import"] if x[0] not in targets]
     uncovered: list[str] = []
     if args.only_creates:
         result, uncovered = only_creates(result, json.loads(Path(args.only_creates).read_text()))

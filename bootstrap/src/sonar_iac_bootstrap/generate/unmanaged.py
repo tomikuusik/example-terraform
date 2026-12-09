@@ -16,7 +16,7 @@ from sonar_iac import folders
 from sonar_iac.command import Command
 from sonar_iac.common import Json
 from sonar_iac.config import Config
-from sonar_iac.repository import ProjectStore
+from sonar_iac.repository import ProjectStore, Repository
 from sonar_iac_bootstrap.lib.snapshot import Snapshot
 from sonar_iac_bootstrap.workspace import Workspace
 
@@ -42,6 +42,8 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     path: Path = cfg.environment(env) / UNMANAGED
     folders.write_unmanaged(path.parent, data["unmanaged"])
     print(f"wrote {path}: {len(data['unmanaged'])} project(s) no data file defines")
+    for rel in folders.update(Repository(cfg)):
+        print(f"wrote {rel}")
 
 
 COMMAND = Command("generate-unmanaged", "Write the environment's catch-all map: its projects no data file defines", arguments, run, __doc__)

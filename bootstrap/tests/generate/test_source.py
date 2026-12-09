@@ -96,3 +96,18 @@ def test_prod_after_test_gets_its_own_host_and_keeps_its_other_values(root: Path
     assert json.loads((root / "environments/test/terraform.auto.tfvars.json").read_text())["sonar_host"] == "https://sq.internal:9000", "test keeps its own"
     run(root, "reset", "prod", "--force")
     assert json.loads(own.read_text()) == before, "reset puts prod's file back"
+
+
+def test_a_team_onboarded_after_the_catch_all_moves_out_of_it(root: Path) -> None:
+    """SQ-170: ONBOARD=none, the catch-all adopted, then ONBOARD=s42: the project moves, it gets no import."""
+    run(root, "generate-config", "--onboard", "none")
+    cli.main(["--root", str(root), "generate-unmanaged", "--env", "test"])
+    assert "org:one" in json.loads((root / "environments/test/unmanaged.auto.tfvars.json").read_text())["unmanaged"]
+    run(root, "generate-config", "--onboard", "s42")
+    run(root, "generate-imports", "--env", "test")
+    assert "org:one" not in json.loads((root / "environments/test/unmanaged.auto.tfvars.json").read_text())["unmanaged"]
+    moved = (root / "environments/test/moved_unmanaged.tf").read_text()
+    assert 'moved {\n  from = module.unmanaged.sonarqube_project.this["org:one"]\n  to   = module.team_s42.module.org_one.sonarqube_project.this\n}\n' in moved, moved
+    imports = (root / "environments/test/imports.tf").read_text()
+    assert "to = module.team_s42.module.org_one.sonarqube_project.this\n" not in imports, "in the state already, through the move"
+    assert "to = module.team_s42.module.org_one." in imports, "the rest of the project is adopted"

@@ -4,7 +4,8 @@ from pathlib import Path
 import pytest
 
 from sonar_iac import cli
-from sonar_iac.folders import all_files, drop_defined, stale
+from sonar_iac.folders import all_files, stale
+from sonar_iac.projects import moved_block
 from tests.helpers import at
 
 
@@ -69,17 +70,38 @@ def test_a_team_in_data_and_in_an_environments_own_folders_fails(root: Path) -> 
 def test_a_key_defined_and_in_the_roots_map_fails_folders_check(root: Path) -> None:
     (root / "environments/test/teams.tf").write_text("")
     (root / "environments/test/unmanaged.auto.tfvars.json").write_text('{"unmanaged": {"t:x": {"name": "X", "visibility": "private"}}}')
-    with pytest.raises(SystemExit, match="'t:x' is in environments/test/projects/own/t_x.tf and in environments/test/unmanaged.auto.tfvars.json"):
+    assert {"environments/test/unmanaged.auto.tfvars.json", "environments/test/moved_unmanaged.tf"} <= set(stale(at(root)))
+    with pytest.raises(SystemExit) as e:
         cli.main(["--root", str(root), "folders", "--check"])
+    assert e.value.code == 1
 
 
-def test_drop_defined_removes_only_the_keys_the_root_defines(root: Path) -> None:
+def test_folders_drops_a_defined_key_and_writes_its_moves(root: Path) -> None:
+    """SQ-170: the key leaves the map of the root that runs its folder, and the root's moved_unmanaged.tf moves it."""
     (root / "environments/test/teams.tf").write_text("")
+    (root / "environments/test/terraform.auto.tfvars.json").write_text('{"unmanaged_rules": {"group_permissions": {"Devs": ["user"]}, "quality_gate": "Strict"}}')
+    (root / "environments/base.tfvars.json").write_text('{"permission_sets": {"reader": ["user"]}, "standard_groups": {"Devs": "reader"}}')
     m = root / "environments/test/unmanaged.auto.tfvars.json"
     m.write_text('{"unmanaged": {"t:x": {"name": "X", "visibility": "private"}, "z:z": {"name": "Z", "visibility": "public"}}}')
-    assert drop_defined(at(root)) == [m.parent / "unmanaged.auto.tfvars.json"]
+    moved = root / "environments/test/moved_unmanaged.tf"
+    moved.write_text(moved_block('module.unmanaged.sonarqube_project.this["old:one"]', "module.team_s1.module.old_one.sonarqube_project.this"))
+    cli.main(["--root", str(root), "folders"])
     assert json.loads(m.read_text()) == {"unmanaged": {"z:z": {"name": "Z", "visibility": "public"}}}
-    assert drop_defined(at(root)) == [], "nothing left to drop"
+    assert moved.read_text() == "\n".join([
+        moved_block('module.unmanaged.sonarqube_project.this["old:one"]', "module.team_s1.module.old_one.sonarqube_project.this"),
+        moved_block('module.unmanaged.sonarqube_project.this["t:x"]', "module.team_own.module.t_x.sonarqube_project.this"),
+        moved_block('module.unmanaged.sonarqube_permissions.groups["t:x/Devs"]', 'module.team_own.module.t_x.sonarqube_permissions.groups["Devs"]'),
+    ]), "earlier moves stay; no gate: the definition sets none"
+    assert stale(at(root)) == {}, "nothing left to drop"
+
+
+def test_a_key_back_in_the_map_loses_its_move(root: Path) -> None:
+    (root / "environments/test/unmanaged.auto.tfvars.json").write_text('{"unmanaged": {"k:k": {"name": "K", "visibility": "private"}}}')
+    moved = root / "environments/test/moved_unmanaged.tf"
+    keep = moved_block('module.unmanaged.sonarqube_project.this["k:kk"]', "module.team_s1.module.k_kk.sonarqube_project.this")
+    moved.write_text("\n".join([moved_block('module.unmanaged.sonarqube_project.this["k:k"]', "module.team_s1.module.k_k.sonarqube_project.this"), keep,
+                                moved_block('module.unmanaged.sonarqube_permissions.groups["k:k/Devs"]', 'module.team_s1.module.k_k.sonarqube_permissions.groups["Devs"]')]))
+    assert stale(at(root))["environments/test/moved_unmanaged.tf"] == keep, "OpenTofu refuses a move from an address the configuration declares"
 
 
 def test_a_key_another_root_defines_may_be_in_a_map(root: Path) -> None:

@@ -2,6 +2,16 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: `folders` moves keys out of a catch-all (SQ-170)
+
+| Decision | Why |
+|---|---|
+| `sonar-iac folders` drops a key from a root's map only when a team folder that root runs defines it, and appends its moves to that root's `moved_unmanaged.tf`; `promote` writes there too (no longer `moved_projects.tf`), and no longer touches the map of a root that does not run the folder. | One rule for the bootstrap and `promote`; a root that does not run the folder has no address to move to. `moved_projects.tf` is deleted once applied, the catch-all moves stay. |
+| `folders --check` reports the map and `moved_unmanaged.tf` as stale instead of failing with its own message; the plan's `unmanaged_checked` message now says `mise run folders`. | The files are generated output like the others. |
+| A move in `moved_unmanaged.tf` from a key that is in the map again is dropped by `folders`; `generate-unmanaged` runs `folders` after it writes the map. | OpenTofu 1.13 refuses a `moved` block from an instance the configuration declares ("Moved object still exists"; checked offline with `terraform_data`), e.g. a project deleted from the code and taken back into the catch-all. |
+| `generate-imports` leaves out every address a `moved` block of the root's `moved_unmanaged.tf` moves to; the project's other objects are still imported. | Those objects are in the state through the move; the other resources of the project (links, settings, profile associations, other grants) are not. |
+| Not checked with the real provider here (no API stub in the repository); the move itself is the one SQ-157 checked. Left to the testbed run (SQ-162). | No stub to reuse; SQ-163 would add one. |
+
 ## 2026-12-09: docs back next to the code (SQ-169, owner)
 
 | Decision | Why |
