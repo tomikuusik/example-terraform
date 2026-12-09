@@ -2,6 +2,14 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: docs back next to the code (SQ-169, owner)
+
+| Decision | Why |
+|---|---|
+| Owner: the docs go back into `README.md`, `bootstrap/README.md`, `docs/TOOLS.md` and `environments/<env>/README.md`, structured as before SQ-164; no Backstage/TechDocs site for now (`mkdocs.yml`, `catalog-info.yaml`, the `docs` group, `bin/check docs` removed). | The docs were better next to the code. |
+| The pages' current text moved back, edits since SQ-164 kept; the pages SQ-164 added became README sections: "Quick start for teams" and "Onboarding and promotion" at the top of the how-to guides, "Edit the project file" before "Bind a project to a GitHub repository"; the index tables joined the READMEs' "You want to" tables. The one-line page summaries were dropped. | Nothing written for the site is lost; one home per topic again. |
+| `tests/test_layout.py` checks that every relative link and anchor (GitHub's slugs) in a tracked Markdown file resolves, except `docs/work/` and targets outside the repository. | It replaces `mkdocs build --strict`'s link check. |
+
 ## 2026-12-09: prod after test (SQ-168)
 
 | Decision | Why |
@@ -208,7 +216,7 @@ The owner's decision is above (2026-12-08, environments `main` and `test`). How 
 
 ## 2026-12-08: one repository layout (SQ-90, branch `refactor`)
 
-The layout and the rule of each folder: README, [Repository layout](reference/layout.md). A test
+The layout and the rule of each folder: README, [Repository layout](../README.md#repository-layout). A test
 (`tests/test_layout.py`) fails when a tracked top-level entry or a `bin/` script is missing from it.
 
 | Move or decision | Why |

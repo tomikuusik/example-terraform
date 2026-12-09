@@ -45,7 +45,6 @@ Rules:
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
-| SQ-169 | Docs back next to the code; no Backstage site for now | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-170 | `folders` writes the moves out of a root's catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-171 | Test's own applications and portfolios, promoted into `data/` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -112,19 +111,6 @@ Rules:
 | **Done when** | SQ-166 to SQ-168 are closed and the flow is in `docs/maintainer-guide/bootstrap/onboarding.md`; the testbed run of SQ-162 follows this order. |
 | **Created** | 2026-12-09 |
 | **Type** | feature |
-
-### SQ-169: Docs back next to the code; no Backstage site for now
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | SQ-164 moved `README.md`, `bootstrap/README.md`, `docs/TOOLS.md` and `environments/*/README.md` into a MkDocs/TechDocs site under `docs/` (`getting-started/`, `user-guide/`, `maintainer-guide/`, `reference/`, `explanation/`), with `mkdocs.yml`, `catalog-info.yaml`, the `docs` dependency group (`pyproject.toml` `default-groups`), `bin/check docs`, a pre-commit hook, `mise run docs:serve` and `site/` in `.gitignore`. Move the current text of those pages back into the READMEs (structure as at commit `2990fde`), keep every edit made since (SQ-166 to SQ-168: `prod`, "Bootstrap from test first"), fold the new pages (teams quick start, onboarding and promotion, the "Edit the project file" section) into the README how-tos, and remove the site setup. |
-| **Why** | Owner, 2026-12-09: the docs were better next to the code; skip the Backstage docs for now. |
-| **Links** | — |
-| **Notes** | Owner decision; SQ-164 stays in history (`git show 6b502bd`). `tests/test_layout.py` reads README sections again; code strings pointing to `docs/…` pages point to the READMEs. |
-| **Done when** | `git ls-files docs` lists only `BACKLOG.md`, `DECISIONS.md`, `AUDIT.md`, `TOOLS.md`, `badges/`, `work/`; no `mkdocs.yml` or `catalog-info.yaml`; every relative Markdown link in the repository resolves (a test); `mise run check` and `mise run tools:test` pass. |
-| **Created** | 2026-12-09 |
-| **Type** | docs |
 
 ### SQ-170: `folders` writes the moves out of a root's catch-all
 

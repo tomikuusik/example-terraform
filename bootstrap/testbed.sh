@@ -32,7 +32,7 @@ grep -q '^SETTINGS = ' "$LOCAL" || sed -i 's|^\[env\]$|[env]\nSETTINGS = ".boots
 mise trust -q .
 
 cat <<EOF
-Connected to $H. Next, as in the standard case (docs/maintainer-guide/bootstrap/tutorial.md), except that GitHub is not fetched:
+Connected to $H. Next, as in the standard case (bootstrap/README.md), except that GitHub is not fetched:
   NO_GITHUB=1 mise run bootstrap -- fetch
   mise run bootstrap -- transform
   FORCE=1 mise run bootstrap -- generate

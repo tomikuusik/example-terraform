@@ -8,7 +8,6 @@ mise.*.local.toml
 
 .bootstrap/
 .reports/
-site/
 
 .terraform/
 *.tfstate

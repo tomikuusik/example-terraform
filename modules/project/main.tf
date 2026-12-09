@@ -86,7 +86,7 @@ resource "sonarqube_project_links" "this" {
   lifecycle {
     precondition {
       condition     = !contains(["homepage", "ci", "issue", "scm", "scm_dev"], lower(each.key))
-      error_message = "Project ${var.key}: link '${each.key}' is a built-in link type, set by the scanner (sonar.links.*); remove it from the file (docs/reference/limits.md, \"Built-in link types\")."
+      error_message = "Project ${var.key}: link '${each.key}' is a built-in link type, set by the scanner (sonar.links.*); remove it from the file (README.md, Limits, \"Built-in link types\")."
     }
   }
 }

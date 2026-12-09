@@ -23,7 +23,6 @@ packages = ["src/sonar_iac", "bootstrap/src/sonar_iac_bootstrap"]
 
 [tool.uv]
 package = true
-default-groups = ["dev", "docs"]
 
 [dependency-groups]
 dev = [
@@ -32,9 +31,6 @@ dev = [
     "ruff>=0.17.6",
     "types-pyyaml>=6.0.12.20261113",
     "types-requests>=2.33.0.20261030",
-]
-docs = [
-    "mkdocs-techdocs-core>=2.0.0",
 ]
 
 [tool.mypy]
