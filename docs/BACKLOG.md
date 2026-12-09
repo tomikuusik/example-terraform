@@ -102,7 +102,7 @@ Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image'
 | **Why** | Tier `none` exempts them from `mise run standard`, but they are still repos where agents work, and global rules ask for committed `.python-version` and pinned tools. Found by the 2026-12-09 audit. |
 | **Links** | `working: 563b2989, 2026-12-09T21:58Z` |
 | **Notes** | Both folders are branches of one repository (same branch list). Run `wsctl rules init <repo> --defaults` rather than editing a fragments block by hand. |
-| **Done when** | `ls mise.lock .python-version` succeeds in the repo, `wc -w AGENTS.md` is under 700, and `wsctl rules check` stays ok. |
+| **Done when** | `ls mise.lock .python-version` succeeds and `grep -n UV_PYTHON mise.toml` finds nothing in both repos, and `mise run check` passes in both. |
 | **Created** | 2026-12-09 |
 | **Type** | chore |
 
@@ -118,6 +118,7 @@ Context: `.agents/profiles.toml` gives `sandbox` no rules block (WS-21, "Agent r
 - 2026-12-09 agent: asked Q1
 - 2026-12-09 owner (session): answered Q1 `locks-only`
 - 2026-12-10 agent: edited what
+- 2026-12-10 agent: edited done-when
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 
