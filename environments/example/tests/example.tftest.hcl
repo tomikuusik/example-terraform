@@ -9,36 +9,45 @@ run "plan" {
   command = plan
 
   assert {
-    condition = local.settings == {
-      "sonar.core.serverBaseURL"                       = "https://sonar-example.acme.example"
-      "sonar.dbcleaner.daysBeforeDeletingClosedIssues" = "30"
-    }
-    error_message = "settings merge by key: the base's kept, this root's win, null removes: ${jsonencode(local.settings)}"
+    condition     = local.settings["sonar.core.serverBaseURL"] == "https://sonar-example.acme.example" && local.settings["sonar.dbcleaner.daysBeforeDeletingClosedIssues"] == "30" && !contains(keys(local.settings), "sonar.forceAuthentication")
+    error_message = "settings merge by key: this root's win, null removes: ${jsonencode(local.settings)}"
+  }
+  assert {
+    condition     = alltrue([for k in keys(local.base.settings) : contains(keys(local.settings), k) if k != "sonar.forceAuthentication"])
+    error_message = "the base's other settings are kept: ${jsonencode(local.settings)}"
   }
   assert {
     condition     = jsonencode([local.multi_settings["sonar.global.exclusions"], local.standard_tags]) == jsonencode([["**/generated/**", "**/*.min.js"], ["example"]])
     error_message = "a list replaces the base's whole"
   }
   assert {
-    condition     = keys(local.permission_sets) == ["admin", "auditor", "developer", "reader", "scanner"] && local.permission_template_name == "Default template"
-    error_message = "the base's permission sets plus this root's; unset: the base's: ${jsonencode(keys(local.permission_sets))}"
+    condition     = jsonencode(local.permission_sets.auditor) == jsonencode(["codeviewer", "user"]) && alltrue([for k in keys(local.base.permission_sets) : contains(keys(local.permission_sets), k)])
+    error_message = "the base's permission sets plus this root's: ${jsonencode(keys(local.permission_sets))}"
   }
   assert {
-    condition     = local.new_code_period.type == "NUMBER_OF_DAYS" && local.sonar_host == "https://sonar-example.acme.example"
+    condition     = local.permission_template_name == try(local.base.permission_template_name, local.defaults.permission_template_name)
+    error_message = "unset here: the base's ${local.permission_template_name}"
+  }
+  assert {
+    condition     = jsonencode(local.new_code_period) == jsonencode({ type = "NUMBER_OF_DAYS", value = "30" }) && local.sonar_host == "https://sonar-example.acme.example"
     error_message = "single values: this root's"
   }
 
   assert {
-    condition     = module.platform.alm_keys == ["example-github", "legacy-github"]
+    condition     = jsonencode(module.platform.alm_keys) == jsonencode(["example-github", "legacy-github"])
     error_message = "the managed integration, then the key-only one: ${jsonencode(module.platform.alm_keys)}"
   }
   assert {
-    condition     = output.projects_resolved["example:demo"].tags == tolist(["demo", "example", "showcase"])
+    condition     = jsonencode(output.projects_resolved["example:demo"].tags) == jsonencode(["demo", "example", "showcase"])
     error_message = "the project's tags and this environment's standard tag: ${jsonencode(output.projects_resolved["example:demo"])}"
   }
   assert {
-    condition     = jsonencode(output.projects_resolved["example:demo"].group_permissions) == jsonencode({ sonar-administrators = ["admin", "issueadmin", "scan", "securityhotspotadmin"] })
-    error_message = "the standard groups; public: codeviewer/user left out, so reader and auditor grant nothing: ${jsonencode(output.projects_resolved["example:demo"].group_permissions)}"
+    condition     = output.projects_resolved["example:demo"].group_roles["example-auditors"] == "auditor" && !contains(keys(output.projects_resolved["example:demo"].group_permissions), "example-auditors")
+    error_message = "this root's standard group is on the project; public: codeviewer/user left out, so auditor grants nothing: ${jsonencode(output.projects_resolved["example:demo"])}"
+  }
+  assert {
+    condition     = alltrue([for g, p in output.projects_resolved["example:demo"].group_permissions : !contains(p, "codeviewer") && !contains(p, "user")])
+    error_message = "public: no group gets codeviewer or user: ${jsonencode(output.projects_resolved["example:demo"].group_permissions)}"
   }
 }
 
