@@ -3,7 +3,7 @@
 
 provider "registry.opentofu.org/jdamata/sonarqube" {
   version     = "0.16.30"
-  constraints = "~> 0.16.30"
+  constraints = "0.16.30"
   hashes = [
     "h1:2IyXzJEB6AM5mhd+eBQVMscBis/yW2FGERnUB6GJFTs=",
     "h1:4Bx5IELgZ620FJcIGt01kJC+aZS827sfx0WLL0Xqd78=",

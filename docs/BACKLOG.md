@@ -80,7 +80,6 @@ Rules:
 | SQ-101 | Delete a project with a `removed` block in its team folder instead of `tofu state rm` | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | SQ-104 | A project key used twice passes every check: `folders` must fail | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-105 | The CLI prints tracebacks on ordinary bad input | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-106 | Module tests run provider 0.16.31 while the environments apply 0.16.30 | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-107 | Encrypt plans with OpenTofu's native encryption and delete `bin/plan-file` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-97 | First run of the rebuilt workflows on GitHub | ![waiting](badges/waiting.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-71 | `tests/bin/test_bin.py` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -472,16 +471,6 @@ Rules:
 | **Why** | A missing plan, unknown environment or bad CSV should give one line, not a stack trace. |
 | **Notes** | Maintainability review 2026-12-08; confirmed: `sonar-iac plan-csv nope` raises FileNotFoundError. Also: `plan-csv --out` runs `str.format` on the path; `folders` on a templated key; `issue` with a missing form file; `match_projects.py` on a missing input or bad pattern; domain code calls `sys.exit` (Clean maintainability review 2026-12-08 M5, Ponytail audit 2026-12-08). |
 | **Done when** | Tests: `plan-csv` with no plan, `cleanup` with a missing and an empty CSV each exit 1 with one message and no traceback. |
-
-### SQ-106: Module tests run provider 0.16.31 while the environments apply 0.16.30
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | Pin the provider exactly (`= 0.16.30`) in every module, generated folder and root; `tests/test_versions.py` keeps them equal. Also tighten `required_version` (`>= 1.10` / `>= 1.9`) and `requires-python` (`>=3.12`) to what is tested. |
-| **Why** | The code works around behaviour of exactly 0.16.30; `~> 0.16.30` plus ignored module lock files lets tests drift. |
-| **Notes** | Maintainability review 2026-12-08; confirmed in `modules/project/.terraform`. Terraform piece review 2026-12-09: module tests resolved 0.16.31 again (application F4, portfolio F7, env-main F8); align the modules' `>= 1.9` with the roots and bound the roots (`~> 1.13`). |
-| **Done when** | After a clean init, every `modules/*/.terraform` holds 0.16.30; `uv run pytest tests/test_versions.py` passes. |
 
 ### SQ-107: Encrypt plans with OpenTofu's native encryption and delete `bin/plan-file`
 

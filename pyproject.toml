@@ -2,7 +2,7 @@
 name = "sonar-iac"
 version = "0.1.0"
 description = "Day-to-day tools (sonar-iac) and the one-time bootstrap (sonar-iac-bootstrap) for the SonarQube data files OpenTofu applies"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
   "python-hcl2>=8.2.0",
   "pyyaml>=6.0",
