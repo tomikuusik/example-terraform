@@ -8,10 +8,14 @@ The token needs 'Administer System' and Browse on every project (projects it can
 are listed in unreadable.json, bindings it cannot read in unreadable_bindings.json). Secret values are never readable via the
 API and so never end up in the snapshot; other setting values may still be sensitive, so
 keep .bootstrap/ out of git (it is ignored).
+
+Each file is written, atomically, as soon as its area is fetched. After a failure, --skip-existing (or SKIP_EXISTING=1 in
+the steps) keeps the files already there and fetches the rest; delete a file to fetch its area again.
 """
 
 import argparse
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -72,14 +76,37 @@ def export_gates(api: Sonar) -> list[Any]:
     return gates
 
 
-def active_rules(api: Sonar, profile_key: str) -> Json:
+SEARCH_WINDOW = 10_000
+
+
+def activation(api: Sonar, rule: Json, listed: Json, profile: Json) -> Json:
+    """The rule's activation in the profile: from rules/search, else from rules/show; stops if neither has it."""
+    pk = profile["key"]
+    found = next((x for x in listed.get(rule["key"], []) if x.get("qProfile") == pk), None)
+    if found is not None:
+        return found
+    shown = api.get("rules/show", key=rule["key"], actives="true").get("actives", [])
+    found = next((x for x in shown if x.get("qProfile") == pk), None)
+    if found is None:
+        raise SystemExit(f"quality profile {profile.get('name')!r} ({profile.get('language')}, key {pk}): rule {rule['key']} is listed "
+                         f"active by rules/search but has no activation for the profile in rules/search or in "
+                         f"rules/show?key={rule['key']}&actives=true; refusing to drop it")
+    return found
+
+
+def active_rules(api: Sonar, profile: Json) -> Json:
     """rule key => {severity, params, inherit, default_severity, default_params} for one profile."""
+    pk = profile["key"]
     out = {}
     p = 1
     while True:
-        d = api.get("rules/search", qprofile=profile_key, activation="true", f="actives,severity,params", p=p, ps=500)
+        d = api.get("rules/search", qprofile=pk, activation="true", f="actives,severity,params", p=p, ps=500)
+        total = d.get("paging", {}).get("total", d.get("total", 0))
+        if total > SEARCH_WINDOW:
+            raise SystemExit(f"quality profile {profile.get('name')!r} ({profile.get('language')}, key {pk}) has {total} active rules: "
+                             f"rules/search returns at most {SEARCH_WINDOW}")
         for r in d["rules"]:
-            a = next(x for x in d["actives"][r["key"]] if x["qProfile"] == profile_key)
+            a = activation(api, r, d.get("actives") or {}, profile)
             out[r["key"]] = {
                 "severity": a.get("severity"),
                 "params": {x["key"]: x["value"] for x in a.get("params", [])},
@@ -87,7 +114,7 @@ def active_rules(api: Sonar, profile_key: str) -> Json:
                 "default_severity": r.get("severity"),
                 "default_params": {x["key"]: x.get("defaultValue") for x in r.get("params", [])},
             }
-        if not d["rules"] or p * 500 >= d.get("paging", {}).get("total", d.get("total", 0)):
+        if not d["rules"] or p * 500 >= total:
             return out
         p += 1
 
@@ -101,7 +128,7 @@ def export_profiles(api: Sonar) -> list[Any]:
             p["groups"] = api.pages("qualityprofiles/search_groups", "groups", ps=100, **q)
             p["users"] = api.pages("qualityprofiles/search_users", "users", ps=100, **q)
         if p["key"] in rules_of:
-            p["active_rules"] = active_rules(api, p["key"])
+            p["active_rules"] = active_rules(api, p)
     return profiles
 
 
@@ -157,12 +184,34 @@ def view_keys(api: Sonar, qualifier: str) -> list[str]:
     return [c["key"] for c in api.pages("components/search", "components", qualifiers=qualifier)]
 
 
-def export_all(api: Sonar, workers: int) -> dict[str, object]:
-    listed = {p["key"]: p.get("lastAnalysisDate") for p in api.pages("projects/search", "components", qualifiers="TRK")}
-    keys = list(listed)
-    log(f"projects ({len(keys)}, {workers} in parallel)")
-    with ThreadPoolExecutor(workers) as pool:
-        projects = list(progress(pool.map(lambda k: export_project(api, k) | {"lastAnalysisDate": listed[k]}, keys), "projects", len(keys)))
+def write_json(path: Path, data: object) -> None:
+    """Write through a temporary file and a rename, so a crash never leaves a half file."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
+    tmp.replace(path)
+
+
+def export_all(api: Sonar, workers: int, out: Path, skip_existing: bool = False) -> None:
+    """Fetch every area and write its file as soon as the area is done; with skip_existing, an area whose file exists is kept."""
+    def skip(*names: str) -> bool:
+        done = skip_existing and all((out / n).exists() for n in names)
+        if done:
+            log(f"{', '.join(names)} exist, skipped")
+        return done
+
+    project_files = ("projects.json", "unreadable.json", "unreadable_bindings.json")
+    if skip(*project_files):
+        keys = [p["key"] for p in json.loads((out / "projects.json").read_text())] + json.loads((out / "unreadable.json").read_text())
+    else:
+        listed = {p["key"]: p.get("lastAnalysisDate") for p in api.pages("projects/search", "components", qualifiers="TRK")}
+        keys = list(listed)
+        log(f"projects ({len(keys)}, {workers} in parallel)")
+        with ThreadPoolExecutor(workers) as pool:
+            projects = list(progress(pool.map(lambda k: export_project(api, k) | {"lastAnalysisDate": listed[k]}, keys), "projects", len(keys)))
+        bad_bindings = {p["key"]: p.pop("binding_error") for p in projects if "binding_error" in p}
+        write_json(out / "unreadable.json", [p["key"] for p in projects if p.get("unreadable")])
+        write_json(out / "unreadable_bindings.json", bad_bindings)
+        write_json(out / "projects.json", [p for p in projects if not p.get("unreadable")])
     areas = {
         "instance.json": lambda: export_instance(api),
         "permissions.json": lambda: export_permissions(api),
@@ -173,22 +222,18 @@ def export_all(api: Sonar, workers: int) -> dict[str, object]:
         "applications.json": lambda: [api.get("applications/show", application=k)["application"] for k in view_keys(api, "APP")],
         "portfolios.json": lambda: [api.get("views/show", key=k) for k in view_keys(api, "VW")],
     }
-    out = {}
     for name, fetch in areas.items():
-        log(name.removesuffix(".json").replace("_", " "))
-        out[name] = fetch()
-    bad_bindings = {p["key"]: p.pop("binding_error") for p in projects if "binding_error" in p}
-    return out | {
-        "projects.json": [p for p in projects if not p.get("unreadable")],
-        "unreadable.json": [p["key"] for p in projects if p.get("unreadable")],
-        "unreadable_bindings.json": bad_bindings,
-    }
+        if not skip(name):
+            log(name.removesuffix(".json").replace("_", " "))
+            write_json(out / name, fetch())
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--env", help="environment whose instance is read (default: main_environment of the configuration)")
     p.add_argument("--out", help="snapshot directory (default: <bootstrap_dir>/<env>/raw/sonarqube)")
     p.add_argument("--host", help="SonarQube URL (default: SONAR_HOST_<ENV>, else SONAR_HOST)")
+    p.add_argument("--skip-existing", action="store_true", default=bool(os.environ.get("SKIP_EXISTING")),
+                   help="keep an area whose file is already in the snapshot directory, to resume a failed fetch (default: $SKIP_EXISTING set)")
     p.add_argument("--workers", type=int, default=8, help="parallel requests (default: %(default)s)")
 
 
@@ -197,9 +242,7 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     api = Sonar.from_env(env, args.host)
     out = Path(args.out) if args.out else Workspace.of(cfg, env).snapshot
     out.mkdir(parents=True, exist_ok=True)
-    snapshot = export_all(api, args.workers)
-    for name, data in snapshot.items():
-        (out / name).write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
+    export_all(api, args.workers, out, args.skip_existing)
     print(f"wrote snapshot of {api.host} to {out}/")
 
 

@@ -2,6 +2,15 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: the SonarQube fetch resumes and never drops a profile rule (SQ-177)
+
+| Decision | Why |
+|---|---|
+| A rule that `rules/search` lists without its activation for the profile (no `actives`, no entry, no `qProfile`) is read with `rules/show?key=&actives=true`; if still missing, the fetch stops naming profile, rule and endpoint. | A dropped active rule makes the first plan deactivate it; an invented one is worse. Owner's instance: `KeyError: 'plsql:S2278'`. |
+| More than 10,000 active rules in one profile stops the fetch with a clear error; no paging by language or repository. | Elasticsearch refuses `p*ps > 10000`; a profile has one language and SonarQube has far fewer rules per language, so the case is not real and the code for it would be untested. |
+| Each file is written when its area finishes, through a temporary file and a rename; `--skip-existing` / `SKIP_EXISTING=1` keeps existing files. The three project files count as one area, so a missing one refetches the projects. | The project fetch is slow and was lost with the whole run. A crash never leaves a half file that skipping would trust. |
+| With the projects skipped, `measures.json` takes its keys from `projects.json` and `unreadable.json`. | Same keys as a full run. |
+
 ## 2026-12-09: a profile with `/` is managed; assigning one is refused (SQ-176)
 
 | Decision | Why |

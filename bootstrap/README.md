@@ -405,6 +405,10 @@ A GitHub binding looks like `{"key": "<integration key>", "alm": "github", "repo
 
 ### Rerun a step
 
+`fetch` writes each SonarQube file as soon as its area is done (projects first, the slowest). If it fails,
+`SKIP_EXISTING=1 mise run bootstrap -- fetch` keeps the files already there and fetches the rest (`measures.json` takes
+the project keys from `projects.json`); delete a file to fetch its area again. Without it, `fetch` starts over.
+
 Each step reads only files, so you can rerun any step on its own:
 
 | You changed | Rerun |
@@ -786,7 +790,7 @@ or a value of the wrong type, stops the step with the key and the file named.
 | `follow_standard_permissions` | `false` | `true` gives projects whose standard groups differ the standard permissions on the next apply. See [Project permissions and the standard](#project-permissions-and-the-standard). |
 | `skip_settings` | `sonar.core.id`, `sonar.core.startTime` | Global settings never managed: not written to `settings`, `multi_settings`, `field_settings` in `environments/base.tfvars.json`, nor, for a `.secured` key, to `secured_setting_keys` (no `TF_VAR_secured_settings` value needed; SonarQube keeps the stored one). |
 
-Environment variables of the steps (each also a flag: `--settings`, `--into`, `--onboard`, `--force`, `--no-github`):
+Environment variables of the steps (each also a flag: `--settings`, `--into`, `--onboard`, `--force`, `--no-github`, `--skip-existing`):
 
 | Variable | Effect |
 |---|---|
@@ -794,6 +798,7 @@ Environment variables of the steps (each also a flag: `--settings`, `--into`, `-
 | `INTO` | An environment other than the source: every step works on it, and `generate` writes its projects into its own team folders, `environments/<env>/projects/<team>/`, from its own fetch (`generate-config --into`). Default: unset. |
 | `ONBOARD` | What `generate` adds: team folders and project keys, or `none` (the platform, gates and profiles). Default: every project. [Onboard step by step](#onboard-step-by-step). |
 | `FORCE=1` | Lets `generate` overwrite existing data files. It never deletes any. |
+| `SKIP_EXISTING=1` | `fetch` keeps the SonarQube files already in the snapshot directory and fetches only the rest (`fetch-sonarqube --skip-existing`). |
 | `NO_GITHUB=1` | Skips the GitHub fetch and match: no `sof_code` or `service_id`. |
 
 The parts' flags set input and output paths (default: under `bootstrap_dir` of `sonar-iac.toml`, `.bootstrap/`),
@@ -964,6 +969,13 @@ The plan JSON itself is never copied: it contains attribute values, including se
 
 ### Troubleshooting
 
+**`fetch` fails in `active_rules` with a `KeyError` (a rule key such as `plsql:S2278`), or stops with `refusing to drop it`.**
+`rules/search` listed a rule as active in a profile without its activation (a rule missing from `actives`, or an entry without `qProfile`).
+The fetch now asks `rules/show?key=<rule>&actives=true` and uses the activation for that profile. If that has none either, it
+stops naming the profile (name, language, key) and the rule: check the rule in the profile in SonarQube (removed or
+deprecated rule, inherited activation) and rerun. Files written before the failure stay: rerun with `SKIP_EXISTING=1`
+so the projects are not fetched again. A profile with more than 10,000 active rules stops the fetch too (the `rules/search` limit).
+
 **`generate` exits with `CONFLICT - exist in SonarQube but cannot be imported`.** With `manage_alm: true`
 this is the GitHub integration, and expected. See step 5 of
 [Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings).
@@ -1072,7 +1084,7 @@ the objects again under the new one. Nothing in SonarQube changes either way.
 - **Certificates.** The fetch uses the operating system's certificate store (`truststore`), so a company CA or a
   TLS-inspecting proxy works without extra settings.
 - **Built-in gates** have no editors: the API answers 400, so the fetch doesn't ask.
-- **Profile rules.** The fetch reads the rules of every managed profile and of its parents, built-in ones too: a
+- **Profile rules.** A rule that `rules/search` lists without its activation is read with `rules/show`; the fetch never drops one. The fetch reads the rules of every managed profile and of its parents, built-in ones too: a
   child's deactivated rules are only visible against its parent's.
 - **Bindings.** A 404 that says `is not bound` means the project has no binding; any other 404 (a project gone,
   an endpoint missing) is an error.

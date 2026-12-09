@@ -28,6 +28,7 @@ The steps take their settings from flags or, without one, from the environment:
   INTO=<env>   the environment of every step, and `generate` writes its projects into its own folders
   ONBOARD=...  what `generate` adds: team folders and project keys, or none (the platform only); default: all
   FORCE=1      let `generate` overwrite existing data files (it never deletes any)
+  SKIP_EXISTING=1  `fetch`: keep the SonarQube files already in .bootstrap/<env>/raw/sonarqube/ and fetch only the rest
   NO_GITHUB=1  skip the GitHub fetch + match (no sof_code / service_id)
 """
 
@@ -82,6 +83,7 @@ def step_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("env", nargs="?", help="environment to bootstrap (default: main_environment of the configuration)")
     p.add_argument("--settings", default=env.get("SETTINGS"), help="bootstrap settings (default: $SETTINGS, else bootstrap_settings of the configuration)")
     p.add_argument("--no-github", action="store_true", default=bool(env.get("NO_GITHUB")), help="skip the GitHub fetch and match (default: $NO_GITHUB set)")
+    p.add_argument("--skip-existing", action="store_true", default=bool(env.get("SKIP_EXISTING")), help="fetch: keep the SonarQube files already saved (default: $SKIP_EXISTING set)")
     p.add_argument("--force", action="store_true", default=bool(env.get("FORCE")), help="generate: overwrite existing data files (default: $FORCE set)")
     p.add_argument("--into", default=env.get("INTO"), help="the environment, whose projects generate writes into its own team folders (default: $INTO)")
     p.add_argument("--onboard", default=env.get("ONBOARD"), help="generate: team folders and project keys to add, or none (default: $ONBOARD, else all)")
@@ -105,7 +107,7 @@ def adopts(args: argparse.Namespace, cfg: Config) -> str | None:
 
 
 def fetch(args: argparse.Namespace, cfg: Config) -> None:
-    part(cfg, sonarqube.COMMAND, "--env", environment(args, cfg))
+    part(cfg, sonarqube.COMMAND, "--env", environment(args, cfg), *(["--skip-existing"] if args.skip_existing else []))
     if not args.no_github and not adopts(args, cfg):
         part(cfg, github.COMMAND, *settings(args))
 

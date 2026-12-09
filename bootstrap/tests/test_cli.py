@@ -21,7 +21,7 @@ def ran(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[tuple[str, tupl
     """A repository with the environments prod and test; the parts the steps run are recorded, not run."""
     calls: list[tuple[str, tuple[str, ...]]] = []
     monkeypatch.setattr(cli, "part", lambda cfg, command, *argv: calls.append((command.name, argv)))
-    for name in ("SETTINGS", "ONBOARD", "FORCE", "NO_GITHUB", "INTO"):
+    for name in ("SETTINGS", "ONBOARD", "FORCE", "NO_GITHUB", "INTO", "SKIP_EXISTING"):
         monkeypatch.delenv(name, raising=False)
     for env in ("prod", "test"):
         (tmp_path / "environments" / env).mkdir(parents=True)
@@ -99,3 +99,12 @@ def test_into_onboards_another_environment(ran: list[tuple[str, tuple[str, ...]]
                    ("generate-imports", ("--env", "test")), ("generate-unmanaged", ("--env", "test"))], ran
     with pytest.raises(SystemExit, match="--into test and the environment prod differ"):
         cli.main(["generate", "prod"])
+
+
+def test_skip_existing_reaches_the_sonarqube_fetch(ran: list[tuple[str, tuple[str, ...]]], monkeypatch: pytest.MonkeyPatch) -> None:
+    cli.main(["fetch", "--no-github"])
+    assert "--skip-existing" not in ran[0][1]
+    ran.clear()
+    monkeypatch.setenv("SKIP_EXISTING", "1")
+    cli.main(["fetch", "--no-github"])
+    assert ran[0][0] == "fetch-sonarqube" and "--skip-existing" in ran[0][1]
