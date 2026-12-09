@@ -15,6 +15,7 @@ the package `sonar_iac` never imports `sonar_iac_bootstrap` (ruff enforces it). 
 | Onboard on `test` first, then promote team by team to prod | [Onboard through test, then prod](#onboard-through-test-then-prod) |
 | Bootstrap the platform from `test`, then onboard prod | [Bootstrap from test first](#bootstrap-from-test-first) |
 | Throw the generated files away and start again | [Start again: reset an environment](#start-again-reset-an-environment) |
+| Migrate another repository's state of test and prod into phase 1 | [Migrate an existing state, test first, then prod](#migrate-an-existing-state-test-first-then-prod) |
 | Take over a state that older code already manages | [Take over an existing state](#take-over-an-existing-state) |
 | Manage the GitHub integration and bindings | [Manage the GitHub integration and bindings](#manage-the-github-integration-and-bindings) |
 | Run against the testbed, rerun a step, retire the bootstrap | [Bootstrap against the testbed](#bootstrap-against-the-testbed), [Rerun a step](#rerun-a-step), [Decommission the bootstrap](#decommission-the-bootstrap) |
@@ -513,18 +514,113 @@ integration to `alm` there by hand (see
 [Add the GitHub integration](../README.md#add-the-github-integration)), set `matched_binding_alm` to its key, and generate
 again.
 
+### Migrate an existing state, test first, then prod
+
+Use this when another repository's state (OpenTofu or Terraform) manages test and prod today and must be kept, not
+replaced. Phase 1 puts the platform, gates and profiles under code, and every project into the environment's catch-all
+([Bootstrap from test first](#bootstrap-from-test-first)). Nothing in SonarQube is destroyed: an old resource is moved
+to its new address, or forgotten (`removed { destroy = false }`) when the new code does not model it (project settings,
+other links, user grants, webhooks, bindings, views).
+
+Set `source_environment: test` in `bootstrap/bootstrap.yaml` and `unmanaged_rules` in
+`environments/test/terraform.auto.tfvars.json` (step 1 of
+[Onboard through test, then prod](#onboard-through-test-then-prod)). Then, for test:
+
+1. Stop the old repository's applies to test (its pipeline, its schedules). From here until step 11 only this
+   repository changes test's state.
+2. Back up the state, from the old repository's root and outside any repository:
+
+   ```bash
+   tofu state pull > ~/sonarqube-test-before-migration.tfstate      # or: terraform state pull
+   ```
+
+3. Generate phase 1. Keep `environments/test/imports.tf`: an import whose object an old resource moves to is skipped.
+
+   ```bash
+   ONBOARD=none mise run bootstrap -- all test
+   ```
+
+4. Point the root at the old state: replace the `backend` block in `environments/test/terraform.tf` with the old
+   root's (same type, bucket or workspace, key), then initialize:
+
+   ```bash
+   rm -rf environments/test/.terraform
+   mise run tofu:init -- test
+   ```
+
+5. Check the providers. `tofu providers` lists, under "Providers required by state", the old provider's address:
+
+   ```bash
+   mise exec -- tofu -chdir=environments/test providers
+   ```
+
+   | State provider | Do |
+   |---|---|
+   | `registry.opentofu.org/jdamata/sonarqube` or `registry.terraform.io/jdamata/sonarqube` | Nothing: OpenTofu reads the second as the first. |
+   | `jdamata/sonarqube` under another host (a mirror) | `mise exec -- tofu -chdir=environments/test state replace-provider <old address> registry.opentofu.org/jdamata/sonarqube`, then the row above. |
+   | Another provider (a fork) | Add it to `required_providers` in `environments/test/terraform.tf` under its own name (e.g. `old-sonarqube = { source = "<old address>" }`) and give it the old root's settings in `environments/test/old_provider.tf` (`provider "old-sonarqube" { host = local.sonar_host }`); the plan needs it to read its resources. |
+
+   The old version of `jdamata/sonarqube` is in the old root's `.terraform.lock.hcl`. Older than 0.16.30 is fine: the
+   provider upgrades the state on read. Newer: stop and raise this repository's pin first.
+6. Plan. The plan deletes every old resource, so `bin/project-guard` stops it; `environments/test/plan.json` is written
+   all the same:
+
+   ```bash
+   mise run tofu:plan -- test
+   ```
+
+7. Write the blocks: a `moved` block for each old resource that pairs with one the new code creates or imports
+   (`module.unmanaged.sonarqube_project.this["<key>"]` for a project), a `removed` block for the rest:
+
+   ```bash
+   mise run moved:generate -- --env test --forget-unmatched --dry-run
+   mise run moved:generate -- --env test --forget-unmatched
+   ```
+
+   `--forget-unmatched` is the mode for phase 1: every old resource without a partner is forgotten, and so is every
+   resource of another provider (a move can't cross providers; the object is imported again). Read
+   `.bootstrap/test/reports/moved.md`: "Forgotten" must hold only what the new code does not model. An object the
+   new code models that is forgotten, as a delete without a partner, is imported again if `imports.tf` has it, else
+   created.
+8. Plan again and review: `mise run tofu:plan -- test`, then `mise run plan:csv -- test`.
+   - 0 to destroy, and the guard passes.
+   - `move` rows, `forget` rows (`.bootstrap/test/reports/moved.md`), `import` rows from `imports.tf`.
+   - Creates: the catch-all's guide links, grants and gates (a gate assignment that differs is forgotten and set
+     again), and the `idempotent` and `new` rows of `.bootstrap/test/reports/imports.csv`.
+   - `is tainted, so it must be replaced`: the old state marks it failed. Untaint it
+     (`mise exec -- tofu -chdir=environments/test untaint '<address>'`) and plan again.
+   - Updates: the [expected updates](#expected-first-plan-updates) and the catch-all's rules.
+9. Apply: `mise run tofu:apply -- test`.
+10. Clean up: delete `environments/test/imports.tf`, `moved.tf` and `moved_imports.tf`; for another provider, delete
+    `old_provider.tf` and its `required_providers` entry. `mise run tofu:plan -- test` shows no changes. Commit.
+11. Remove test from the old repository (its root or workspace), so it can never apply to test again. Keep the backup
+    until prod is done.
+
+Then prod, the same way: stop the old repository's applies to prod, back up its state
+(`~/sonarqube-prod-before-migration.tfstate`), set prod's `unmanaged_rules`, `ONBOARD=none mise run bootstrap -- all prod`
+(imports of the shared objects, every prod project into prod's catch-all), and steps 4 to 11 with `prod` for `test`.
+Later, teams become code and are promoted (`mise run project:promote -- test <team>`).
+
+Checked offline (SQ-172) with OpenTofu 1.13.9 and `jdamata/sonarqube` 0.16.30 against a stub of the API, for an old
+state of the same provider, naming `registry.terraform.io`, and of another provider: the plan after step 7 had 0 to destroy, and after the apply
+and step 10 no changes. A state of 0.15.0 moved its projects and group without a change. Not checked on a real
+instance.
+
 ### Take over an existing state
 
 Use this when older OpenTofu code already manages the instance: an earlier bootstrap, a module restructure, or
 another team's root. You plan the new code against the old state, and `moved:generate` writes `moved` blocks,
-so the apply destroys nothing.
+so the apply destroys nothing. For another repository's state of test and prod, with every project in the catch-all,
+follow [Migrate an existing state, test first, then prod](#migrate-an-existing-state-test-first-then-prod).
 
 Before you begin, put the old state where `environments/prod` reads it: its backend, or a copy of the state
 file.
 
 1. If the old state uses another provider (not `jdamata/sonarqube`), add a forget rule for it to
    `bootstrap/src/sonar_iac_bootstrap/generate/moved_rules.toml`. See [Forget rules](#forget-rules) for how to write `provider`.
-   Resources of another provider can't move, so they are forgotten and imported again.
+   Resources of another provider can't move, so they are forgotten and imported again. The plan still needs that
+   provider: declare and configure it as in step 5 of
+   [Migrate an existing state](#migrate-an-existing-state-test-first-then-prod).
 
    ```toml
    [[forget]]
@@ -767,8 +863,8 @@ the idempotent set.
 ### Move rules
 
 `bootstrap/src/sonar_iac_bootstrap/generate/moved_rules.toml` has one table per resource type. `moved:generate` pairs a planned delete
-with a planned create of the same type and provider whose identity matches, never by address. Types without a table are
-never paired. To use your own file, pass `--config`.
+with a planned create or import (a catch-all project) of the same type and provider whose identity matches, never by
+address. Types without a table are never paired. To use your own file, pass `--rules`.
 
 ```toml
 [types.sonarqube_project]
@@ -783,6 +879,7 @@ import_id = ["{project}?retrieve_badge_token=false"]
 | `force_new` | Attributes the provider replaces the object on. If one differs, a `moved` would still plan a replace, so the tool writes `import` plus `removed` instead. |
 | `import_id` | Import ID templates; the first whose placeholders are all non-empty wins. `{a\|b}` is the first non-empty attribute of the new values; `{old.a}` is from the old. Without it, a force-new difference is unmatched. |
 | `import_id_reject` | Regex; an import ID that matches is unusable (unmatched). |
+| `forget_on_change` | `true`: a force-new difference forgets the old resource and lets the new one be created, instead of an import. For the gate and profile assignments: an import reads the old gate or profile and plans a replace. |
 | `resolve.<attr>` | `{ type, match, use, as }`: before matching, replace `<attr>` by attribute `use` of the `type` instance in the prior state whose `match` equals it, stored as `as`. For example, a template ID to the template name. |
 
 The default rules are for `jdamata/sonarqube` 0.16.30; their `force_new` lists and import ID formats come from the
@@ -821,7 +918,11 @@ where = { name = "legacy-.*" }                         # only some of them
 | `provider` | Regex on `provider_name` in the plan JSON, the full address such as `registry.opentofu.org/jdamata/sonarqube`. |
 | `where` | Regexes on the old attribute values. |
 
-A rule needs `type`, `provider` or both. Every regex must match the whole value. To write `provider`:
+A rule needs `type`, `provider` or both. Every regex must match the whole value. A `removed` block takes the address
+without instance keys (`module.proj.sonarqube_setting.this`), so it forgets every instance still at that address once
+the `moved` blocks have run.
+A force-new difference whose partner is imported (a catch-all project) is forgotten too: the partner's own import
+block adopts the object. To write `provider`:
 
 1. Copy the name from the plan:
 

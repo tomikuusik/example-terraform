@@ -29,6 +29,17 @@ Decisions agents made without asking, and owner decisions marked "owner", newest
 | A move in `moved_unmanaged.tf` from a key that is in the map again is dropped by `folders`; `generate-unmanaged` runs `folders` after it writes the map. | OpenTofu 1.13 refuses a `moved` block from an instance the configuration declares ("Moved object still exists"; checked offline with `terraform_data`), e.g. a project deleted from the code and taken back into the catch-all. |
 | `generate-imports` leaves out every address a `moved` block of the root's `moved_unmanaged.tf` moves to; the project's other objects are still imported. | Those objects are in the state through the move; the other resources of the project (links, settings, profile associations, other grants) are not. |
 | Not checked with the real provider here (no API stub in the repository); the move itself is the one SQ-157 checked. Left to the testbed run (SQ-162). | No stub to reuse; SQ-163 would add one. |
+## 2026-12-09: migrate an existing state into phase 1 (SQ-172)
+
+| Decision | Why |
+|---|---|
+| `moved:generate` pairs an old resource with a planned import too (the catch-all's `module.unmanaged.sonarqube_project.this["<key>"]`, any `imports.tf` entry), not only with a create, and writes a `moved` block. | Checked offline with the real provider: OpenTofu skips an import whose target is in state after the move; the plan has 0 to import for it. |
+| A force-new difference whose partner is imported writes a `removed` block only, no import. | The partner's own import block adopts the object; a second import to the same address is an error. |
+| New rule key `forget_on_change`, set for the gate and profile assignments: a different gate or profile forgets the old assignment and the new one is created. | An import reads the current gate, and the provider plans a replace: 1 to destroy (seen offline). The create only selects the gate. |
+| `removed` blocks take the address without any instance key (`module.proj.sonarqube_x.this`). | OpenTofu refuses a module instance key in `removed` ("Module instance address with keys is not allowed"); the old code kept the module keys. Moves run first, so only what is left at that address is forgotten. |
+| The guide keeps `imports.tf` through the migration and uses `--forget-unmatched` as the mode for phase 1; it does not use `generate-imports --only-creates`. | With imports as partners, the moved objects skip their import, and the forgotten ones (another provider) are imported by it; `--only-creates` would drop exactly those. |
+| The guide points the root at the old backend (the owner's wording) rather than pushing the state into the new workspace. | One state, no copy that can go stale. The backup is `tofu state pull`. |
+| No `replace-provider` for `registry.terraform.io/jdamata/sonarqube`. | OpenTofu 1.13.9 plans it as `registry.opentofu.org/jdamata/sonarqube` and moves pair; checked offline. A mirror host of the same provider needs it. |
 
 ## 2026-12-09: docs back next to the code (SQ-169, owner)
 

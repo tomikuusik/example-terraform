@@ -4,11 +4,12 @@ another root's state - so the plan destroys nothing.
 
 Input is one plan: `tofu show -json plan.tfplan` of the NEW code against the EXISTING state
 (to take over another root's state, copy that state into the root first). Every instance the
-plan wants to delete is matched to one it wants to create, by type + IDENTITY from a rules
+plan wants to delete is matched to one it wants to create or import (a catch-all project), by type + IDENTITY from a rules
 file (bootstrap/src/sonar_iac_bootstrap/generate/moved_rules.toml: which attributes make two instances the same real object),
 never by address. Then:
   * no force-new attribute differs -> `moved`                                  (moved.tf)
-  * a force-new attribute differs  -> `import` + `removed { destroy = false }` (moved_imports.tf - imports.tf belongs to sonar-iac-bootstrap generate-imports)
+  * a force-new attribute differs  -> `import` + `removed { destroy = false }` (moved_imports.tf - imports.tf belongs to sonar-iac-bootstrap generate-imports);
+                                      `removed` alone when the partner is imported already or the rule has forget_on_change
   * no single partner found        -> reported, nothing generated, exit 1
 Generated blocks live between BEGIN/END markers; the rest of both files is kept.
 
@@ -35,7 +36,7 @@ from sonar_iac_bootstrap.workspace import Workspace
 RULES_FILE = Path(__file__).with_name("moved_rules.toml")
 BEGIN = "# BEGIN bootstrap/generate/moved.py\n"
 END = "# END bootstrap/generate/moved.py\n"
-RULE_KEYS = {"identity", "force_new", "import_id", "import_id_reject", "resolve"}
+RULE_KEYS = {"identity", "force_new", "import_id", "import_id_reject", "resolve", "forget_on_change"}
 
 
 @dataclass
@@ -147,7 +148,7 @@ def plan_moves(plan: Json, rules: Json, forget: list[Json] | None = None, forget
     those objects must then be imported (they show up as creates in the next plan)."""
     prior = state_instances(plan.get("prior_state", {}).get("values", {}).get("root_module", {}))
     deletes: list[Json] = []
-    creates: dict[tuple[str, str, str], list[tuple[str, Json, Json]]] = {}
+    creates: dict[tuple[str, str, str], list[tuple[str, Json, Json, bool]]] = {}
     in_config = {resource_address(rc["address"]) for rc in plan.get("resource_changes", [])
                  if rc.get("mode") == "managed" and rc["change"]["actions"] != ["delete"]}
     in_declared = declared(plan.get("configuration", {}).get("root_module", {}))
@@ -157,9 +158,10 @@ def plan_moves(plan: Json, rules: Json, forget: list[Json] | None = None, forget
         actions, rule = rc["change"]["actions"], rules.get(rc["type"])
         if actions == ["delete"]:
             deletes.append(rc)
-        elif actions == ["create"] and rule:
+        elif rule and (actions == ["create"] or rc["change"].get("importing")):
             after = resolved(rule, rc["change"].get("after") or {}, prior)
-            creates.setdefault((rc["type"], rc.get("provider_name", ""), identity(rule, after)), []).append((rc["address"], after, rc["change"].get("after_unknown") or {}))
+            creates.setdefault((rc["type"], rc.get("provider_name", ""), identity(rule, after)), []).append(
+                (rc["address"], after, rc["change"].get("after_unknown") or {}, actions != ["create"]))
 
     result = Moves()
     taken: set[str] = set()
@@ -171,7 +173,7 @@ def plan_moves(plan: Json, rules: Json, forget: list[Json] | None = None, forget
         elif resource_address(rc["address"]) in in_config or config_address(rc["address"]) in in_declared:
             result.unmatched.append(f"{rc['address']}  (matches [[forget]] {rule}, but its resource is still in the configuration - tofu state rm it)")
         else:
-            result.forgotten[resource_address(rc["address"])] = f"{rule} ({rc.get('provider_name', '?')})"
+            result.forgotten[config_address(rc["address"])] = f"{rule} ({rc.get('provider_name', '?')})"
 
     for rc in deletes:
         addr, rule = rc["address"], rules.get(rc["type"])
@@ -188,18 +190,21 @@ def plan_moves(plan: Json, rules: Json, forget: list[Json] | None = None, forget
         if len(candidates) != 1:
             unmatched(rc, ("no matching new resource" if not candidates else f"{len(candidates)} possible targets") + f"; identity={ident}")
             continue
-        new_addr, after, unknown = candidates[0]
+        new_addr, after, unknown, imported = candidates[0]
         taken.add(new_addr)
         changed = [a for a in rule.get("force_new", []) if not unknown.get(a) and (after.get(a) or None) != (before.get(a) or None)]
         if not changed:
             result.moved.append((addr, new_addr))
+            continue
+        if imported or rule.get("forget_on_change"):
+            result.forgotten[config_address(addr)] = f"force-new change in {changed}: {new_addr} {'is imported by its own import block' if imported else 'is created'}"
             continue
         iid = import_id(rule, after, before)
         if iid is None:
             result.unmatched.append(f"{addr} -> {new_addr}  (force-new change in {changed}, and not importable)")
             continue
         result.imports.append((new_addr, iid, addr, changed))
-        result.removed.add(resource_address(addr))
+        result.removed.add(config_address(addr))
     result.forgotten = {k: v for k, v in result.forgotten.items() if k not in result.removed}
     return result
 

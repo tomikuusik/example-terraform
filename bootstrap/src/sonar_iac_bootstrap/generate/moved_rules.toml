@@ -46,11 +46,13 @@ import_id = ["{old.id}"]
 identity  = ["projectkey"]
 force_new = ["gatename", "projectkey"]
 import_id = ["{gatename}/{projectkey}"]
+forget_on_change = true
 
 [types.sonarqube_qualityprofile_project_association]
 identity  = ["project", "language"]
 force_new = ["quality_profile", "project", "language"]
 import_id = ["{quality_profile}/{project}/{language}"]
+forget_on_change = true
 
 [types.sonarqube_webhook]
 identity  = ["name", "project"]

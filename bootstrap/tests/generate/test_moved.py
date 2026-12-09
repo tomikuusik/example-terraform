@@ -125,19 +125,19 @@ def test_a_typo_in_the_rules_fails(tmp_path: Path) -> None:
 
 def test_forget_rules() -> None:
     r3 = plan_moves(GATES, RULES, FORGET)
-    assert set(r3.forgotten) == {'module.old["A:x"].sonarqube_qualitygate_project_association.this'}, r3
+    assert set(r3.forgotten) == {"module.old.sonarqube_qualitygate_project_association.this"}, "removed takes no instance keys"
+
     assert sorted(u.split()[0] for u in r3.unmatched) == ['module.keep.sonarqube_qualitygate_project_association.this["A:z"]',
                                                              'module.old["A:y"].sonarqube_qualitygate_project_association.this'], r3
     assert "still in the configuration" in next(u for u in r3.unmatched if "A:z" in u), "removed {} cannot target a resource still in config"
-    assert 'removed {\n  from = module.old["A:x"].sonarqube_qualitygate_project_association.this' in render(r3)["moved.tf"]
+    assert "removed {\n  from = module.old.sonarqube_qualitygate_project_association.this" in render(r3)["moved.tf"]
 
 
 def test_forget_unmatched() -> None:
     r5 = plan_moves(GATES, RULES, FORGET, forget_unmatched=True)
-    assert set(r5.forgotten) == {'module.old["A:x"].sonarqube_qualitygate_project_association.this',
-                                    'module.old["A:y"].sonarqube_qualitygate_project_association.this'}, r5
+    assert set(r5.forgotten) == {"module.old.sonarqube_qualitygate_project_association.this"}, r5
     assert len(r5.unmatched) == 1 and "still in the configuration" in r5.unmatched[0], "removed {} still impossible there"
-    assert "--forget-unmatched" in r5.forgotten['module.old["A:y"].sonarqube_qualitygate_project_association.this']
+    assert "--forget-unmatched" in r5.forgotten["module.old.sonarqube_qualitygate_project_association.this"]
 
 
 def test_forget_by_provider() -> None:
@@ -159,3 +159,36 @@ def test_a_resource_still_in_the_configuration_is_not_forgotten() -> None:
     r8 = plan_moves({"resource_changes": [alm], "configuration": conf}, RULES, [{"type": "sonarqube_alm_github"}])
     assert not r8.forgotten and "still in the configuration" in r8.unmatched[0], r8
     assert list(plan_moves({"resource_changes": [alm]}, RULES, [{"type": "sonarqube_alm_github"}]).forgotten) == [resource_address(alm["address"])]
+
+
+OFFICIAL = "registry.opentofu.org/jdamata/sonarqube"
+
+
+def catch_all(provider: str, name: str = "X") -> Json:
+    old = rc('module.proj["A:x"].sonarqube_project.this', "sonarqube_project", ["delete"], {"project": "A:x", "name": name}) | {"provider_name": provider}
+    new = rc('module.unmanaged.sonarqube_project.this["A:x"]', "sonarqube_project", ["no-op"], after={"project": "A:x", "name": "X"}) | {"provider_name": OFFICIAL}
+    new["change"]["importing"] = {"id": "A:x?retrieve_badge_token=false"}
+    return {"resource_changes": [old, new]}
+
+
+def test_a_catch_all_import_is_a_partner() -> None:
+    r = plan_moves(catch_all(OFFICIAL), RULES)
+    assert r.moved == [('module.proj["A:x"].sonarqube_project.this', 'module.unmanaged.sonarqube_project.this["A:x"]')] and not r.unmatched, r
+    renamed = plan_moves(catch_all(OFFICIAL, "Old name"), RULES)
+    assert not renamed.moved and not renamed.imports and list(renamed.forgotten) == ["module.proj.sonarqube_project.this"], "its own import block adopts it"
+
+
+def test_a_catch_all_project_of_another_provider_is_forgotten() -> None:
+    other = catch_all("example.com/acme/sonarqube")
+    assert "another provider" in plan_moves(other, RULES).unmatched[0]
+    r = plan_moves(other, RULES, forget_unmatched=True)
+    assert not r.moved and list(r.forgotten) == ["module.proj.sonarqube_project.this"] and not r.unmatched, r
+
+
+def test_another_gate_forgets_the_old_assignment() -> None:
+    new = rc('module.unmanaged.sonarqube_qualitygate_project_association.this["A:x"]', "sonarqube_qualitygate_project_association", ["create"],
+             after={"projectkey": "A:x", "gatename": "Strict"})
+    same = plan_moves({"resource_changes": [gate("a.b", ["delete"], "Strict"), new]}, RULES)
+    assert same.moved == [("a.b", new["address"])], same
+    other = plan_moves({"resource_changes": [gate("a.b", ["delete"], "Old"), new]}, RULES)
+    assert not other.moved and not other.imports and list(other.forgotten) == ["a.b"], "an import would read the old gate and plan a replace"

@@ -45,7 +45,6 @@ Rules:
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
-| SQ-172 | Migrate an existing state into the test-first flow with the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-173 | `bin/` runs OpenTofu only; the tools live in `tools/` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -109,19 +108,6 @@ Rules:
 | **Why** | The owner's instances are `test` and `prod`; test is a copy of prod's database and is where the solution is tried first. |
 | **Notes** | Owner, 2026-12-09: rename `main` to `prod` now (SQ-166); test and prod databases are copies, so no difference report: the first prod plan shows any drift and the owner reviews it; projects only on prod go to prod's catch-all. The owner copies this repository's changes into another repository whose prod must keep working until the cut-over; nothing here targets that prod. Checked on the testbed with SQ-162. |
 | **Done when** | SQ-166 to SQ-168 are closed and the flow is in `docs/maintainer-guide/bootstrap/onboarding.md`; the testbed run of SQ-162 follows this order. |
-| **Created** | 2026-12-09 |
-| **Type** | feature |
-
-### SQ-172: Migrate an existing state into the test-first flow with the catch-all
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
-| **What** | The owner's test and prod are managed today by another repository's OpenTofu/Terraform state, which must be migrated, not replaced. `bootstrap/README.md` "Take over an existing state" (`moved:generate`, `[[forget]]` rules, `generate-imports --only-creates`) predates the catch-all and the test-first source: `generate/moved.py` pairs a planned delete with a planned create, but a catch-all project is planned as an *import* (`environments/<env>/unmanaged.tf` imports every key of `var.unmanaged`), and every old per-project resource the catch-all does not model (settings, links, user grants, associations, webhooks, views) is unmatched. Make the takeover work for phase 1 (platform, gates, profiles as code; every project in the catch-all), for both cases: the old state uses the same provider (`jdamata/sonarqube`, any version, `registry.terraform.io` or `registry.opentofu.org`), or another provider (mirror, fork). Then write the step-by-step guide for test first, then prod. |
-| **Why** | Owner, 2026-12-09: "I cannot create a new state, need to migrate from the old"; the guide must cover this scenario step by step. |
-| **Links** | parent: SQ-165 |
-| **Notes** | Owner decisions: test first, then prod (SQ-165); catch-all overrides link, group permissions, gate; nothing may be destroyed in SonarQube. Old resources the new code does not model are forgotten (`removed { destroy = false }`), never destroyed. A move into a catch-all address must not be fought by its import block (OpenTofu skips an import whose target is already in state after the move: verify). Terraform state read by OpenTofu: check whether provider addresses need `tofu state replace-provider`, and say so in the guide. The old repository must stop applying before the new one applies; back up the state first (`tofu state pull`). |
-| **Done when** | `mise run moved:generate` on a plan of phase 1 against an old state writes moves into `module.unmanaged…["<key>"]` for old projects of the same provider and forgets the rest it cannot pair (a mode named in the guide), with bootstrap tests for both provider cases; an offline check with the real provider against a stubbed API plans 0 to destroy (or the gap is left to SQ-162 and said so); `bootstrap/README.md` has a numbered guide "Migrate an existing state, test first, then prod" whose every command exists. |
 | **Created** | 2026-12-09 |
 | **Type** | feature |
 
