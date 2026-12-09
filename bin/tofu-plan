@@ -16,4 +16,4 @@ tofu -chdir="$dir" show -no-color plan.tfplan > "$out/plan.txt"
 tofu -chdir="$dir" show -json plan.tfplan > "$dir/plan.json"
 "$root/bin/summary" < "$dir/plan.json" > "$out/summary.md"
 cat "$out/summary.md"
-"$root/bin/project-guard" < "$dir/plan.json"
+"$root/bin/project-guard" < "$dir/plan.json" || { rm -f "$dir/plan.tfplan"; exit 1; }

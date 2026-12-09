@@ -61,7 +61,6 @@ Rules:
 | SQ-130 | Reserved names: a key or name that equals a generated file or a data kind is lost | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-131 | The generated issue form has an empty dropdown and a YAML anchor | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-133 | Rename and delete drop the other blocks of an application or portfolio file | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-134 | A plan the guard refuses stays applicable locally | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-135 | Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-136 | `moved` blocks pile up and break a later create of an old key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-138 | Tests that assert too little or depend on the real repository | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -294,16 +293,6 @@ Rules:
 | **Why** | The next apply deletes the dropped application or portfolio in SonarQube. |
 | **Notes** | Ponytail audit 2026-12-08 (#8), reproduced by the audit; confirmed in `projects.py`. |
 | **Done when** | A test renames a project listed in a two-block view file: both blocks survive, or the tool refuses. |
-
-### SQ-134: A plan the guard refuses stays applicable locally
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | `bin/tofu-plan` writes `plan.tfplan` before `bin/project-guard` runs, and `bin/tofu-apply` applies any plan file. Delete the plan when the guard refuses. |
-| **Why** | `bin/tofu-apply main` after an ignored refusal deletes a project. CI is safe (`needs: plan`). |
-| **Notes** | Ponytail audit 2026-12-08 (#10), Clean sceptical review 2026-12-08 (F8); confirmed by reading `bin/tofu-plan`. |
-| **Done when** | A `tests/bin` case: a refused plan leaves no `plan.tfplan`. |
 
 ### SQ-135: Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag
 

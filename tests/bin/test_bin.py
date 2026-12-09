@@ -154,6 +154,23 @@ def test_apply_needs_a_saved_plan(tmp_path: Path) -> None:
     assert r.returncode == 2 and "no saved plan: run bin/tofu-plan prod first" in r.stderr, r.stderr
 
 
+@pytest.mark.parametrize(("actions", "kept"), [(["update"], True), (["delete"], False)])
+def test_plan_refused_by_the_guard_is_deleted(tmp_path: Path, actions: list[str], kept: bool) -> None:
+    root = fake_repo(tmp_path, backend="")
+    for f in ("summary", "project-guard"):
+        shutil.copy2(BIN / f, root / "bin" / f)
+    plan = json.dumps({"resource_changes": [project("module.t.module.p.sonarqube_project.this", actions)]})
+    fake = tmp_path / "fake"
+    fake.mkdir()
+    (fake / "tofu").write_text('#!/usr/bin/env bash\ndir=${1#-chdir=}\ncase "$2 $*" in\n'
+                               '  plan*) touch "$dir/plan.tfplan" ;;\n  show*-json*) printf "%s" "$PLAN" ;;\nesac\n')
+    (fake / "tofu").chmod(0o755)
+    env = {"PATH": f"{fake}:{REAL_BINS}:{os.environ['PATH']}", "PLAN": plan, "SONAR_TOKEN": "t", "HOME": str(tmp_path)}
+    r = subprocess.run([str(root / "bin/tofu-plan"), "prod"], capture_output=True, text=True, env=env)
+    assert r.returncode == (0 if kept else 1), r.stderr
+    assert (root / "environments/prod/plan.tfplan").exists() == kept
+
+
 def test_require_secrets(tmp_path: Path) -> None:
     root = fake_repo(tmp_path)
     envs = root / "environments"
