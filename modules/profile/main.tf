@@ -34,3 +34,14 @@ resource "sonarqube_qualityprofile_deactivate_rule" "this" {
   key      = sonarqube_qualityprofile.this.key
   rule     = each.key
 }
+
+check "creation_only_inputs" {
+  assert {
+    condition     = sonarqube_qualityprofile.this.parent == null || sonarqube_qualityprofile.this.parent == var.parent
+    error_message = "${var.language}/${var.name}: parent is ${jsonencode(var.parent)} in the file but ${jsonencode(sonarqube_qualityprofile.this.parent)} at creation; the apply ignores it. Change the parent in the UI (Quality Profiles > Change parent), or set the file back."
+  }
+  assert {
+    condition     = sonarqube_qualityprofile.this.is_default == var.is_default
+    error_message = "${var.language}/${var.name}: is_default is ${var.is_default} in the file but ${sonarqube_qualityprofile.this.is_default} in SonarQube; the apply ignores it. Set the default in the UI (Quality Profiles > Set as Default), then make the files match."
+  }
+}

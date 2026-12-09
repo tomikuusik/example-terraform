@@ -678,10 +678,12 @@ CI runs both on every pull request (`checks.yml`). `mise run check -- <name>` ru
   name and refuses to delete these types (`Provided link cannot be deleted`), so deleting the project or the
   link would fail the apply. The scanner sets them (`sonar.links.*`).
 - **Project names.** A project's `name` is set at creation only. Provider 0.16.30 would replace the
-  project, which `prevent_destroy` refuses, so later changes in its file are ignored. Rename it in the UI.
+  project, which `prevent_destroy` refuses, so later changes in its file are ignored; the plan warns while the
+  file and SonarQube differ. Rename it in the UI.
 - **Quality profiles.** A profile is never replaced. Provider 0.16.30 replaces on a `name`, `language` or
   `is_default` change, and a replace deletes its UI-tuned rules and every profile inheriting from it. The importer
-  doesn't read `parent` back either. So `parent` and `is_default` are set at creation only (move the default in the UI), and a changed `name` stops
+  doesn't read `parent` back either. So `parent` and `is_default` are set at creation only (move the default in the UI; the plan warns while the file
+  differs from SonarQube, or for `parent` from its value at creation), and a changed `name` stops
   the plan (rename in the UI first, then in its file). To stop managing a profile, delete its file with its
   `removed` block ([docs/TOOLS.md](docs/TOOLS.md#approve-cleanup)); the file alone plans a destroy, which
   `bin/project-guard` refuses.

@@ -113,3 +113,10 @@ resource "sonarqube_github_binding" "this" {
   monorepo                = var.binding.monorepo ? "true" : "false"
   summary_comment_enabled = var.binding.summary_comment_enabled == null ? null : tostring(var.binding.summary_comment_enabled)
 }
+
+check "creation_only_inputs" {
+  assert {
+    condition     = sonarqube_project.this.name == var.name
+    error_message = "Project ${var.key}: name is \"${var.name}\" in the file but \"${sonarqube_project.this.name}\" in SonarQube; the apply ignores it. Rename the project in the UI (Project Settings > Update Key/Name), or set the file back."
+  }
+}
