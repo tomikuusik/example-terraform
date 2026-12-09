@@ -253,17 +253,17 @@ def test_staged_onboarding(snap: Json, props: Json, tmp_path: Path) -> None:
 
     c, w, addrs = run({"org:one"})
     assert [p.key for p in all_projects(root / "data/projects")] == ["org:one"] and not (root / "data/projects/s42/_team.tf").exists()
-    assert not w["platform"] and (root / "environments/base.tfvars.json").read_text() == base, "the platform data is kept"
-    assert w["paths"] == ["data/applications/app.yaml", "data/projects/s42/org_one.yaml"], ("the waiting view follows its project", w)
-    assert not any(a.startswith("module.platform.") or a.startswith("module.gates.") for a in addrs), addrs
+    assert (root / "environments/base.tfvars.json").read_text() == base, "the platform data is kept"
+    assert w["platform"] and {"data/applications/app.yaml", "data/projects/s42/org_one.yaml"} <= set(w["paths"]), ("the waiting view follows its project; earlier runs stay", w)
+    assert "module.platform.sonarqube_permission_template.default" in addrs and "module.team_s42.module.org_one.sonarqube_project.this" in addrs
     assert "module.team_s42.module.org_one.sonarqube_project.this" in addrs
     (root / "data/projects/s42/org_one.tf").write_text((root / "data/projects/s42/org_one.tf").read_text().replace('"y"', '"y", "hand"'))
 
     c, w, addrs = run({"s42"})
     two = (root / "data/projects/s42/org_two.tf").read_text()
-    assert w["paths"] == ["data/projects/s42/org_two.yaml"] and "local.team" not in two and 'module "org_two"' in two, (w, two)
+    assert "data/projects/s42/org_two.yaml" in w["paths"] and "data/projects/s42/org_one.yaml" in w["paths"] and "local.team" not in two and 'module "org_two"' in two, (w, two)
     assert "    Devs = \"reader\"" in two and '"hand"' in (root / "data/projects/s42/org_one.tf").read_text(), "joins with its own values; the file on disk is kept"
-    assert {a.split(".sonarqube_")[0] for a in addrs} == {"module.team_s42.module.org_two"}, addrs
+    assert {"module.team_s42.module.org_one", "module.team_s42.module.org_two"} <= {a.split(".sonarqube_")[0] for a in addrs}, addrs
 
     with pytest.raises(SystemExit, match="s99"):
         run({"s99"})
@@ -272,3 +272,32 @@ def test_staged_onboarding(snap: Json, props: Json, tmp_path: Path) -> None:
     assert (root / "data/projects/s42/_team.tf").exists() and "local.team.tags" in (root / "data/projects/s42/org_two.tf").read_text(), "FORCE factors the team"
     assert '"hand"' not in (root / "data/projects/s42/org_one.tf").read_text() and w["platform"]
     assert len(all_projects(root / "data/projects")) == len(snap["projects.json"]), "FORCE with no ONBOARD: everything"
+
+
+def test_a_second_run_keeps_the_imports_of_the_first(snap: Json, props: Json, tmp_path: Path) -> None:
+    """SQ-129: written.json and model.json add up over runs; the imports of `main` (staged) and `test` (all) keep every object."""
+    cfg = Config(root=tmp_path)
+    ws = Workspace.of(cfg)
+
+    def run(onboard: str | None, force: bool = False) -> tuple[set[str], set[str]]:
+        onboarding = Onboarding.from_disk(ProjectStore(cfg), onboard, force)
+        Writer(cfg, ws).write(Generator(Snapshot(snap), Settings(), props, onboarding).run(), tmp_path / "r.md", force)
+        w, model = json.loads(ws.written.read_text()), json.loads(ws.model.read_text())
+        tfvars = json.loads((tmp_path / "environments/base.tfvars.json").read_text())
+        return ({a for a, _, _ in planned(model, tfvars, w)}, {a for a, _, _ in planned(model, tfvars)})
+
+    first = run(None)
+    assert any(".team_s42." in a for a in first[0])
+    assert run(None) == first, "a rerun without --force records nothing less"
+
+    run(None, force=True)
+    full = run(None, force=True)
+    for p in ProjectStore(cfg).all():
+        (tmp_path / "data/projects" / p.team / f"{p.path.name}").unlink()
+    ws.written.unlink()
+    ws.model.unlink()
+    run("none")
+    run("org:one")
+    main, test = run("org:two")
+    assert {a for a in full[0] if "org_one" in a or "org_two" in a} <= main, "onboard one, then another: both stay"
+    assert {a for a in full[1] if "org_one" in a or "org_two" in a} <= test

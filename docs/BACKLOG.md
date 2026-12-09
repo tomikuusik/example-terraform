@@ -56,7 +56,6 @@ Rules:
 | SQ-148 | `exclude_standard_groups` and empty role sets leave the template's grants in place | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-149 | Typed wiring between roots, data folders and modules | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-150 | Verify on the testbed what the mock provider cannot show | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
-| SQ-129 | A second `generate` run loses the imports of the first | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | SQ-130 | Reserved names: a key or name that equals a generated file or a data kind is lost | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-133 | Rename and delete drop the other blocks of an application or portfolio file | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-135 | Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -241,16 +240,6 @@ Rules:
 | **Why** | Each is a possible perpetual diff, a replace, or a silent change that `tofu test` with mocks cannot see. |
 | **Notes** | Terraform piece review 2026-12-09 (project, profile F4, gate F2 F3, application F5, portfolio F1 F3 F5, platform F1, env-main F2). Testbed work happens on `experiment` only. Also (Clean sceptical review 2026-12-08 F12): permissions on keys with `:` are created "idempotently" instead of imported. |
 | **Done when** | Each question has a recorded answer, and each confirmed problem an item or a fix. |
-
-### SQ-129: A second `generate` run loses the imports of the first
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![M](badges/size-m.svg) |
-| **What** | `write.py` records in `written.json` and `model.json` only what this run wrote, and `imports.py` builds `imports.tf` from them. A rerun without `--force` writes nothing, so `imports.tf` is rewritten empty; `--onboard a` then `--onboard b` loses a's imports, and a non-main environment gets imports for the last run only. Merge with the previous `written.json` / `model.json` unless `--force`; `reset` already clears them. |
-| **Why** | The next plan wants to create objects that exist: the apply fails or overwrites them. |
-| **Notes** | Ponytail audit 2026-12-08 (#2, #6), reproduced by the audit; confirmed in `write.py`: `written.json` holds only this run's paths. Related: SQ-96 (import addresses from the data files) would remove the dependency on the model. |
-| **Done when** | Tests: generate twice, and onboard two folders in turn; `imports.tf` of `main` and `test` keeps every import. |
 
 ### SQ-130: Reserved names: a key or name that equals a generated file or a data kind is lost
 
@@ -669,5 +658,5 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![M](badges/size-m.svg) |
 | **What** | `generate-imports` builds its model from `.bootstrap/main/derived/model.json`. Read the data files instead: each module block, with `local.team`, `var.gates` and `var.profiles` resolved. |
 | **Why** | An environment adopted later (`mise run bootstrap -- all test`), on another machine, or after hand edits has no model, or one that no longer matches the files: its plan then creates what should be imported. |
-| **Notes** | Found in SQ-94. Today the command stops when the model is missing and the README says to bootstrap `main` first and the other environment before hand edits. `sonar_iac.projects.resolved` and `candidates.named` already resolve most references. |
+| **Notes** | Found in SQ-94. Today the command stops when the model is missing and the README says to bootstrap `main` first and the other environment before hand edits. `sonar_iac.projects.resolved` and `candidates.named` already resolve most references. Since SQ-129 `model.json` accumulates across runs: a data file deleted by hand keeps its import until `--force` or `reset`, and the plan then fails on an import with no configuration. |
 | **Done when** | `generate-imports --env test` gives the same `imports.tf` with the model deleted, and follows a hand-renamed project file; a test covers both. |

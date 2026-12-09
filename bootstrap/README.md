@@ -152,7 +152,8 @@ What a run without `FORCE=1` does:
 - It keeps every file that exists, and writes only what is missing: the projects it adds, their folders, and any
   gate or profile that is new in SonarQube. `environments/base.tfvars.json` gets only the permission sets the
   new projects use.
-- `imports.tf` holds the imports of this run's objects only, so the plan shows them and nothing already managed.
+- `imports.tf` holds the imports of every object onboarded so far, earlier runs included (`written.json` and
+  `model.json` add up; `FORCE=1` or `reset` starts over).
 - A project added to a team folder that exists keeps all its own values: its file uses no `local.team`, so the
   plan changes nothing in SonarQube. A team's `_team.tf` is written only with the folder.
 - An application or portfolio waits until all its projects are onboarded: "Views waiting for projects" in

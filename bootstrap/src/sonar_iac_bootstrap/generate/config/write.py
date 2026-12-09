@@ -1,7 +1,8 @@
 """The writer: a generation's result into the repository as HCL (hcl.py), the environment's main.tf and outputs.tf,
 the folders' generated files, the platform data, the report and needs_rename.csv - never deleting a file. Without
 force, a file that exists is kept (staged onboarding, SQ-83); the workspace's written.json lists what this run
-wrote, for generate-imports."""
+wrote, for generate-imports. Without force, written.json and model.json add to the previous ones (SQ-129): the
+imports of an earlier run stay (a kept file keeps its recorded entry); reset or force starts over."""
 
 import csv
 import json
@@ -10,7 +11,7 @@ import sys
 from pathlib import Path
 
 from sonar_iac import folders
-from sonar_iac.common import keep_history
+from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config
 from sonar_iac.repository import GENERATED, Repository
 from sonar_iac_bootstrap.generate.config.hcl import Layout, module_names, out_file, render
@@ -43,8 +44,11 @@ class Writer:
             (out / rel).write_text(text)
         for f in sorted({p.relative_to(out).as_posix() for p in existing} - set(files) - set(generated)) if force else []:
             result.report.note("Stale files (not written by this run - delete or keep by hand)", f)
+        old_model = json.loads(self.ws.model.read_text()) if not force and self.ws.model.exists() else {}
+        old_written: Json = json.loads(self.ws.written.read_text()) if not force and self.ws.written.exists() else {"platform": False, "paths": []}
+        fresh = {p: d for p, d in model.items() if p not in old_model or (p in objects and objects[p] not in kept)}
         self.ws.model.parent.mkdir(parents=True, exist_ok=True)
-        self.ws.model.write_text(json.dumps(model, indent=1) + "\n")
+        self.ws.model.write_text(json.dumps(old_model | fresh, indent=1) + "\n")
         base, tfvars = cfg.base_file, result.tfvars
         platform = force or not [f for f in existing if f.name not in GENERATED]
         if not platform:
@@ -54,7 +58,8 @@ class Writer:
             shutil.copyfile(base, self.ws.starter_base)
         base.parent.mkdir(parents=True, exist_ok=True)
         base.write_text(json.dumps(tfvars, indent=2) + "\n")
-        self.ws.written.write_text(json.dumps({"platform": platform, "paths": sorted(p for p, f in objects.items() if f not in kept)}, indent=1) + "\n")
+        self.ws.written.write_text(json.dumps({"platform": platform or old_written["platform"],
+                                          "paths": sorted(set(old_written["paths"]) | {p for p, f in objects.items() if f not in kept})}, indent=1) + "\n")
         lines = ["# Generation report", "", "From sonar-iac-bootstrap generate-config. Nothing listed here is changed by OpenTofu.", ""]
         for section, items in sorted(result.report.sections.items()):
             lines += [f"## {section} ({len(items)})", "", *[f"- {i}" for i in items], ""]

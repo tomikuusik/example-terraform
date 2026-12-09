@@ -55,7 +55,7 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     written = json.loads(ws.written.read_text())
     n_projects = sum(1 for k in written["paths"] if k.startswith("data/projects/"))
     n_props = sum(1 for x in snap["projects.json"] if x["key"] in properties)
-    print(f"wrote {len(written['paths'])} objects ({n_projects} projects; {len(onboarding.onboarded)} were on disk; {n_props} in SonarQube have GitHub "
+    print(f"recorded {len(written['paths'])} objects ({n_projects} projects; {len(onboarding.onboarded)} were on disk; {n_props} in SonarQube have GitHub "
           f"properties) under {cfg.data}, platform data {'written' if written['platform'] else 'kept'}: {cfg.base_file}")
     for section, items in sorted(result.report.sections.items()):
         print(f"  {section}: {len(items)}")
