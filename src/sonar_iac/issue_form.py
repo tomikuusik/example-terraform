@@ -16,7 +16,7 @@ from sonar_iac.command import Command
 from sonar_iac.common import Json
 from sonar_iac.config import Config
 from sonar_iac.hcl import literal, modules
-from sonar_iac.issue_actions import ACTIONS, KEEP
+from sonar_iac.issue_actions import ACTIONS, KEEP, RequestError
 from sonar_iac.platform import KEY_PATTERN
 from sonar_iac.repository import Repository
 
@@ -103,13 +103,16 @@ def build_issue_form(d: Json) -> str:
 
 def parse_body(body: str, form: Json) -> Json:
     """The body of an issue opened from the form, as GitHub renders it (`### <label>`, a blank line, the answer),
-    as field id => answer. A heading that is no label of the form belongs to the answer above it."""
+    as field id => answer. A heading that is no label of the form belongs to the answer above it; a label that
+    appears twice is refused, as an answer could otherwise override an earlier one."""
     ids = {field["attributes"]["label"]: field["id"] for field in form.get("body", []) if "id" in field}
     out: Json = {}
     current: str | None = None
     for line in body.replace("\r\n", "\n").split("\n"):
         if line.startswith("### ") and line[4:].strip() in ids:
             current = ids[line[4:].strip()]
+            if current in out:
+                raise RequestError(f"the form label {line[4:].strip()!r} appears twice; remove it from the answers")
             out[current] = ""
         elif current is not None:
             out[current] += line + "\n"

@@ -60,7 +60,6 @@ Rules:
 | SQ-129 | A second `generate` run loses the imports of the first | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | SQ-130 | Reserved names: a key or name that equals a generated file or a data kind is lost | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-131 | The generated issue form has an empty dropdown and a YAML anchor | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
-| SQ-132 | A form label inside an answer overrides the earlier answer | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-133 | Rename and delete drop the other blocks of an application or portfolio file | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-134 | A plan the guard refuses stays applicable locally | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-135 | Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -285,16 +284,6 @@ Rules:
 | **Why** | GitHub likely refuses the form, so the first team cannot be requested through it. |
 | **Notes** | Ponytail audit 2026-12-08 (#4); the anchor and the empty list are confirmed in the committed file. GitHub's behaviour is not checked (SQ-97 runs the flow). |
 | **Done when** | The generated form has no `&` / `*` anchor and no empty `options`; a test checks both. |
-
-### SQ-132: A form label inside an answer overrides the earlier answer
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![XS](badges/size-xs.svg) |
-| **What** | `issue_form.parse` starts a new field at every `### <label>` line, so a "Why?" text with `### Action` / `delete` / `### Project key` / `acme:victim` turns a create into a delete of another project. Refuse a body in which a form label appears twice. |
-| **Why** | The PR does something other than the issue's visible answers say; only PR review catches it. |
-| **Notes** | Ponytail audit 2026-12-08 (#7), reproduced by the audit; confirmed by reading `issue_form.py`. |
-| **Done when** | A test with a repeated label is refused with a clear message. |
 
 ### SQ-133: Rename and delete drop the other blocks of an application or portfolio file
 
