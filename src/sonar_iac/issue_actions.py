@@ -12,7 +12,7 @@ from typing import ClassVar
 from sonar_iac import folders
 from sonar_iac.common import Json
 from sonar_iac.hcl import Ref
-from sonar_iac.projects import FORGET_PLAN, RENAME_PLAN, RESERVED_TEAMS, Project, own_list, put, resolved, service_tag, set_list, set_tag
+from sonar_iac.projects import FORGET_PLAN, RENAME_PLAN, RESERVED_TEAMS, Project, drop_moved_from, own_list, put, resolved, service_tag, set_list, set_tag
 from sonar_iac.rename_project import RenameError, rename
 from sonar_iac.repository import Repository, TeamFolder
 
@@ -146,6 +146,7 @@ class Create(ProjectAction):
             raise RequestError("create needs a project name")
         p.attrs["name"] = name
         edit(p, request, ctx.offers)
+        drop_moved_from(team.moved_file, f"module.{p.module}")
         return written(self.name, key, p, "", ctx)
 
 

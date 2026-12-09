@@ -22,6 +22,7 @@ from sonar_iac.projects import (
     Project,
     append,
     compose,
+    drop_moved_from,
     moved_block,
     read,
     removed_block,
@@ -139,6 +140,7 @@ class ProjectStore:
         attrs = resolved(p.attrs, TeamFolder(p.path.parent).values())
         shared = team.values()
         new = Project(target, team.free_module(p.key), attrs | {f: compose(f, attrs.get(f), shared) for f in FIELDS if f in shared or f in attrs})
+        drop_moved_from(team.moved_file, f"module.{new.module}")
         new.write()
         p.path.unlink()
         return new

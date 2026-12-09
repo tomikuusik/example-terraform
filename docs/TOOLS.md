@@ -141,7 +141,7 @@ ISSUE_JSON='{"action":"create","team":"s4711","key":"my-org:my-repo","name":"My 
 
 | Action | Effect |
 |---|---|
-| create | Writes `data/projects/<team>/<KEY>.tf` (`:` becomes `_`), one `module` block. Each field the team's `_team.tf` sets is `local.team.<field>`; the form's values go over it (`merge` / `concat`). |
+| create | Writes `data/projects/<team>/<KEY>.tf` (`:` becomes `_`), one `module` block. Each field the team's `_team.tf` sets is `local.team.<field>`; the form's values go over it (`merge` / `concat`). A `moved` block in the folder's `moved.tf` leaving the new module's name is dropped (an old key created again). |
 | update | Fields set in the form replace the file's; `group_roles` and profiles merge; tags replace the project's own tags (`sof-` / `service-` tags stay unless their field is set; the Tags field refuses those prefixes); the rest stays. Comments in the file are dropped; the pull request says so. |
 | rename | As [`project:rename`](#projectrename). |
 | move | To `new_team`, as a `project:cleanup` `move` row, but the old team's `service-` tag is dropped and the new team's set; the pull request names any environment that calls only the old team folder (its plan would delete the project). |

@@ -54,7 +54,6 @@ Rules:
 | SQ-155 | The destroy guard misses replaces of applications and portfolios; the bootstrap may reuse a `removed` module name | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-149 | Typed wiring between roots, data folders and modules | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-150 | Verify on the testbed what the mock provider cannot show | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
-| SQ-136 | `moved` blocks pile up and break a later create of an old key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-138 | Tests that assert too little or depend on the real repository | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-139 | Bootstrap details to verify: `moved.py` default, tag case, duplicated import IDs | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-109 | One definition of an environment and one base-plus-environment merge | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
@@ -204,16 +203,6 @@ Rules:
 | **Why** | Each is a possible perpetual diff, a replace, or a silent change that `tofu test` with mocks cannot see. |
 | **Notes** | Terraform piece review 2026-12-09 (project, profile F4, gate F2 F3, application F5, portfolio F1 F3 F5, platform F1, env-main F2). Testbed work happens on `experiment` only. Also (Clean sceptical review 2026-12-08 F12): permissions on keys with `:` are created "idempotently" instead of imported. |
 | **Done when** | Each question has a recorded answer, and each confirmed problem an item or a fix. |
-
-### SQ-136: `moved` blocks pile up and break a later create of an old key
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
-| **What** | Rename `a` to `b`, back to `a`, then move it to another team: creating a new `b` fails with `Moved object still exists`. Drop the `moved` blocks a create conflicts with, and prune those whose source no environment's state holds (the bootstrap can check state; the day-to-day tool cannot, so at least the create case). |
-| **Why** | The check refuses the PR, so nothing is misapplied, but the issue flow is stuck until someone edits `moved.tf` by hand. |
-| **Notes** | Clean sceptical review 2026-12-08 (F9), reproduced by the reviewer. |
-| **Done when** | A test of that sequence creates `b` and passes `tofu validate`. |
 
 ### SQ-138: Tests that assert too little or depend on the real repository
 

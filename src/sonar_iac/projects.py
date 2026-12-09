@@ -176,6 +176,13 @@ def removed_modules(path: Path) -> set[str]:
     return set(re.findall(r"^removed \{\n  from = module\.([\w-]+)$", path.read_text(), re.M)) if path.exists() else set()
 
 
+def drop_moved_from(path: Path, address: str) -> None:
+    """Drop the moved blocks leaving address: a project created there makes it exist again ("Moved object still exists")."""
+    if path.exists():
+        text = re.sub(rf"^moved {{\n  from = {re.escape(address)}\n  to   = [^\n]+\n}}\n\n?", "", path.read_text(), flags=re.M).strip("\n")
+        path.write_text(text + "\n" if text else "")
+
+
 def append(path: Path, block_: str) -> None:
     """Append a moved or removed block. Earlier blocks moving away from its target (a rename back) are dropped:
     that address is in the configuration again, and OpenTofu refuses the plan ("Moved object still exists").

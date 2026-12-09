@@ -203,3 +203,16 @@ def test_the_tags_field_refuses_the_reserved_prefixes(root: Path, subtests: pyte
     for tags in ("sof-2", "pci, service-9"):
         with subtests.test(tags=tags), pytest.raises(RequestError, match="prefixes sof-, service-"):
             apply_request({**WHY, "tags": tags}, at(root))
+
+
+def test_a_create_of_an_old_key_drops_the_moved_block_leaving_it(root: Path) -> None:
+    ask = {"team": "team_x", "key": "my-org:a"}
+    apply_request({**CREATE, **ask, "key": "my-org:a"}, at(root))
+    apply_request({"action": "rename", **ask, "new_key": "my-org:b"}, at(root))
+    apply_request({"action": "rename", "team": "team_x", "key": "my-org:b", "new_key": "my-org:a"}, at(root))
+    apply_request({"action": "move", **ask, "new_team": "team_y"}, at(root))
+    apply_request({**CREATE, "team": "team_x", "key": "my-org:b"}, at(root))
+    moved = (root / "data/projects/team_x/moved.tf").read_text()
+    assert "from = module.my_org_b" not in moved, moved
+    assert (root / "data/projects/team_x/my-org_b.tf").exists()
+    assert not stale(at(root))
