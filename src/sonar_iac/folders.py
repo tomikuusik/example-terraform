@@ -14,6 +14,7 @@ holds in its catch-all map (unmanaged.auto.tfvars.json).
 """
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -22,6 +23,7 @@ from sonar_iac.command import Command
 from sonar_iac.config import Config
 from sonar_iac.hcl import Json, Ref, block, ident, literal, modules
 from sonar_iac.platform import UNMANAGED
+from sonar_iac.projects import Project
 from sonar_iac.repository import Repository
 
 PROVIDER = '''terraform {
@@ -128,17 +130,40 @@ def team_sources(repo: Repository, env: Path) -> dict[str, str]:
     return shared | own
 
 
-def check_unmanaged(repo: Repository) -> None:
-    """ValueError naming the files when a key a root defines (a team folder it runs) is also in its catch-all map."""
+def defined_in_maps(repo: Repository) -> dict[Path, list[Project]]:
+    """Environment root => the projects a team folder it runs defines whose key is also in its catch-all map."""
     sharing = repo.sharing()
-    errors = []
+    out = {}
     for env, keys in repo.unmanaged().items():
         stores = [repo.own(env), *([repo.projects] if env in sharing else [])]
-        for p in (p for s in stores for p in s.all() if p.key in keys):
-            errors.append(f"project key {p.key!r} is in {p.path.relative_to(repo.root).as_posix()} and in "
-                          f"{(env / UNMANAGED).relative_to(repo.root).as_posix()} - drop it from the map (`sonar-iac promote` does)")
+        if found := [p for s in stores for p in s.all() if p.key in keys]:
+            out[env] = found
+    return out
+
+
+def check_unmanaged(repo: Repository) -> None:
+    """ValueError naming the files when a key a root defines (a team folder it runs) is also in its catch-all map."""
+    errors = [f"project key {p.key!r} is in {p.path.relative_to(repo.root).as_posix()} and in "
+              f"{(env / UNMANAGED).relative_to(repo.root).as_posix()} - drop it from the map (`sonar-iac promote` does)"
+              for env, found in defined_in_maps(repo).items() for p in found]
     if errors:
         raise ValueError("; ".join(errors))
+
+
+def write_unmanaged(env: Path, entries: dict[str, Json]) -> None:
+    """Write an environment's catch-all map, keys sorted."""
+    (env / UNMANAGED).write_text(json.dumps({"unmanaged": entries}, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+
+
+def drop_defined(repo: Repository) -> list[Path]:
+    """Remove from each catch-all map the keys a team folder its root runs defines; the maps changed."""
+    maps = repo.unmanaged()
+    changed = []
+    for env, found in defined_in_maps(repo).items():
+        keys = {p.key for p in found}
+        write_unmanaged(env, {k: v for k, v in maps[env].items() if k not in keys})
+        changed.append(env / UNMANAGED)
+    return changed
 
 
 def stale(repo: Repository) -> dict[str, str]:

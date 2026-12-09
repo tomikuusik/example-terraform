@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
-| SQ-159 | Bootstrap: onboard into an environment's own folders, and write the catch-all map | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-161 | How-to for staged onboarding through test | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![S](badges/size-s.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -87,16 +86,6 @@ Rules:
 | **Why** | Lets prod be taken over one team at a time without leaving projects unmanaged, and rehearses every team on test first. |
 | **Notes** | Owner decisions 2026-12-09 in `docs/DECISIONS.md` (marker: guide link; test from its own fetch; rules: group permissions and gate; at promotion what the definition does not set resets). Testbed runs happen on `experiment` only. |
 | **Done when** | SQ-157 to SQ-161 are closed and SQ-162 has run on the testbed; `docs/work/SQ-156/` is deleted. |
-
-### SQ-159: Bootstrap: onboard into an environment's own folders, and write the catch-all map
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | `generate --into <env>` (with `ONBOARD`) writes project files into `environments/<env>/projects/<team>/` from that environment's own fetch, and its `imports.tf`; gates, profiles and the platform stay the shared ones in `data/`. Every `generate` writes `environments/<env>/unmanaged.auto.tfvars.json`: the environment's fetched projects that no data file defines. |
-| **Why** | Test is onboarded from its own raw data; prod's catch-all must list exactly the projects not onboarded yet. |
-| **Notes** | Part of SQ-156. Owner: test's values come from test's fetch. |
-| **Done when** | Tests in `bootstrap/tests/`: `--into test` writes test's own folder and imports from test's snapshot; the map lists exactly the undefined projects, and shrinks after an onboarding. |
 
 ### SQ-161: How-to for staged onboarding through test
 

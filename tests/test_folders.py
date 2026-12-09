@@ -1,9 +1,10 @@
+import json
 from pathlib import Path
 
 import pytest
 
 from sonar_iac import cli
-from sonar_iac.folders import all_files, stale
+from sonar_iac.folders import all_files, drop_defined, stale
 from tests.helpers import at
 
 
@@ -70,6 +71,15 @@ def test_a_key_defined_and_in_the_roots_map_fails_folders_check(root: Path) -> N
     (root / "environments/test/unmanaged.auto.tfvars.json").write_text('{"unmanaged": {"t:x": {"name": "X", "visibility": "private"}}}')
     with pytest.raises(SystemExit, match="'t:x' is in environments/test/projects/own/t_x.tf and in environments/test/unmanaged.auto.tfvars.json"):
         cli.main(["--root", str(root), "folders", "--check"])
+
+
+def test_drop_defined_removes_only_the_keys_the_root_defines(root: Path) -> None:
+    (root / "environments/test/teams.tf").write_text("")
+    m = root / "environments/test/unmanaged.auto.tfvars.json"
+    m.write_text('{"unmanaged": {"t:x": {"name": "X", "visibility": "private"}, "z:z": {"name": "Z", "visibility": "public"}}}')
+    assert drop_defined(at(root)) == [m.parent / "unmanaged.auto.tfvars.json"]
+    assert json.loads(m.read_text()) == {"unmanaged": {"z:z": {"name": "Z", "visibility": "public"}}}
+    assert drop_defined(at(root)) == [], "nothing left to drop"
 
 
 def test_a_key_another_root_defines_may_be_in_a_map(root: Path) -> None:

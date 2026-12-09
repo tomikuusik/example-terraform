@@ -9,10 +9,10 @@ keys sorted. Projects the token could not read are not in the raw data, so not i
 """
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
+from sonar_iac import folders
 from sonar_iac.command import Command
 from sonar_iac.common import Json
 from sonar_iac.config import Config
@@ -40,7 +40,7 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     stores = [ProjectStore(cfg), ProjectStore(cfg, cfg.environment(env) / "projects")]
     data = unmanaged(Snapshot.load(snapshot), {p.key for s in stores for p in s.all()})
     path: Path = cfg.environment(env) / UNMANAGED
-    path.write_text(json.dumps(data, indent=2) + "\n")
+    folders.write_unmanaged(path.parent, data["unmanaged"])
     print(f"wrote {path}: {len(data['unmanaged'])} project(s) no data file defines")
 
 

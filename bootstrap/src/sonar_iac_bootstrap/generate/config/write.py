@@ -101,7 +101,9 @@ class Writer:
 
     def generated(self) -> dict[str, str]:
         """Write the files sonar-iac folders generates, from the object files on disk."""
-        generated = folders.all_files(Repository(self.cfg))
+        repo = Repository(self.cfg)
+        folders.drop_defined(repo)
+        generated = folders.all_files(repo)
         for rel, text in generated.items():
             (self.cfg.root / rel).write_text(text)
         return generated

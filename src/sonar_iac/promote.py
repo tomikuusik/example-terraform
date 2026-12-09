@@ -17,7 +17,6 @@ key another team folder defines. Everything is checked before anything is writte
 """
 
 import argparse
-import json
 import os
 import sys
 from pathlib import Path
@@ -92,7 +91,7 @@ def promote(repo: Repository, env: str, team: str) -> list[Path]:
             p.attrs["source"] = Path(os.path.relpath(repo.cfg.modules / "project", dst.path)).as_posix()
             p.write()
     for e, m in maps.items():
-        (e / UNMANAGED).write_text(json.dumps({"unmanaged": {k: v for k, v in m.items() if k not in keys}}, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+        folders.write_unmanaged(e, {k: v for k, v in m.items() if k not in keys})
         for b in blocks[e]:
             append(e / ROOT_MOVED, b)
         written += [e / UNMANAGED, e / ROOT_MOVED]
