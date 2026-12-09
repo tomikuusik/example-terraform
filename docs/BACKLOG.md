@@ -44,7 +44,6 @@ Rules:
 |---|---|---|---|---|
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
-| SQ-164 | A Backstage TechDocs site in `docs/`, by audience, with quick starts | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -97,18 +96,6 @@ Rules:
 | **Why** | The mock provider cannot show the import, the refresh or the API listing. |
 | **Notes** | Part of SQ-156. Testbed work happens on `experiment` only; merge `refactor` into it first. |
 | **Done when** | Each step's plan summary is recorded under SQ-156's commit; every surprise is filed. |
-
-### SQ-164: A Backstage TechDocs site in `docs/`, by audience, with quick starts
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![L](badges/size-l.svg) |
-| **What** | The docs live in `README.md` (781 lines), `bootstrap/README.md` (929), `docs/TOOLS.md` and three environment READMEs, written for maintainers. There is no `mkdocs.yml` or `catalog-info.yaml`, so no Backstage can publish them, and a team that only wants to change its project or promote it has no page of its own. Move the content into a TechDocs site in `docs/` (`mkdocs.yml` with `techdocs-core`, `catalog-info.yaml` with `backstage.io/techdocs-ref: dir:.`), split by audience: getting started (team, maintainer), a user guide (change, request, move, rename, delete a project, staged onboarding and promotion), a maintainer guide (bootstrap, environments, CI, secrets, cleanup), reference and explanation. Each page starts with a short summary. The READMEs keep a short landing that links into `docs/`. |
-| **Why** | The owner asked for docs that any Backstage can publish, with quick answers first and depth on demand. |
-| **Notes** | Owner request, 2026-12-09. Content moves, it is not copied (one home). `docs/work/` is excluded from the site. Tests that read README sections (`tests/test_layout.py`) follow the content. |
-| **Done when** | `mise run check` builds the site with `mkdocs build --strict` (no broken link or nav entry); `test_layout` reads the moved pages; every top-level README links into `docs/`. |
-| **Created** | 2026-12-09 |
-| **Type** | docs |
 
 ### SQ-151: Dependency updates and the issue-to-PR workflows
 

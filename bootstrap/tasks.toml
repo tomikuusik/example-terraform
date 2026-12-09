@@ -1,6 +1,6 @@
 
 [bootstrap]
-description = "Read-only bootstrap from an existing SonarQube + GitHub: mise run bootstrap -- all|fetch|transform|generate [ENV] (default: main, which generates data/; another environment is only adopted, or onboarded into its own folders with INTO=<env>. sonar-iac-bootstrap --help; bootstrap/README.md)"
+description = "Read-only bootstrap from an existing SonarQube + GitHub: mise run bootstrap -- all|fetch|transform|generate [ENV] (default: main, which generates data/; another environment is only adopted, or onboarded into its own folders with INTO=<env>. sonar-iac-bootstrap --help; docs/maintainer-guide/bootstrap/)"
 run = "uv run sonar-iac-bootstrap"
 
 ["moved:generate"]

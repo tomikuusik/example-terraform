@@ -5,7 +5,7 @@ rewrites the whole block through the writer in `src/sonar_iac/hcl.py`, so its co
 escaped string; a tool that adds, moves or deletes a file then rewrites the folders' generated files (`sonar-iac folders`).
 
  Each tool reads and writes local files only: none calls SonarQube or
-runs OpenTofu. The code is the package `src/sonar_iac`. It stays when [`bootstrap/`](../bootstrap/README.md) is deleted: nothing in it imports
+runs OpenTofu. The code is the package `src/sonar_iac`. It stays when [`bootstrap/`](../maintainer-guide/bootstrap/index.md) is deleted: nothing in it imports
 `sonar_iac_bootstrap`, and ruff enforces that.
 
 Run a tool through its mise task, or as a command of `sonar-iac` from the repository root:
@@ -20,7 +20,7 @@ Each command is a module `src/sonar_iac/<name>.py` with a `COMMAND` that `cli.py
 
 ### Configuration
 
-Only what no other file hard-codes is a key of [`sonar-iac.toml`](../sonar-iac.toml) (it shows each with its
+Only what no other file hard-codes is a key of `sonar-iac.toml` (it shows each with its
 default; `src/sonar_iac/config.py` is the typed definition). Every key is optional; paths are relative to the root.
 The repository's layout (`data/`, `modules/`, `environments/`, `main`, `example`, `.reports/`, `.bootstrap/`, the
 issue form, `ISSUE_JSON` / `ISSUE_BODY`) is fixed: bash, HCL, the workflows and pre-commit use the same paths, so a key
@@ -29,7 +29,7 @@ for it would make Python disagree with them. The file refuses such a key.
 | Key | Default | What it is |
 |---|---|---|
 | `stale_after_days` | `180` | `cleanup:candidates`: a project without an analysis for longer is stale. |
-| `bootstrap_settings` | `bootstrap/bootstrap.yaml` | The bootstrap's settings ([bootstrap/README.md](../bootstrap/README.md#settings)). |
+| `bootstrap_settings` | `bootstrap/bootstrap.yaml` | The bootstrap's settings ([Bootstrap](bootstrap.md#settings)). |
 
 Precedence, highest first:
 
@@ -52,7 +52,7 @@ mise run project:rename -- OLD_KEY NEW_KEY
 ```
 
 Then plan and apply in each environment. The plan shows a move of the project, not a replace. For what the
-tool changes, see [`project:rename`](#projectrename).
+tool changes, see [`project:rename`](tools.md#projectrename).
 
 ### Move or delete many projects at once
 
@@ -67,7 +67,7 @@ tool changes, see [`project:rename`](#projectrename).
 3. Plan and apply each environment: a deleted project is forgotten (its `removed` block), not destroyed. Delete
    the projects listed in `.reports/delete_in_sonarqube.csv` in SonarQube if you want them gone.
 
-Move or delete gates and profiles by hand. For the rules, see [`project:cleanup`](#projectcleanup).
+Move or delete gates and profiles by hand. For the rules, see [`project:cleanup`](tools.md#projectcleanup).
 
 ### Find unused gates, profiles and projects
 
@@ -92,7 +92,7 @@ mise run plan:csv
 ```
 
 Open `.reports/main/plan.csv` and filter the `change` column. For another environment, run
-`mise run tofu:plan -- <env>` and `mise run plan:csv -- <env>`. For the columns, see [`plan:csv`](#plancsv).
+`mise run tofu:plan -- <env>` and `mise run plan:csv -- <env>`. For the columns, see [`plan:csv`](tools.md#plancsv).
 
 ## Reference
 
@@ -100,13 +100,13 @@ Open `.reports/main/plan.csv` and filter the `change` column. For another enviro
 |---|---|---|---|
 | `folders` | `mise run folders` (`--check` in `bin/check`) | The object files of each data folder and of `environments/<env>/projects/<team>` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `teams.tf` of `environments/main` and of every environment that has one, such as `test` (one `module "team_<folder>"` per `data/projects` folder and per folder of the root's own `projects/`; a team in both fails). Fails on a key a root defines and holds in its `unmanaged.auto.tfvars.json` |
 | `issue-form` | `mise run issue-form` (`--check` in `bin/check`) | `permission_sets`, `project_key_pattern` in the platform data (`environments/base.tfvars.json` + `environments/main`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
-| `issue` | `bin/issue-request` (`issue-to-pr.yml`) | The issue's body (`$ISSUE_BODY`) read with the committed form, or its answers as JSON (`$ISSUE_JSON`) | See [`issue`](#issue). With `--pull-request DIR`, the pull request's `title` and `body.md`. |
+| `issue` | `bin/issue-request` (`issue-to-pr.yml`) | The issue's body (`$ISSUE_BODY`) read with the committed form, or its answers as JSON (`$ISSUE_JSON`) | See [`issue`](tools.md#issue). With `--pull-request DIR`, the pull request's `title` and `body.md`. |
 | `rename` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/`, each environment's `project_key_pattern` | The renamed file and module, the views listing the key, a `moved` block in the team folder's `moved.tf` |
-| `promote` | `mise run project:promote -- ENV TEAM` | `environments/ENV/projects/TEAM`, every `environments/*/unmanaged.auto.tfvars.json`, each root's `unmanaged_rules` and platform data | See [`project:promote`](#projectpromote). |
+| `promote` | `mise run project:promote -- ENV TEAM` | `environments/ENV/projects/TEAM`, every `environments/*/unmanaged.auto.tfvars.json`, each root's `unmanaged_rules` and platform data | See [`project:promote`](tools.md#projectpromote). |
 | `cleanup` | `mise run project:cleanup -- FILE` | A decisions CSV, `data/projects/`, views | Moved or deleted project files, `moved` blocks in `environments/<env>/moved_projects.tf`, a `removed` block per deleted project in its team folder's `moved.tf`, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` (`key`, `name`) |
 | `candidates` | `mise run cleanup:candidates` | `data/`, `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` |
-| `cleanup-issues` | `bin/cleanup-scan` (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup-issues`](#cleanup-issues). |
-| `approve-cleanup` | `bin/cleanup-request` (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `data/`, `environments/` | See [`approve-cleanup`](#approve-cleanup). |
+| `cleanup-issues` | `bin/cleanup-scan` (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup-issues`](tools.md#cleanup-issues). |
+| `approve-cleanup` | `bin/cleanup-request` (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `data/`, `environments/` | See [`approve-cleanup`](tools.md#approve-cleanup). |
 | `plan-csv` | `mise run plan:csv [-- ENV]` | Your `environments/<env>/plan.json` (default `main`) | `.reports/<env>/plan.csv` |
 | `common.py` | — | — | `Json`, YAML in, report history |
 | `repository.py` | — | — | The objects every tool works through: `Repository` (the configured paths, the environments and their platform data, the environments' `moved` blocks), `ProjectStore` (find, read, write, new, move, delete a project file) and `TeamFolder` (`_team.tf`, the folder's files and names) |
@@ -135,9 +135,9 @@ ISSUE_JSON='{"action":"create","team":"s4711","key":"my-org:my-repo","name":"My 
 
 | Action | Effect |
 |---|---|
-| create | Refuses a key in an environment's `unmanaged.auto.tfvars.json`: it exists in SonarQube; onboard it with the bootstrap and [`project:promote`](#projectpromote). Writes `data/projects/<team>/<KEY>.tf` (`:` becomes `_`), one `module` block. Each field the team's `_team.tf` sets is `local.team.<field>`; the form's values go over it (`merge` / `concat`). A `moved` block in the folder's `moved.tf` leaving the new module's name is dropped (an old key created again). |
+| create | Refuses a key in an environment's `unmanaged.auto.tfvars.json`: it exists in SonarQube; onboard it with the bootstrap and [`project:promote`](tools.md#projectpromote). Writes `data/projects/<team>/<KEY>.tf` (`:` becomes `_`), one `module` block. Each field the team's `_team.tf` sets is `local.team.<field>`; the form's values go over it (`merge` / `concat`). A `moved` block in the folder's `moved.tf` leaving the new module's name is dropped (an old key created again). |
 | update | Fields set in the form replace the file's; `group_roles` and profiles merge; tags replace the project's own tags (`sof-` / `service-` tags stay unless their field is set; the Tags field refuses those prefixes); the rest stays. Comments in the file are dropped; the pull request says so. |
-| rename | As [`project:rename`](#projectrename). |
+| rename | As [`project:rename`](tools.md#projectrename). |
 | move | To `new_team`, as a `project:cleanup` `move` row, but the old team's `service-` tag is dropped and the new team's set; the pull request names any environment that calls only the old team folder (its plan would delete the project). |
 | delete | Deletes the file and the key in applications and portfolios, and appends `removed { from = module.<module>  lifecycle { destroy = false } }` to the team folder's `moved.tf`: each environment's plan forgets the project (it stays in SonarQube). A later project in the folder never takes that module name. |
 | team | Writes `data/projects/<team_name>/_team.tf`: the form's gate, profiles, tags, `sof_code` / `service_id` and group permissions as `local.team`, which every project created there uses; a folder `s<N>` also gets the tag `service-<N>`. The folder must not exist. |

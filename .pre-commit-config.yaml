@@ -13,6 +13,12 @@ repos:
         entry: bin/check folders
         pass_filenames: false
         files: ^(data/|environments/[^/]+/projects/|environments/[^/]+/teams\.tf|src/sonar_iac/(folders|hcl)\.py)
+      - id: docs
+        name: docs site builds, every link resolves
+        language: system
+        entry: bin/check docs
+        pass_filenames: false
+        files: ^(docs/|mkdocs\.yml$)
       - id: ruff
         name: ruff (unused names, import order, sonar_iac never imports sonar_iac_bootstrap)
         language: system

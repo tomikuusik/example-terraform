@@ -20,6 +20,11 @@ includes = ["bootstrap/tasks.toml"]
 description = "Regenerate the issue form dropdowns from the platform data (environments/base.tfvars.json + environments/main) and the module names in data/"
 run = "uv run sonar-iac issue-form"
 
+[tasks."docs:serve"]
+description = "Serve the TechDocs site with live reload on http://127.0.0.1:8000 (mkdocs, techdocs-core); bin/check docs builds it strictly"
+run = "uv run mkdocs serve"
+env = { NO_MKDOCS_2_WARNING = "1" }
+
 [tasks.folders]
 description = "Rewrite each data folder's variables.tf, outputs.tf, terraform.tf and each root's teams.tf from the object files (after adding, renaming or deleting one, or a team folder)"
 run = "uv run sonar-iac folders"

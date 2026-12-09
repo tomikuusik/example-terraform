@@ -1,0 +1,15 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: sonarqube-iac
+  title: SonarQube configuration as code
+  description: Manages a SonarQube instance with OpenTofu from data files, through pull requests.
+  annotations:
+    backstage.io/techdocs-ref: dir:.
+  tags:
+    - sonarqube
+    - opentofu
+spec:
+  type: service
+  lifecycle: production
+  owner: sonarqube-maintainers

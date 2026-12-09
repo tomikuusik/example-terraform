@@ -2,6 +2,17 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: the docs site (SQ-164)
+
+| Decision | Why |
+|---|---|
+| The docs are a MkDocs site in `docs/` with only `techdocs-core` as plugin, and `catalog-info.yaml` uses `backstage.io/techdocs-ref: dir:.`. | That is what every Backstage's TechDocs builder runs; no theme or plugin of our own to install. |
+| Content moved out of `README.md`, `bootstrap/README.md`, `docs/TOOLS.md` and the environment READMEs; those READMEs now only link into `docs/`. | One home per topic. MkDocs reads only `docs_dir`, so a page left outside would not be published. |
+| Pages are grouped by audience (getting started, user guide, maintainer guide) and by kind (reference, explanation); each starts with a short summary. | Teams find their tasks without the maintainer material; the summary answers the quick question, the sections below go deep. |
+| `bin/check docs` builds the site with `--strict` and anchor validation. | A moved heading or a missing nav entry breaks links silently otherwise. |
+| `mkdocs-techdocs-core` is a dependency group (`docs`) installed by default. | CI's image runs `uv sync --frozen`, so the check needs it there too. |
+| `catalog-info.yaml`'s `spec.owner` is the placeholder `sonarqube-maintainers`. | The owning group is the adopter's; Backstage accepts any reference. |
+
 ## 2026-12-09: own folders, promote and onboarding into test (SQ-158, SQ-159)
 
 | Decision | Why |
@@ -162,7 +173,7 @@ The owner's decision is above (2026-12-08, environments `main` and `test`). How 
 
 ## 2026-12-08: one repository layout (SQ-90, branch `refactor`)
 
-The layout and the rule of each folder: README, [Repository layout](../README.md#repository-layout). A test
+The layout and the rule of each folder: README, [Repository layout](reference/layout.md). A test
 (`tests/test_layout.py`) fails when a tracked top-level entry or a `bin/` script is missing from it.
 
 | Move or decision | Why |

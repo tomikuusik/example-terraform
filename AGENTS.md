@@ -1,12 +1,12 @@
 # AGENTS.md
 
 `sonarqube-iac-example`: OpenTofu manages a SonarQube instance from HCL data files (the source of truth, edited by
-hand or via issue → PR), bootstrapped once, read-only, from an existing instance and GitHub. User docs: [README.md](README.md).
+hand or via issue → PR), bootstrapped once, read-only, from an existing instance and GitHub. Docs: [docs/](docs/index.md), a TechDocs site (`mkdocs.yml`).
 
 **Test repository**: no production instance or data. Agents may run anything, here and in
 [`../sonarqube-iac-testbed`](../sonarqube-iac-testbed) and against its instance: `tofu plan` / `apply` / `import` /
 `state`, `mise run bootstrap`, the testbed's own tasks. Branch `experiment` (and branches off it) uses the testbed;
-`main` never refers to it. How: [bootstrap/README.md](bootstrap/README.md#bootstrap-against-the-testbed).
+`main` never refers to it. How: [Bootstrap against the testbed](docs/maintainer-guide/bootstrap/operations.md#bootstrap-against-the-testbed).
 
 - **Blind to the testbed.** Use only its instance (through the API, as a real admin would), its credentials, the
   commands in that guide, and its fake GitHub files `seed/out/github/*.json`. Never read its code, docs or other
@@ -16,7 +16,7 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
 
 - Environments: `main` and `test` share `data/`; every command that touches one instance takes the environment
   (`main` by default), and only `main`'s bootstrap writes `data/`
-  ([README](README.md#work-with-the-environments)).
+  ([Work with the environments](docs/maintainer-guide/environments.md)).
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
 - Checks: `mise run check` (`bin/check`: generated files up to date, ruff, mypy, shellcheck, actionlint, hadolint,
   `tofu fmt`, `tofu validate`, `tofu test`) and `mise run tools:test` (`bin/test`: pytest, `tests/` and
@@ -53,8 +53,8 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
 - End of a task: what changed (commits), what was checked, what was not and its risk, what waits on the user.
 
 More detail, read as needed:
-- [README.md](README.md): layout, project file format, precedence, day-to-day operations
-- [docs/TOOLS.md](docs/TOOLS.md): day-to-day tools, `sonar-iac` (issue form, rename, cleanup, plan CSV)
-- [bootstrap/README.md](bootstrap/README.md): bootstrap tutorial, takeover, GitHub integration, reports, move rules, decommission
+- [docs/](docs/index.md): the docs site, by audience: `getting-started/`, `user-guide/` (teams), `maintainer-guide/`
+  (bootstrap, environments, CI, secrets, cleanup), `reference/` (layout, data files, tools, scripts, limits),
+  `explanation/`. A page starts with a short summary; content has one home, `mkdocs build --strict` checks links
 - [docs/BACKLOG.md](docs/BACKLOG.md): open work. Check it first, file what you find
 - [docs/DECISIONS.md](docs/DECISIONS.md): decisions agents made without asking; add yours when working autonomously

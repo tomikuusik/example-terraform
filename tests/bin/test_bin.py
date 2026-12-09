@@ -340,7 +340,7 @@ def test_in_image_needs_an_engine(tmp_path: Path) -> None:
 def test_check_lists_and_refuses_an_unknown_name() -> None:
     listed = subprocess.run([str(BIN / "check"), "--list"], capture_output=True, text=True, check=True).stdout
     assert [line.split("\t")[0] for line in listed.splitlines()] == [
-        "issue-form", "folders", "ruff", "mypy", "shellcheck", "actionlint", "hadolint", "same-root-files", "tf-file-layout", "tofu-fmt", "tofu-validate", "tofu-test"]
+        "issue-form", "folders", "ruff", "mypy", "shellcheck", "actionlint", "hadolint", "same-root-files", "tf-file-layout", "tofu-fmt", "tofu-validate", "tofu-test", "docs"]
     r = subprocess.run([str(BIN / "check"), "nope"], capture_output=True, text=True)
     assert r.returncode == 2 and "no check named nope" in r.stderr
 

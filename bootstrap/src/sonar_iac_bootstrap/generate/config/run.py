@@ -57,7 +57,7 @@ class Generator:
                      "give it Browse on every project and fetch again")
         if bad := self.snap.get("unreadable_bindings.json", {}):
             sys.exit(f"{len(bad)} project binding(s) the token cannot read ({', '.join(f'{k}: {v}' for k, v in list(bad.items())[:3])}, ...): "
-                     "use an admin's user token and fetch again (bootstrap/README.md, Troubleshooting)")
+                     "use an admin's user token and fetch again (docs/maintainer-guide/troubleshooting.md)")
         folders = self.select(gates, profiles, conventions)
         self.emit(folders)
         self.report.note("Folders", f"{len(folders.get(CLEANUP, []))} in {CLEANUP}, {len(folders.get(CONFLICT, []))} in {CONFLICT}, {len(folders.get(UNOWNED, []))} in {UNOWNED}, "

@@ -11,7 +11,7 @@ mise run cleanup:candidates -- --usage usage.json   # + projects, from SonarQube
 ```
 
 Writes `.reports/candidates.json` (`candidates`, `exempt`). A suggestion, never a decision. Rules:
-[tools/README.md](../tools/README.md) (`cleanup:candidates`).
+tools/README.md (`cleanup:candidates`).
 
 | Kind | Rule | Source |
 |---|---|---|

@@ -1,4 +1,4 @@
-"""No comment in any tracked file outside the Markdown docs: the explanation lives in the docs (README.md#checks)."""
+"""No comment in any tracked file outside the Markdown docs: the explanation lives in the docs (docs/reference/scripts.md#checks)."""
 
 import io
 import re
