@@ -415,7 +415,7 @@ After the first apply after a bootstrap, delete `environments/<env>/imports.tf` 
 Instead of `TF_VAR_secured_settings` and `TF_VAR_alm_secrets`, an environment can commit its secrets in
 `environments/<env>/secrets.enc.json`, encrypted with [SOPS](https://getsops.io) and an
 [age](https://age-encryption.org) key. `bin/tofu-check` and `bin/tofu-plan` decrypt it to `secrets.auto.tfvars.json` (git-ignored),
-which OpenTofu reads like any `*.auto.tfvars.json`, and deletes it when it ends. The values in it win over
+which OpenTofu reads like any `*.auto.tfvars.json`, and delete it when they end (only a file they decrypted; a hand-made one stays). The values in it win over
 the `TF_VAR_*` variables. `terraform.auto.tfvars.json` stays plain: OpenTofu can't read encrypted values,
 and the bootstrap rewrites that file.
 

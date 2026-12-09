@@ -429,3 +429,41 @@ def test_decrypt_secrets(tmp_path: Path) -> None:
     (tmp_path / "secrets.auto.tfvars.json").unlink()
     subprocess.run(decrypt, check=True)
     assert not (tmp_path / "secrets.auto.tfvars.json").exists(), "no encrypted file, nothing written"
+
+
+def logging_tool(directory: Path, name: str, body: str = "") -> None:
+    tool = directory / name
+    tool.write_text(f'#!/usr/bin/env bash\necho "$0 $*" >> "$ARGV_LOG"\n{body}')
+    tool.chmod(0o755)
+
+
+def test_no_secret_value_reaches_an_argv(tmp_path: Path) -> None:
+    root = fake_repo(tmp_path, backend="")
+    (root / "environments/base.tfvars.json").write_text(json.dumps({"secured_setting_keys": ["a.secured"]}))
+    real_jq = shutil.which("jq", path=REAL_BINS)
+    assert real_jq
+    fake = tmp_path / "fake"
+    fake.mkdir()
+    logging_tool(fake, "jq", f'exec "{real_jq}" "$@"\n')
+    logging_tool(fake, "tofu")
+    logging_tool(fake, "curl", 'echo \'{"components": [], "measures": []}\'\ncat >> "$ARGV_LOG.stdin"\n')
+    env = {"PATH": f"{fake}:{os.environ['PATH']}", "SONAR_TOKEN": "TOKEN-VALUE", "SONAR_HOST": "https://sq/", "HOME": str(tmp_path),
+           "ARGV_LOG": str(tmp_path / "argv"), "TF_VAR_secured_settings": json.dumps({"a.secured": "SECRET-A"}), "TF_VAR_alm_secrets": "{}"}
+    assert subprocess.run([str(root / "bin/tofu-check"), "prod"], capture_output=True, text=True, env=env).returncode == 0
+    assert subprocess.run([str(USAGE)], capture_output=True, text=True, env=env).returncode == 0
+    argv = (tmp_path / "argv").read_text()
+    assert "jq" in argv and "curl" in argv and "SECRET-A" not in argv and "TOKEN-VALUE" not in argv, argv
+    assert "TOKEN-VALUE" in (tmp_path / "argv.stdin").read_text()
+
+
+def test_a_hand_made_secrets_file_survives(tmp_path: Path) -> None:
+    root = fake_repo(tmp_path, backend="")
+    fake = tmp_path / "fake"
+    fake.mkdir()
+    logging_tool(fake, "tofu")
+    secrets = root / "environments/prod/secrets.auto.tfvars.json"
+    secrets.write_text(json.dumps({"secured_settings": {}, "alm_secrets": {}}))
+    env = {"PATH": f"{fake}:{REAL_BINS}:{os.environ['PATH']}", "SONAR_TOKEN": "t", "HOME": str(tmp_path), "ARGV_LOG": str(tmp_path / "argv")}
+    r = subprocess.run([str(root / "bin/tofu-check"), "prod"], capture_output=True, text=True, env=env)
+    assert r.returncode == 0, r.stderr
+    assert secrets.exists()

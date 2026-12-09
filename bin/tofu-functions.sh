@@ -60,6 +60,7 @@ decrypt_secrets() {
   [[ -f $1/secrets.enc.json ]] || return 0
   [[ -n ${SOPS_AGE_KEY:-} || -n ${SOPS_AGE_KEY_FILE:-} || -f ${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/sops/age/keys.txt ]] \
     || die "$1/secrets.enc.json needs an age key: SOPS_AGE_KEY or SOPS_AGE_KEY_FILE"
+  secrets_file=$1/secrets.auto.tfvars.json
   sops decrypt --output "$1/secrets.auto.tfvars.json" "$1/secrets.enc.json"
 }
 
@@ -84,13 +85,18 @@ require_secrets() {
   alm=$(secret_value "$1" alm_secrets)
   jq -e 'type == "object"' <<<"$secured" >/dev/null 2>&1 || die "secured_settings is not a JSON object (TF_VAR_secured_settings or secrets.enc.json)"
   jq -e 'type == "object"' <<<"$alm" >/dev/null 2>&1 || die "alm_secrets is not a JSON object (TF_VAR_alm_secrets or secrets.enc.json)"
-  problems=$(jq -nr --argjson b "$base" --argjson e "$own" --argjson s "$secured" --argjson a "$alm" '
-    ($e.secured_setting_keys // $b.secured_setting_keys // []) as $keys
+  problems=$(jq -nr --argjson b "$base" --argjson e "$own" --slurpfile s <(printf '%s' "$secured") --slurpfile a <(printf '%s' "$alm") '
+    $s[0] as $s | $a[0] as $a
+    | ($e.secured_setting_keys // $b.secured_setting_keys // []) as $keys
     | ((($b.alm // {}) + ($e.alm // {})) | with_entries(select(.value != null and .value.managed != false)) | keys) as $managed
     | ($keys - ($s | keys) | map("secured_settings[\"\(.)\"]"))
       + [$managed[] as $k | ("client_secret", "private_key") as $f | select(($a[$k][$f] // "") == "") | "alm_secrets[\"\($k)\"].\($f)"]
     | .[]')
   [[ -z $problems ]] || die "secrets missing (TF_VAR_secured_settings, TF_VAR_alm_secrets or secrets.enc.json): $(paste -sd ' ' <<<"$problems")"
+}
+
+remove_decrypted_secrets() {
+  [[ -z ${secrets_file:-} ]] || rm -f "$secrets_file"
 }
 
 tofu_init() {

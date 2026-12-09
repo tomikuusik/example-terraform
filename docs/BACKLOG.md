@@ -62,7 +62,6 @@ Rules:
 | SQ-109 | One definition of an environment and one base-plus-environment merge | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-110 | Trim `sonar-iac.toml` to the keys the whole repository honours | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-111 | Make the image reproducible and cheaper to build | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| SQ-112 | Secret values on command lines, and a hand-made secrets file deleted | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-113 | Secrets in pull-request plans: who can read the admin token | ![decision](badges/decision.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-114 | `sonar-iac cleanup` regenerates every folder after each move | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-115 | The bootstrap is not deletable as one folder | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
@@ -294,16 +293,6 @@ Rules:
 | **Why** | "Every download is checked against a checksum" detects corruption, not a replaced release; any Python edit rebuilds the dependency layer; the README example leaves root-owned files. |
 | **Notes** | Maintainability review 2026-12-08 (M3), Sceptical review 2026-12-08 (#14). Building once and reusing the image from a registry is SQ-128 (an owner decision). |
 | **Done when** | `hadolint` passes; a test fails when an `ARG` hash is missing; editing `src/` leaves the dependency layer cached. |
-
-### SQ-112: Secret values on command lines, and a hand-made secrets file deleted
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
-| **What** | Feed decrypted secrets to jq through stdin or a file descriptor, not `--argjson` (`bin/tofu-functions.sh`); `bin/sonar-usage` passes the token with `curl --config -`; `bin/tofu-check` and `bin/tofu-plan` delete `secrets.auto.tfvars.json` only if `decrypt_secrets` wrote it. |
-| **Why** | A value on argv is visible to every process on the runner and contradicts the scripts' own claim; a hand-made file that `secret_value` supports is silently destroyed. |
-| **Notes** | Maintainability review 2026-12-08 (M5). |
-| **Done when** | A test runs the scripts with a fake `jq`/`curl` that logs argv: no value appears; a hand-made `secrets.auto.tfvars.json` survives `bin/tofu-check`. |
 
 ### SQ-113: Secrets in pull-request plans: who can read the admin token
 

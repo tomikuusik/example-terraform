@@ -6,7 +6,7 @@ shopt -s nullglob
 require_env SONAR_HOST SONAR_TOKEN
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-get() { curl -sSf --retry 3 --get -u "$SONAR_TOKEN:" "${SONAR_HOST%/}/api/$1" "${@:2}"; }
+get() { printf 'user = "%s:"\n' "$SONAR_TOKEN" | curl -sSf --retry 3 --get --config - "${SONAR_HOST%/}/api/$1" "${@:2}"; }
 
 p=1
 while :; do
