@@ -140,3 +140,28 @@ run "missing_alm_secret" {
   }
   expect_failures = [sonarqube_alm_github.this]
 }
+
+run "optional_inputs_null" {
+  command = plan
+  variables {
+    settings             = null
+    multi_settings       = null
+    field_settings       = null
+    secured_setting_keys = null
+    alm                  = null
+    secured_settings     = null
+    alm_secrets          = null
+  }
+  assert {
+    condition     = length(sonarqube_setting.this) == 0 && length(sonarqube_secured_setting.this) == 0 && length(sonarqube_alm_github.this) == 0 && output.alm_keys == []
+    error_message = "null: the empty default, nothing managed"
+  }
+}
+
+run "project_key_pattern" {
+  command = plan
+  variables {
+    project_key_pattern = "^[a-z"
+  }
+  expect_failures = [var.project_key_pattern]
+}

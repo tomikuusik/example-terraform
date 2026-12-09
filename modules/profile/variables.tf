@@ -1,12 +1,23 @@
-
 variable "name" {
-  description = "Profile name."
+  description = "Profile name, without \"/\"."
   type        = string
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.name)) > 0 && !strcontains(var.name, "/")
+    error_message = "Profile name '${var.name}': not empty, no \"/\"."
+  }
 }
 
 variable "language" {
   description = "Language key, e.g. java."
   type        = string
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z0-9_+-]+$", var.language))
+    error_message = "Profile ${var.name}: language '${var.language}' is not a language key (lower-case letters, digits, _ + -)."
+  }
 }
 
 variable "parent" {
@@ -24,9 +35,14 @@ variable "is_default" {
 
 variable "editors" {
   description = "Groups and users that may edit the profile besides admins."
-  type        = object({ groups = optional(list(string), []), users = optional(list(string), []) })
+  type        = object({ groups = optional(set(string), []), users = optional(set(string), []) })
   default     = {}
   nullable    = false
+
+  validation {
+    condition     = alltrue([for e in concat(tolist(var.editors.groups), tolist(var.editors.users)) : length(trimspace(e)) > 0])
+    error_message = "${var.language}/${var.name}: an editor group or login is empty."
+  }
 }
 
 variable "activate" {
@@ -38,6 +54,10 @@ variable "activate" {
   validation {
     condition     = alltrue([for k, r in var.activate : can(regex("^[A-Za-z0-9_-]+:\\S+$", k)) && (r.severity == null ? true : contains(["INFO", "MINOR", "MAJOR", "CRITICAL", "BLOCKER"], r.severity))])
     error_message = "${var.language}/${var.name}: activate takes <repository>:<rule> keys and a severity of INFO, MINOR, MAJOR, CRITICAL or BLOCKER."
+  }
+  validation {
+    condition     = alltrue(flatten([for r in values(var.activate) : [for k, v in r.params : length(regexall("[;=]", "${k}${v}")) == 0]]))
+    error_message = "${var.language}/${var.name}: a rule param name or value contains ; or = (the provider sends params as k=v;k=v)."
   }
 }
 
@@ -63,7 +83,7 @@ variable "cleanup_exempt" {
   default     = null
 
   validation {
-    condition     = var.cleanup_exempt == null || can(regex("^\\S.* until \\d{4}-\\d{2}-\\d{2}$", var.cleanup_exempt))
-    error_message = "cleanup_exempt must be \"<reason> until <YYYY-MM-DD>\"."
+    condition     = var.cleanup_exempt == null || can(formatdate("YYYY", "${regex("^\\S.* until (\\d{4}-\\d{2}-\\d{2})$", var.cleanup_exempt)[0]}T00:00:00Z"))
+    error_message = "cleanup_exempt must be \"<reason> until <YYYY-MM-DD>\", with a date that exists."
   }
 }

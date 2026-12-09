@@ -174,3 +174,102 @@ run "cleanup_exempt" {
   }
   expect_failures = [var.cleanup_exempt]
 }
+
+run "cleanup_exempt_date" {
+  command = plan
+  variables {
+    cleanup_exempt = "audit until 2026-02-30"
+  }
+  expect_failures = [var.cleanup_exempt]
+}
+
+run "name_empty" {
+  command = plan
+  variables {
+    name = ""
+  }
+  expect_failures = [var.name]
+}
+
+run "tag_empty" {
+  command = plan
+  variables {
+    tags = ["team1", " - "]
+  }
+  expect_failures = [var.tags]
+}
+
+run "profile_null" {
+  command = plan
+  variables {
+    quality_profiles = { java = null }
+  }
+  expect_failures = [var.quality_profiles]
+}
+
+run "multi_setting_key" {
+  command = plan
+  variables {
+    multi_settings = { "other.a" = ["1"] }
+  }
+  expect_failures = [var.multi_settings]
+}
+
+run "field_setting_key" {
+  command = plan
+  variables {
+    field_settings = { "other.a" = [{ a = "1" }] }
+  }
+  expect_failures = [var.field_settings]
+}
+
+run "link_url" {
+  command = plan
+  variables {
+    links = { Runbook = "wiki/runbook" }
+  }
+  expect_failures = [var.links]
+}
+
+run "link_name" {
+  command = plan
+  variables {
+    links = { " " = "https://x" }
+  }
+  expect_failures = [var.links]
+}
+
+run "new_code_period_values" {
+  command = plan
+  variables {
+    new_code_period = { type = "PREVIOUS_VERSION" }
+  }
+  assert {
+    condition     = sonarqube_new_code_periods.this[0].type == "PREVIOUS_VERSION"
+    error_message = "PREVIOUS_VERSION takes no value"
+  }
+}
+
+run "new_code_period_days" {
+  command = plan
+  variables {
+    new_code_period = { type = "NUMBER_OF_DAYS", value = "thirty" }
+  }
+  expect_failures = [var.new_code_period]
+}
+
+run "new_code_period_branch" {
+  command = plan
+  variables {
+    new_code_period = { type = "REFERENCE_BRANCH" }
+  }
+  expect_failures = [var.new_code_period]
+}
+
+run "new_code_period_previous_version_value" {
+  command = plan
+  variables {
+    new_code_period = { type = "PREVIOUS_VERSION", value = "1.0" }
+  }
+  expect_failures = [var.new_code_period]
+}

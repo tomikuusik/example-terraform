@@ -2,6 +2,7 @@
 variable "key" {
   description = "Project key."
   type        = string
+  nullable    = false
 
   validation {
     condition     = can(regex(var.conventions.key_pattern, var.key))
@@ -12,6 +13,12 @@ variable "key" {
 variable "name" {
   description = "Project name, set at creation only."
   type        = string
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.name)) > 0
+    error_message = "Project ${var.key}: the name is empty."
+  }
 }
 
 variable "visibility" {
@@ -37,6 +44,11 @@ variable "quality_profiles" {
   type        = map(string)
   default     = {}
   nullable    = false
+
+  validation {
+    condition     = alltrue([for v in values(var.quality_profiles) : v != null && try(length(trimspace(v)) > 0, false)])
+    error_message = "Project ${var.key}: quality_profiles has a null or empty profile for ${join(", ", [for k, v in var.quality_profiles : k if v == null || try(length(trimspace(v)) == 0, true)])}."
+  }
 }
 
 variable "conventions" {
@@ -55,6 +67,11 @@ variable "tags" {
   type        = list(string)
   default     = []
   nullable    = false
+
+  validation {
+    condition     = alltrue([for t in var.tags : can(regex("[A-Za-z0-9]", t))])
+    error_message = "Project ${var.key}: a tag without a letter or digit normalises to nothing: ${jsonencode([for t in var.tags : t if !can(regex("[A-Za-z0-9]", t))])}."
+  }
 }
 
 variable "group_roles" {
@@ -104,7 +121,7 @@ variable "settings" {
   nullable    = false
 
   validation {
-    condition     = alltrue([for s in concat(keys(var.settings), keys(var.multi_settings), keys(var.field_settings)) : startswith(s, "sonar.")])
+    condition     = alltrue([for s in keys(var.settings) : startswith(s, "sonar.")])
     error_message = "Project ${var.key}: setting keys must start with 'sonar.'."
   }
   validation {
@@ -118,6 +135,11 @@ variable "multi_settings" {
   type        = map(list(string))
   default     = {}
   nullable    = false
+
+  validation {
+    condition     = alltrue([for s in keys(var.multi_settings) : startswith(s, "sonar.")])
+    error_message = "Project ${var.key}: multi_settings keys must start with 'sonar.'."
+  }
 }
 
 variable "field_settings" {
@@ -125,13 +147,23 @@ variable "field_settings" {
   type        = map(list(map(string)))
   default     = {}
   nullable    = false
+
+  validation {
+    condition     = alltrue([for s in keys(var.field_settings) : startswith(s, "sonar.")])
+    error_message = "Project ${var.key}: field_settings keys must start with 'sonar.'."
+  }
 }
 
 variable "links" {
-  description = "Link name => URL (no built-in link types)."
+  description = "Link name => URL with a scheme, e.g. https:// (no built-in link types)."
   type        = map(string)
   default     = {}
   nullable    = false
+
+  validation {
+    condition     = alltrue([for k, v in var.links : length(trimspace(k)) > 0 && can(regex("^[A-Za-z][A-Za-z0-9+.-]*://\\S+$", v))])
+    error_message = "Project ${var.key}: a link needs a name and a URL with a scheme, e.g. https://."
+  }
 }
 
 variable "main_branch" {
@@ -148,6 +180,14 @@ variable "new_code_period" {
   validation {
     condition     = var.new_code_period == null || contains(["SPECIFIC_ANALYSIS", "PREVIOUS_VERSION", "NUMBER_OF_DAYS", "REFERENCE_BRANCH"], try(var.new_code_period.type, ""))
     error_message = "Project ${var.key}: new_code_period.type must be one of SPECIFIC_ANALYSIS, PREVIOUS_VERSION, NUMBER_OF_DAYS, REFERENCE_BRANCH."
+  }
+  validation {
+    condition = var.new_code_period == null || (
+      try(var.new_code_period.type, "") == "PREVIOUS_VERSION" ? try(var.new_code_period.value, null) == null :
+      try(var.new_code_period.type, "") == "NUMBER_OF_DAYS" ? can(regex("^[1-9][0-9]*$", var.new_code_period.value)) :
+      try(length(trimspace(var.new_code_period.value)) > 0, false)
+    )
+    error_message = "Project ${var.key}: new_code_period.value: none for PREVIOUS_VERSION, a positive whole number of days for NUMBER_OF_DAYS, a branch or analysis for REFERENCE_BRANCH and SPECIFIC_ANALYSIS."
   }
 }
 
@@ -177,7 +217,7 @@ variable "cleanup_exempt" {
   default     = null
 
   validation {
-    condition     = var.cleanup_exempt == null || can(regex("^\\S.* until \\d{4}-\\d{2}-\\d{2}$", var.cleanup_exempt))
-    error_message = "cleanup_exempt must be \"<reason> until <YYYY-MM-DD>\"."
+    condition     = var.cleanup_exempt == null || can(formatdate("YYYY", "${regex("^\\S.* until (\\d{4}-\\d{2}-\\d{2})$", var.cleanup_exempt)[0]}T00:00:00Z"))
+    error_message = "cleanup_exempt must be \"<reason> until <YYYY-MM-DD>\", with a date that exists."
   }
 }

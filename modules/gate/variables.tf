@@ -1,6 +1,16 @@
 variable "name" {
-  description = "Gate name."
+  description = "Gate name: up to 100 characters, not the built-in \"Sonar way\"."
   type        = string
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.name)) > 0 && length(var.name) <= 100
+    error_message = "Gate name '${var.name}': 1 to 100 characters."
+  }
+  validation {
+    condition     = lower(trimspace(var.name)) != "sonar way"
+    error_message = "Gate name '${var.name}': the built-in gate is not managed here."
+  }
 }
 
 variable "is_default" {
@@ -15,6 +25,15 @@ variable "conditions" {
   type        = map(object({ op = string, threshold = string }))
   default     = {}
   nullable    = false
+
+  validation {
+    condition     = alltrue([for m in keys(var.conditions) : length(trimspace(m)) > 0])
+    error_message = "Gate ${var.name}: a condition's metric key is empty."
+  }
+  validation {
+    condition     = alltrue([for c in values(var.conditions) : contains(["GT", "LT"], c.op)])
+    error_message = "Gate ${var.name}: a condition's op must be GT or LT."
+  }
 }
 
 variable "cleanup_exempt" {
@@ -23,7 +42,7 @@ variable "cleanup_exempt" {
   default     = null
 
   validation {
-    condition     = var.cleanup_exempt == null || can(regex("^\\S.* until \\d{4}-\\d{2}-\\d{2}$", var.cleanup_exempt))
-    error_message = "cleanup_exempt must be \"<reason> until <YYYY-MM-DD>\"."
+    condition     = var.cleanup_exempt == null || can(formatdate("YYYY", "${regex("^\\S.* until (\\d{4}-\\d{2}-\\d{2})$", var.cleanup_exempt)[0]}T00:00:00Z"))
+    error_message = "cleanup_exempt must be \"<reason> until <YYYY-MM-DD>\", with a date that exists."
   }
 }

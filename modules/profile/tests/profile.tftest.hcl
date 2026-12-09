@@ -65,3 +65,62 @@ run "cleanup_exempt" {
   }
   expect_failures = [var.cleanup_exempt]
 }
+
+run "cleanup_exempt_date" {
+  command = plan
+  variables {
+    cleanup_exempt = "audit until 2026-13-01"
+  }
+  expect_failures = [var.cleanup_exempt]
+}
+
+run "name_empty" {
+  command = plan
+  variables {
+    name = ""
+  }
+  expect_failures = [var.name]
+}
+
+run "name_slash" {
+  command = plan
+  variables {
+    name = "a/b"
+  }
+  expect_failures = [var.name]
+}
+
+run "language" {
+  command = plan
+  variables {
+    language = "Java 17"
+  }
+  expect_failures = [var.language]
+}
+
+run "param_separator" {
+  command = plan
+  variables {
+    activate = { "java:S138" = { params = { max = "1;format=x" } } }
+  }
+  expect_failures = [var.activate]
+}
+
+run "editor_empty" {
+  command = plan
+  variables {
+    editors = { groups = [""] }
+  }
+  expect_failures = [var.editors]
+}
+
+run "editors_duplicate" {
+  command = plan
+  variables {
+    editors = { groups = ["leads", "leads"], users = ["bob"] }
+  }
+  assert {
+    condition     = keys(sonarqube_qualityprofile_usergroup_association.this) == ["group:leads", "user:bob"]
+    error_message = "a duplicate editor is one grant"
+  }
+}
