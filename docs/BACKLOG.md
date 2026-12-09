@@ -42,6 +42,7 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| [SQ-174](#sq-174-test_python_and_jq_merge_base_and_environment_alike-fails-in-the-ci-image) | test_python_and_jq_merge_base_and_environment_alike fails in the CI image | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -77,6 +78,20 @@ Rules:
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
+
+### SQ-174 test_python_and_jq_merge_base_and_environment_alike fails in the CI image
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | `bin/in-image bin/test -k test_python_and_jq_merge_base_and_environment_alike` fails in `tests/test_environments.py` (the `require_secrets environments/example` assertion), and its stderr says `secured_settings is not a JSON object`. On the host (`mise run tools:test`) it passes. |
+| **Why** | CI runs `bin/test` in the image, so the test suite step fails there. The failure was there before SQ-173: on the layout before the move, at 8ffef65, it fails in the image the same way. |
+| **Notes** | — |
+| **Done when** | `bin/in-image bin/test` passes with 0 failed. |
+| **Created** | 2026-12-09 |
+| **Type** | bug |
+
+#### Evidence
+Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image's environment sets a `TF_VAR_*` or SOPS variable that overrides the test's `TF_VAR_secured_settings="{}"`, or the `require_secrets` code in `bin/tofu-functions.sh` reads the value another way in the image. Compare `env` in the image with the host first.
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 
