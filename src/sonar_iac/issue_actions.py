@@ -12,7 +12,7 @@ from typing import ClassVar
 from sonar_iac import folders
 from sonar_iac.common import Json
 from sonar_iac.hcl import Ref
-from sonar_iac.projects import FORGET_PLAN, RENAME_PLAN, RESERVED_TEAMS, Project, own_list, put, service_tag, set_list, set_tag
+from sonar_iac.projects import FORGET_PLAN, RENAME_PLAN, RESERVED_TEAMS, Project, own_list, put, resolved, service_tag, set_list, set_tag
 from sonar_iac.rename_project import RenameError, rename
 from sonar_iac.repository import Repository, TeamFolder
 
@@ -75,6 +75,8 @@ def edit(p: Project, request: Request, offers: Json) -> None:
         new = sorted({t.strip().lower() for t in tags.split(",") if t.strip()})
         if bad := [t for t in new if not TAG.match(t)]:
             raise RequestError(f"invalid tags {', '.join(bad)} (letters, digits, . _ + # -)")
+        if bad := [t for t in new if t.startswith(tuple(TAG_FIELDS.values()))]:
+            raise RequestError(f"tags {', '.join(bad)}: the prefixes {', '.join(TAG_FIELDS.values())} are set by the SOF code and Service ID fields")
         kept = [t for t in own_list(p.attrs, "tags") if str(t).startswith(tuple(TAG_FIELDS.values()))]
         set_list(p.attrs, "tags", new + kept)
     for field, prefix in TAG_FIELDS.items():
@@ -197,6 +199,9 @@ class Move(ProjectAction):
         teams, new_team = ctx.offers["teams"], request.answer("new_team")
         if new_team not in teams or new_team == team.name:
             raise RequestError(f"move needs another team as new_team; known: {', '.join(teams)}")
+        old_values = TeamFolder(existing.path.parent).values()
+        if isinstance(tags := resolved(existing.attrs, old_values).get("tags"), list):
+            existing.attrs["tags"] = [t for t in tags if not (str(t).startswith("service-") and t in old_values.get("tags", []))]
         service_tag(existing.attrs, new_team)
         new = ctx.repo.projects.move(existing, ctx.repo.projects.team(new_team))
         folders.update(ctx.repo)

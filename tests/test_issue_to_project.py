@@ -186,3 +186,20 @@ def test_a_reserved_team_is_refused(root: Path, subtests: pytest.Subtests) -> No
         with subtests.test(name=name):
             refused({"action": "team", "team_name": name}, root)
             assert not (root / "data/projects" / name).exists()
+
+
+def test_a_move_leaves_only_the_new_teams_service_tag(root: Path) -> None:
+    for n in (12, 13):
+        apply_request({"action": "team", "team_name": f"s{n}"}, at(root))
+    apply_request({"action": "create", "team": "s12", "key": "my-org:svc", "name": "Svc", "tags": "pci"}, at(root))
+    apply_request({"action": "move", "team": "s12", "key": "my-org:svc", "new_team": "s13"}, at(root))
+    text = (root / "data/projects/s13/my-org_svc.tf").read_text()
+    assert "service-12" not in text and '"pci"' in text, text
+    shared = (root / "data/projects/s13/_team.tf").read_text()
+    assert "service-13" in shared
+
+
+def test_the_tags_field_refuses_the_reserved_prefixes(root: Path, subtests: pytest.Subtests) -> None:
+    for tags in ("sof-2", "pci, service-9"):
+        with subtests.test(tags=tags), pytest.raises(RequestError, match="prefixes sof-, service-"):
+            apply_request({**WHY, "tags": tags}, at(root))

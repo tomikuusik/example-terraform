@@ -142,9 +142,9 @@ ISSUE_JSON='{"action":"create","team":"s4711","key":"my-org:my-repo","name":"My 
 | Action | Effect |
 |---|---|
 | create | Writes `data/projects/<team>/<KEY>.tf` (`:` becomes `_`), one `module` block. Each field the team's `_team.tf` sets is `local.team.<field>`; the form's values go over it (`merge` / `concat`). |
-| update | Fields set in the form replace the file's; `group_roles` and profiles merge; tags replace the project's own tags (`sof-` / `service-` tags stay unless their field is set); the rest stays. Comments in the file are dropped; the pull request says so. |
+| update | Fields set in the form replace the file's; `group_roles` and profiles merge; tags replace the project's own tags (`sof-` / `service-` tags stay unless their field is set; the Tags field refuses those prefixes); the rest stays. Comments in the file are dropped; the pull request says so. |
 | rename | As [`project:rename`](#projectrename). |
-| move | To `new_team`, as a `project:cleanup` `move` row; the pull request names any environment that calls only the old team folder (its plan would delete the project). |
+| move | To `new_team`, as a `project:cleanup` `move` row, but the old team's `service-` tag is dropped and the new team's set; the pull request names any environment that calls only the old team folder (its plan would delete the project). |
 | delete | Deletes the file and the key in applications and portfolios, and appends `removed { from = module.<module>  lifecycle { destroy = false } }` to the team folder's `moved.tf`: each environment's plan forgets the project (it stays in SonarQube). A later project in the folder never takes that module name. |
 | team | Writes `data/projects/<team_name>/_team.tf`: the form's gate, profiles, tags, `sof_code` / `service_id` and group permissions as `local.team`, which every project created there uses; a folder `s<N>` also gets the tag `service-<N>`. The folder must not exist. |
 

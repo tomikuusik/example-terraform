@@ -54,7 +54,6 @@ Rules:
 | SQ-155 | The destroy guard misses replaces of applications and portfolios; the bootstrap may reuse a `removed` module name | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-149 | Typed wiring between roots, data folders and modules | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-150 | Verify on the testbed what the mock provider cannot show | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
-| SQ-135 | Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-136 | `moved` blocks pile up and break a later create of an old key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-138 | Tests that assert too little or depend on the real repository | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-139 | Bootstrap details to verify: `moved.py` default, tag case, duplicated import IDs | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -205,16 +204,6 @@ Rules:
 | **Why** | Each is a possible perpetual diff, a replace, or a silent change that `tofu test` with mocks cannot see. |
 | **Notes** | Terraform piece review 2026-12-09 (project, profile F4, gate F2 F3, application F5, portfolio F1 F3 F5, platform F1, env-main F2). Testbed work happens on `experiment` only. Also (Clean sceptical review 2026-12-08 F12): permissions on keys with `:` are created "idempotently" instead of imported. |
 | **Done when** | Each question has a recorded answer, and each confirmed problem an item or a fix. |
-
-### SQ-135: Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `issue_actions` drops `service-` tags before resolving the old team's values, so a move from `s12` to `s13` keeps `service-12` next to `service-13`; the Tags field keeps the existing `sof-` / `service-` tags and accepts new ones with those prefixes. Refuse the prefixes in the Tags field and drop the old team's tags after resolving them. |
-| **Why** | Reports grouped by service or SOF code count the project twice. |
-| **Notes** | Clean sceptical review 2026-12-08 (F7), Ponytail audit 2026-12-08 (#15), both reproduced by the reviewers, not re-run. The prefixes' single home is in SQ-118. |
-| **Done when** | Tests: a move leaves only the new team's service tag; `sof-2` in the Tags field is refused. |
 
 ### SQ-136: `moved` blocks pile up and break a later create of an old key
 
