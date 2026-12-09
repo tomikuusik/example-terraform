@@ -141,18 +141,21 @@ def project_ref(key: str) -> Ref:
 
 
 def view_edits(data: Path, old: str, new: str | None) -> dict[Path, str]:
-    """New text of every application / portfolio listing project `old`: renamed to `new`, or dropped when new is
+    """New text of every application / portfolio file listing project `old` (its other blocks kept): renamed to `new`, or dropped when new is
     None. Nothing is written."""
     out = {}
     for f in sorted(p for d in VIEWS for p in (data / d).glob("*.tf") if p.name not in ("variables.tf", "outputs.tf", "terraform.tf")):
+        texts, hit = [], False
         for name, raw in blocks(f, "module"):
             attrs = {k: decode(v, f"{f}: {k}") for k, v in raw.items() if k != "__is_block__"}
-            if project_ref(old) not in (attrs.get("projects") or []):
-                continue
-            items = [x for x in attrs["projects"] if x != project_ref(old)] if new is None else \
-                [project_ref(new) if x == project_ref(old) else x for x in attrs["projects"]]
-            attrs["projects"] = items if items or f.parent.name == "applications" else None
-            out[f] = block("module", [name], [(k, encode(v)) for k, v in attrs.items()])
+            if project_ref(old) in (attrs.get("projects") or []):
+                hit = True
+                items = [x for x in attrs["projects"] if x != project_ref(old)] if new is None else \
+                    [project_ref(new) if x == project_ref(old) else x for x in attrs["projects"]]
+                attrs["projects"] = items if items or f.parent.name == "applications" else None
+            texts.append(block("module", [name], [(k, encode(v)) for k, v in attrs.items()]))
+        if hit:
+            out[f] = "\n".join(texts)
     return out
 
 

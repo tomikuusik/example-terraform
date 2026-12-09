@@ -55,7 +55,6 @@ Rules:
 | SQ-149 | Typed wiring between roots, data folders and modules | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-150 | Verify on the testbed what the mock provider cannot show | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-130 | Reserved names: a key or name that equals a generated file or a data kind is lost | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| SQ-133 | Rename and delete drop the other blocks of an application or portfolio file | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-135 | Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-136 | `moved` blocks pile up and break a later create of an old key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-138 | Tests that assert too little or depend on the real repository | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -225,16 +224,6 @@ Rules:
 | **Why** | The object is silently dropped or becomes invisible to rename and delete; `teams.tf` passes inputs the folder does not declare. |
 | **Notes** | Ponytail audit 2026-12-08 (#3: key `moved` reproduced), Clean maintainability review 2026-12-08 (L1: team `applications` reproduced). |
 | **Done when** | Tests: create with each reserved key is refused; the bootstrap renames such a file; a team named `applications` is refused. |
-
-### SQ-133: Rename and delete drop the other blocks of an application or portfolio file
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `projects.view_edits` replaces a file that lists the project with the one block it edited, so a file with modules `one` and `two` keeps only `one`. Refuse a view file with more than one block (as `projects.read` does for project files), or edit the block in place. |
-| **Why** | The next apply deletes the dropped application or portfolio in SonarQube. |
-| **Notes** | Ponytail audit 2026-12-08 (#8), reproduced by the audit; confirmed in `projects.py`. |
-| **Done when** | A test renames a project listed in a two-block view file: both blocks survive, or the tool refuses. |
 
 ### SQ-135: Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag
 

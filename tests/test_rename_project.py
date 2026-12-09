@@ -4,7 +4,7 @@ import pytest
 
 from sonar_iac.folders import stale
 from sonar_iac.hcl import modules
-from sonar_iac.projects import append, moved_block
+from sonar_iac.projects import append, moved_block, view_edits
 from sonar_iac.rename_project import RenameError, rename
 from tests.helpers import at
 
@@ -70,3 +70,18 @@ def test_append_chains_moved_blocks(tmp_path: Path) -> None:
     for old, new in (("a", "b"), ("b", "c"), ("c", "b")):
         append(chain, moved_block(old, new))
     assert chain.read_text() == moved_block("a", "c") + "\n" + moved_block("c", "b"), chain.read_text()
+
+
+def test_view_edits_keep_the_other_blocks(root: Path) -> None:
+    data = root / "data"
+    (data / "portfolios/pf.tf").write_text(
+        'module "pf" {\n  key      = "pf"\n  projects = [var.projects["acme:shop"]]\n}\n\n'
+        'module "pf2" {\n  key      = "pf2"\n  projects = [var.projects["acme:pay"]]\n}\n')
+    for f, text in view_edits(data, "acme:shop", "acme:shop2").items():
+        f.write_text(text)
+    pf = modules(data / "portfolios")
+    assert pf["pf"]["projects"] == ['${var.projects["acme:shop2"]}'] and pf["pf2"]["projects"] == ['${var.projects["acme:pay"]}']
+    for f, text in view_edits(data, "acme:pay", None).items():
+        f.write_text(text)
+    pf = modules(data / "portfolios")
+    assert pf["pf"]["projects"] == ['${var.projects["acme:shop2"]}'] and "projects" not in pf["pf2"]
