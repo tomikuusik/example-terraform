@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -o nounset -o errexit -o pipefail
 cd "$(dirname "$0")/.."
+source "$(dirname "$0")/tofu-functions.sh"
 [[ $# -le 1 ]] || { echo "usage: $0 [ENV]" >&2; exit 2; }
 
 all=()
-for f in environments/*/terraform.tf; do
-  env=$(basename "$(dirname "$f")")
-  [[ $env == example || ! $env =~ ^[A-Za-z0-9_-]+$ ]] || all+=("$env")
-done
+while read -r env; do
+  [[ ! $env =~ ^[A-Za-z0-9_-]+$ ]] || all+=("$env")
+done < <(ci_environments)
 if [[ -n ${1:-} ]]; then
   [[ " ${all[*]} " == *" $1 "* ]] || { echo "::error::not an environment: $1 - one of: ${all[*]}" >&2; exit 1; }
   all=("$1")

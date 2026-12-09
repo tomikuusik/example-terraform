@@ -19,6 +19,7 @@ def repo(tmp_path: Path) -> Path:
     for d in ("data/quality_gates", "data/quality_profiles", "data/applications", "data/portfolios", "data/projects", "environments/main"):
         (tmp_path / d).mkdir(parents=True)
     (tmp_path / "environments/main/main.tf").write_text("")
+    (tmp_path / "environments/main/terraform.tf").write_text("")
     return tmp_path
 
 

@@ -51,7 +51,6 @@ Rules:
 | SQ-150 | Verify on the testbed what the mock provider cannot show | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-138 | Tests that assert too little or depend on the real repository | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-139 | Bootstrap details to verify: `moved.py` default, tag case, duplicated import IDs | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
-| SQ-109 | One definition of an environment and one base-plus-environment merge | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-110 | Trim `sonar-iac.toml` to the keys the whole repository honours | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-111 | Make the image reproducible and cheaper to build | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-113 | Secrets in pull-request plans: who can read the admin token | ![decision](badges/decision.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
@@ -166,16 +165,6 @@ Rules:
 | **Why** | A move rule that never fires leaves a destroy-and-create in the plan. |
 | **Notes** | Clean maintainability review 2026-12-08 (L7), from a helper's read-through that the reviewer did not re-check. Unverified. |
 | **Done when** | Each claim is reproduced in a test and fixed, or noted here as not a defect. |
-
-### SQ-109: One definition of an environment and one base-plus-environment merge
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
-| **What** | "Which environments exist" is defined three ways (`platform.py` `*/main.tf`, `tofu-functions.sh` and `bin/environments` `*/terraform.tf`); the merge of `base.tfvars.json` with an environment is written three times (`environments/*/base.tf`, `platform.py`, jq in `tofu-functions.sh`). Make `bin/environments` (or one Python command bash calls) the only list, and one implementation of the merge that the others call or that a test compares. |
-| **Why** | Three definitions disagree today (`example` is in one list, not another) and nothing tests that the merges agree. |
-| **Notes** | Maintainability review 2026-12-08 (M2), Sceptical review 2026-12-08 (#11, #13). Also from #11: `alm_secrets` is `any`, `base.tfvars.json` bypasses the root variable types, and an environment cannot unset a base `new_code_period` (null means "use the base"). Terraform piece review 2026-12-09 (env-main F6, data F6): `main.tf`, `outputs.tf` and `providers.tf` of the roots are copies the `same-root-files` check does not compare. |
-| **Done when** | A test runs the three merge paths on one fixture and compares; `bin/environments`, `bin/tofu-*` and `sonar-iac` list the same environments. |
 
 ### SQ-110: Trim `sonar-iac.toml` to the keys the whole repository honours
 

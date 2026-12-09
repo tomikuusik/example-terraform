@@ -309,6 +309,7 @@ def test_check_reports_each_failure_and_goes_on(tmp_path: Path) -> None:
         (root / "environments" / env).mkdir(parents=True)
         (root / "environments" / env / "base.tf").write_text(text)
         (root / "environments" / env / "variables.tf").write_text("v")
+        (root / "environments" / env / "providers.tf").write_text("p")
     fake = tmp_path / "fake"
     fake.mkdir()
     (fake / "hadolint").write_text("#!/bin/bash\necho \"Dockerfile:1 DL0000 bad\"\nexit 1\n")

@@ -87,7 +87,7 @@ def test_commands_follow_a_configuration_with_every_key_changed(tmp_path: Path, 
     write(tmp_path / "d/projects/team_x/_team.tf", "locals {\n  team = {}\n}\n")
     write(tmp_path / "e/base.tfvars.json", json.dumps({"permission_sets": {"dev": ["user"]}}))
     for env in ("prod", "test", "demo"):
-        write(tmp_path / f"e/{env}/main.tf", "")
+        write(tmp_path / f"e/{env}/terraform.tf", "")
     write(tmp_path / "e/test/plan.json", '{"resource_changes": []}')
     for kind in ("applications", "portfolios"):
         (tmp_path / "d" / kind).mkdir()

@@ -13,6 +13,10 @@ environments() {
   for f in "$root"/environments/*/terraform.tf; do basename "$(dirname "$f")"; done
 }
 
+ci_environments() {
+  environments | grep -vxE 'example' || true
+}
+
 environment_dir() {
   local list
   list=$(environments | paste -sd ' ')

@@ -56,7 +56,7 @@ def test_a_refused_rename_changes_nothing(root: Path, old: str, new: str, patter
 def test_key_patterns(tmp_path: Path) -> None:
     for env in ("main", "prod", "example"):
         (tmp_path / f"environments/{env}").mkdir(parents=True)
-        (tmp_path / f"environments/{env}/main.tf").write_text("")
+        (tmp_path / f"environments/{env}/terraform.tf").write_text("")
     (tmp_path / "environments/base.tfvars.json").write_text('{"project_key_pattern": "^b$"}')
     (tmp_path / "environments/prod/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^p$"}')
     (tmp_path / "environments/example/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^e$"}')

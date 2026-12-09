@@ -17,6 +17,7 @@ def root(repo: Path) -> Path:
     write(repo / "data/projects/s1/moved.tf", "")
     write(repo / "data/projects/_cleanup/a_c.tf", project("a:c"))
     write(repo / "environments/test/projects/own/t_x.tf", project("t:x"))
+    write(repo / "environments/test/terraform.tf", "")
     write(repo / "environments/test/main.tf", 'module "own" {\n  source = "./projects/own"\n}\n\nmodule "s1" {\n  source = "../../data/projects/s1"\n}\n')
     return repo
 

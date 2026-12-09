@@ -101,6 +101,8 @@ def test_move(root: Path, subtests: pytest.Subtests) -> None:
     (root / "environments/prod/main.tf").write_text(
         'module "x" {\n  source = "../../data/projects/team_x"\n}\n\nmodule "y" {\n  source = "../../data/projects/team_y"\n}\n')
     (root / "environments/stage").mkdir()
+    (root / "environments/prod/terraform.tf").write_text("")
+    (root / "environments/stage/terraform.tf").write_text("")
     (root / "environments/stage/main.tf").write_text('module "x" {\n  source = "../../data/projects/team_x"\n}\n')
     mv = {"action": "move", "team": "team_x", "key": "my-org:demo2", "new_team": "team_y"}
     for bad in ({**mv, "new_team": "team_x"}, {**mv, "new_team": ""}, {**mv, "team": "team_y"}, {**mv, "key": "my-org:nope"}):
@@ -227,7 +229,7 @@ def test_the_rename_note_names_a_moved_block_only_when_one_is_written(root: Path
 
 def test_a_create_checks_the_key_pattern_of_every_environment(root: Path) -> None:
     (root / "environments/prod").mkdir()
-    (root / "environments/prod/main.tf").write_text("")
+    (root / "environments/prod/terraform.tf").write_text("")
     (root / "environments/prod/terraform.auto.tfvars.json").write_text(json.dumps({"project_key_pattern": r"^my-org:[a-z]+$"}))
     with pytest.raises(RequestError, match=r"environments/prod \(pattern"):
         apply_request({**WHY, "key": "my-org:w1"}, at(root))

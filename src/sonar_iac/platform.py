@@ -33,5 +33,6 @@ def load_platform(cfg: Config, env: str) -> Json:
 
 
 def environments(cfg: Config) -> list[str]:
-    """The environments CI applies: every root but the samples (`example`: its state is local, for tests)."""
-    return sorted(f.parent.name for f in cfg.environments.glob("*/main.tf") if f.parent.name not in cfg.sample_environments)
+    """The environments CI applies: every root (environments/*/terraform.tf, as `environments` in
+    bin/tofu-functions.sh) but the samples (`example`: its state is local, for tests); bin/environments lists the same."""
+    return sorted(f.parent.name for f in cfg.environments.glob("*/terraform.tf") if f.parent.name not in cfg.sample_environments)
