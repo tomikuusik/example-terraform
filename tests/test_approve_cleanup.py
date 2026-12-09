@@ -80,3 +80,10 @@ def test_the_command_writes_the_pull_request(root: Path, monkeypatch: pytest.Mon
     monkeypatch.setenv("ISSUE_BODY", "no marker")
     with pytest.raises(SystemExit, match="no <!-- cleanup:... --> marker"):
         cli.main(["--root", str(root), "approve-cleanup"])
+
+
+def test_an_exempted_project_is_refused(root: Path) -> None:
+    (root / "data/projects/s1/a.tf").write_text(project("A:x", "local.team.quality_gate").replace("}\n", '  cleanup_exempt = "audit until 2999-01-01"\n}\n'))
+    with pytest.raises(ApproveError, match="exempt"):
+        approve(at(root), "project:A:x")
+    assert (root / "data/projects/s1/a.tf").exists()

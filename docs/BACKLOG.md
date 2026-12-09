@@ -64,7 +64,6 @@ Rules:
 | SQ-117 | Stale references in code and docs | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-118 | Small code cleanups and a wider ruff rule set | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-120 | `bin/check`: show the failing tofu test, cache providers | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
-| SQ-122 | Cleanup flow gaps: exemptions re-checked, no silent issue cap | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-123 | Data format: HCL module per file, or data files with `for_each` | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
 | SQ-124 | State size: one state of ~17,500 resources per environment | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-125 | Say what the data files do not control, and offer a drift report | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -301,16 +300,6 @@ Rules:
 | **Why** | A failing check must say what failed; a cold run downloads the provider nine times. |
 | **Notes** | Maintainability review 2026-12-08 (Low). |
 | **Done when** | A failing tofu test prints its name; a second cold run with the cache downloads nothing. |
-
-### SQ-122: Cleanup flow gaps: exemptions re-checked, no silent issue cap
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `approve_cleanup.py` re-checks `cleanup_exempt` for projects as it does for gates and profiles; `bin/gh-cleanup-issues` pages instead of `--limit 1000`. |
-| **Why** | An exemption added after the issue opened is ignored, and the 1,001st candidate is silently skipped. |
-| **Notes** | Maintainability review 2026-12-08 (Low). |
-| **Done when** | Tests: an exempted project is not decommissioned; the fake `gh` returns more than 1,000 issues and all are handled. |
 
 ### SQ-123: Data format: HCL module per file, or data files with `for_each`
 

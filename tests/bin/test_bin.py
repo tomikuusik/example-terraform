@@ -367,7 +367,7 @@ def gh_env(tmp: Path) -> dict[str, str]:
     """A fake gh that logs its arguments to $CALLS and answers `pr list` with $OPEN pull requests."""
     fake = tmp / "fake"
     fake.mkdir()
-    (fake / "gh").write_text('#!/bin/bash\necho "gh $*" >> "$CALLS"\nif [[ "$1 $2" == "pr list" ]]; then echo "${OPEN:-0}"; fi\n')
+    (fake / "gh").write_text('#!/bin/bash\necho "gh $*" >> "$CALLS"\nif [[ "$1 $2" == "pr list" ]]; then echo "${OPEN:-0}"; fi\nif [[ "$1" == api ]]; then p=${2##*page=}; jq -nc --argjson p "$p" --argjson n "${ISSUES:-0}" \'[range(($p-1)*100+1; ([$p*100, $n] | min)+1) | {number: ., title: "t", body: "b"}]\'; fi\n')
     (fake / "gh").chmod(0o755)
     return {"PATH": f"{fake}:{real_bins()}:{os.environ['PATH']}", "CALLS": str(tmp / "calls"), "GH_TOKEN": "SECRET", "HOME": str(tmp)}
 
@@ -415,8 +415,9 @@ def test_gh_cleanup_issues(tmp_path: Path) -> None:
     calls = (tmp_path / "calls").read_text().splitlines()
     assert [c.split(" --")[0] for c in calls] == ["gh label create cleanup-candidate", "gh label create approved-cleanup", "gh issue create", "gh issue edit 2", "gh issue close 3"], calls
     assert "--title T $(x) --body-file" in calls[2] and calls[4].endswith("--comment gone"), calls
-    subprocess.run([script, "list"], capture_output=True, text=True, env=env, check=True)
-    assert (tmp_path / "calls").read_text().splitlines()[-1] == "gh issue list --label cleanup-candidate --state open --limit 1000 --json number,title,body"
+    listed = subprocess.run([script, "list"], capture_output=True, text=True, env=env | {"ISSUES": "1250"}, check=True)
+    assert [i["number"] for i in json.loads(listed.stdout)] == list(range(1, 1251)), "every page, past 1,000"
+    assert subprocess.run([script, "list"], capture_output=True, text=True, env=env, check=True).stdout.strip() == "[]"
     assert subprocess.run([script, "sync"], capture_output=True, text=True, env=env).returncode == 2
 
 

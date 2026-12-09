@@ -8,7 +8,7 @@
                     stays in SonarQube, to be deleted there by hand
 
 Then the folders' generated files (sonar-iac folders). A gate or profile is checked again first: one that is no longer a candidate (used again, exempt) is refused.
-So is a project without a file (unmanaged).
+So is an exempt project, and a project without a file (unmanaged).
 
   ISSUE_BODY=... uv run sonar-iac approve-cleanup [--pull-request DIR]
 """
@@ -67,8 +67,11 @@ def approve(repo: Repository, cid: str) -> tuple[str, str]:
             store, p = next(((s, p) for s in repo.stores() if (p := s.find(ref))), (None, None))
             if store is None or p is None:
                 raise ApproveError(f"{ref} has no project file (unmanaged): delete it in SonarQube by hand")
+            exempt = load_projects(repo.stores())[ref]["cleanup_exempt"]
+            if exempt and not split_exempt([{"file": str(p.path), "evidence": "", "cleanup_exempt": exempt}], date.today())[0]:
+                raise ApproveError(f"{ref} is exempt from cleanup ({exempt}): nothing changed")
             path, moved = p.path, store.delete(p)
-        except ValueError as e:
+        except (ValueError, CandidatesError) as e:
             raise ApproveError(str(e)) from None
         folders.update(repo)
         return f"Cleanup: delete project {ref}", (

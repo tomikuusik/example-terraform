@@ -5,7 +5,12 @@ usage() { echo "usage: bin/gh-cleanup-issues list | sync <actions.json> [--dry-r
 case ${1:-} in
   list)
     [[ $# -eq 1 ]] || usage
-    gh issue list --label cleanup-candidate --state open --limit 1000 --json number,title,body
+    page=1
+    while out=$(gh api "repos/{owner}/{repo}/issues?labels=cleanup-candidate&state=open&per_page=100&page=$page" \
+        --jq '[.[] | {number, title, body}]') && [[ $out != "[]" ]]; do
+      echo "$out"
+      page=$((page + 1))
+    done | jq -s 'add // []'
     ;;
   sync)
     [[ $# -ge 2 && $# -le 3 && -f $2 && ${3:---dry-run} == --dry-run ]] || usage
