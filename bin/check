@@ -69,7 +69,7 @@ check_tofu_test() {
   for d in modules/*/tests/ environments/*/tests/; do
     m=${d%/tests/}
     echo "$m"
-    tofu -chdir="$m" init -backend=false -input=false >/dev/null
+    tofu -chdir="$m" init -backend=false -input=false >/dev/null 2>&1 || tofu -chdir="$m" init -backend=false -input=false -upgrade >/dev/null
     tofu -chdir="$m" test -no-color | tail -1
   done
 }

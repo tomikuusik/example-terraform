@@ -288,6 +288,21 @@ def test_check_reports_each_failure_and_goes_on(tmp_path: Path) -> None:
                         "tofu-fmt         ok\n"), r.stdout
 
 
+def test_check_upgrades_a_stale_module_lock(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    (root / "bin").mkdir(parents=True)
+    (root / "modules/m/tests").mkdir(parents=True)
+    shutil.copy2(BIN / "check", root / "bin/check")
+    fake = tmp_path / "fake"
+    fake.mkdir()
+    (fake / "tofu").write_text('#!/bin/bash\necho "$*" >> "$CALLS"\n[[ $2 != init || $* == *-upgrade* ]]\n')
+    (fake / "tofu").chmod(0o755)
+    env = {"PATH": f"{fake}:{os.environ['PATH']}", "CALLS": str(tmp_path / "calls")}
+    r = subprocess.run([str(root / "bin/check"), "tofu-test"], capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and "tofu-test        ok" in r.stdout, r
+    assert "-upgrade" in (tmp_path / "calls").read_text()
+
+
 def test_plan_file_seals_and_opens(tmp_path: Path) -> None:
     root = fake_repo(tmp_path, backend="")
     shutil.copy2(BIN / "plan-file", root / "bin/plan-file")
