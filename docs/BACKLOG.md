@@ -49,7 +49,6 @@ Rules:
 | SQ-140 | A misspelled key in `environments/base.tfvars.json` is dropped silently and plans destroys | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-141 | The shared base holds production's host: a root without its own host plans against production | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-142 | Root tests: none for `main`, `example` pinned to production data, no plan of filled data folders | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| SQ-143 | The `portfolio` module's defaults describe a portfolio the provider refuses | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-144 | Module interfaces: validate at the boundary, `nullable = false`, set types | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-145 | `platform`: one setting key can be owned by three resources; a missing ALM secret fails with raw index errors | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-146 | `gate`: conditions keyed by position; the instance default is a per-gate flag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -172,16 +171,6 @@ Rules:
 | **Why** | A broken wiring or a dropped resource (as in SQ-140) passes every check today. |
 | **Notes** | Terraform piece review 2026-12-09 (env-main F3, env-example F2 F3, data F2). Assertion quality in general: SQ-138. |
 | **Done when** | The three tests exist and fail on a mutation of the wiring (one reviewer-style mutation per test). |
-
-### SQ-143: The `portfolio` module's defaults describe a portfolio the provider refuses
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
-| **What** | `selection_mode` defaults to `MANUAL` with `projects = []`; the provider (`validatePortfolioResource`) requires a project for `MANUAL`, a `regexp` for `REGEXP` and tags for `TAGS`, and the mock plan does not show it. `NONE`, which an applications-only portfolio from the generator needs, is not a documented value. Add cross-variable validations for each mode, enum validations, non-empty `key` / `name`, `description` `default = ""` and `nullable = false`, `set(string)` for `projects` and `applications`, and default `selection_mode` to `NONE` (or derive it). |
-| **Why** | Errors surface at apply, inside a module line the caller did not write; the generator's applications-only portfolios may fail. |
-| **Notes** | Terraform piece review 2026-12-09 (portfolio F1, F2, F4, F5). Where the provider runs the check (plan or apply) is not verified: SQ-150. |
-| **Done when** | `expect_failures` runs for each invalid combination; a run per selection mode passes. |
 
 ### SQ-144: Module interfaces: validate at the boundary, `nullable = false`, set types
 
