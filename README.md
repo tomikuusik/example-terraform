@@ -557,6 +557,8 @@ no header comment; `mise run check` runs `folders --check` and `issue-form --che
 | `.github/ISSUE_TEMPLATE/sonarqube-project.yml` | `mise run issue-form` (`sonar-iac issue-form`) |
 | `environments/base.tfvars.json`, `environments/main/main.tf`, `outputs.tf`, each team folder's `_team.tf` (once, then edited by hand) | The bootstrap's `generate` (`sonar-iac-bootstrap generate-config`) |
 | `environments/<env>/imports.tf` | The bootstrap's `generate` (`sonar-iac-bootstrap generate-imports`) |
+| `environments/<env>/unmanaged.auto.tfvars.json` | The bootstrap's `generate` (`sonar-iac-bootstrap generate-unmanaged`); `mise run project:promote` drops a team's keys |
+| `environments/<env>/projects/<team>/` (once, then edited by hand) | The bootstrap's `generate --into <env>` (`INTO=<env>`) |
 | `environments/<env>/moved.tf` (between its markers), `moved_imports.tf` | `mise run moved:generate` (`sonar-iac-bootstrap moved`) |
 | `environments/<env>/.terraform.lock.hcl` | `tofu init` (`bin/tofu-init`) |
 

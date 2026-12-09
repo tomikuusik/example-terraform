@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
-| SQ-161 | How-to for staged onboarding through test | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![S](badges/size-s.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -87,16 +86,6 @@ Rules:
 | **Why** | Lets prod be taken over one team at a time without leaving projects unmanaged, and rehearses every team on test first. |
 | **Notes** | Owner decisions 2026-12-09 in `docs/DECISIONS.md` (marker: guide link; test from its own fetch; rules: group permissions and gate; at promotion what the definition does not set resets). Testbed runs happen on `experiment` only. |
 | **Done when** | SQ-157 to SQ-161 are closed and SQ-162 has run on the testbed; `docs/work/SQ-156/` is deleted. |
-
-### SQ-161: How-to for staged onboarding through test
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![S](badges/size-s.svg) |
-| **What** | A how-to in `bootstrap/README.md` for the whole flow (catch-all in prod, `--into test`, plan and apply test, `promote`, prod's plan and apply), the layout and file rows in `README.md`, and the new generated files in `AGENTS.md`. |
-| **Why** | Without it the flow is spread over four tools. |
-| **Notes** | Part of SQ-156. |
-| **Done when** | `grep -n "promote" bootstrap/README.md README.md` shows the how-to and the command row; every command in the how-to exists. |
 
 ### SQ-162: Run staged onboarding on the testbed
 

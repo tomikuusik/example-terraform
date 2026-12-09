@@ -192,6 +192,57 @@ lists its projects without a file.
 
 Then plan and apply that environment (`mise run tofu:plan -- <env>`), and delete its `imports.tf`.
 
+### Onboard through test, then prod
+
+Test holds every project as code from the start; prod (`main`) keeps the projects not onboarded yet in the
+catch-all (`modules/unmanaged`) and takes them over a team at a time. Interfaces: `docs/work/SQ-156/contract.md`
+(until SQ-156 closes).
+
+1. Set the rules every catch-all project in prod gets, in `environments/main/terraform.auto.tfvars.json`:
+
+   ```json
+   "unmanaged_rules": {
+     "link": { "name": "Onboarding guide", "url": "https://<your guide>" },
+     "group_permissions": { "sonar-users": ["user", "codeviewer"] },
+     "quality_gate": "Sonar way"
+   }
+   ```
+
+   The UI keeps editing everything else (`ignore_changes = all`). At promotion, what the team's definition does
+   not set resets.
+2. Bootstrap prod with the platform only: every project goes into `environments/main/unmanaged.auto.tfvars.json`.
+
+   ```bash
+   ONBOARD=none mise run bootstrap -- generate
+   mise run tofu:plan -- main      # imports the platform and every project into module.unmanaged
+   ```
+
+   Apply, delete `imports.tf` and commit. `mise run tofu:drift -- main` shows what the UI changed since.
+3. Onboard test from its own fetch into its own team folders `environments/test/projects/<team>/`:
+
+   ```bash
+   INTO=test mise run bootstrap -- all          # fetch test, generate --into test
+   mise run tofu:plan -- test
+   ```
+
+   Gates and profiles come from `data/`. A project whose team is in `data/projects` or whose gate or profile
+   `data/` lacks is listed in `.bootstrap/test/reports/config.md` under "Not written". Apply, delete `imports.tf`,
+   commit. Edit the team folders until they are the standard.
+4. Promote a team to prod:
+
+   ```bash
+   mise run project:promote -- test s42
+   mise run tofu:plan -- test      # no change: the same objects, now from data/projects
+   mise run tofu:plan -- main      # moves from module.unmanaged, 0 to destroy; unset rules reset
+   ```
+
+   `promote` moves the folder to `data/projects/s42`, drops its keys from every `unmanaged.auto.tfvars.json` and
+   writes the `moved` blocks into `moved_projects.tf` of each root whose map held them. Apply test, then main, and
+   commit.
+
+A key in a catch-all map cannot be created by an issue or be a rename target; a team cannot be both in
+`data/projects` and in an environment's own folders (`mise run folders -- --check`).
+
 ### Start again: reset an environment
 
 During the bootstrap phase, to get back to a clean start:

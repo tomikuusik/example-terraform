@@ -21,7 +21,7 @@ description = "Regenerate the issue form dropdowns from the platform data (envir
 run = "uv run sonar-iac issue-form"
 
 [tasks.folders]
-description = "Rewrite each data folder's variables.tf, outputs.tf, terraform.tf and environments/main/teams.tf from the object files (after adding, renaming or deleting one, or a team folder)"
+description = "Rewrite each data folder's variables.tf, outputs.tf, terraform.tf and each root's teams.tf from the object files (after adding, renaming or deleting one, or a team folder)"
 run = "uv run sonar-iac folders"
 
 [tasks."project:rename"]

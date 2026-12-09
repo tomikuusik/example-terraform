@@ -35,7 +35,7 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
   - No tool in either package runs OpenTofu (the bootstrap's `reset` asks `bin/tofu-state` for the size of the state) or writes to SonarQube; `bootstrap/` sends GET requests only
     (enforced). Local files only. Only `bin/tofu-*` run OpenTofu (mise, CI, Docker); only `bin/gh-*` talk to GitHub.
   - Generated files (the issue form, the data folders' `variables.tf` / `outputs.tf` / `terraform.tf`, `teams.tf`,
-    `environments/base.tfvars.json`, `imports.tf`) change only through
+    `environments/base.tfvars.json`, `imports.tf`, `unmanaged.auto.tfvars.json`) change only through
     their generator.
 - Secrets: reading and using the testbed's credentials is fine; never commit a value, except SOPS-encrypted in
   `environments/<env>/secrets.enc.json` (`.mise.local.toml`, `.env*`, `*.agekey`, `secrets.auto.tfvars.json`,

@@ -2,6 +2,17 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: own folders, promote and onboarding into test (SQ-158, SQ-159)
+
+| Decision | Why |
+|---|---|
+| A key defined in a root and in that root's map fails `folders`; a key defined in test and still in main's map is allowed. | That is the staged state: test owns the project as code, prod still holds it in the catch-all. |
+| `promote` moves a grant or the gate only when both the root's `unmanaged_rules` and the resolved definition set it; the rest resets (owner). | A `moved` block to an address the definition does not create would be an error. |
+| Issue create and rename refuse a key that is in any catch-all map. | The project exists in SonarQube; it is taken over by the bootstrap and `promote`, not created again. |
+| The bootstrap's `generate` drops from every map the keys a data file now defines (`folders.drop_defined`) before it regenerates the folders. | Otherwise onboarding a project fails the folders' own check until `generate-unmanaged` runs. |
+| `generate --into <env>` keeps the shared imports (platform, gates, profiles, data/ projects) in that environment's `imports.tf`. | A plain `generate <env>` followed by `--into` would otherwise drop the first set before it is applied. |
+| `reset <env>` also deletes `environments/<env>/projects/` and regenerates the folder files. | They are bootstrap output; left behind, the next imports would not cover them. |
+
 ## 2026-12-09: the catch-all module (SQ-157)
 
 | Decision | Why |
