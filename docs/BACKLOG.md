@@ -53,7 +53,6 @@ Rules:
 | SQ-148 | `exclude_standard_groups` and empty role sets leave the template's grants in place | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-149 | Typed wiring between roots, data folders and modules | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-150 | Verify on the testbed what the mock provider cannot show | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
-| SQ-130 | Reserved names: a key or name that equals a generated file or a data kind is lost | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-135 | Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-136 | `moved` blocks pile up and break a later create of an old key | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-138 | Tests that assert too little or depend on the real repository | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -200,16 +199,6 @@ Rules:
 | **Why** | Each is a possible perpetual diff, a replace, or a silent change that `tofu test` with mocks cannot see. |
 | **Notes** | Terraform piece review 2026-12-09 (project, profile F4, gate F2 F3, application F5, portfolio F1 F3 F5, platform F1, env-main F2). Testbed work happens on `experiment` only. Also (Clean sceptical review 2026-12-08 F12): permissions on keys with `:` are created "idempotently" instead of imported. |
 | **Done when** | Each question has a recorded answer, and each confirmed problem an item or a fix. |
-
-### SQ-130: Reserved names: a key or name that equals a generated file or a data kind is lost
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | A project key or gate name `terraform`, `outputs`, `variables`, `_team` or `moved` is written over by, or into, a generated file (`TeamFolder.file_for`, the bootstrap's name picker); a team folder named `applications`, `portfolios` or `quality_*` gets that kind's `variables.tf` / `outputs.tf` (`folders.py`: kind from the last path part). One set of reserved names, refused by the tools and avoided by the bootstrap. |
-| **Why** | The object is silently dropped or becomes invisible to rename and delete; `teams.tf` passes inputs the folder does not declare. |
-| **Notes** | Ponytail audit 2026-12-08 (#3: key `moved` reproduced), Clean maintainability review 2026-12-08 (L1: team `applications` reproduced). |
-| **Done when** | Tests: create with each reserved key is refused; the bootstrap renames such a file; a team named `applications` is refused. |
 
 ### SQ-135: Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag
 

@@ -2,9 +2,11 @@
 (what the data files cannot express, by section)."""
 
 import re
+from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
 from sonar_iac.common import Json
+from sonar_iac.projects import RESERVED_FILES
 
 
 def slug(name: str) -> str:
@@ -29,7 +31,7 @@ class Model:
     def free(self, base: str, sep: str) -> str:
         """base, else base<sep>2, base<sep>3 ... - the first path not emitted yet."""
         path, n = f"{base}.yaml", 1
-        while path in self.files:
+        while path in self.files or PurePosixPath(path).stem in RESERVED_FILES:
             n += 1
             path = f"{base}{sep}{n}.yaml"
         return path

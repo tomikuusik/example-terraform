@@ -19,6 +19,8 @@ BUILT_IN_LINK_TYPES = ("homepage", "ci", "issue", "scm", "scm_dev")
 RENAME_PLAN = ("the project updated in place; its permissions, links and gate / profile associations replaced "
                "(destroyed and created again); nothing else destroyed")
 MOVED = "moved.tf"
+RESERVED_FILES = ("terraform", "outputs", "variables", "_team", "moved")
+RESERVED_TEAMS = ("applications", "portfolios", "quality_gates", "quality_profiles")
 FIELDS = ["visibility", "quality_gate", "quality_profiles", "tags", "group_roles", "user_roles", "exclude_standard_groups",
           "settings", "multi_settings", "field_settings", "links", "main_branch", "new_code_period", "binding"]
 ORDER = ["source", "key", "name", "conventions", *FIELDS]

@@ -20,7 +20,7 @@ from typing import Any
 from sonar_iac.common import Json
 from sonar_iac.config import Config
 from sonar_iac.hcl import Ref, block, encode, ident, string
-from sonar_iac.projects import FIELDS, compose, team_file
+from sonar_iac.projects import FIELDS, RESERVED_FILES, compose, team_file
 from sonar_iac_bootstrap.generate.config.projects import PROPERTY_TAG_PREFIXES
 
 
@@ -48,7 +48,7 @@ def names(model: dict[str, Json], prefix: str, name: Any) -> dict[str, str]:
             continue
         base = ident(name(path, data))
         n, x = 1, base
-        while x in out.values():
+        while x in out.values() or x in RESERVED_FILES:
             n += 1
             x = f"{base}_{n}"
         out[path] = x

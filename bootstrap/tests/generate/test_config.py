@@ -303,3 +303,11 @@ def test_a_second_run_keeps_the_imports_of_the_first(snap: Json, props: Json, tm
     main, test = run("org:two")
     assert {a for a in full[0] if "org_one" in a or "org_two" in a} <= main, "onboard one, then another: both stay"
     assert {a for a in full[1] if "org_one" in a or "org_two" in a} <= test
+
+
+def test_a_reserved_name_is_renamed(snap: Json) -> None:
+    snap["projects.json"] = [proj("moved"), proj("terraform")]
+    _, _, f = generate(snap)
+    files = {k for k in f if k.startswith("data/projects/_unowned/") and not k.endswith("_team.yml")}
+    assert files == {"data/projects/_unowned/moved__2.yaml", "data/projects/_unowned/terraform__2.yaml"}, files
+    assert not {k for k, v in render(f).items() if k.rsplit("/", 1)[-1] in ("moved.tf", "terraform.tf") and "module" in v}, "no object file takes a generated file's name"

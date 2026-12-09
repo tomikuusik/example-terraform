@@ -169,3 +169,19 @@ def test_the_command_reads_the_issue_body_and_writes_the_pull_request(root: Path
     monkeypatch.setenv("ISSUE_JSON", "[]")
     with pytest.raises(SystemExit, match="invalid request: \\$ISSUE_JSON must be a JSON object"):
         run()
+
+
+@pytest.mark.parametrize("key", ["terraform", "outputs", "variables", "_team", "moved"])
+def test_a_reserved_key_is_refused(root: Path, key: str) -> None:
+    with pytest.raises(ValueError, match="reserved"):
+        at(root).projects.team("team_x").file_for(key)
+    if key != "_team":
+        refused({**CREATE, "key": key}, root)
+    assert not (root / f"data/projects/team_x/{key}.tf").exists()
+
+
+def test_a_reserved_team_is_refused(root: Path, subtests: pytest.Subtests) -> None:
+    for name in ("applications", "portfolios", "quality_gates", "quality_profiles"):
+        with subtests.test(name=name):
+            refused({"action": "team", "team_name": name}, root)
+            assert not (root / "data/projects" / name).exists()

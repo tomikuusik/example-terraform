@@ -14,7 +14,21 @@ from sonar_iac.common import Json
 from sonar_iac.config import Config
 from sonar_iac.hcl import Ref, blocks, decode, ident
 from sonar_iac.platform import KEY_PATTERN, environments, load_platform
-from sonar_iac.projects import FIELDS, MOVED, ROOT_MOVED, Project, append, compose, moved_block, read, resolved, team_address, team_file, view_edits
+from sonar_iac.projects import (
+    FIELDS,
+    MOVED,
+    RESERVED_FILES,
+    ROOT_MOVED,
+    Project,
+    append,
+    compose,
+    moved_block,
+    read,
+    resolved,
+    team_address,
+    team_file,
+    view_edits,
+)
 
 GENERATED = ("variables.tf", "outputs.tf", "terraform.tf")
 TEAM_FILE = "_team.tf"
@@ -66,8 +80,11 @@ class TeamFolder:
         return name
 
     def file_for(self, key: str) -> Path:
-        """The file name of a key: ':' -> '_'; ValueError if it leaves the folder."""
-        path = self.path / f"{key.replace(':', '_')}.tf"
+        """The file name of a key: ':' -> '_'; ValueError if it leaves the folder or is a generated file's name."""
+        stem = key.replace(":", "_")
+        if stem in RESERVED_FILES:
+            raise ValueError(f"project key {key!r} is reserved: its file would be {stem}.tf, a generated or team file")
+        path = self.path / f"{stem}.tf"
         if path.resolve().parent != self.path.resolve():
             raise ValueError(f"project key {key!r} would write outside {self.path}")
         return path

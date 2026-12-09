@@ -157,7 +157,8 @@ Each action is one handler class in `src/sonar_iac/issue_actions.py`, registered
 and run `mise run issue-form`.
 
 The tool checks the key against `main`'s `project_key_pattern`, the team against the folders (not `_<name>`; a new
-team name: lower-case letters, digits and `_`), and the
+team name: lower-case letters, digits and `_`, not `applications`, `portfolios`, `quality_gates` or `quality_profiles`;
+a project key never gives a file named `terraform`, `outputs`, `variables`, `_team` or `moved`), and the
 gate, profiles and permission sets against what exists, as the form offers them. A team change on `update` is refused:
 use `move`.
 

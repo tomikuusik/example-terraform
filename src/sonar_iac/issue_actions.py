@@ -12,7 +12,7 @@ from typing import ClassVar
 from sonar_iac import folders
 from sonar_iac.common import Json
 from sonar_iac.hcl import Ref
-from sonar_iac.projects import RENAME_PLAN, Project, own_list, put, service_tag, set_list, set_tag
+from sonar_iac.projects import RENAME_PLAN, RESERVED_TEAMS, Project, own_list, put, service_tag, set_list, set_tag
 from sonar_iac.rename_project import RenameError, rename
 from sonar_iac.repository import Repository, TeamFolder
 
@@ -228,6 +228,8 @@ class Team(Action):
         name = request.answer("team_name")
         if not TEAM_NAME.match(name):
             raise RequestError(f"invalid team folder {name!r} (lower-case letters, digits and _, not starting with _)")
+        if name in RESERVED_TEAMS:
+            raise RequestError(f"team folder {name!r} is reserved: it names a data folder")
         folder = ctx.repo.projects.team(name)
         if folder.exists():
             raise RequestError(f"team folder {name} exists already")
