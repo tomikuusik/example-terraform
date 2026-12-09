@@ -6,6 +6,7 @@ from sonar_iac import cli
 from sonar_iac.approve_cleanup import ApproveError, approve
 from sonar_iac.folders import stale
 from sonar_iac.hcl import modules
+from sonar_iac.projects import removed_block
 from tests.helpers import at, gate, profile, project, write
 
 
@@ -55,16 +56,17 @@ def test_delete_an_unused_gate(root: Path) -> None:
 def test_delete_a_profile(root: Path) -> None:
     title, notes = approve(at(root), "profile:java_lone")
     assert title == "Cleanup: delete quality profile Lone (java_lone)" and not (root / "data/quality_profiles/java_lone.tf").exists()
-    assert "tofu -chdir=environments/main state rm 'module.profiles.module.java_lone'" in notes, notes
-    assert "environments/test state rm" in notes
-    assert "environments/example" not in notes, "CI never applies example: no state rm there"
+    assert (root / "data/quality_profiles/moved.tf").read_text() == removed_block("module.java_lone"), "forgotten, not destroyed"
+    assert "`data/quality_profiles/moved.tf`. Expect 1 to forget, 0 to destroy" in notes, notes
+    assert not stale(at(root)), "generated files follow; moved.tf is not a profile"
 
 
 def test_delete_a_project(root: Path) -> None:
     title, notes = approve(at(root), "project:A:x")
     assert title == "Cleanup: delete project A:x" and not (root / "data/projects/s1/a.tf").exists()
     assert modules(root / "data/applications")["app"]["projects"] == ['${var.projects["A:y"]}']
-    assert "tofu -chdir=environments/test state rm 'module.team_s1.module.A_x'" in notes, notes
+    assert (root / "data/projects/s1/moved.tf").read_text() == removed_block("module.A_x"), "forgotten, not destroyed"
+    assert "`data/projects/s1/moved.tf`. Expect 1 to forget" in notes, notes
     assert not stale(at(root)), "generated files follow"
 
 

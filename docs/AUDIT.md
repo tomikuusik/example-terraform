@@ -56,10 +56,10 @@ jq -r '["key","action"], (.candidates[] | select(.kind=="project" and .rule!="un
 mise run project:cleanup -- decisions.csv
 ```
 
-`project:cleanup` deletes the files and the keys in applications / portfolios, rewrites the folders' generated
-files, and writes
-`.reports/delete_in_sonarqube.csv` with each project's `state rm`. Run those in every environment, apply, then
-delete the projects in SonarQube by hand: `sonarqube_project` has `prevent_destroy`, OpenTofu never deletes one.
+`project:cleanup` deletes the files and the keys in applications / portfolios, writes a `removed` block per project
+into its team folder's `moved.tf`, rewrites the folders' generated files, and lists the projects in
+`.reports/delete_in_sonarqube.csv`. Plan and apply every environment (each forgets the projects), then delete them
+in SonarQube by hand: OpenTofu never deletes a project.
 An `unmanaged` project has no file: delete it in SonarQube, or give it a file.
 
 ### Gates (`unused`)
@@ -70,7 +70,8 @@ mise run folders
 mise run issue-form
 ```
 
-The only kind removed end to end: gates have no `prevent_destroy`, so the apply deletes them in SonarQube.
+The only kind removed end to end: the apply deletes the gates in SonarQube (`bin/project-guard` guards projects
+and profiles only).
 
 ### Gates (`duplicate`)
 
@@ -97,13 +98,11 @@ identical profiles (that needs `api/qualityprofiles/compare`).
 
 ### Profiles (`unused`)
 
-One at a time, in this order:
-
-1. `tofu -chdir=environments/<env> state rm 'module.profiles.module.<module>'`
-   in every environment (`prevent_destroy`): the profile, its editor grants and rules leave the state.
-2. Delete its file, then `mise run folders` and `mise run issue-form`.
-3. Apply: nothing changes for the profile.
-4. Delete the profile in SonarQube by hand.
+1. Delete its file, append its `removed { from = module.<module>  lifecycle { destroy = false } }` block to
+   `data/quality_profiles/moved.tf`, then run `mise run folders` and `mise run issue-form`. The `approved-cleanup`
+   label does this for one profile.
+2. Plan and apply every environment: the profile, its editor grants and rules are forgotten, not destroyed.
+3. Delete the profile in SonarQube by hand.
 
 ## Permission templates
 
@@ -134,7 +133,7 @@ template is a second source of grants that only acts at creation, and what it gr
 | Weekly scan: fetch the usage file, one issue per candidate | SQ-44 |
 | `approved-cleanup` label on an issue → decommission PR | SQ-45 |
 | Gate merge as a PR | SQ-46 |
-| `project:cleanup` actions for gates and profiles: delete their files, print the profile `state rm` | not filed |
+| `project:cleanup` actions for gates and profiles: delete their files, write the profile's `removed` block | not filed |
 | `project:cleanup` `merge` action: repoint a duplicate gate's uses to `merge_into`, list the `project_overrides` to edit | not filed (the non-GitHub half of SQ-46) |
 | `--usage` also reports non-default templates and any template with a `projectKeyPattern` | not filed |
 | Duplicate profiles via `api/qualityprofiles/compare` in the usage file | not filed |

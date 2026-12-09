@@ -24,8 +24,9 @@ from sonar_iac.projects import (
     compose,
     moved_block,
     read,
+    removed_block,
+    removed_modules,
     resolved,
-    team_address,
     team_file,
     view_edits,
 )
@@ -69,9 +70,13 @@ class TeamFolder:
     def projects(self) -> list[Project]:
         return [read(f) for f in self.project_files()]
 
+    @property
+    def moved_file(self) -> Path:
+        return self.path / MOVED
+
     def free_module(self, key: str, but: Path | None = None) -> str:
-        """ident(key), else with _2, _3 …: a module name no other file of the folder uses."""
-        taken = {read(f).module for f in self.project_files() if f != but}
+        """ident(key), else with _2, _3 …: a module name no other file of the folder uses and no removed block forgets."""
+        taken = {read(f).module for f in self.project_files() if f != but} | removed_modules(self.moved_file)
         base, n = ident(key), 1
         name = base
         while name in taken:
@@ -138,17 +143,17 @@ class ProjectStore:
         p.path.unlink()
         return new
 
-    def state_rm(self, p: Project) -> str:
-        """A deleted project file: prevent_destroy refuses the delete, so the state forgets it first (it stays in SonarQube)."""
-        return f"tofu -chdir={self.cfg.environments_dir.as_posix()}/<env> state rm '{team_address(p.team)}.module.{p.module}'"
-
-    def delete(self, p: Project) -> str:
-        """Delete a project file and its key in applications / portfolios; returns the `state rm` the environments need."""
+    def delete(self, p: Project) -> Path:
+        """Delete a project file and its key in applications / portfolios, and forget it: a removed block in its team
+        folder's moved.tf, which every environment's plan shows as a forget (the project stays in SonarQube). Returns
+        that file."""
         views = view_edits(self.cfg.data, p.key, None)
         p.path.unlink()
         for f, text in views.items():
             f.write_text(text)
-        return self.state_rm(p)
+        moved = TeamFolder(p.path.parent).moved_file
+        append(moved, removed_block(f"module.{p.module}"))
+        return moved
 
 
 class Repository:

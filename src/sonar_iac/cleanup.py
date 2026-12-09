@@ -7,8 +7,8 @@ Columns used (others are ignored): key, action, team, and optionally sof_code.
                    moved_projects.tf of each environment that calls both folders; a team folder s<N> sets the tag service-<N>, a sof_code
                    cell the tag sof-<code>
   delete           deletes the file and the key in applications / portfolios (as an issue `delete`)
-Every row is checked before anything is written; then the folders' generated files (sonar-iac folders). Deleted keys go to a CSV for the deletion in
-SonarQube (OpenTofu never deletes a project) with the `state rm` each environment needs.
+Every row is checked before anything is written; then the folders' generated files (sonar-iac folders). A delete only
+forgets the project (a removed block); the deleted keys go to a CSV for the deletion in SonarQube by hand.
 
   mise run project:cleanup -- decisions.csv
 """
@@ -22,7 +22,7 @@ from sonar_iac import folders
 from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config
-from sonar_iac.projects import Project, service_tag, set_tag
+from sonar_iac.projects import FORGET_PLAN, Project, service_tag, set_tag
 from sonar_iac.repository import Repository
 
 ACTIONS = ("keep", "move", "delete")
@@ -88,9 +88,9 @@ def apply(rows: list[Json], repo: Repository) -> tuple[list[str], list[Json]]:
             done.append(f"moved {key}: {p.path} -> {new.path}"
                         + "".join(f"; {repo.cfg.environments_dir.as_posix()}/{e} calls only {p.team}: move it there by hand" for e in lost))
         elif action == "delete":
-            cmd = store.delete(p)
-            deleted.append({"key": key, "name": p.attrs.get("name", ""), "state_rm": cmd})
-            done.append(f"deleted {p.path}")
+            moved = store.delete(p)
+            deleted.append({"key": key, "name": p.attrs.get("name", "")})
+            done.append(f"deleted {p.path}, removed block in {moved}")
     folders.update(repo)
     return done, deleted
 
@@ -110,11 +110,11 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
         out = Path(args.out) if args.out else cfg.reports / "delete_in_sonarqube.csv"
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w", newline="", encoding="utf-8-sig") as f:
-            w = csv.DictWriter(f, fieldnames=["key", "name", "state_rm"])
+            w = csv.DictWriter(f, fieldnames=["key", "name"])
             w.writeheader()
             w.writerows(deleted)
         keep_history(out)
-        print(f"{len(deleted)} deleted: delete them in SonarQube and run each `state rm` before the apply -> {out}")
+        print(f"{len(deleted)} deleted, expect {FORGET_PLAN} -> {out}")
 
 
 COMMAND = Command("cleanup", "Apply a decisions CSV (key, action keep / move / delete, team) to the project files", arguments, run, __doc__)

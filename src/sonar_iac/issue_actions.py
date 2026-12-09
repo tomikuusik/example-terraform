@@ -12,7 +12,7 @@ from typing import ClassVar
 from sonar_iac import folders
 from sonar_iac.common import Json
 from sonar_iac.hcl import Ref
-from sonar_iac.projects import RENAME_PLAN, RESERVED_TEAMS, Project, own_list, put, service_tag, set_list, set_tag
+from sonar_iac.projects import FORGET_PLAN, RENAME_PLAN, RESERVED_TEAMS, Project, own_list, put, service_tag, set_list, set_tag
 from sonar_iac.rename_project import RenameError, rename
 from sonar_iac.repository import Repository, TeamFolder
 
@@ -214,9 +214,9 @@ class Delete(ProjectAction):
 
     def handle(self, request: Request, ctx: Context, team: TeamFolder, key: str, existing: Project | None) -> Result:
         p = in_team(key, team, existing)
-        cmd = ctx.repo.projects.delete(p)
+        moved = ctx.repo.projects.delete(p)
         folders.update(ctx.repo)
-        return Result(self.name, key, p.path, f"Before the apply, forget the project (it stays in SonarQube; delete it there if wanted): {cmd}")
+        return Result(self.name, key, p.path, f"Forgotten, not destroyed: removed block in {moved.relative_to(ctx.repo.root)}. Expect {FORGET_PLAN}.")
 
 
 @action

@@ -51,6 +51,7 @@ Rules:
 | SQ-146 | `gate`: conditions keyed by position; the instance default is a per-gate flag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-147 | Inputs that `ignore_changes` turns into silent no-ops | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-148 | `exclude_standard_groups` and empty role sets leave the template's grants in place | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-155 | The destroy guard misses replaces of applications and portfolios; the bootstrap may reuse a `removed` module name | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-149 | Typed wiring between roots, data folders and modules | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-150 | Verify on the testbed what the mock provider cannot show | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-135 | Tags: a team move keeps the old service tag; the Tags field accepts a second `sof-` tag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -75,8 +76,6 @@ Rules:
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-127 | What the `test` environment is: full copy of production data, or a fixture | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-128 | Build the CI image once and reuse it from a registry | ![decision](badges/decision.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
-| SQ-100 | `prevent_destroy` does not stop a delete when a project or profile file is removed: guard every destroy | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
-| SQ-101 | Delete a project with a `removed` block in its team folder instead of `tofu state rm` | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | SQ-105 | The CLI prints tracebacks on ordinary bad input | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-107 | Encrypt plans with OpenTofu's native encryption and delete `bin/plan-file` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-97 | First run of the rebuilt workflows on GitHub | ![waiting](badges/waiting.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
@@ -180,6 +179,16 @@ Rules:
 | **Notes** | Terraform piece review 2026-12-09 (project F1). The server-side effect is not verified against an instance (SQ-150). What the data files do not control in general: SQ-125. |
 | **Done when** | A testbed run: a project with an excluded standard group has no grant for it after apply. |
 
+### SQ-155: The destroy guard misses replaces of applications and portfolios; the bootstrap may reuse a `removed` module name
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **What** | `bin/project-guard` refuses a delete or replace of `sonarqube_project`, `sonarqube_qualityprofile` and `sonarqube_permission_template` only; a `key` change of an application or a `visibility` change of a portfolio replaces it without a refusal. Add `sonarqube_application` and `sonarqube_portfolio` to the guard. Also make the bootstrap's name picker (`Model.free`, `hcl.names`) skip module names that a `removed` block in the folder names, as `free_module` already does. |
+| **Why** | A replace deletes the application or portfolio and its history in SonarQube; a reused name fails the plan with `Removed module block still exists`. |
+| **Notes** | Found while finishing SQ-100 / SQ-101 (2026-12-09). Whether those changes replace on the real provider is in SQ-150. |
+| **Done when** | `tests/bin/test_bin.py`: a plan that replaces an application or a portfolio is refused; a bootstrap test with a `removed` block for `p` writes the next project as `p_2`. |
+
 ### SQ-149: Typed wiring between roots, data folders and modules
 
 | | |
@@ -195,7 +204,7 @@ Rules:
 | | |
 |---|---|
 | **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![M](badges/size-m.svg) |
-| **What** | Settle each with an import or apply, then a second plan, on the testbed, and record the result as a test or a validation: the `setting` block order of a project; gate condition order; portfolio tag order; when the portfolio mode check runs; whether removing a profile rule override deactivates an inherited rule, and whether `severity = null` diffs; private-to-public permission order; that a `key` change on an application and a `visibility` change on a portfolio replace; what destroying the default permission template, a new-code period or the default gate does; whether `SONAR_HOST_<ENV>` overrides the configured host. |
+| **What** | Settle each with an import or apply, then a second plan, on the testbed, and record the result as a test or a validation: the `setting` block order of a project; gate condition order; portfolio tag order; when the portfolio mode check runs; whether removing a profile rule override deactivates an inherited rule, and whether `severity = null` diffs; private-to-public permission order; that a `key` change on an application and a `visibility` change on a portfolio replace; what destroying the default permission template, a new-code period or the default gate does; whether `SONAR_HOST_<ENV>` overrides the configured host; that a project or profile delete (a `removed` block in its folder, SQ-101) plans `1 to forget, 0 to destroy` with no state command. |
 | **Why** | Each is a possible perpetual diff, a replace, or a silent change that `tofu test` with mocks cannot see. |
 | **Notes** | Terraform piece review 2026-12-09 (project, profile F4, gate F2 F3, application F5, portfolio F1 F3 F5, platform F1, env-main F2). Testbed work happens on `experiment` only. Also (Clean sceptical review 2026-12-08 F12): permissions on keys with `:` are created "idempotently" instead of imported. |
 | **Done when** | Each question has a recorded answer, and each confirmed problem an item or a fix. |
@@ -419,26 +428,6 @@ Rules:
 | **Why** | Apply depends on GitHub Releases being up. |
 | **Notes** | Maintainability review 2026-12-08 (M3), Sceptical review 2026-12-08 (#14). Recommendation: (b), which stays inside the owner's rule. |
 | **Done when** | The owner picks; `bin/in-image` and the workflows match. |
-
-### SQ-100: `prevent_destroy` does not stop a delete when a project or profile file is removed: guard every destroy
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![M](badges/size-m.svg) |
-| **What** | The docs say it does (`README.md` delete and move sections, `docs/TOOLS.md`, `docs/AUDIT.md`); a removed module block takes its lifecycle with it and plans a destroy. Extend `bin/project-guard` to `sonarqube_qualityprofile` and `sonarqube_permission_template`, run it in `bin/tofu-apply` too, make every doc use `bin/tofu-*` and correct the claim. |
-| **Why** | A hand-deleted file applied outside the wrapper deletes the project and its history; a deleted profile is never guarded. |
-| **Notes** | Found by the sceptical review 2026-12-08, reproduced in a scratch config. Terraform piece review 2026-12-09: profile F1 reproduced again; `application` `key` and `portfolio` `visibility` changes replace silently and the guard does not see them; the hard-coded `prevent_destroy` also blocks every apply-mode `tofu test` (project F3, platform F1, profile F3), so once the guard covers every destroy, consider dropping it. |
-| **Done when** | A test deletes a project file and a profile file: `bin/tofu-plan` and `bin/tofu-apply` both stop; `grep -rn prevent_destroy README.md docs` claims nothing it does not do. |
-
-### SQ-101: Delete a project with a `removed` block in its team folder instead of `tofu state rm`
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![M](badges/size-m.svg) |
-| **What** | `delete` (issue action, `cleanup`, `approve-cleanup`) writes `removed { from = module.<m>  lifecycle { destroy = false } }` into the team folder; the normal PR, plan and apply forget it in every environment. Same for profiles. Drop the `state rm` steps from the docs. |
-| **Why** | Today a delete needs a person with state-write credentials to run `state rm` per environment at the right moment; the docs' reason ("`removed` can't take a module instance") is wrong for this layout. |
-| **Notes** | Sceptical review 2026-12-08: `removed` inside the folder module planned `0 to destroy, 1 to forget`. |
-| **Done when** | `uv run pytest` covers the written block; on the testbed a delete plans `1 to forget, 0 to destroy` with no state command. |
 
 ### SQ-105: The CLI prints tracebacks on ordinary bad input
 

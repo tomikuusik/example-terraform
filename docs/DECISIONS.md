@@ -2,6 +2,17 @@
 
 Decisions agents made without asking, newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: delete by forgetting, guard every destroy (SQ-100, SQ-101)
+
+| Decision | Why |
+|---|---|
+| `prevent_destroy` stays on the project, the profile and the permission template. | It still stops a replace while the module block is there, also in a `tofu apply` run outside `bin/tofu-*`. Its cost, that an apply-mode `tofu test` can't destroy at its end, hits no test today; drop it when one is needed, as `bin/project-guard` now covers every delete and replace of the three types in `bin/tofu-plan` and `bin/tofu-apply`. |
+| `bin/tofu-apply` runs the guard on `tofu show -json` of the saved plan, and stops with exit 2. | The plan file can come from anywhere (an old run, a hand-made plan); the apply is the last point before SonarQube. |
+| The guard keeps its name `project-guard`. | Renaming touches CI, docs and tests for no behaviour change. |
+| A delete appends `removed { … destroy = false }` to `moved.tf` of the project's team folder (`data/quality_profiles/moved.tf` for a profile), not to each root. | One file serves every environment that calls the folder; checked offline on OpenTofu 1.13: a removed module planned `0 to destroy, 1 to forget`, also after a `moved` block to the same name, and is a no-op where the state lacks it. |
+| The `removed` blocks stay; `free_module` never gives a removed module name to a new project. | OpenTofu refuses a module block a `removed` block names ("Removed module block still exists"); an environment applied later still needs the block. |
+| `.reports/delete_in_sonarqube.csv` keeps `key` and `name` only. | The `state_rm` column has nothing to hold. |
+
 ## 2026-12-08: what the no-comments rule allows (SQ-108)
 
 - `.terraform.lock.hcl` keeps the two header lines `tofu init` writes: it would write them again on every init.
@@ -285,7 +296,7 @@ Second run (SQ-82), on the testbed's restored backup (2244 projects, 1772 analyz
 | Decision | Why |
 |---|---|
 | `bin/project-guard` reads `plan.json` and exits 1, naming each `sonarqube_project` the plan deletes or replaces; `bin/tofu-plan` runs it after writing the summary. | The summary and plan files are still written for review; the failed step stops CI before apply. |
-| No override flag. | A deliberate delete forgets the project first (`state rm`), so it never plans one; a replace has no legitimate cause here. |
+| No override flag. | A deliberate delete forgets the project first (`state rm`; since SQ-101 a `removed` block), so it never plans one; a replace has no legitimate cause here. |
 
 ## 2026-12-08: move a project between teams (SQ-79, branch `hcl-data`)
 
@@ -293,7 +304,7 @@ Second run (SQ-82), on the testbed's restored backup (2244 projects, 1772 analyz
 |---|---|
 | The issue form has a `move` action and a `new_team` dropdown; `update` refuses a team change. | One action per kind of change, as `rename`. |
 | Root `moved` blocks go to `moved_projects.tf` of each environment whose `.tf` files have a module block with the team folder as `source` (`teams.tf` in `main`), for both folders. | Other environments call their folders by hand (SQ-73); the module names come from their files. |
-| An environment that calls only the old folder gets no block; the PR note names it. | Its plan would delete the project, which `prevent_destroy` stops: a person decides. |
+| An environment that calls only the old folder gets no block; the PR note names it. | Its plan would delete the project, which `bin/project-guard` stops (not `prevent_destroy`, which goes with the module block: SQ-100): a person decides. |
 
 ## 2026-12-08: day-to-day tools on HCL (SQ-78, branch `hcl-data`)
 

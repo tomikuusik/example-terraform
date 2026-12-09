@@ -6,7 +6,7 @@ from sonar_iac.cleanup import CleanupError, apply, read_rows
 from sonar_iac.common import Json
 from sonar_iac.folders import stale
 from sonar_iac.hcl import Ref, Team, modules
-from sonar_iac.projects import ROOT_MOVED, compose, moved_block, service_tag
+from sonar_iac.projects import ROOT_MOVED, compose, moved_block, removed_block, service_tag
 from tests.helpers import at
 
 
@@ -47,7 +47,7 @@ def test_apply(repo: Path, rows: list[Json]) -> None:
     assert (projects / "_unowned/acme_c.tf").exists(), "empty action = keep"
     assert modules(repo / "data/applications")["app"]["projects"] == ['${var.projects["acme:b-api"]}'], "views edited, a longer sibling stays"
     assert [d["key"] for d in deleted] == ["acme:b"] and deleted[0]["name"] == "B", deleted
-    assert deleted[0]["state_rm"].endswith("state rm 'module.team__unowned.module.acme_b'"), deleted
+    assert (projects / "_unowned/moved.tf").read_text() == removed_block("module.acme_b"), "forgotten, not destroyed"
     assert len(done) == 2, done
     assert not stale(at(repo)), "generated files follow"
 

@@ -1,6 +1,6 @@
 """A project file (data/projects/<team>/<KEY>.tf, one module block): read one for editing and write it back whole,
 edit its maps, lists and tags over its team's values, the text of a team's _team.tf, of the applications / portfolios
-that list a project, and of moved blocks. Where the files are and what moves or deletes one: repository.py.
+that list a project, and of moved and removed blocks. Where the files are and what moves or deletes one: repository.py.
 
 A read file keeps its expressions as references (Ref) and the generator's merge / concat with local.team as Team;
 writing goes through src/sonar_iac/hcl.py's writer, so issue text only ever reaches HCL as an escaped string.
@@ -12,12 +12,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from sonar_iac.hcl import Json, Ref, Team, block, blocks, decode, encode, ident, string, value
+from sonar_iac.hcl import Json, Ref, Team, block, blocks, decode, encode, string, value
 
 VIEWS = ("applications", "portfolios")
 BUILT_IN_LINK_TYPES = ("homepage", "ci", "issue", "scm", "scm_dev")
 RENAME_PLAN = ("the project updated in place; its permissions, links and gate / profile associations replaced "
                "(destroyed and created again); nothing else destroyed")
+FORGET_PLAN = "1 to forget, 0 to destroy in each environment: OpenTofu stops managing it, and it stays in SonarQube (delete it there if wanted)"
 MOVED = "moved.tf"
 RESERVED_FILES = ("terraform", "outputs", "variables", "_team", "moved")
 RESERVED_TEAMS = ("applications", "portfolios", "quality_gates", "quality_profiles")
@@ -165,13 +166,18 @@ def moved_block(old: str, new: str) -> str:
     return f"moved {{\n  from = {old}\n  to   = {new}\n}}\n"
 
 
-def team_address(team: str) -> str:
-    """The module environments call a data/projects folder as (environments/main/teams.tf)."""
-    return f"module.team_{ident(team)}"
+def removed_block(address: str) -> str:
+    """Forget the module at address in every environment that calls its folder: the object stays in SonarQube."""
+    return f"removed {{\n  from = {address}\n  lifecycle {{\n    destroy = false\n  }}\n}}\n"
+
+
+def removed_modules(path: Path) -> set[str]:
+    """The module names the removed blocks in path forget: no module of the folder may take one again."""
+    return set(re.findall(r"^removed \{\n  from = module\.([\w-]+)$", path.read_text(), re.M)) if path.exists() else set()
 
 
 def append(path: Path, block_: str) -> None:
-    """Append a moved block. Earlier blocks moving away from its target (a rename back) are dropped:
+    """Append a moved or removed block. Earlier blocks moving away from its target (a rename back) are dropped:
     that address is in the configuration again, and OpenTofu refuses the plan ("Moved object still exists").
     Earlier blocks moving to its target are chained through its source (A -> B, C -> B becomes A -> C,
     C -> B): two blocks with one target are "Ambiguous move statements"."""

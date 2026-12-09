@@ -4,8 +4,8 @@
   project           delete its file and its key in applications / portfolios (as an issue `delete`)
   gate, unused      delete its file: the apply deletes the gate
   gate, duplicate   point every var.gates.<gate>.name (project files, _team.tf) at merge_into, then delete its file
-  profile           delete its file; the profile has prevent_destroy, so each environment needs a
-                    `state rm` before the apply, and the profile is then deleted in SonarQube by hand
+  profile           delete its file and forget it (a removed block in its folder's moved.tf): the profile
+                    stays in SonarQube, to be deleted there by hand
 
 Then the folders' generated files (sonar-iac folders). A gate or profile is checked again first: one that is no longer a candidate (used again, exempt) is refused.
 So is a project without a file (unmanaged).
@@ -26,9 +26,8 @@ from sonar_iac.cleanup_issues import MARKER
 from sonar_iac.command import Command
 from sonar_iac.common import Json
 from sonar_iac.config import Config
+from sonar_iac.projects import FORGET_PLAN, MOVED, append, removed_block
 from sonar_iac.repository import Repository
-
-PROFILE = "module.profiles.module.{}"
 
 
 class ApproveError(Exception):
@@ -62,33 +61,30 @@ def repoint(repo: Repository, old: str, new: str) -> list[Path]:
 def approve(repo: Repository, cid: str) -> tuple[str, str]:
     """(PR title, PR body notes) after the change; ApproveError (nothing written) if it can't be done."""
     kind, _, ref = cid.partition(":")
-    root, envs, envs_dir = repo.root, repo.environments(), repo.cfg.environments_dir.as_posix()
+    root = repo.root
     if kind == "project":
         try:
             store, p = next(((s, p) for s in repo.stores() if (p := s.find(ref))), (None, None))
             if store is None or p is None:
                 raise ApproveError(f"{ref} has no project file (unmanaged): delete it in SonarQube by hand")
-            path, cmd = p.path, store.delete(p)
+            path, moved = p.path, store.delete(p)
         except ValueError as e:
             raise ApproveError(str(e)) from None
         folders.update(repo)
-        rms = "\n".join(cmd.replace("<env>", e) for e in envs)
         return f"Cleanup: delete project {ref}", (
-            f"Deletes `{path.relative_to(root)}` and the key in applications and portfolios.\n\n"
-            f"Before the apply, forget the project in each environment (it stays in SonarQube; delete it there if wanted):\n\n"
-            f"```bash\n{rms}\n```")
+            f"Deletes `{path.relative_to(root)}` and the key in applications and portfolios, and forgets the project: "
+            f"a `removed` block in `{moved.relative_to(root)}`. Expect {FORGET_PLAN}.")
     if kind not in ("gate", "profile"):
         raise ApproveError(f"unknown candidate {cid!r}")
     c = current(repo, cid)
     file = Path(c["file"])
     if kind == "profile":
         file.unlink()
+        append(file.parent / MOVED, removed_block(f"module.{ref}"))
         folders.update(repo)
-        rms = "\n".join(f"tofu -chdir={envs_dir}/{e} state rm '{PROFILE.format(ref)}'" for e in envs)
         return f"Cleanup: delete quality profile {c['name']} ({ref})", (
-            f"Deletes `{file.relative_to(root)}`. The profile has `prevent_destroy`: before the apply, forget it in "
-            f"each environment, then delete it in SonarQube by hand (with its rules tuned in the UI):\n\n"
-            f"```bash\n{rms}\n```")
+            f"Deletes `{file.relative_to(root)}` and forgets the profile: a `removed` block in "
+            f"`{(file.parent / MOVED).relative_to(root)}`. Expect {FORGET_PLAN}; its rules tuned in the UI stay with it.")
     if c["rule"] != "duplicate":
         file.unlink()
         folders.update(repo)

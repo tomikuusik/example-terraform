@@ -71,8 +71,8 @@ tool changes, see [`project:rename`](#projectrename).
    mise run project:cleanup -- decisions.csv
    ```
 
-3. For each project in `.reports/delete_in_sonarqube.csv`, run its `tofu state rm` in each environment
-   before the apply, and delete the project in SonarQube if you want it gone.
+3. Plan and apply each environment: a deleted project is forgotten (its `removed` block), not destroyed. Delete
+   the projects listed in `.reports/delete_in_sonarqube.csv` in SonarQube if you want them gone.
 
 Move or delete gates and profiles by hand. For the rules, see [`project:cleanup`](#projectcleanup).
 
@@ -94,15 +94,12 @@ Move or delete gates and profiles by hand. For the rules, see [`project:cleanup`
 ### Review a plan as a spreadsheet
 
 ```bash
-cd environments/main
-mise exec -- tofu plan -out=plan.tfplan
-mise exec -- tofu show -json plan.tfplan > plan.json
-cd ../..
+mise run tofu:plan -- main
 mise run plan:csv
 ```
 
-Open `.reports/main/plan.csv` and filter the `change` column. For another environment, plan in
-`environments/<env>` (or `mise run tofu:plan -- <env>`) and run `mise run plan:csv -- <env>`. For the columns, see [`plan:csv`](#plancsv).
+Open `.reports/main/plan.csv` and filter the `change` column. For another environment, run
+`mise run tofu:plan -- <env>` and `mise run plan:csv -- <env>`. For the columns, see [`plan:csv`](#plancsv).
 
 ## Reference
 
@@ -112,7 +109,7 @@ Open `.reports/main/plan.csv` and filter the `change` column. For another enviro
 | `issue-form` | `mise run issue-form` (`--check` in `bin/check`) | `permission_sets`, `project_key_pattern` in the platform data (`environments/base.tfvars.json` + `environments/main`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
 | `issue` | `bin/issue-request` (`issue-to-pr.yml`) | The issue's body (`$ISSUE_BODY`) read with the committed form, or its answers as JSON (`$ISSUE_JSON`) | See [`issue`](#issue). With `--pull-request DIR`, the pull request's `title` and `body.md`. |
 | `rename` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/`, each environment's `project_key_pattern` | The renamed file and module, the views listing the key, a `moved` block in the team folder's `moved.tf` |
-| `cleanup` | `mise run project:cleanup -- FILE` | A decisions CSV, `data/projects/`, views | Moved or deleted project files, `moved` blocks in `environments/<env>/moved_projects.tf`, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` |
+| `cleanup` | `mise run project:cleanup -- FILE` | A decisions CSV, `data/projects/`, views | Moved or deleted project files, `moved` blocks in `environments/<env>/moved_projects.tf`, a `removed` block per deleted project in its team folder's `moved.tf`, the views listing deleted keys, `.reports/delete_in_sonarqube.csv` (`key`, `name`) |
 | `candidates` | `mise run cleanup:candidates` | `data/`, `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` |
 | `cleanup-issues` | `bin/cleanup-scan` (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup-issues`](#cleanup-issues). |
 | `approve-cleanup` | `bin/cleanup-request` (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `data/`, `environments/` | See [`approve-cleanup`](#approve-cleanup). |
@@ -148,7 +145,7 @@ ISSUE_JSON='{"action":"create","team":"s4711","key":"my-org:my-repo","name":"My 
 | update | Fields set in the form replace the file's; `group_roles` and profiles merge; tags replace the project's own tags (`sof-` / `service-` tags stay unless their field is set); the rest stays. Comments in the file are dropped; the pull request says so. |
 | rename | As [`project:rename`](#projectrename). |
 | move | To `new_team`, as a `project:cleanup` `move` row; the pull request names any environment that calls only the old team folder (its plan would delete the project). |
-| delete | Deletes the file and the key in applications and portfolios. |
+| delete | Deletes the file and the key in applications and portfolios, and appends `removed { from = module.<module>  lifecycle { destroy = false } }` to the team folder's `moved.tf`: each environment's plan forgets the project (it stays in SonarQube). A later project in the folder never takes that module name. |
 | team | Writes `data/projects/<team_name>/_team.tf`: the form's gate, profiles, tags, `sof_code` / `service_id` and group permissions as `local.team`, which every project created there uses; a folder `s<N>` also gets the tag `service-<N>`. The folder must not exist. |
 
 Each action is one handler class in `src/sonar_iac/issue_actions.py`, registered with `@action`; the form's
@@ -208,7 +205,8 @@ its team's `local.team`). Gates and profiles are named by their module name. It 
 - A module with `cleanup_exempt = "<reason> until <YYYY-MM-DD>"` is listed under `exempt` through that date,
   then back under `candidates` with the reason in its evidence. A malformed value stops the run (and fails
   `tofu validate`). It changes nothing in SonarQube.
-- Deleting a profile needs its `tofu state rm` first (`prevent_destroy`).
+- Deleting a profile file plans its destroy, which `bin/tofu-plan` refuses: delete it through `approve-cleanup`, or
+  add its `removed` block by hand as that tool does.
 
 ### `cleanup-issues`
 
@@ -234,10 +232,10 @@ the pull request's `title` and `body.md`, and `bin/gh-pull-request` opens it.
 
 | Candidate | Change | The pull request says |
 |---|---|---|
-| Project | Deletes the file and the key in applications and portfolios. | The `state rm` per environment. |
+| Project | As the issue form's `delete`: the file, the key in applications and portfolios, a `removed` block. | The plan to expect: 1 to forget, 0 to destroy. |
 | Gate `unused` | Deletes the file. The apply deletes the gate. | — |
 | Gate `duplicate` | Replaces `var.gates.<gate>.name` with `merge_into`'s in every project file and `_team.tf` (comments stay), then deletes the file. | — |
-| Profile `unused` | Deletes the file. | The `state rm` per environment (`prevent_destroy`); then delete the profile in SonarQube by hand. |
+| Profile `unused` | Deletes the file and appends its `removed` block to `data/quality_profiles/moved.tf`. | The plan to expect: 1 to forget, 0 to destroy; then delete the profile in SonarQube by hand. |
 
 A gate or profile is checked again first: one that is used again or exempt is refused, as is a project
 without a file. A refusal changes nothing and comments on the issue.

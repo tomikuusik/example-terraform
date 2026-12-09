@@ -9,7 +9,7 @@ from sonar_iac.folders import stale
 from sonar_iac.hcl import modules
 from sonar_iac.issue_form import KEEP
 from sonar_iac.issue_to_project import RequestError, apply_request
-from sonar_iac.projects import moved_block
+from sonar_iac.projects import moved_block, removed_block
 from tests.helpers import at
 
 CREATE: Json = {"action": "create", "team": "team_x", "key": "my-org:demo", "name": 'Demo "${x}"\nline', "tags": "B, a, b",
@@ -126,7 +126,8 @@ def test_delete(root: Path) -> None:
     refused({"action": "delete", "team": "team_y", "key": "my-org:demo2"}, root)
     _, _, path, note = apply_request({"action": "delete", "team": "team_x", "key": "my-org:demo2"}, at(root))
     assert not path.exists() and modules(root / "data/applications")["app"]["projects"] == ['${var.projects["my-org:why"]}']
-    assert note.endswith("state rm 'module.team_team_x.module.my_org_demo2'"), note
+    assert note.startswith("Forgotten, not destroyed: removed block in data/projects/team_x/moved.tf. Expect 1 to forget, 0 to destroy"), note
+    assert removed_block("module.my_org_demo2") in (root / "data/projects/team_x/moved.tf").read_text()
     assert not stale(at(root))
 
 
@@ -165,7 +166,7 @@ def test_the_command_reads_the_issue_body_and_writes_the_pull_request(root: Path
     monkeypatch.setenv("ISSUE_JSON", json.dumps({"action": "delete", "team": "team_x", "key": "my-org:demo"}))
     run()
     assert not (root / "data/projects/team_x/my-org_demo.tf").exists(), "ISSUE_JSON wins over the body"
-    assert "state rm 'module.team_team_x.module.my_org_demo'\n\nCloses #7\n" in (root / "pr/body.md").read_text()
+    assert "removed block in data/projects/team_x/moved.tf" in (root / "pr/body.md").read_text()
     monkeypatch.setenv("ISSUE_JSON", "[]")
     with pytest.raises(SystemExit, match="invalid request: \\$ISSUE_JSON must be a JSON object"):
         run()

@@ -4,6 +4,7 @@ import pytest
 
 from sonar_iac.config import Config
 from sonar_iac.hcl import Ref
+from sonar_iac.projects import removed_block
 from sonar_iac.repository import ProjectStore, Repository, TeamFolder
 from tests.helpers import at, project, write
 
@@ -43,7 +44,12 @@ def test_project_store(root: Path) -> None:
     assert new.attrs == {"source": "../../../modules/project", "key": "a:new", "conventions": Ref("var.conventions"), "tags": Ref("local.team.tags")}
     moved = store.move(found, store.team("_cleanup"))
     assert moved.path == root / "data/projects/_cleanup/a_b.tf" and not found.path.exists()
-    assert store.delete(moved) == "tofu -chdir=environments/<env> state rm 'module.team__cleanup.module.a_b'" and not moved.path.exists()
+    assert store.delete(moved) == root / "data/projects/_cleanup/moved.tf" and not moved.path.exists()
+    assert (root / "data/projects/_cleanup/moved.tf").read_text() == removed_block("module.a_b")
+    assert removed_block("module.a_b") == "removed {\n  from = module.a_b\n  lifecycle {\n    destroy = false\n  }\n}\n", "forget, never destroy"
+    assert store.team("_cleanup").free_module("a:b") == "a_b_2", "a removed block's module name is never taken again"
+    store.delete(store.find("a:c") or pytest.fail("a:c"))
+    assert (root / "data/projects/_cleanup/moved.tf").read_text() == removed_block("module.a_b") + "\n" + removed_block("module.a_c")
 
 
 def test_repository(root: Path) -> None:
@@ -61,4 +67,3 @@ def test_paths_come_from_the_configuration(tmp_path: Path) -> None:
     team = TeamFolder(tmp_path / "d/projects/t")
     team.create({})
     assert repo.projects.teams()[0].path == team.path and repo.projects.new(team, "k").attrs["source"] == "../../../lib/modules/project"
-    assert repo.projects.state_rm(repo.projects.new(team, "k")) == "tofu -chdir=e/<env> state rm 'module.team_t.module.k'"

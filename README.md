@@ -30,7 +30,7 @@ only (any other HTTP method is refused), and nothing else depends on it, so you 
 ## Tutorial: run your first plan
 
 In this tutorial, you connect the repository to a SonarQube instance and review what OpenTofu would change.
-Nothing changes in SonarQube: you stop before `tofu apply`.
+Nothing changes in SonarQube: you stop before `bin/tofu-apply`.
 
 If `data/projects/` and `data/` are still empty, start with the
 [bootstrap tutorial](bootstrap/README.md#tutorial-bootstrap-from-an-existing-instance) instead. It ends with
@@ -57,14 +57,11 @@ this plan.
 3. Initialize the root module and create a plan:
 
    ```bash
-   cd environments/main
-   mise exec -- tofu init
-   mise exec -- tofu plan -out=plan.tfplan
-   mise exec -- tofu show -json plan.tfplan > plan.json
-   cd ../..
+   mise run tofu:plan -- main
    ```
 
-   `mise exec` loads `.mise.local.toml`, so OpenTofu gets the connection details and secrets.
+   `mise run` loads `.mise.local.toml`, so OpenTofu gets the connection details and secrets. `bin/tofu-plan`
+   writes `environments/main/plan.json` and stops if the plan deletes a project or profile.
 
 4. Turn the plan into a spreadsheet:
 
@@ -75,7 +72,7 @@ this plan.
 5. Open `.reports/main/plan.csv` and filter the `change` column. Risky rows (`delete`, `replace`, `forget`) come
    first.
 
-Before your first `tofu apply`, replace the Artifactory placeholders of the backend in
+Before your first `mise run tofu:apply -- main`, replace the Artifactory placeholders of the backend in
 `environments/main/terraform.tf` ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 
 ## How-to guides
@@ -209,7 +206,8 @@ Use the issue form with action `move` and the new team, or a `move` row in a `pr
 project's address includes its team folder, so the tool writes a `moved` block into `moved_projects.tf` of
 each environment that calls both folders; the plan shows a move, 0 to destroy. The old team's values are
 written into the file; the new team's `_team.tf` values apply on top. Moving the file by hand plans a delete,
-which `prevent_destroy` stops.
+which `bin/tofu-plan` and `bin/tofu-apply` refuse (`bin/project-guard`); `prevent_destroy` does not stop it, because
+it goes with the module block.
 
 ### Rename a project key
 
@@ -226,24 +224,29 @@ associations attached to the project are recreated. For details, see
 
 ### Delete a project
 
-`sonarqube_project` has `prevent_destroy`, and OpenTofu can't `removed {}` a single module instance. So you
-remove the project from the state, and it stays in SonarQube.
+OpenTofu forgets the project and it stays in SonarQube, with its history.
 
-1. Use the issue form with action `delete`: it deletes the file and the key in applications and portfolios,
-   and the pull request gives the `state rm`. By hand: delete the file and its `var.projects["KEY"]` entries,
-   then run `mise run folders`.
-2. Before the apply, in each environment, remove the project from the state. The address is the team's module
-   and the project's module name, as in its file:
+1. Use the issue form with action `delete`. It deletes the file and the key in applications and portfolios, and
+   appends to the team folder's `moved.tf`:
 
-   ```bash
-   tofu -chdir=environments/<env> state rm 'module.team_<team>.module.<module>'
+   ```hcl
+   removed {
+     from = module.<module>
+     lifecycle {
+       destroy = false
+     }
+   }
    ```
 
-3. Plan and apply.
-4. Optional: delete the project in SonarQube.
+   By hand: the same three edits, then `mise run folders`.
+2. Plan and apply each environment as for any change (`bin/tofu-plan`, `bin/tofu-apply`): the plan shows
+   `1 to forget, 0 to destroy`. No state command is needed.
+3. Optional: delete the project in SonarQube.
 
-To process many projects at once, use `mise run project:cleanup -- decisions.csv`. See
-[docs/TOOLS.md](docs/TOOLS.md#projectcleanup).
+Keep the `removed` block: a project created later in the folder gets another module name (the tools choose one).
+Deleting only the file plans a destroy of the project: its `prevent_destroy` goes with the module block, and only
+`bin/project-guard` stops that plan. To process many projects at once, use
+`mise run project:cleanup -- decisions.csv`. See [docs/TOOLS.md](docs/TOOLS.md#projectcleanup).
 
 ### Find what could be deleted
 
@@ -292,7 +295,7 @@ Every command that touches one instance takes the environment; without one it is
 
 Commands on the shared data (`folders`, `issue-form`, `project:rename`, `project:cleanup`, `cleanup:candidates`)
 take none: `data/` is the same for every environment. A rename checks the key pattern of each; a move writes its
-`moved` block into each root; a delete names the `state rm` for each.
+`moved` block into each root; a delete writes one `removed` block, into the team folder, which each applies.
 
 An environment keeps only what differs: its `terraform.auto.tfvars.json` over `environments/base.tfvars.json`
 (`base.tf` merges them: maps by key, the environment wins, `null` removes a base key; any other variable, lists
@@ -471,8 +474,8 @@ Without Docker: `mise run tofu:check -- main`, `mise run tofu:plan -- main`, `mi
 |---|---|---|
 | `bin/tofu-init <env>` (`tofu:init`) | `tofu init` against the environment's backend. | `SONAR_TOKEN`; `TF_TOKEN_<backend host>` for a remote backend, unless `tofu login` stored it. |
 | `bin/tofu-check <env>` (`tofu:check`) | Without the backend or SonarQube: the variables, the secrets against the platform data, `tofu fmt -check` (modules and the environment), `tofu validate`. | As `tofu-init`; `SOPS_AGE_KEY` or `SOPS_AGE_KEY_FILE` with a `secrets.enc.json`; a value for every `secured_setting_keys` entry and `client_secret`, `private_key` for every managed `alm` key, from `secrets.enc.json` or `TF_VAR_secured_settings`, `TF_VAR_alm_secrets`. |
-| `bin/tofu-plan <env>` (`tofu:plan`) | The checks of `tofu-check` but formatting, init, plan. Writes `environments/<env>/plan.tfplan`, `.reports/<env>/plan.txt`, `.reports/<env>/summary.md` and, outside CI, `environments/<env>/plan.json` for `mise run plan:csv -- <env>`. Fails, and deletes `plan.tfplan`, if the plan deletes or replaces a project (`bin/project-guard`): a rename or move without its `moved` block. | As `tofu-check`. |
-| `bin/tofu-apply <env>` (`tofu:apply`) | Applies the plan `tofu-plan` saved; without one it stops. The plan holds the variables. | As `tofu-init`. |
+| `bin/tofu-plan <env>` (`tofu:plan`) | The checks of `tofu-check` but formatting, init, plan. Writes `environments/<env>/plan.tfplan`, `.reports/<env>/plan.txt`, `.reports/<env>/summary.md` and, outside CI, `environments/<env>/plan.json` for `mise run plan:csv -- <env>`. Fails, and deletes `plan.tfplan`, if the plan deletes or replaces a project, a quality profile or the permission template (`bin/project-guard`): a rename or move without its `moved` block, or a file deleted without its `removed` block. A forget passes. | As `tofu-check`. |
+| `bin/tofu-apply <env>` (`tofu:apply`) | Applies the plan `tofu-plan` saved; without one it stops, and it stops if `bin/project-guard` refuses that plan. The plan holds the variables. | As `tofu-init`. |
 | `bin/tofu-state <env>` | Prints the number of resources in the environment's state (0 without one); it only reads. The bootstrap's `reset` asks it. | `TF_TOKEN_<backend host>` for a remote backend. |
 | `bin/tofu-functions.sh` | Shared by the scripts, sourced. | — |
 | `bin/plan-file seal\|open <env>` | Seals the saved plan to `.reports/<env>/plan.tfplan.enc` (AES-256, the key derived with PBKDF2), or opens it again: how CI carries the plan from the job that made it to the job that applies it. | `PLAN_KEY`, else `SONAR_TOKEN`; `openssl`. |
@@ -659,8 +662,9 @@ CI runs both on every pull request (`checks.yml`). `mise run check -- <name>` ru
 - **Quality profiles.** A profile is never replaced. Provider 0.16.30 replaces on a `name`, `language` or
   `is_default` change, and a replace deletes its UI-tuned rules and every profile inheriting from it. The importer
   doesn't read `parent` back either. So `parent` and `is_default` are set at creation only (move the default in the UI), and a changed `name` stops
-  the plan (rename in the UI first, then in its file). To stop managing a profile, `tofu state rm` it before
-  you delete its file.
+  the plan (rename in the UI first, then in its file). To stop managing a profile, delete its file with its
+  `removed` block ([docs/TOOLS.md](docs/TOOLS.md#approve-cleanup)); the file alone plans a destroy, which
+  `bin/project-guard` refuses.
 - **More than 10,000 projects.** `bin/sonar-usage` pages through `projects/search`, which stops at 10,000
   results, and asks `measures/search` for 100 keys at a time, its maximum. A larger instance needs the listing
   split by key prefix (`q=`).

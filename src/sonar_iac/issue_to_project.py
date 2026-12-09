@@ -8,8 +8,8 @@ from $ISSUE_JSON, the same answers as JSON (field id => value), and by its actio
   rename           sonar-iac rename: the file, applications / portfolios, a moved block
   move             to the team new_team (ProjectStore.move; a team s<N> sets the tag service-<N>), with a moved block in each environment that
                    calls both team folders; the note names environments that call only the old one
-  delete           removes the file and the key from applications / portfolios; the state must
-                   forget the project before the apply (`note`, in the PR body) - it stays in SonarQube
+  delete           removes the file and the key from applications / portfolios, and writes a removed block into
+                   the team folder's moved.tf: the plan forgets the project, which stays in SonarQube
   team             a new folder data/projects/<team_name>/ whose _team.tf holds the request's values (an s<N> team
                    also the tag service-<N>); its projects use them as local.team (`key` output: the team)
 Each action is one handler in issue_actions.py. Issue content is treated as data only: it reaches HCL only as
@@ -40,7 +40,7 @@ __all__ = ["RequestError", "apply_request"]
 
 def apply_request(issue: Json, repo: Repository) -> tuple[str, str, Path, str]:
     """Run the request's action. Returns (action, key, the file written or deleted, note): the moved file of a rename,
-    the state command of a delete, the dropped-comments note of an update, else ""."""
+    the removed block of a delete, the dropped-comments note of an update, else ""."""
     request = Request(issue)
     if (name := request.answer("action")) not in ACTIONS:
         raise RequestError(f"action must be one of {', '.join(ACTIONS)}, got {name!r}")
