@@ -170,7 +170,7 @@ def find(data_dir: Path, projects: dict[str, Json]) -> list[Json]:
 
     out = []
     actions = gate_actions(
-        {g: [(c["metric"], c["op"], str(c["threshold"])) for c in v.get("conditions", [])] for g, (_, v) in gates.items()},
+        {g: [(m, c["op"], str(c["threshold"])) for m, c in v.get("conditions", {}).items()] for g, (_, v) in gates.items()},
         {g: bool(v.get("is_default")) for g, (_, v) in gates.items()},
         {},
         gate_users,

@@ -46,8 +46,6 @@ Rules:
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-142 | Root tests: none for `main`, `example` pinned to production data, no plan of filled data folders | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| SQ-144 | Module interfaces: validate at the boundary, `nullable = false`, set types | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| SQ-146 | `gate`: conditions keyed by position; the instance default is a per-gate flag | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-147 | Inputs that `ignore_changes` turns into silent no-ops | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-148 | `exclude_standard_groups` and empty role sets leave the template's grants in place | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-155 | The destroy guard misses replaces of applications and portfolios; the bootstrap may reuse a `removed` module name | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -120,26 +118,6 @@ Rules:
 | **Why** | A broken wiring or a dropped resource (as in SQ-140) passes every check today. |
 | **Notes** | Terraform piece review 2026-12-09 (env-main F3, env-example F2 F3, data F2). Assertion quality in general: SQ-138. |
 | **Done when** | The three tests exist and fail on a mutation of the wiring (one reviewer-style mutation per test). |
-
-### SQ-144: Module interfaces: validate at the boundary, `nullable = false`, set types
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
-| **What** | Add the missing validations and types the piece reviews reproduced: `project` (empty or invalid tags after normalising, link name and URL, `new_code_period` value per type, `nullable = false` on `name` / `key`, null profile values, settings checks on their own variable); `gate` (non-empty name up to 100 characters, not `Sonar way`, `op` in `GT`/`LT`, non-empty metric, one condition per metric); `profile` (non-empty `name` without `/`, `language` pattern, no `;` / `=` in rule params, non-empty editors as `set(string)`); `application` (key charset, non-empty name and project keys, tag format, `set(string)` for `projects` and `tags`, `nullable = false`); `platform` (`nullable = false` and empty defaults for optional maps, `project_key_pattern` must compile); every `cleanup_exempt` date must parse, not only match `\d{4}-\d{2}-\d{2}`. |
-| **Why** | Bad input from an issue or a hand edit passes plan and fails at apply, or reaches SonarQube; duplicates in lists collapse silently. |
-| **Notes** | Terraform piece review 2026-12-09 (project F4 F5, gate F4 F5, profile F5 F6, application F1 F2, platform F5 F6). Each module also gets an `expect_failures` run per validation (SQ-138). |
-| **Done when** | Each listed input has a validation and an `expect_failures` run; `tofu test` passes in every module. |
-
-### SQ-146: `gate`: conditions keyed by position; the instance default is a per-gate flag
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `conditions` is a list, so reordering rewrites every condition in place; take a map keyed by metric. Nothing stops two gates from setting `is_default = true`, and removing the default gate likely resets the instance default to `Sonar way` (provider behaviour, unverified): output `is_default`, check at most one in the root (or one `default_gate` value), and refuse to remove the default gate in the cleanup tools. |
-| **Why** | Plan noise on reorder; a silent change of every unassigned project's gate. |
-| **Notes** | Terraform piece review 2026-12-09 (gate F2, F3). The read-back order of conditions is in SQ-150. |
-| **Done when** | Reordering conditions plans no change; a second default gate fails at plan. |
 
 ### SQ-147: Inputs that `ignore_changes` turns into silent no-ops
 

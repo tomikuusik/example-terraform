@@ -17,7 +17,7 @@ def write(path: Path, text: str) -> None:
 
 
 def gate(m: str, name: str, default: bool = False, threshold: str | None = None, exempt: str = "") -> str:
-    cond = f'  conditions = [{{ metric = "new_coverage", op = "LT", threshold = "{threshold}" }}]\n' if threshold else ""
+    cond = f'  conditions = {{ new_coverage = {{ op = "LT", threshold = "{threshold}" }} }}\n' if threshold else ""
     return f'module "{m}" {{\n  name = "{name}"\n  is_default = {str(default).lower()}\n{cond}' + (f'  cleanup_exempt = "{exempt}"\n' if exempt else "") + "}\n"
 
 
