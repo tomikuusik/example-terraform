@@ -162,13 +162,14 @@ def test_plan_refused_by_the_guard_is_deleted(tmp_path: Path, actions: list[str]
     plan = json.dumps({"resource_changes": [project("module.t.module.p.sonarqube_project.this", actions)]})
     fake = tmp_path / "fake"
     fake.mkdir()
-    (fake / "tofu").write_text('#!/usr/bin/env bash\ndir=${1#-chdir=}\ncase "$2 $*" in\n'
+    (fake / "tofu").write_text('#!/usr/bin/env bash\necho "$*" >> "$CALLS"\ndir=${1#-chdir=}\ncase "$2 $*" in\n'
                                '  plan*) touch "$dir/plan.tfplan" ;;\n  show*-json*) printf "%s" "$PLAN" ;;\nesac\n')
     (fake / "tofu").chmod(0o755)
-    env = {"PATH": f"{fake}:{REAL_BINS}:{os.environ['PATH']}", "PLAN": plan, "SONAR_TOKEN": "t", "HOME": str(tmp_path)}
+    env = {"PATH": f"{fake}:{REAL_BINS}:{os.environ['PATH']}", "PLAN": plan, "SONAR_TOKEN": "t", "HOME": str(tmp_path), "CALLS": str(tmp_path / "calls")}
     r = subprocess.run([str(root / "bin/tofu-plan"), "prod"], capture_output=True, text=True, env=env)
     assert r.returncode == (0 if kept else 1), r.stderr
     assert (root / "environments/prod/plan.tfplan").exists() == kept
+    assert any(c.split()[1] == "plan" and "-lock-timeout=10m" in c.split() for c in (tmp_path / "calls").read_text().splitlines()), "waits for a running apply's lock"
 
 
 def test_require_secrets(tmp_path: Path) -> None:

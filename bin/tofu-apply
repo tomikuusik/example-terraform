@@ -6,4 +6,4 @@ environment_connection "$1"
 [[ -f $dir/plan.tfplan ]] || die "no saved plan: run bin/tofu-plan $1 first"
 require_connection "$dir"
 [[ -d $dir/.terraform ]] || tofu_init "$dir"
-tofu -chdir="$dir" apply -input=false -no-color plan.tfplan
+tofu -chdir="$dir" apply -input=false -no-color -lock-timeout=10m plan.tfplan

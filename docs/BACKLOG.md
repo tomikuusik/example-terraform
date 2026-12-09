@@ -84,8 +84,6 @@ Rules:
 | SQ-128 | Build the CI image once and reuse it from a registry | ![decision](badges/decision.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-100 | `prevent_destroy` does not stop a delete when a project or profile file is removed: guard every destroy | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | SQ-101 | Delete a project with a `removed` block in its team folder instead of `tofu state rm` | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
-| SQ-102 | CI concurrency: a PR plan can cancel a pending apply; the sealed plan expires before a late approval | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
-| SQ-103 | CI order: apply only after the checks pass, and `test` before `main` | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-104 | A project key used twice passes every check: `folders` must fail | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-105 | The CLI prints tracebacks on ordinary bad input | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-106 | Module tests run provider 0.16.31 while the environments apply 0.16.30 | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -521,26 +519,6 @@ Rules:
 | **Notes** | Sceptical review 2026-12-08: `removed` inside the folder module planned `0 to destroy, 1 to forget`. |
 | **Done when** | `uv run pytest` covers the written block; on the testbed a delete plans `1 to forget, 0 to destroy` with no state command. |
 
-### SQ-102: CI concurrency: a PR plan can cancel a pending apply; the sealed plan expires before a late approval
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
-| **What** | Put the concurrency group on the apply job only (`apply-<env>`), PR plans per ref with cancel-in-progress; raise the plan artifact retention to the approval window (`.github/workflows/ci.yml`, `environment.yml`). |
-| **Why** | GitHub keeps one pending run per group: a queued PR plan cancels a pending main apply, which then never runs. |
-| **Notes** | Both reviews 2026-12-08 (from GitHub's documented semantics; not run, see SQ-97). Also `-lock-timeout` on the plan (Ponytail audit 2026-12-08 #5). Repeated by Clean maintainability review 2026-12-08 (H1), Clean sceptical review 2026-12-08 (F3), Ponytail audit 2026-12-08 (#5). |
-| **Done when** | `actionlint` passes; the README CI section states the groups and the approval window; checked on GitHub with SQ-97. |
-
-### SQ-103: CI order: apply only after the checks pass, and `test` before `main`
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
-| **What** | `checks.yml` becomes callable and `ci.yml` needs it before any apply; the `main` environment needs `test`'s apply. |
-| **Why** | A push with failing tests is applied today, and "test first" is a README claim nothing enforces. |
-| **Notes** | Both reviews 2026-12-08. |
-| **Done when** | `actionlint` passes; the workflow graph in the README matches; checked on GitHub with SQ-97. |
-
 ### SQ-104: A project key used twice passes every check: `folders` must fail
 
 | | |
@@ -588,7 +566,7 @@ Rules:
 | **Status** | ![waiting](badges/waiting.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
 | **What** | `checks.yml`, `ci.yml` with `environment.yml`, `issue-to-pr.yml`, `cleanup-to-pr.yml` and `cleanup-scan.yml` were rewritten in SQ-92 and never ran on GitHub: only actionlint, the scripts' tests with fake `gh`, `podman` and `tofu`, and a docker build of the image checked them. |
 | **Why** | What only GitHub decides is unproven: `secrets: inherit` reaching a called job's GitHub Environment, the artifact of a hidden folder, `gh pr create` from a detached checkout, buildah on the runner. A broken apply path blocks every change. |
-| **Notes** | Waits on the user, who runs every GitHub operation: create the GitHub Environments `main-plan`, `main`, `test-plan`, `test` (README, Set up once), then a pull request, a push to `main` and one issue of each kind. |
+| **Notes** | Waits on the user, who runs every GitHub operation: create the GitHub Environments `main-plan`, `main`, `test-plan`, `test` (README, Set up once), then a pull request, a push to `main` and one issue of each kind. Also confirm SQ-102 and SQ-103 (done in code, not run): a PR plan does not cancel a pending apply; `main` runs after `test`, is skipped after a failed `test`, and a manual run with `environment` `main` runs it alone; the sealed plan lasts the approval wait. |
 | **Done when** | Each workflow ran once with the expected result, or its failure is filed. |
 
 ### SQ-71: `tests/bin/test_bin.py` failed 3 times in about 50 runs: `require_secrets` reported a secret that was set
