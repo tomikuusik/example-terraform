@@ -28,8 +28,8 @@ def run(*args: str, stdin: str = "") -> subprocess.CompletedProcess[str]:
     return subprocess.run([str(BIN / args[0]), *args[1:]], input=stdin, capture_output=True, text=True)
 
 
-def project(address: str, actions: list[str]) -> dict[str, object]:
-    return {**change(address, actions), "type": "sonarqube_project"}
+def project(address: str, actions: list[str], type_: str = "sonarqube_project") -> dict[str, object]:
+    return {**change(address, actions), "type": type_}
 
 
 def change(address: str, actions: list[str], importing: bool = False, previous: str | None = None) -> dict[str, object]:
@@ -154,22 +154,50 @@ def test_apply_needs_a_saved_plan(tmp_path: Path) -> None:
     assert r.returncode == 2 and "no saved plan: run bin/tofu-plan prod first" in r.stderr, r.stderr
 
 
-@pytest.mark.parametrize(("actions", "kept"), [(["update"], True), (["delete"], False)])
-def test_plan_refused_by_the_guard_is_deleted(tmp_path: Path, actions: list[str], kept: bool) -> None:
+PROJECT = "module.team_t.module.p.sonarqube_project.this"
+PROFILE = "module.profiles.module.java_x.sonarqube_qualityprofile.this"
+DELETES = {
+    "project file deleted": ([project(PROJECT, ["delete"])], False),
+    "profile file deleted": ([project(PROFILE, ["delete"], "sonarqube_qualityprofile")], False),
+    "updated": ([project(PROJECT, ["update"])], True),
+    "forgotten by removed blocks": ([project(PROJECT, ["forget"]), project(PROFILE, ["forget"], "sonarqube_qualityprofile")], True),
+}
+
+
+def fake_tofu(tmp_path: Path, plan: list[dict[str, object]]) -> tuple[Path, dict[str, str]]:
+    """fake_repo with the guard, and a tofu that records its calls and shows plan as the saved plan's JSON."""
     root = fake_repo(tmp_path, backend="")
     for f in ("summary", "project-guard"):
         shutil.copy2(BIN / f, root / "bin" / f)
-    plan = json.dumps({"resource_changes": [project("module.t.module.p.sonarqube_project.this", actions)]})
     fake = tmp_path / "fake"
     fake.mkdir()
     (fake / "tofu").write_text('#!/usr/bin/env bash\necho "$*" >> "$CALLS"\ndir=${1#-chdir=}\ncase "$2 $*" in\n'
                                '  plan*) touch "$dir/plan.tfplan" ;;\n  show*-json*) printf "%s" "$PLAN" ;;\nesac\n')
     (fake / "tofu").chmod(0o755)
-    env = {"PATH": f"{fake}:{REAL_BINS}:{os.environ['PATH']}", "PLAN": plan, "SONAR_TOKEN": "t", "HOME": str(tmp_path), "CALLS": str(tmp_path / "calls")}
+    (tmp_path / "calls").touch()
+    return root, {"PATH": f"{fake}:{REAL_BINS}:{os.environ['PATH']}", "PLAN": json.dumps({"resource_changes": plan}), "SONAR_TOKEN": "t",
+                  "HOME": str(tmp_path), "CALLS": str(tmp_path / "calls")}
+
+
+@pytest.mark.parametrize("case", DELETES)
+def test_plan_refused_by_the_guard_is_deleted(tmp_path: Path, case: str) -> None:
+    plan, kept = DELETES[case]
+    root, env = fake_tofu(tmp_path, plan)
     r = subprocess.run([str(root / "bin/tofu-plan"), "prod"], capture_output=True, text=True, env=env)
     assert r.returncode == (0 if kept else 1), r.stderr
     assert (root / "environments/prod/plan.tfplan").exists() == kept
     assert any(c.split()[1] == "plan" and "-lock-timeout=10m" in c.split() for c in (tmp_path / "calls").read_text().splitlines()), "waits for a running apply's lock"
+
+
+@pytest.mark.parametrize("case", DELETES)
+def test_apply_guards_the_saved_plan(tmp_path: Path, case: str) -> None:
+    plan, applied = DELETES[case]
+    root, env = fake_tofu(tmp_path, plan)
+    (root / "environments/prod/plan.tfplan").touch()
+    r = subprocess.run([str(root / "bin/tofu-apply"), "prod"], capture_output=True, text=True, env=env)
+    assert r.returncode == (0 if applied else 2), r.stderr
+    assert any(c.split()[1] == "apply" for c in (tmp_path / "calls").read_text().splitlines()) == applied
+    assert applied or "not applied" in r.stderr
 
 
 def test_require_secrets(tmp_path: Path) -> None:
@@ -421,10 +449,15 @@ def test_project_guard() -> None:
     guarded = run("project-guard", stdin=json.dumps({"resource_changes": [
         project("module.team_a.module.p.sonarqube_project.this", ["delete"]),
         project("module.team_a.module.q.sonarqube_project.this", ["delete", "create"]),
-        project("module.team_a.module.r.sonarqube_project.this", ["create"])]}))
-    assert guarded.returncode == 1 and guarded.stderr.splitlines()[:2] == [
+        project("module.team_a.module.r.sonarqube_project.this", ["create"]),
+        project("module.profiles.module.x.sonarqube_qualityprofile.this", ["delete"], "sonarqube_qualityprofile"),
+        project("module.platform.sonarqube_permission_template.default", ["delete", "create"], "sonarqube_permission_template"),
+        project("module.team_a.module.s.sonarqube_project.this", ["forget"])]}))
+    assert guarded.returncode == 1 and guarded.stderr.splitlines()[:4] == [
         "refused: the plan would delete module.team_a.module.p.sonarqube_project.this",
-        "refused: the plan would replace module.team_a.module.q.sonarqube_project.this"], guarded.stderr
+        "refused: the plan would replace module.team_a.module.q.sonarqube_project.this",
+        "refused: the plan would delete module.profiles.module.x.sonarqube_qualityprofile.this",
+        "refused: the plan would replace module.platform.sonarqube_permission_template.default"], guarded.stderr
 
 
 def test_decrypt_secrets(tmp_path: Path) -> None:
