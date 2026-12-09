@@ -46,8 +46,6 @@ Rules:
 | SQ-152 | Small issue-flow defects | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
-| SQ-140 | A misspelled key in `environments/base.tfvars.json` is dropped silently and plans destroys | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
-| SQ-141 | The shared base holds production's host: a root without its own host plans against production | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-142 | Root tests: none for `main`, `example` pinned to production data, no plan of filled data folders | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-144 | Module interfaces: validate at the boundary, `nullable = false`, set types | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-145 | `platform`: one setting key can be owned by three resources; a missing ALM secret fails with raw index errors | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -137,26 +135,6 @@ Rules:
 | **Why** | Each is small; together they make the modules harder to read and to trust. |
 | **Notes** | Terraform piece review 2026-12-09 (profile F7, gate F6, portfolio F8, env-example F8, project, platform F7 F9), Clean sceptical review 2026-12-08 (F15). |
 | **Done when** | Each point is changed or recorded as a choice in the docs. |
-
-### SQ-140: A misspelled key in `environments/base.tfvars.json` is dropped silently and plans destroys
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P1](badges/p1.svg) ![S](badges/size-s.svg) |
-| **What** | `environments/*/base.tf` reads the base with `jsondecode(file())` and `try(local.base.<key>, <fallback>)`, so nothing checks its keys or types. Fail on an unknown key (a precondition on `setsubtract(keys(local.base), [known keys])`), or decode it through one typed `object({ … optional … })`; keep each fallback default in one place (today also in `modules/platform/variables.tf` and `platform.py`). Give an environment an explicit opt-out for `new_code_period` (null means "inherit", contrary to the variable's description). |
-| **Why** | Renaming `multi_settings` to `multi_setings` passed every check and dropped two resources from the plan: on real state, two destroys on production, applied on push. |
-| **Notes** | Terraform piece review 2026-12-09 (env-main F1, F4; env-example F6), reproduced by the reviewer. The merge is defined three times: SQ-109. |
-| **Done when** | A `tofu test` run with an unknown base key fails with a message naming the key; the opt-out has a test. |
-
-### SQ-141: The shared base holds production's host: a root without its own host plans against production
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
-| **What** | `environments/base.tfvars.json` carries `sonar_host`, `sonar.core.serverBaseURL` and the logo URL of production; `base.tf` falls back to them and `providers.tf` uses the result. Move the host and URL settings to `environments/main/terraform.auto.tfvars.json`, and add a precondition that every root sets its own host (and that `example` never targets main's). |
-| **Why** | A new root, or `example` with a lost tfvars line, plans creates against the production instance with an empty state; `bin/tofu-plan example` is accepted. |
-| **Notes** | Terraform piece review 2026-12-09 (env-main F2, env-example F4). Whether `SONAR_HOST_<ENV>` overrides the configured host is not checked. |
-| **Done when** | A test: a root with no host of its own fails at plan; `example`'s host differs from main's. |
 
 ### SQ-142: Root tests: none for `main`, `example` pinned to production data, no plan of filled data folders
 

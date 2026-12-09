@@ -29,23 +29,23 @@ placeholders ([Run OpenTofu in CI](../../README.md#run-opentofu-in-ci)).
 | `moved_imports.tf` | Written by `mise run moved:generate` where a move would still replace: `import` plus `removed { destroy = false }`. Delete it once applied. |
 | `imports.tf` | Written by `sonar-iac-bootstrap generate-imports`. Apply it once, then delete it. |
 | `variables.tf` | Connection, the platform data (one variable per value, over the base), secrets. |
-| `base.tf` | Merges `../base.tfvars.json` and the variables: maps by key (this root wins, `null` removes a key), any other variable replaced when set. The same file in every root. |
+| `base.tf` | Merges `../base.tfvars.json` and the variables: maps by key (this root wins, `null` removes a key), any other variable replaced when set. It fails the plan (`platform_data_checked`) on a key in the base it does not know (a misspelled key would be dropped), on a root without its own `sonar_host`, and on a root other than `main` that targets main's host. Each fallback default is in its `defaults` local. The same file in every root. |
 | `outputs.tf` | Generated: `projects_resolved`, what the conventions made of each project (tags, permissions). |
 | `terraform.tf` | OpenTofu and provider versions, backend. |
 | `providers.tf` | Provider configuration. |
-| `terraform.auto.tfvars.json` | Optional, not there yet: where production differs from the base. No secrets; committed. |
-| `../base.tfvars.json` | The platform data every environment starts from: written whole by `sonar-iac-bootstrap generate-config` from this instance, then edited by hand (a starter until then). No secrets; committed. |
+| `terraform.auto.tfvars.json` | Where production differs from the base: its `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl` (written by `generate-config`). No secrets; committed. |
+| `../base.tfvars.json` | The platform data every environment starts from: written whole by `sonar-iac-bootstrap generate-config` from this instance (but for the host and URLs, which go to this root's file), then edited by hand (a starter until then). No secrets; committed. |
 
 ## Variables
 
 | Variable | Set through | Value |
 |---|---|---|
-| `sonar_host` | base | URL OpenTofu connects to (the bootstrap's `SONAR_HOST`). |
+| `sonar_host` | this root's file only | URL OpenTofu connects to (the bootstrap's `SONAR_HOST`). Required; the base holds none. |
 | `permission_template_name` | base | Name of the instance's default project permission template. |
 | `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern` | base | The conventions: permission sets, the groups on every project (and the default template), the tags on every project, the key pattern. |
 | `settings`, `multi_settings`, `field_settings` | base | Global settings, the instance's URL and `sonar.auth.*` included. |
 | `secured_setting_keys` | base | Keys of the secured settings. |
-| `new_code_period` | base | The instance's new-code period; unset: not managed. |
+| `new_code_period` | base | The instance's new-code period; unset in both: not managed; `{ type = "NONE" }` in this root's file: not managed although the base sets one. |
 | `alm` | base | GitHub integrations: key => `url`, `app_id`, `client_id`, or `managed = false`. |
 | `secured_settings` | `TF_VAR_secured_settings` | JSON map, keys from `secured_setting_keys`. |
 | `alm_secrets` | `TF_VAR_alm_secrets` | JSON, one entry per managed `alm` key. |

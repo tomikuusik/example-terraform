@@ -296,7 +296,8 @@ take none: `data/` is the same for every environment. A rename checks the key pa
 
 An environment keeps only what differs: its `terraform.auto.tfvars.json` over `environments/base.tfvars.json`
 (`base.tf` merges them: maps by key, the environment wins, `null` removes a base key; any other variable, lists
-included, replaced whole), its own `projects/<team>/`, its backend, secrets and state. A change to the base reaches
+included, replaced whole; `new_code_period = { type = "NONE" }` opts out of the base's period; a key in the base that
+`base.tf` does not know fails the plan), its own `projects/<team>/`, its backend, secrets and state. A change to the base reaches
 every environment: try it in `test`'s file first, then move it. `base.tf` rebuilds the base's `new_code_period`
 object, because it may lack `value` and both branches of a conditional need one type.
 
@@ -312,7 +313,7 @@ To add another environment:
 2. Give it its own backend workspace in `terraform.tf`, and the GitHub Environments `<env>` and
    `<env>-plan` with its secrets ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 3. Write where it differs from `environments/base.tfvars.json` to its `terraform.auto.tfvars.json` (at least
-   `sonar_host`, `sonar.core.serverBaseURL` and the `sonar.auth.*` settings in `settings`,
+   `sonar_host` (required: a root without its own, or any root but `main` with main's, fails the plan), `sonar.core.serverBaseURL` and the `sonar.auth.*` settings in `settings`,
    `secured_setting_keys`, the GitHub integration details in `alm`).
    Keep `base.tf` and `variables.tf` as copied: every root has the same two files (`mise run check` compares them).
 4. Put resources only it has in their own `.tf` files next to `main.tf`; they may use the modules' outputs. Run
@@ -547,7 +548,7 @@ Local output is git-ignored and never committed:
 
 | Path | Contents |
 |---|---|
-| `environments/base.tfvars.json` | The platform data every environment starts from, one root variable each (types in `variables.tf`): `permission_sets`, `standard_groups` (also the default permission template), `standard_tags`, `project_key_pattern`; global settings `settings` (the instance's URL and `sonar.auth.*` included), `multi_settings`, `field_settings`; `secured_setting_keys`; `new_code_period`; `alm` (GitHub integrations with `url`, `app_id`, `client_id`, or `managed = false`); `sonar_host`, `permission_template_name`. Written whole by the bootstrap from the instance it reads, then edited by hand. Each environment's `terraform.auto.tfvars.json` overrides it (`base.tf`). No secrets. |
+| `environments/base.tfvars.json` | The platform data every environment starts from, one root variable each (types in `variables.tf`): `permission_sets`, `standard_groups` (also the default permission template), `standard_tags`, `project_key_pattern`; global settings `settings` (`sonar.auth.*` included), `multi_settings`, `field_settings`; `secured_setting_keys`; `new_code_period`; `alm` (GitHub integrations with `url`, `app_id`, `client_id`, or `managed = false`); `permission_template_name`. Written by the bootstrap from the instance it reads, then edited by hand; the instance's own `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl` go to `environments/main/terraform.auto.tfvars.json` instead. Each environment's `terraform.auto.tfvars.json` overrides it (`base.tf`). No secrets. |
 | `data/quality_gates/<slug>.tf` | One gate per file, one `module` block (`_2`, `_3`, … when two names give the same slug); `outputs.tf` lists them as `all`. At most one has `is_default`; with none, the built-in default stays. |
 | `data/quality_profiles/<language>_<slug>.tf` | One profile per file: name, parent (a managed parent as `module.<x>.name`), default, editors, `activate` (rule key to `severity` / `params` where they differ from the rule's default) and `deactivate` (parent rules turned off). The apply reverts a rule changed in the UI. |
 | `data/applications/`, `data/portfolios/` | Applications (Developer edition or higher) and portfolios (Enterprise edition or higher). Applied as they are; on a lower edition the apply fails. |
@@ -611,7 +612,7 @@ required variables; add the optional ones from this table where you need them.
 
 | Variable | Required | Value |
 |---|---|---|
-| `SONAR_HOST` | Yes | URL of the SonarQube instance, for the bootstrap fetch. The bootstrap writes it to `sonar_host` in `environments/base.tfvars.json`, where OpenTofu reads it. |
+| `SONAR_HOST` | Yes | URL of the SonarQube instance, for the bootstrap fetch. The bootstrap writes it to `sonar_host` in `environments/main/terraform.auto.tfvars.json`, where OpenTofu reads it. |
 | `SONAR_TOKEN` | Yes | For the bootstrap fetch and OpenTofu (the provider reads it from the environment). User token of an admin, not an analysis token: *Administer System*, plus *Browse* on every project, including new ones. The default template must grant *Browse* to a group of the token's user, and no other template's key pattern may match. |
 | `SONAR_HOST_<ENV>`, `SONAR_TOKEN_<ENV>` | No | The same two for one environment, the name in upper case with `-` as `_` (`SONAR_TOKEN_TEST`): they win over the plain ones in `bin/tofu-* <env>`, `bin/sonar-usage <env>` and `mise run bootstrap -- <step> <env>`. |
 | `GH_TOKEN` | No | Read access to the orgs' custom properties, for the bootstrap fetch. Default: your `gh auth login`. For GitHub Enterprise Server, use `GH_ENTERPRISE_TOKEN`. |

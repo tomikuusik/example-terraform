@@ -57,5 +57,10 @@ class Workspace:
         return self.dir / "starter/base.tfvars.json"
 
     @property
+    def starter_host(self) -> Path:
+        """The main environment's own file as it was before the first generate-config (it holds the instance's host)."""
+        return self.dir / "starter/main.auto.tfvars.json"
+
+    @property
     def reports(self) -> Path:
         return self.dir / "reports"

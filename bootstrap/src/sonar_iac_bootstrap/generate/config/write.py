@@ -13,11 +13,26 @@ from pathlib import Path
 from sonar_iac import folders
 from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config
+from sonar_iac.platform import ENV_FILE
 from sonar_iac.repository import GENERATED, Repository
 from sonar_iac_bootstrap.generate.config.hcl import Layout, module_names, out_file, render
 from sonar_iac_bootstrap.generate.config.model import Report
 from sonar_iac_bootstrap.generate.config.run import Generated
 from sonar_iac_bootstrap.workspace import Workspace
+
+HOST_SETTINGS = ("sonar.core.serverBaseURL", "sonar.lf.logoUrl")
+
+
+def split_host(tfvars: Json) -> tuple[Json, Json]:
+    """(the shared base, main's own values): the instance's host and URL settings belong to one root, not to every root."""
+    settings = tfvars.get("settings", {})
+    mine = {k: tfvars[k] for k in ("sonar_host",) if k in tfvars}
+    if own := {k: v for k, v in settings.items() if k in HOST_SETTINGS}:
+        mine["settings"] = own
+    rest = {k: v for k, v in tfvars.items() if k != "sonar_host"}
+    if "settings" in rest:
+        rest["settings"] = {k: v for k, v in settings.items() if k not in HOST_SETTINGS}
+    return rest, mine
 
 
 class Writer:
@@ -57,7 +72,16 @@ class Writer:
             self.ws.starter_base.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(base, self.ws.starter_base)
         base.parent.mkdir(parents=True, exist_ok=True)
+        tfvars, host = split_host(tfvars)
         base.write_text(json.dumps(tfvars, indent=2) + "\n")
+        if platform and host:
+            own = cfg.environment(cfg.main_environment) / ENV_FILE
+            old = json.loads(own.read_text()) if own.exists() else {}
+            if own.exists() and not self.ws.starter_host.exists():
+                self.ws.starter_host.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(own, self.ws.starter_host)
+            own.parent.mkdir(parents=True, exist_ok=True)
+            own.write_text(json.dumps(old | host | {"settings": old.get("settings", {}) | host.get("settings", {})}, indent=2) + "\n")
         self.ws.written.write_text(json.dumps({"platform": platform or old_written["platform"],
                                           "paths": sorted(set(old_written["paths"]) | {p for p, f in objects.items() if f not in kept})}, indent=1) + "\n")
         lines = ["# Generation report", "", "From sonar-iac-bootstrap generate-config. Nothing listed here is changed by OpenTofu.", ""]

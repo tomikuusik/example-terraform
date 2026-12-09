@@ -1,6 +1,12 @@
 
+variable "base_file" {
+  description = "The shared base, relative to this root (only tests change it)."
+  type        = string
+  default     = "../base.tfvars.json"
+}
+
 variable "sonar_host" {
-  description = "URL OpenTofu connects to."
+  description = "URL OpenTofu connects to: this root's own (required; the base holds none)."
   type        = string
   default     = null
 }
@@ -60,7 +66,7 @@ variable "secured_setting_keys" {
 }
 
 variable "new_code_period" {
-  description = "The instance's new-code period; null: not managed."
+  description = "The instance's new-code period; unset: the base's; { type = \"NONE\" }: not managed, whatever the base says."
   type        = object({ type = string, value = optional(string) })
   default     = null
 }

@@ -131,7 +131,9 @@ def test_write_hcl(snap: Json, props: Json, tmp_path: Path) -> None:
     conv, cfg = Generated(model, tfvars, report), Config(root=tmp_path)
     Writer(cfg, Workspace.of(cfg)).write(conv, tmp_path / "r.md", force=False)
     read = lambda rel: (tmp_path / rel).read_text()
-    assert json.loads(read("environments/base.tfvars.json")) == tfvars, "the platform data: all of it in the base"
+    base, host = json.loads(read("environments/base.tfvars.json")), json.loads(read("environments/main/terraform.auto.tfvars.json"))
+    assert host == {"sonar_host": "https://sq.internal:9000", "settings": {"sonar.core.serverBaseURL": "https://sq.acme.example"}}, "SQ-141: the host and URLs are main's own"
+    assert "sonar_host" not in base and "sonar.core.serverBaseURL" not in base["settings"] and base["settings"] | host["settings"] == tfvars["settings"], base
     assert not list(tmp_path.rglob("*.yaml")), "SQ-75: HCL only"
     gate = read("data/quality_gates/strict_gate.tf")
     assert gate.startswith('module "strict_gate" {\n  source = "../../modules/gate"\n  name   = "Strict Gate"\n'), gate

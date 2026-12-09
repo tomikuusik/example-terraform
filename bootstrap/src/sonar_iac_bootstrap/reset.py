@@ -22,6 +22,7 @@ from pathlib import Path
 from sonar_iac import folders, issue_form
 from sonar_iac.command import Command
 from sonar_iac.config import Config
+from sonar_iac.platform import ENV_FILE
 from sonar_iac.repository import GENERATED, Repository
 from sonar_iac_bootstrap.generate.imports import IMPORTS
 from sonar_iac_bootstrap.workspace import Workspace
@@ -61,6 +62,10 @@ def reset(cfg: Config, env: str) -> list[str]:
         done.append(f"restored {cfg.base_file} (as before the first generate)")
     elif main:
         done.append(f"kept {cfg.base_file}: no starter copy at {starter} - restore it from git if a generate changed it")
+    host = Workspace.of(cfg, env).starter_host
+    if main and host.exists():
+        shutil.copyfile(host, cfg.environment(env) / ENV_FILE)
+        done.append(f"restored {cfg.environment(env) / ENV_FILE} (as before the first generate)")
     for path in generated(cfg, env):
         if path.is_dir():
             n = sum(1 for f in path.rglob("*") if f.is_file())

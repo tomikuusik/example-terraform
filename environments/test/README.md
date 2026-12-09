@@ -6,7 +6,7 @@ The root module of the test instance: a second SonarQube that runs the same `dat
 | What | Where |
 |---|---|
 | The data (gates, profiles, projects, views) | `data/`, shared: `main.tf` calls the same folders as `main`'s, `teams.tf` every `data/projects/<team>` |
-| Where this instance differs from the platform data | `terraform.auto.tfvars.json`, over `../base.tfvars.json`: its URL (`sonar_host`, `sonar.core.serverBaseURL`), and whatever else differs (`sonar.auth.*`, `secured_setting_keys`, `alm`) |
+| Where this instance differs from the platform data | `terraform.auto.tfvars.json`, over `../base.tfvars.json`: its URL (`sonar_host`, required, and `sonar.core.serverBaseURL`), and whatever else differs (`sonar.auth.*`, `secured_setting_keys`, `alm`) |
 | Projects only this instance has | `projects/<team>/`, called from `main.tf` as [environments/example](../example/README.md) does |
 | Its state | Its own backend workspace (`terraform.tf`) |
 | Its test | `tests/test.tftest.hcl`: the same `data/` as `main`, the committed `base.tfvars.json` with this root's `terraform.auto.tfvars.json` over it, against a mock provider (`mise run modules:test`) |

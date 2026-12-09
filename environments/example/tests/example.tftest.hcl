@@ -11,7 +11,6 @@ run "plan" {
   assert {
     condition = local.settings == {
       "sonar.core.serverBaseURL"                       = "https://sonar-example.acme.example"
-      "sonar.forceAuthentication"                      = "true"
       "sonar.dbcleaner.daysBeforeDeletingClosedIssues" = "30"
     }
     error_message = "settings merge by key: the base's kept, this root's win, null removes: ${jsonencode(local.settings)}"
@@ -40,5 +39,48 @@ run "plan" {
   assert {
     condition     = jsonencode(output.projects_resolved["example:demo"].group_permissions) == jsonencode({ sonar-administrators = ["admin", "issueadmin", "scan", "securityhotspotadmin"] })
     error_message = "the standard groups; public: codeviewer/user left out, so reader and auditor grant nothing: ${jsonencode(output.projects_resolved["example:demo"].group_permissions)}"
+  }
+}
+
+run "misspelled_base_key_fails" {
+  command = plan
+  variables {
+    base_file = "tests/unknown_key.base.json"
+  }
+  expect_failures = [output.platform_data_checked]
+}
+
+run "root_without_own_host_fails" {
+  command = plan
+  variables {
+    sonar_host = null
+  }
+  expect_failures = [output.platform_data_checked]
+}
+
+run "only_main_targets_mains_instance" {
+  command = plan
+  variables {
+    sonar_host = "https://sonar.acme.example"
+  }
+  expect_failures = [output.platform_data_checked]
+}
+
+run "examples_host_is_not_mains" {
+  command = plan
+  assert {
+    condition     = local.sonar_host != local.main_host && local.main_host != null
+    error_message = "example ${local.sonar_host} vs main ${local.main_host}"
+  }
+}
+
+run "none_opts_out_of_base_new_code_period" {
+  command = plan
+  variables {
+    new_code_period = { type = "NONE" }
+  }
+  assert {
+    condition     = local.new_code_period == null
+    error_message = "not managed: ${jsonencode(local.new_code_period)}"
   }
 }
