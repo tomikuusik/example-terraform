@@ -209,6 +209,26 @@ written into the file; the new team's `_team.tf` values apply on top. Moving the
 which `bin/tofu-plan` and `bin/tofu-apply` refuse (`bin/project-guard`); `prevent_destroy` does not stop it, because
 it goes with the module block.
 
+### Rename a team folder
+
+No tool does it; it is a manual step. The folder's name is in the address of every project in it
+(`module.team_<folder>.module.<project>`), so a plain rename plans a delete of all of them. Instead:
+
+1. `git mv data/projects/OLD data/projects/NEW` (and `environments/<env>/projects/OLD` where the environment has one).
+2. `mise run folders` regenerates `environments/main/teams.tf` with the new module call.
+3. In `moved_projects.tf` of each environment root that calls the folder, add one block for the whole module call
+   (`team_<folder>` is `teams.tf`'s name; an environment's own `main.tf` uses the name it gave the call):
+
+   ```hcl
+   moved {
+     from = module.team_OLD
+     to   = module.team_NEW
+   }
+   ```
+
+4. Plan each environment: every project must show a move, 0 to destroy. A folder name that is not a valid module
+   name part becomes `_` (see `ident`). Delete the block after the apply.
+
 ### Rename a project key
 
 Run the following command, or use the issue form with action `rename`:

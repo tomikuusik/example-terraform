@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
-| SQ-152 | Small issue-flow defects | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-142 | Root tests: none for `main`, `example` pinned to production data, no plan of filled data folders | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
@@ -93,16 +92,6 @@ Rules:
 | **Why** | Pins age silently; a mislabelled issue of another kind reaches the parser. |
 | **Notes** | Clean maintainability review 2026-12-08 (L5); the missing config and the label condition are confirmed. |
 | **Done when** | The update config exists and its PRs pass the version test; the workflow checks the form label; one copy of the issue-to-PR steps. |
-
-### SQ-152: Small issue-flow defects
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
-| **What** | Check and fix: a `removed` block address is wrong when a key contains `]`; the plan summary mislabels setting keys that contain dots; the rename message names a `moved` block that was not written; `create` checks the key against `main`'s pattern only while `rename` checks every environment; renaming a team folder re-addresses every project and no tool writes the root `moved` blocks. |
-| **Why** | Each gives a wrong message or a refused plan for an ordinary request. |
-| **Notes** | Ponytail audit 2026-12-08 (the six smaller findings; `plan-csv` `.format` and the match-pattern crash are in SQ-105), Terraform piece review 2026-12-09 (data F5). Not re-checked. |
-| **Done when** | A test per case; a team rename command or a documented manual step. |
 
 ### SQ-153: One home for a project attribute and for a check name
 

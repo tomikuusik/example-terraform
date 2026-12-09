@@ -109,10 +109,16 @@ def edit(p: Project, request: Request, offers: Json) -> None:
 class ProjectAction(Action):
     """An action on one project of one team: the key and the team are checked, the project looked up."""
 
+    new_key: ClassVar[bool] = False
+
     def run(self, request: Request, ctx: Context) -> Result:
         team, key = request.answer("team"), request.answer("key")
         if not re.fullmatch(ctx.offers["key_pattern"], key):
             raise RequestError(f"invalid project key {key!r} (pattern {ctx.offers['key_pattern']})")
+        if self.new_key:
+            for env, pattern in ctx.repo.key_patterns().items():
+                if not re.fullmatch(pattern, key):
+                    raise RequestError(f"invalid project key {key!r} in {ctx.repo.cfg.environments_dir.as_posix()}/{env} (pattern {pattern})")
         if team not in ctx.offers["teams"]:
             raise RequestError(f"unknown team {team!r}; known: {', '.join(ctx.offers['teams'])}")
         try:
@@ -135,6 +141,7 @@ def written(name: str, key: str, p: Project, old_text: str, ctx: Context) -> Res
 @action
 class Create(ProjectAction):
     name = "create"
+    new_key = True
 
     def handle(self, request: Request, ctx: Context, team: TeamFolder, key: str, existing: Project | None) -> Result:
         if existing:
@@ -187,7 +194,7 @@ class Rename(ProjectAction):
             path, _, moved = rename(ctx.repo, key, new_key, ctx.repo.key_patterns())
         except RenameError as e:
             raise RequestError(str(e)) from None
-        return Result(self.name, key, path, f"Renamed in place: moved block in {moved}; the plan must show {RENAME_PLAN}.")
+        return Result(self.name, key, path, "Renamed in place: " + (f"moved block in {moved}" if moved else "the module name is unchanged, no moved block") + f"; the plan must show {RENAME_PLAN}.")
 
 
 @action

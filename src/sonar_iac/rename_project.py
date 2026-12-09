@@ -24,8 +24,8 @@ class RenameError(Exception):
     pass
 
 
-def rename(repo: Repository, old: str, new: str, patterns: dict[str, str]) -> tuple[Path, list[Path], Path]:
-    """Returns (the project file, the view files changed, the moved file). Checks everything before writing
+def rename(repo: Repository, old: str, new: str, patterns: dict[str, str]) -> tuple[Path, list[Path], Path | None]:
+    """Returns (the project file, the view files changed, the moved file; None when the module name stays and no block is needed). Checks everything before writing
     anything, so a refused rename changes nothing; the folders' generated files follow (sonar-iac folders)."""
     for env, pattern in patterns.items():
         if not re.fullmatch(pattern, new):
@@ -52,8 +52,8 @@ def rename(repo: Repository, old: str, new: str, patterns: dict[str, str]) -> tu
         old_path.unlink()
     for f, text in views.items():
         f.write_text(text)
-    moved = target.parent / MOVED
-    if module != old_module:
+    moved = target.parent / MOVED if module != old_module else None
+    if moved:
         append(moved, moved_block(f"module.{old_module}", f"module.{module}"))
     folders.update(repo)
     return target, list(views), moved
@@ -70,7 +70,7 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
         path, views, moved = rename(repo, args.old, args.new, repo.key_patterns())
     except RenameError as e:
         sys.exit(f"not renamed: {e}")
-    print(f"{args.old} -> {args.new}: {path}" + "".join(f", {v}" for v in views) + f", moved block in {moved}")
+    print(f"{args.old} -> {args.new}: {path}" + "".join(f", {v}" for v in views) + (f", moved block in {moved}" if moved else ""))
     print(f"Next: plan each environment - expect {RENAME_PLAN}.")
 
 

@@ -216,3 +216,26 @@ def test_a_create_of_an_old_key_drops_the_moved_block_leaving_it(root: Path) -> 
     assert "from = module.my_org_b" not in moved, moved
     assert (root / "data/projects/team_x/my-org_b.tf").exists()
     assert not stale(at(root))
+
+
+def test_the_rename_note_names_a_moved_block_only_when_one_is_written(root: Path) -> None:
+    apply_request({**CREATE, "key": "my-org:demo"}, at(root))
+    (root / "environments/base.tfvars.json").write_text(json.dumps({"project_key_pattern": r"^[A-Za-z:-]+$"}))
+    note = apply_request({"action": "rename", "team": "team_x", "key": "my-org:demo", "new_key": "my-org:Demo"}, at(root))[3]
+    assert "no moved block" in note and not (root / "data/projects/team_x/moved.tf").exists(), note
+
+
+def test_a_create_checks_the_key_pattern_of_every_environment(root: Path) -> None:
+    (root / "environments/prod").mkdir()
+    (root / "environments/prod/main.tf").write_text("")
+    (root / "environments/prod/terraform.auto.tfvars.json").write_text(json.dumps({"project_key_pattern": r"^my-org:[a-z]+$"}))
+    with pytest.raises(RequestError, match=r"environments/prod \(pattern"):
+        apply_request({**WHY, "key": "my-org:w1"}, at(root))
+    apply_request({**WHY, "key": "my-org:wy"}, at(root))
+
+
+def test_a_key_with_a_bracket_gives_a_valid_removed_address(root: Path) -> None:
+    (root / "environments/base.tfvars.json").write_text(json.dumps({"permission_sets": {"reader": ["user"]}, "project_key_pattern": r"^.+$"}))
+    apply_request({**WHY, "key": "a]b"}, at(root))
+    apply_request({"action": "delete", "team": "team_y", "key": "a]b"}, at(root))
+    assert removed_block("module.a_b") in (root / "data/projects/team_y/moved.tf").read_text()

@@ -59,3 +59,9 @@ def test_main_refuses_a_path_as_environment(tmp_path: Path, monkeypatch: pytest.
     with pytest.raises(SystemExit) as refused:
         cli.main(["plan-csv", "../x"])
     assert refused.value.code == 2
+
+
+@pytest.mark.parametrize("key", ["sonar.core.x", "a]b", 'a"b'])
+def test_a_key_with_dots_or_brackets_is_read_whole(key: str) -> None:
+    quoted = key.replace("\\", "\\\\").replace('"', '\\"')
+    assert rows({"resource_changes": [rc(f'module.p.sonarqube_setting.this["{quoted}"]', ["update"])]})[0]["key"] == key

@@ -85,3 +85,8 @@ def test_view_edits_keep_the_other_blocks(root: Path) -> None:
         f.write_text(text)
     pf = modules(data / "portfolios")
     assert pf["pf"]["projects"] == ['${var.projects["acme:shop2"]}'] and "projects" not in pf["pf2"]
+
+
+def test_a_rename_that_keeps_the_module_name_writes_no_moved_block(root: Path) -> None:
+    _, _, moved = rename(at(root), "acme:pay", "acme:Pay", ANY)
+    assert moved is None and not (root / "data/projects/s1/moved.tf").exists()
