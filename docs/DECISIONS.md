@@ -2,6 +2,14 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: a profile with `/` is managed; assigning one is refused (SQ-176)
+
+| Decision | Why |
+|---|---|
+| `modules/profile` accepts `/` in the name, as `modules/gate` does. | The profile is imported by its server key, so only the association breaks; refusing the profile stopped the whole plan. |
+| `modules/project` validates `quality_gate` and `quality_profiles` (the one place a project's or a team's settings become association resources) and names provider 0.16.30's ID split and `needs_rename.csv`. | A team's value reaches the module through the same variables, so one check covers both. Without it the profile association silently leaves the state and is replanned each time. |
+| The wiring fixture holds a profile `Foo XX/YYY`; its root test asserts it. | `tofu test` in `mise run check` plans a generated-shaped profile with `/`; no bootstrap test needed. |
+
 ## 2026-12-09: `unmanaged_rules` is a hand-edited `unmanaged_rules.tf` per root (SQ-175, owner)
 
 | Decision | Why |

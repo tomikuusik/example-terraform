@@ -87,7 +87,10 @@ run "name_slash" {
   variables {
     name = "a/b"
   }
-  expect_failures = [var.name]
+  assert {
+    condition     = output.name == "a/b"
+    error_message = "a name with a slash is accepted"
+  }
 }
 
 run "language" {

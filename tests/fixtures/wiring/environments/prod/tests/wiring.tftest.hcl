@@ -13,7 +13,7 @@ run "plan" {
   command = plan
 
   assert {
-    condition     = jsonencode(module.gates.all) == jsonencode({ strict = { name = "Strict", is_default = false } }) && jsonencode(module.profiles.all) == jsonencode({ java_base = { name = "Base" } })
+    condition     = jsonencode(module.gates.all) == jsonencode({ strict = { name = "Strict", is_default = false } }) && jsonencode(module.profiles.all) == jsonencode({ java_base = { name = "Base" }, java_foo_xx_yyy = { name = "Foo XX/YYY" } })
     error_message = "the gate and the profile: ${jsonencode([module.gates.all, module.profiles.all])}"
   }
   assert {

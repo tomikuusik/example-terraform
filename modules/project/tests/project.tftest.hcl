@@ -295,3 +295,19 @@ run "name_changed_after_apply" {
   }
   expect_failures = [check.creation_only_inputs]
 }
+
+run "gate_slash" {
+  command = plan
+  variables {
+    quality_gate = "Team A/B"
+  }
+  expect_failures = [var.quality_gate]
+}
+
+run "profile_slash" {
+  command = plan
+  variables {
+    quality_profiles = { java = "Foo XX/YYY" }
+  }
+  expect_failures = [var.quality_profiles]
+}

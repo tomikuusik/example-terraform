@@ -953,7 +953,7 @@ Every tool writes its report to `.bootstrap/prod/reports/`, and a copy of each r
 |---|---|---|
 | `match.md` | `transform-match` | GitHub to SonarQube: by binding, by key pattern, conflicts, unmatched, suggested bindings. |
 | `config.md` | `generate-config` | Where each project went and why, what is left as is or not managed, permissions that differ, what to check before the apply, secrets to provide. |
-| `needs_rename.csv` | `generate-config` | Gates and profiles with `/` in the name, whose associations are left out. |
+| `needs_rename.csv` | `generate-config` | Gates and profiles with `/` in the name. The profile is managed; the project associations are left out, and a project that assigns such a gate or profile fails validation. |
 | `projects.csv` | `generate-cleanup` | One row per project, to decide what to delete or move: folder and reason, last analysis, branches, gate, profiles, tags, views, `sof_code`, `service_id`, repository, conflict, binding, lines of code, issues, repository archived or last push, and `action` / `team` filled in with a suggestion (`keep`, `delete`, `move` + `team`, `decide`). Review it, then run `mise run project:cleanup -- .bootstrap/prod/reports/projects.csv`, which refuses `decide` rows. |
 | `quality_gates.csv` | `generate-cleanup` | Default, built-in, projects, conditions, CaYC status, `same_as`, `suggested_action` (`keep`, `delete`, `merge` + `merge_into`). |
 | `quality_profiles.csv` | `generate-cleanup` | Language, parent, default, built-in, projects, active and deprecated rules, rules updated, `suggested_action` (`delete` only if unused and no profile inherits from it). |

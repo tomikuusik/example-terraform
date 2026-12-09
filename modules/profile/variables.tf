@@ -1,11 +1,11 @@
 variable "name" {
-  description = "Profile name, without \"/\"."
+  description = "Profile name."
   type        = string
   nullable    = false
 
   validation {
-    condition     = length(trimspace(var.name)) > 0 && !strcontains(var.name, "/")
-    error_message = "Profile name '${var.name}': not empty, no \"/\"."
+    condition     = length(trimspace(var.name)) > 0
+    error_message = "Profile name '${var.name}': not empty."
   }
 }
 

@@ -37,6 +37,11 @@ variable "quality_gate" {
   description = "Gate name; null: the instance's default gate."
   type        = string
   default     = null
+
+  validation {
+    condition     = var.quality_gate == null || !strcontains(var.quality_gate, "/")
+    error_message = "Project ${var.key}: gate '${var.quality_gate != null ? var.quality_gate : ""}' has \"/\" in its name, and provider 0.16.30 splits the association ID on \"/\". Rename the gate in SonarQube (see .bootstrap/<env>/reports/needs_rename.csv), then fetch and generate again."
+  }
 }
 
 variable "quality_profiles" {
@@ -48,6 +53,10 @@ variable "quality_profiles" {
   validation {
     condition     = alltrue([for v in values(var.quality_profiles) : v != null && try(length(trimspace(v)) > 0, false)])
     error_message = "Project ${var.key}: quality_profiles has a null or empty profile for ${join(", ", [for k, v in var.quality_profiles : k if v == null || try(length(trimspace(v)) == 0, true)])}."
+  }
+  validation {
+    condition     = alltrue([for v in values(var.quality_profiles) : !strcontains(v != null ? v : "", "/")])
+    error_message = "Project ${var.key}: quality_profiles has a profile with \"/\" in its name (${join(", ", [for k, v in var.quality_profiles : "${k}: ${v}" if v != null && strcontains(v, "/")])}), and provider 0.16.30 splits the association ID on \"/\". Rename the profile in SonarQube (see .bootstrap/<env>/reports/needs_rename.csv), then fetch and generate again."
   }
 }
 
