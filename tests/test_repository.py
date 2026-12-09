@@ -57,7 +57,7 @@ def test_repository(root: Path) -> None:
     repo = at(root)
     assert [s.dir for s in repo.stores()] == [root / "data/projects", root / "environments/test/projects"]
     assert [t.path.relative_to(root).as_posix() for t in repo.team_folders()] == ["data/projects/_cleanup", "data/projects/s1", "environments/test/projects/own"]
-    assert repo.environments() == ["main", "test"] and repo.platform() == {} and repo.key_patterns() == {"main": "^[A-Za-z0-9_.:-]+$", "test": "^[A-Za-z0-9_.:-]+$"}
+    assert repo.environments() == ["prod", "test"] and repo.platform() == {} and repo.key_patterns() == {"prod": "^[A-Za-z0-9_.:-]+$", "test": "^[A-Za-z0-9_.:-]+$"}
     assert repo.callers(root / "data/projects/s1") == {root / "environments/test": "s1"}
     own = ProjectStore(repo.cfg, root / "environments/test/projects")
     assert [p.key for p in own.all()] == ["t:x"]

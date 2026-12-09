@@ -15,7 +15,7 @@ Your project is `data/projects/<team>/<KEY>.tf`, the key with `:` replaced by `_
 2. Choose the **Action** (`create`, `update`, `rename`, `move`, `delete`, or `team` for a new team folder), the
    team and the project key, and fill in only the fields you want to change. Say why.
 3. A maintainer reviews the issue and adds the label `approved-request`. A workflow turns it into a pull request.
-4. CI plans the pull request on every environment: `test`, then `main`. The plan summary shows what changes.
+4. CI plans the pull request on every environment: `test`, then `prod`. The plan summary shows what changes.
 5. When the pull request is merged, a reviewer approves the apply for each environment. Your change is live.
 
 Prefer editing the file? Change it in a pull request; the [Project file](../reference/data-files.md#project-file)

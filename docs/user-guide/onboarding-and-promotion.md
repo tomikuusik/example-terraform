@@ -1,6 +1,6 @@
 # Onboarding and promotion
 
-A project is *onboarded* when it has a data file. Until then, prod (`main`) holds it in a catch-all: it stays in
+A project is *onboarded* when it has a data file. Until then, prod holds it in a catch-all: it stays in
 SonarQube, you keep editing it in the UI, and only three rules are enforced. Onboarding happens on `test` first;
 *promotion* then makes the same files manage prod.
 
@@ -10,7 +10,7 @@ SonarQube, you keep editing it in the UI, and only three rules are enforced. Onb
 |---|---|
 | `data/projects/<team>/<KEY>.tf` | Onboarded on every environment. Change it with a pull request ([Change a project](change-a-project.md)). |
 | `environments/test/projects/<team>/<KEY>.tf` | Onboarded on `test` only, waiting for promotion. Prod still holds it in the catch-all. |
-| The key in `environments/main/unmanaged.auto.tfvars.json`, and an onboarding link on the project in SonarQube | Not onboarded on prod: in the catch-all. |
+| The key in `environments/prod/unmanaged.auto.tfvars.json`, and an onboarding link on the project in SonarQube | Not onboarded on prod: in the catch-all. |
 
 ## What the catch-all does to your project
 

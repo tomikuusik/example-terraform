@@ -1,6 +1,6 @@
 """Write `import` blocks for every object the data files describe that already exists in
 SonarQube, so the first apply adopts instead of duplicating. Offline, and WITHOUT a plan:
-the addresses are computed from the model sonar-iac-bootstrap generate-config wrote the data from (.bootstrap/main/derived/model.json)
+the addresses are computed from the model sonar-iac-bootstrap generate-config wrote the data from (.bootstrap/prod/derived/model.json)
 and the root's platform data (base + its own), with the module names the data files got, and existence + server IDs
 come from the raw SonarQube data.
 

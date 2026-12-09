@@ -6,7 +6,7 @@ repos:
         language: system
         entry: bin/check issue-form
         pass_filenames: false
-        files: ^(data/|environments/base\.tfvars\.json|environments/main/terraform\.auto\.tfvars\.json|src/sonar_iac/(issue_form|issue_actions|platform)\.py|\.github/ISSUE_TEMPLATE/)
+        files: ^(data/|environments/base\.tfvars\.json|environments/prod/terraform\.auto\.tfvars\.json|src/sonar_iac/(issue_form|issue_actions|platform)\.py|\.github/ISSUE_TEMPLATE/)
       - id: folders-check
         name: data folders' variables.tf, outputs.tf, teams.tf up to date
         language: system
@@ -50,7 +50,7 @@ repos:
         pass_filenames: false
         files: ^(Dockerfile|\.hadolint\.yaml)$
       - id: same-root-files
-        name: environments/*/base.tf, variables.tf the same as environments/main's
+        name: environments/*/base.tf, variables.tf the same as environments/prod's
         language: system
         entry: bin/check same-root-files
         pass_filenames: false

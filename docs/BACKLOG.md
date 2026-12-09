@@ -45,7 +45,6 @@ Rules:
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
-| SQ-166 | Rename the environment `main` to `prod` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-167 | The bootstrap's source environment is a setting; test writes `data/` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-168 | Onboard prod after test: its own values and every project in the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![S](badges/size-s.svg) |
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -113,19 +112,6 @@ Rules:
 | **Created** | 2026-12-09 |
 | **Type** | feature |
 
-### SQ-166: Rename the environment `main` to `prod`
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
-| **What** | `environments/main` becomes `environments/prod`: the folder, `Config.main_environment` default, `bin/` scripts and `tofu-functions.sh` (`ci_environments`), `base.tf`'s host rule (`basename(abspath(path.root)) == "main"`), the workflows (`ci.yml` jobs and the `environment` input, GitHub Environments `prod` and `prod-plan`), `tests/fixtures/wiring/environments/main`, `.bootstrap/main` paths, `sonar-iac.toml`/docs, the issue form's platform source, every test. |
-| **Why** | The owner's environments are `test` and `prod`; `main` reads as the git branch. |
-| **Links** | parent: SQ-165 · order: 1 |
-| **Notes** | Owner decision. The git branch `main` keeps its name: only the environment changes. CI order stays test, then prod. A new `bin/check` or test failure on a leftover `environments/main` is welcome: `git grep -n "environments/main"` must find only history (`docs/DECISIONS.md`, `docs/AUDIT.md`). |
-| **Done when** | `mise run check` and `mise run tools:test` pass; `git grep -nE "environments/main|\.bootstrap/main" -- . ":!docs/DECISIONS.md" ":!docs/AUDIT.md" ":!docs/BACKLOG.md"` prints nothing. |
-| **Created** | 2026-12-09 |
-| **Type** | feature |
-
 ### SQ-167: The bootstrap's source environment is a setting; test writes `data/`
 
 | | |
@@ -133,7 +119,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
 | **What** | Add `source_environment` to `bootstrap/bootstrap.yaml` (default: the main environment). Its `fetch` reads GitHub too, `transform` matches, and `generate` writes `data/` (gates, profiles, views), `environments/base.tfvars.json`, the issue form, its own host and URLs into its `terraform.auto.tfvars.json`, and its projects into its own folders `environments/<source>/projects/<team>` (as `INTO`), so `data/projects` fills only by `promote`. `generate-imports` of every environment reads the source's model, not main's. `ONBOARD` still limits what a run adds. |
 | **Why** | Today only `main` can be the source (`generate-imports`: "no model … bootstrap main first"), so test cannot be bootstrapped first. |
-| **Links** | parent: SQ-165 · order: 2 · blocked-by: SQ-166 |
+| **Links** | parent: SQ-165 · order: 2 |
 | **Notes** | With `source_environment: test` and nothing generated yet, a run for prod stops and says to bootstrap test first. The default keeps today's behaviour. Projects of the source never go to `data/projects` directly: prod shares it and would take every project at once. |
 | **Done when** | A test in `bootstrap/tests/` with `source_environment: test`: `generate test` writes `data/quality_gates`, `base.tfvars.json`, `environments/test/projects/<team>` and no `data/projects/<team>`; `generate prod` then writes `environments/prod/imports.tf` for the shared objects and `unmanaged.auto.tfvars.json` with every prod project. |
 | **Created** | 2026-12-09 |

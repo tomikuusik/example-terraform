@@ -21,7 +21,7 @@ this is the GitHub integration, and expected. See step 5 of
 
 **`generate` exits with `project binding(s) the token cannot read`.** `fetch` got an error other than
 SonarQube's "not bound" 404 for these projects (listed with the status in
-`.bootstrap/main/raw/sonarqube/unreadable_bindings.json`). Without the binding, the data would drop it and the
+`.bootstrap/prod/raw/sonarqube/unreadable_bindings.json`). Without the binding, the data would drop it and the
 apply would delete it. A 401 or 403: use a user token of an admin. A 404 "not found": the project was
 deleted or renamed during the fetch. Then fetch again.
 

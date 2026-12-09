@@ -15,11 +15,11 @@ PLATFORM: Json = {
 
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
-    """A temp repository: the data folders and environments/main, all empty."""
-    for d in ("data/quality_gates", "data/quality_profiles", "data/applications", "data/portfolios", "data/projects", "environments/main"):
+    """A temp repository: the data folders and environments/prod, all empty."""
+    for d in ("data/quality_gates", "data/quality_profiles", "data/applications", "data/portfolios", "data/projects", "environments/prod"):
         (tmp_path / d).mkdir(parents=True)
-    (tmp_path / "environments/main/main.tf").write_text("")
-    (tmp_path / "environments/main/terraform.tf").write_text("")
+    (tmp_path / "environments/prod/main.tf").write_text("")
+    (tmp_path / "environments/prod/terraform.tf").write_text("")
     return tmp_path
 
 

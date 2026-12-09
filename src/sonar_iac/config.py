@@ -40,7 +40,7 @@ class Config:
     data_dir: Path = Path("data")
     environments_dir: Path = Path("environments")
     modules_dir: Path = Path("modules")
-    main_environment: str = "main"
+    main_environment: str = "prod"
     sample_environments: list[str] = field(default_factory=lambda: ["example"])
     reports_dir: Path = Path(".reports")
     issue_form: Path = Path(".github/ISSUE_TEMPLATE/sonarqube-project.yml")

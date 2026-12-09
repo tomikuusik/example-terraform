@@ -32,7 +32,7 @@ class Layout:
     """Where the rendered files go, as paths from the repository root."""
     data: str = "data"
     modules: str = "modules"
-    env_dir: str = "environments/main"
+    env_dir: str = "environments/prod"
 
     @classmethod
     def of(cls, cfg: Config) -> "Layout":

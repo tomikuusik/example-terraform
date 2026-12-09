@@ -53,15 +53,15 @@ bootstrap only adopts what the data files describe and its own instance already 
 mise run bootstrap -- all test       # or the steps: fetch test, generate test
 ```
 
-| Step | For `main` | For another environment |
+| Step | For `prod` | For another environment |
 |---|---|---|
-| `fetch` | SonarQube and GitHub to `.bootstrap/main/raw/`. | SonarQube to `.bootstrap/<env>/raw/`, with `SONAR_HOST_<ENV>` / `SONAR_TOKEN_<ENV>` (else the plain variables). No GitHub. |
+| `fetch` | SonarQube and GitHub to `.bootstrap/prod/raw/`. | SonarQube to `.bootstrap/<env>/raw/`, with `SONAR_HOST_<ENV>` / `SONAR_TOKEN_<ENV>` (else the plain variables). No GitHub. |
 | `transform` | Matches projects to repositories. | Nothing: the match places projects in `data/`. |
-| `generate` | `data/`, the platform data, the issue form, `environments/main/imports.tf` and `unmanaged.auto.tfvars.json`, the cleanup CSVs. | `environments/<env>/imports.tf`, `unmanaged.auto.tfvars.json` and `.bootstrap/<env>/reports/imports.csv`. No data file; with `INTO`, its own team folders. |
+| `generate` | `data/`, the platform data, the issue form, `environments/prod/imports.tf` and `unmanaged.auto.tfvars.json`, the cleanup CSVs. | `environments/<env>/imports.tf`, `unmanaged.auto.tfvars.json` and `.bootstrap/<env>/reports/imports.csv`. No data file; with `INTO`, its own team folders. |
 
-The addresses come from the model of the main environment's last `generate` (`.bootstrap/main/derived/model.json`),
+The addresses come from the model of the main environment's last `generate` (`.bootstrap/prod/derived/model.json`),
 the lookups from the environment's own raw data, and the platform data is the base with the environment's
-`terraform.auto.tfvars.json` over it. So bootstrap `main` first, and the other environment before you edit the data
+`terraform.auto.tfvars.json` over it. So bootstrap `prod` first, and the other environment before you edit the data
 by hand. In `imports.csv`, `new` is what the data describes and that instance lacks: the apply creates it. What
 only that instance has is not adopted; `mise run cleanup:candidates -- --usage <file from bin/sonar-usage <env>>`
 lists its projects without a file.
@@ -70,11 +70,11 @@ Then plan and apply that environment (`mise run tofu:plan -- <env>`), and delete
 
 ## Onboard through test, then prod
 
-Test holds every project as code from the start; prod (`main`) keeps the projects not onboarded yet in the
+Test holds every project as code from the start; prod keeps the projects not onboarded yet in the
 catch-all (`modules/unmanaged`) and takes them over a team at a time. Interfaces: `docs/work/SQ-156/contract.md`
 (until SQ-156 closes).
 
-1. Set the rules every catch-all project in prod gets, in `environments/main/terraform.auto.tfvars.json`:
+1. Set the rules every catch-all project in prod gets, in `environments/prod/terraform.auto.tfvars.json`:
 
    ```json
    "unmanaged_rules": {
@@ -86,14 +86,14 @@ catch-all (`modules/unmanaged`) and takes them over a team at a time. Interfaces
 
    The UI keeps editing everything else (`ignore_changes = all`). At promotion, what the team's definition does
    not set resets.
-2. Bootstrap prod with the platform only: every project goes into `environments/main/unmanaged.auto.tfvars.json`.
+2. Bootstrap prod with the platform only: every project goes into `environments/prod/unmanaged.auto.tfvars.json`.
 
    ```bash
    ONBOARD=none mise run bootstrap -- generate
-   mise run tofu:plan -- main      # imports the platform and every project into module.unmanaged
+   mise run tofu:plan -- prod      # imports the platform and every project into module.unmanaged
    ```
 
-   Apply, delete `imports.tf` and commit. `mise run tofu:drift -- main` shows what the UI changed since.
+   Apply, delete `imports.tf` and commit. `mise run tofu:drift -- prod` shows what the UI changed since.
 3. Onboard test from its own fetch into its own team folders `environments/test/projects/<team>/`:
 
    ```bash
@@ -109,11 +109,11 @@ catch-all (`modules/unmanaged`) and takes them over a team at a time. Interfaces
    ```bash
    mise run project:promote -- test s42
    mise run tofu:plan -- test      # no change: the same objects, now from data/projects
-   mise run tofu:plan -- main      # moves from module.unmanaged, 0 to destroy; unset rules reset
+   mise run tofu:plan -- prod      # moves from module.unmanaged, 0 to destroy; unset rules reset
    ```
 
    `promote` moves the folder to `data/projects/s42`, drops its keys from every `unmanaged.auto.tfvars.json` and
-   writes the `moved` blocks into `moved_projects.tf` of each root whose map held them. Apply test, then main, and
+   writes the `moved` blocks into `moved_projects.tf` of each root whose map held them. Apply test, then prod, and
    commit.
 
 A key in a catch-all map cannot be created by an issue or be a rename target; a team cannot be both in
@@ -124,15 +124,15 @@ A key in a catch-all map cannot be created by an issue or be a rename target; a 
 During the bootstrap phase, to get back to a clean start:
 
 ```bash
-mise run bootstrap:reset -- --dry-run     # what would be deleted, for main
-mise run bootstrap:reset                  # main
+mise run bootstrap:reset -- --dry-run     # what would be deleted, for prod
+mise run bootstrap:reset                  # prod
 mise run bootstrap:reset -- test          # another environment
 ```
 
 | Environment | Deleted |
 |---|---|
 | Every one | `environments/<env>/imports.tf`, `environments/<env>/unmanaged.auto.tfvars.json`, every team folder of `environments/<env>/projects`, `.bootstrap/<env>/`, `.reports/<env>/`. |
-| `main` also | Every team folder of `data/projects` and every object file of the other data folders. The generated files are written again for the empty data (the folders' files, each `teams.tf`, the issue form), and `environments/base.tfvars.json` and `environments/main/terraform.auto.tfvars.json` are put back as they were before the first `generate` (`generate` keeps those copies in `.bootstrap/main/starter/`; without the copy the file is kept and the command says so). |
+| `prod` also | Every team folder of `data/projects` and every object file of the other data folders. The generated files are written again for the empty data (the folders' files, each `teams.tf`, the issue form), and `environments/base.tfvars.json` and `environments/prod/terraform.auto.tfvars.json` are put back as they were before the first `generate` (`generate` keeps those copies in `.bootstrap/prod/starter/`; without the copy the file is kept and the command says so). |
 
 It prints each thing it deleted or restored. It deletes local files only: never a state, never anything in
 SonarQube. Hand-written data files go too, so commit or copy what you want to keep. It leaves `main.tf`,
@@ -141,4 +141,4 @@ that are gone.
 
 It refuses when the environment's state holds resources, because their data files would be gone and the next plan
 would destroy them: `bin/tofu-state <env>` reads the count (the backend's token must be set). `--force` skips the
-check. Reset `test` as well when you reset `main`: its `imports.tf` was written for the old data.
+check. Reset `test` as well when you reset `prod`: its `imports.tf` was written for the old data.

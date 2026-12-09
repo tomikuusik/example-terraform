@@ -24,7 +24,7 @@ locals {
   secured_setting_keys     = var.secured_setting_keys != null ? var.secured_setting_keys : try(local.base.secured_setting_keys, local.defaults.secured_setting_keys)
   new_code_period          = var.new_code_period != null ? (var.new_code_period.type == "NONE" ? null : var.new_code_period) : try({ type = local.base.new_code_period.type, value = try(local.base.new_code_period.value, null) }, null)
 
-  main_host = try(jsondecode(file("${path.root}/../main/terraform.auto.tfvars.json")).sonar_host, null)
+  prod_host = try(jsondecode(file("${path.root}/../prod/terraform.auto.tfvars.json")).sonar_host, null)
 }
 
 output "platform_data_checked" {
@@ -40,8 +40,8 @@ output "platform_data_checked" {
     error_message = "sonar_host is not set: every root sets its own host in its terraform.auto.tfvars.json (the base holds none)"
   }
   precondition {
-    condition     = basename(abspath(path.root)) == "main" || var.sonar_host != local.main_host
-    error_message = "sonar_host ${var.sonar_host == null ? "(unset)" : var.sonar_host} is main's: only environments/main targets main's instance"
+    condition     = basename(abspath(path.root)) == "prod" || var.sonar_host != local.prod_host
+    error_message = "sonar_host ${var.sonar_host == null ? "(unset)" : var.sonar_host} is prod's: only environments/prod targets prod's instance"
   }
   precondition {
     condition     = length([for g in module.gates.all : g if g.is_default]) <= 1

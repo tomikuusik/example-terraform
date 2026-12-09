@@ -8,7 +8,7 @@ from sonar_iac.projects import append, moved_block, view_edits
 from sonar_iac.rename_project import RenameError, rename
 from tests.helpers import at
 
-ANY = {"main": r"^\S+$"}
+ANY = {"prod": r"^\S+$"}
 
 
 @pytest.fixture
@@ -44,7 +44,7 @@ def test_rename(root: Path) -> None:
 
 @pytest.mark.parametrize(("old", "new", "patterns"), [
     ("acme:nope", "x", ANY), ("acme:pay", "acme:shop", ANY), ("acme:pay", "../x", ANY), ("acme:pay", "bad key", ANY),
-    ("acme:pay", "acme:pay4", ANY | {"prod": r"^acme:[a-z]+$"})])
+    ("acme:pay", "acme:pay4", ANY | {"live": r"^acme:[a-z]+$"})])
 def test_a_refused_rename_changes_nothing(root: Path, old: str, new: str, patterns: dict[str, str]) -> None:
     s1 = root / "data/projects/s1"
     before = sorted(p.name for p in s1.iterdir())
@@ -54,21 +54,21 @@ def test_a_refused_rename_changes_nothing(root: Path, old: str, new: str, patter
 
 
 def test_a_rename_to_a_key_in_a_catch_all_map_is_refused(root: Path) -> None:
-    (root / "environments/main/unmanaged.auto.tfvars.json").write_text('{"unmanaged": {"acme:legacy": {"name": "L", "visibility": "private"}}}')
-    with pytest.raises(RenameError, match="acme:legacy is a SonarQube project not onboarded yet .*environments/main"):
+    (root / "environments/prod/unmanaged.auto.tfvars.json").write_text('{"unmanaged": {"acme:legacy": {"name": "L", "visibility": "private"}}}')
+    with pytest.raises(RenameError, match="acme:legacy is a SonarQube project not onboarded yet .*environments/prod"):
         rename(at(root), "acme:pay", "acme:legacy", ANY)
 
 
 def test_key_patterns(tmp_path: Path) -> None:
-    for env in ("main", "prod", "example"):
+    for env in ("prod", "live", "example"):
         (tmp_path / f"environments/{env}").mkdir(parents=True)
         (tmp_path / f"environments/{env}/terraform.tf").write_text("")
     (tmp_path / "environments/base.tfvars.json").write_text('{"project_key_pattern": "^b$"}')
-    (tmp_path / "environments/prod/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^p$"}')
+    (tmp_path / "environments/live/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^p$"}')
     (tmp_path / "environments/example/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^e$"}')
-    assert at(tmp_path).key_patterns() == {"main": "^b$", "prod": "^p$"}, "base, an environment's own over it, example skipped"
+    assert at(tmp_path).key_patterns() == {"prod": "^b$", "live": "^p$"}, "base, an environment's own over it, example skipped"
     (tmp_path / "environments/base.tfvars.json").unlink()
-    assert at(tmp_path).key_patterns()["main"] == "^[A-Za-z0-9_.:-]+$", "the roots' default"
+    assert at(tmp_path).key_patterns()["prod"] == "^[A-Za-z0-9_.:-]+$", "the roots' default"
 
 
 def test_append_chains_moved_blocks(tmp_path: Path) -> None:

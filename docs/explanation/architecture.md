@@ -50,7 +50,7 @@ A project's configuration is what its file says; the team's values count only wh
   is not managed.
 - **A `null`** for a module input means its default (`nullable = false`), as an `optional()` attribute did.
 
-`environments/main` outputs `projects_resolved` (`local.resolved`, from the team modules): what the conventions
+`environments/prod` outputs `projects_resolved` (`local.resolved`, from the team modules): what the conventions
 made of each project.
 
 ## GitHub integration and bindings

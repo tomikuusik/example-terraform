@@ -2,6 +2,14 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: the rename to prod (SQ-166)
+
+| Decision | Why |
+|---|---|
+| The remote backend's workspace of `environments/prod` is `sonarqube-prod` (was `sonarqube-main`). | The name follows the environment; an existing state under the old name is moved by hand (`tofu state pull` / `push`) or the workspace renamed in the backend. |
+| `Config.main_environment` keeps its name and meaning (the default environment of every command, now `prod`); prose still calls it "the main environment". | It is the setting, not the environment's name; renaming it would touch every tool for no behaviour change. |
+| Tests that used `prod` as a second, extra environment use `live` now. | `prod` is the default environment. |
+
 ## 2026-12-09: test first, prod renamed (SQ-165, owner)
 
 | Decision | Why |
@@ -98,7 +106,7 @@ fresh fetch. Every plan matched what `generate` printed, with 0 to destroy, and 
 
 The clean bootstrap adds up to SQ-82's first plan: 13988 import and 4067 add are its 13987 and 4062 plus the project
 the issue created (1 import, 5 grants), and 1234 project updates are its 1233 plus the tag of the moved project.
-`bin/tofu-check main` and `bin/tofu-check test` pass in that worktree.
+`bin/tofu-check prod` and `bin/tofu-check test` pass in that worktree.
 
 Where the numbers differ from SQ-83's, the instance differs, not the code: the snapshot SQ-83 fetched had the
 template description already updated and `Acme-Labs:search-913` tagged `service-10` (its 0 and 4 changes against 1

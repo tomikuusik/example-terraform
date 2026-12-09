@@ -12,7 +12,7 @@ terraform {
     organization = "sonarqube-iac"
 
     workspaces {
-      name = "sonarqube-main"
+      name = "sonarqube-prod"
     }
   }
 }

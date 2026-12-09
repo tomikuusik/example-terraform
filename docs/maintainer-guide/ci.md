@@ -20,7 +20,7 @@ To update an action, change its commit in every workflow and here (`tests/test_l
 | Workflow | Runs on | Does |
 |---|---|---|
 | `checks.yml` (reusable) | Called by `ci.yml`: every pull request, every push to `main` | `bin/check` (generated files, ruff, mypy, shellcheck, actionlint, hadolint, `tofu fmt` / `validate` / `test`) and `bin/test` (pytest). No secret: it runs for a fork's pull request too. |
-| `ci.yml` | Pull request, push to `main`, manual run (`environment` input: `all`, `test` or `main`) | Job `checks` (`checks.yml`), then `environment.yml` for `test`, then for `main` (`needs`: a failed `test` stops `main`; nothing applies before `checks` pass), with `secrets: inherit`: the called jobs name a GitHub Environment, whose secrets are the ones they read. Concurrency: an `apply` job holds the group `apply-<env>` and is never cancelled; a `plan` job holds `plan-<env>-<ref>` and a newer run of the same ref cancels it, so a pull request's plan cannot cancel a pending apply; `bin/tofu-plan` and `bin/tofu-apply` wait up to 10 minutes for the state lock (`-lock-timeout=10m`). The environments are fixed in `ci.yml` and in the input's options; a new one needs a job and an option there (a test fails until it has them). The environment jobs are skipped for a fork's pull request, which gets no secret. |
+| `ci.yml` | Pull request, push to `main`, manual run (`environment` input: `all`, `test` or `prod`) | Job `checks` (`checks.yml`), then `environment.yml` for `test`, then for `prod` (`needs`: a failed `test` stops `prod`; nothing applies before `checks` pass), with `secrets: inherit`: the called jobs name a GitHub Environment, whose secrets are the ones they read. Concurrency: an `apply` job holds the group `apply-<env>` and is never cancelled; a `plan` job holds `plan-<env>-<ref>` and a newer run of the same ref cancels it, so a pull request's plan cannot cancel a pending apply; `bin/tofu-plan` and `bin/tofu-apply` wait up to 10 minutes for the state lock (`-lock-timeout=10m`). The environments are fixed in `ci.yml` and in the input's options; a new one needs a job and an option there (a test fails until it has them). The environment jobs are skipped for a fork's pull request, which gets no secret. |
 | `environment.yml` (reusable) | Called by `ci.yml` | Job `plan`, in the GitHub Environment `<env>-plan`: `bin/tofu-check <env>`, `bin/tofu-plan <env>`; the job summary shows a table of changes per resource type and every delete, replace and forget, the job log the full plan. On a push to `main` it seals the plan (`bin/plan-file seal`) and uploads it (kept 30 days, GitHub's longest approval wait); job `apply`, in the GitHub Environment `<env>`, downloads it, opens it and runs `bin/tofu-apply <env>`: it applies exactly the plan the `plan` job made and a reviewer read, or fails if the state changed since. |
 | `issue-to-pr.yml` | The label `approved-request` on an issue | `bin/issue-request` (the issue's body through `ISSUE_BODY`), `bin/check`, then `bin/gh-pull-request` on the runner: commit, push, open the pull request with `gh`. |
 | `cleanup-scan.yml` | Weekly, manual run (`dry_run`) | `bin/gh-cleanup-issues list`, `bin/cleanup-scan` in the image, `bin/gh-cleanup-issues sync`; `GH_TOKEN` is set for the job, for the `bin/gh-*` steps on the runner (`bin/in-image` does not pass it on) ([Find what could be deleted](cleanup.md#find-what-could-be-deleted)). |
@@ -55,7 +55,7 @@ ISSUE_BODY="$(cat issue.md)" ISSUE_NUMBER=7 bin/in-image bin/issue-request
 
 ### Set up once
 
-Per environment (`main`, `test`):
+Per environment (`prod`, `test`):
 
 1. In `environments/<env>/terraform.tf`, replace the placeholders of `backend "remote"`: `hostname` (your
    Artifactory host), `organization` (its Terraform backend repository), the workspace `name`.
@@ -91,16 +91,16 @@ values. The repository is mounted, so the image also works on Windows with Docke
 
 ```bash
 docker build -t sonarqube-iac .
-docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/tofu-check main
-docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/tofu-plan main
-docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/tofu-apply main
+docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/tofu-check prod
+docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/tofu-plan prod
+docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/tofu-apply prod
 ```
 
 Podman and buildah take the same commands (`buildah build -t sonarqube-iac .`, `podman run …`).
-Without Docker: `mise run tofu:check -- main`, `mise run tofu:plan -- main`, `mise run tofu:apply -- main`.
+Without Docker: `mise run tofu:check -- prod`, `mise run tofu:plan -- prod`, `mise run tofu:apply -- prod`.
 
 ## Review a plan
 
-`mise run plan:csv` turns `environments/main/plan.json` into `.reports/main/plan.csv`, one row per resource, for a
+`mise run plan:csv` turns `environments/prod/plan.json` into `.reports/prod/plan.csv`, one row per resource, for a
 spreadsheet; `mise run plan:csv -- <env>` does the same for `environments/<env>`. For the columns, see [Tools reference](../reference/tools.md#plancsv). The repository has no graphical
 view: `tofu graph -type=plan` draws the dependency graph, which is unreadable at thousands of resources.

@@ -24,7 +24,7 @@ def put(root: Path, env: str, snap: Json) -> None:
 
 
 def own_snapshot() -> Json:
-    """test's own instance: org:one under another name and with its own link, two projects main lacks, and a gate data/ lacks."""
+    """test's own instance: org:one under another name and with its own link, two projects prod lacks, and a gate data/ lacks."""
     snap = fakes.snapshot()
     snap["quality_gates.json"].append({"name": "Test Gate", "conditions": [], "groups": [], "users": []})
     snap["projects.json"] = [proj("org:one", name="One on test", quality_gate={"name": "Strict Gate", "default": False}, links=DOCS),
@@ -34,10 +34,10 @@ def own_snapshot() -> Json:
 
 @pytest.fixture
 def root(tmp_path: Path, snap: Json, props: Json) -> Path:
-    """main fetched and matched, its platform generated (ONBOARD=none); test fetched."""
-    for env in ("main", "test"):
+    """prod fetched and matched, its platform generated (ONBOARD=none); test fetched."""
+    for env in ("prod", "test"):
         (tmp_path / "environments" / env).mkdir(parents=True)
-    put(tmp_path, "main", snap)
+    put(tmp_path, "prod", snap)
     put(tmp_path, "test", own_snapshot())
     ws = Workspace.of(Config(root=tmp_path))
     ws.project_properties.parent.mkdir(parents=True)
@@ -67,7 +67,7 @@ def test_into_writes_the_environments_own_folders_from_its_own_snapshot(root: Pa
     one = (root / "environments/test/projects/s42/org_one.tf").read_text()
     assert '  name         = "One on test"' in one and '  source       = "../../../../modules/project"' in one, one
     assert "  quality_gate = var.gates.strict_gate.name" in one, "the gate of data/, by its module"
-    assert not list((root / "data/projects").glob("*/*.tf")) and not (root / "environments/test/projects/s42/org_two.tf").exists(), "main's data and projects untouched"
+    assert not list((root / "data/projects").glob("*/*.tf")) and not (root / "environments/test/projects/s42/org_two.tf").exists(), "prod's data and projects untouched"
     assert (root / "environments/test/projects/s42/outputs.tf").exists(), "the folder's generated files"
     assert 'to = module.team_s42.module.org_one.sonarqube_project.this\n  id = "org:one?retrieve_badge_token=false"' in imports
     assert 'to = module.team_s42.module.org_one.sonarqube_project_links.this["Docs"]\n  id = "T1/org:one"' in imports, "IDs from test's snapshot"
@@ -86,18 +86,18 @@ def test_a_team_in_data_is_not_written_into_the_environment(root: Path) -> None:
     into(root, "s42")
     assert not (root / "environments/test/projects/s42").exists()
     assert "- org:one: team s42 is in data/projects: add the project there" in (root / ".bootstrap/test/reports/config.md").read_text()
-    with pytest.raises(SystemExit, match="--into main: the main environment's projects go to data/projects"):
-        run(root, "generate-config", "--into", "main")
+    with pytest.raises(SystemExit, match="--into prod: the main environment's projects go to data/projects"):
+        run(root, "generate-config", "--into", "prod")
 
 
 def test_the_catch_all_map_lists_exactly_the_undefined_projects(root: Path, snap: Json) -> None:
     every = sorted(p["key"] for p in snap["projects.json"])
-    assert list(keys(root, "main")) == every, "ONBOARD=none: every project, keys sorted"
+    assert list(keys(root, "prod")) == every, "ONBOARD=none: every project, keys sorted"
     assert keys(root, "test") == {"org:one": {"name": "One on test", "visibility": "private"}, "test:gated": {"name": "test:gated", "visibility": "private"},
                                   "test:only": {"name": "test:only", "visibility": "public"}}, "name and visibility from the environment's own fetch"
 
     run(root, "generate-config", "--onboard", "s42")
-    assert list(keys(root, "main")) == [k for k in every if k not in ("org:one", "org:two")], "shrinks after an onboarding"
+    assert list(keys(root, "prod")) == [k for k in every if k not in ("org:one", "org:two")], "shrinks after an onboarding"
     assert list(keys(root, "test")) == ["test:gated", "test:only"], "data/projects defines org:one for test too"
     into(root, "_unowned")
     assert list(keys(root, "test")) == ["test:gated"], "and the environment's own folders"

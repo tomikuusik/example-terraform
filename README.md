@@ -3,7 +3,7 @@
 This repository manages a SonarQube instance with OpenTofu and the
 [`jdamata/sonarqube`](https://registry.terraform.io/providers/jdamata/sonarqube) provider. Every project, quality
 gate, quality profile, application and portfolio is a data file; a pull request plans the change on `test` and
-prod (`main`), and a merge applies the reviewed plan.
+prod, and a merge applies the reviewed plan.
 
 The documentation is in [`docs/`](docs/index.md), published as a Backstage TechDocs site (`mkdocs.yml`,
 `catalog-info.yaml`).

@@ -14,7 +14,7 @@ and the bootstrap rewrites that file.
 1. Create a key per environment and keep it out of the repository (`*.agekey` is git-ignored):
 
    ```bash
-   age-keygen -o main.agekey
+   age-keygen -o prod.agekey
    ```
 
 2. Write the secrets as plain JSON, encrypt them, and delete the plain file:
@@ -27,11 +27,11 @@ and the bootstrap rewrites that file.
    ```
 
    ```bash
-   sops encrypt --age "$(age-keygen -y main.agekey)" secrets.json > environments/main/secrets.enc.json
+   sops encrypt --age "$(age-keygen -y prod.agekey)" secrets.json > environments/prod/secrets.enc.json
    rm secrets.json
    ```
 
-   To change a value later: `SOPS_AGE_KEY_FILE=main.agekey sops edit environments/main/secrets.enc.json`.
+   To change a value later: `SOPS_AGE_KEY_FILE=prod.agekey sops edit environments/prod/secrets.enc.json`.
 
 3. Give the key to whoever plans: `SOPS_AGE_KEY_FILE=<path>` in `.mise.local.toml`, `SOPS_AGE_KEY=<the
    AGE-SECRET-KEY-… line>` in `.env` for Docker, and the secret `SOPS_AGE_KEY` of both GitHub

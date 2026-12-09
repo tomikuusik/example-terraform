@@ -23,7 +23,7 @@ Don't reset or reseed the instance while someone else uses it. From this reposit
    it creates a token and, through a group `iac-bootstrap`, gives `admin` *Browse* on every private project,
    which `fetch` needs and the testbed doesn't grant. Locally, it writes `.mise.local.toml` (from the example
    if missing; other values kept), with `SETTINGS` pointing at `.bootstrap/settings.yaml`, which ignores
-   that group. It also copies the fake GitHub files to `.bootstrap/main/raw/github/`. Keep the example's fake
+   that group. It also copies the fake GitHub files to `.bootstrap/prod/raw/github/`. Keep the example's fake
    `TF_VAR_secured_settings`: the testbed's one secured setting is that key.
 
 3. Bootstrap as in the tutorial, but don't fetch GitHub, because the files are in place.
@@ -48,23 +48,23 @@ Settings that the testbed run uses live in `.bootstrap/settings.yaml`, not `boot
 
 ## Check what the fetch read
 
-The raw data is plain JSON in `.bootstrap/main/raw/sonarqube/`. `projects.json` is a list with one object per
+The raw data is plain JSON in `.bootstrap/prod/raw/sonarqube/`. `projects.json` is a list with one object per
 project. Examples:
 
 ```bash
 # projects with a binding, and per DevOps platform
-jq '[.[] | select(.binding != null)] | length' .bootstrap/main/raw/sonarqube/projects.json
-jq -r '[.[] | .binding.alm // "none"] | group_by(.) | map("\(.[0]): \(length)")[]' .bootstrap/main/raw/sonarqube/projects.json
+jq '[.[] | select(.binding != null)] | length' .bootstrap/prod/raw/sonarqube/projects.json
+jq -r '[.[] | .binding.alm // "none"] | group_by(.) | map("\(.[0]): \(length)")[]' .bootstrap/prod/raw/sonarqube/projects.json
 
 # one project's binding
-jq '.[] | select(.key == "PROJECT_KEY") | .binding' .bootstrap/main/raw/sonarqube/projects.json
+jq '.[] | select(.key == "PROJECT_KEY") | .binding' .bootstrap/prod/raw/sonarqube/projects.json
 
 # the GitHub integration keys
-jq -r '.github[].key' .bootstrap/main/raw/sonarqube/alm.json
+jq -r '.github[].key' .bootstrap/prod/raw/sonarqube/alm.json
 
 # gates and profiles, and how many are built in (built-ins get no file)
-jq '[length, (map(select(.isBuiltIn)) | length)]' .bootstrap/main/raw/sonarqube/quality_gates.json
-jq '[length, (map(select(.isBuiltIn)) | length)]' .bootstrap/main/raw/sonarqube/quality_profiles.json
+jq '[length, (map(select(.isBuiltIn)) | length)]' .bootstrap/prod/raw/sonarqube/quality_gates.json
+jq '[length, (map(select(.isBuiltIn)) | length)]' .bootstrap/prod/raw/sonarqube/quality_profiles.json
 ```
 
 A GitHub binding looks like `{"key": "<integration key>", "alm": "github", "repository": "my-org/my-repo", …}`.
@@ -102,7 +102,7 @@ project of the snapshot doesn't get exactly one file. After a refactor, compare 
 When the first apply is done and the state manages everything:
 
 1. `git rm -r bootstrap/`: the package `sonar_iac_bootstrap`, its tests, `bootstrap.yaml` and the mise tasks.
-2. Delete `environments/main/imports.tf`, and `moved.tf` and `moved_imports.tf` once applied.
+2. Delete `environments/prod/imports.tf`, and `moved.tf` and `moved_imports.tf` once applied.
 3. In `pyproject.toml`, drop the `sonar-iac-bootstrap` script, the `bootstrap/…` entries of the wheel's `packages`,
    `[tool.mypy] files` and `mypy_path` and pytest's `testpaths`, and the `bootstrap/**` ruff lines; then `uv lock`. In
    `mise.toml`, drop the `[task_config]` include: mise ignores a missing file, but the line is dead.

@@ -45,7 +45,7 @@ def test_apply(repo: Path, rows: list[Json]) -> None:
     m = modules(projects / "s7")["acme_a"]
     assert m["tags"] == '${concat(local.team.tags, ["old", "x", "service-7", "sof-sof-9"])}', "old team's taken in, the new team's composed: " + m["tags"]
     assert m["group_roles"] == "${local.team.group_roles}" and m["name"] == "A"
-    assert (repo / "environments/main" / ROOT_MOVED).read_text() == moved_block("module.team__unowned.module.acme_a", "module.team_s7.module.acme_a")
+    assert (repo / "environments/prod" / ROOT_MOVED).read_text() == moved_block("module.team__unowned.module.acme_a", "module.team_s7.module.acme_a")
     assert not (projects / "_unowned/acme_a.tf").exists() and not (projects / "_unowned/acme_b.tf").exists()
     assert (projects / "_unowned/acme_c.tf").exists(), "empty action = keep"
     assert modules(repo / "data/applications")["app"]["projects"] == ['${var.projects["acme:b-api"]}'], "views edited, a longer sibling stays"
@@ -88,7 +88,7 @@ def test_many_moves_regenerate_the_folders_once(repo: Path, rows: list[Json], mo
     start = monotonic()
     done, _ = apply(many, at(repo))
     assert len(done) == 200 and len(calls) == 1 and monotonic() - start < 5, (len(calls), monotonic() - start)
-    assert (repo / "environments/main" / ROOT_MOVED).read_text().count("moved {") == 200
+    assert (repo / "environments/prod" / ROOT_MOVED).read_text().count("moved {") == 200
 
 
 def test_a_move_drops_the_old_teams_service_tag(repo: Path, rows: list[Json]) -> None:

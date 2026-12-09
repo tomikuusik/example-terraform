@@ -27,7 +27,7 @@ HOST_SETTINGS = ("sonar.core.serverBaseURL", "sonar.lf.logoUrl")
 
 
 def split_host(tfvars: Json) -> tuple[Json, Json]:
-    """(the shared base, main's own values): the instance's host and URL settings belong to one root, not to every root."""
+    """(the shared base, the main environment's own values): the instance's host and URL settings belong to one root, not to every root."""
     settings = tfvars.get("settings", {})
     mine = {k: tfvars[k] for k in ("sonar_host",) if k in tfvars}
     if own := {k: v for k, v in settings.items() if k in HOST_SETTINGS}:

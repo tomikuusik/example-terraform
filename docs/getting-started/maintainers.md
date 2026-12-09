@@ -23,11 +23,11 @@ Connect the repository to a SonarQube instance and read your first plan in about
 3. Initialize the root module and create a plan:
 
    ```bash
-   mise run tofu:plan -- main
+   mise run tofu:plan -- prod
    ```
 
    `mise run` loads `.mise.local.toml`, so OpenTofu gets the connection details and secrets. `bin/tofu-plan`
-   writes `environments/main/plan.json` and stops if the plan deletes a project or profile.
+   writes `environments/prod/plan.json` and stops if the plan deletes a project or profile.
 
 4. Turn the plan into a spreadsheet:
 
@@ -35,8 +35,8 @@ Connect the repository to a SonarQube instance and read your first plan in about
    mise run plan:csv
    ```
 
-5. Open `.reports/main/plan.csv` and filter the `change` column. Risky rows (`delete`, `replace`, `forget`) come
+5. Open `.reports/prod/plan.csv` and filter the `change` column. Risky rows (`delete`, `replace`, `forget`) come
    first.
 
-Before your first `mise run tofu:apply -- main`, replace the Artifactory placeholders of the backend in
-`environments/main/terraform.tf` ([Run OpenTofu in CI](../maintainer-guide/ci.md#run-opentofu-in-ci)).
+Before your first `mise run tofu:apply -- prod`, replace the Artifactory placeholders of the backend in
+`environments/prod/terraform.tf` ([Run OpenTofu in CI](../maintainer-guide/ci.md#run-opentofu-in-ci)).

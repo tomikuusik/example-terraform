@@ -8,7 +8,7 @@ Use this when older OpenTofu code already manages the instance: an earlier boots
 another team's root. You plan the new code against the old state, and `moved:generate` writes `moved` blocks,
 so the apply destroys nothing.
 
-Before you begin, put the old state where `environments/main` reads it: its backend, or a copy of the state
+Before you begin, put the old state where `environments/prod` reads it: its backend, or a copy of the state
 file.
 
 1. If the old state uses another provider (not `jdamata/sonarqube`), add a forget rule for it to
@@ -23,8 +23,8 @@ file.
 2. Remove the import blocks, because the state already manages these objects, and plan:
 
    ```bash
-   rm -f environments/main/imports.tf
-   cd environments/main
+   rm -f environments/prod/imports.tf
+   cd environments/prod
    mise exec -- tofu plan -out=plan.tfplan
    mise exec -- tofu show -json plan.tfplan > plan.json
    cd ../..
@@ -38,17 +38,17 @@ file.
    ```
 
    The summary reads `N moved, N imported, … N forgotten by [[forget]] rules, 0 unmatched`. Details are in
-   `.bootstrap/main/reports/moved.md`. If anything is unmatched, the tool writes nothing for it and exits 1: see
+   `.bootstrap/prod/reports/moved.md`. If anything is unmatched, the tool writes nothing for it and exits 1: see
    [Fix unmatched deletes](existing-state.md#fix-unmatched-deletes), then go back to step 2.
 
 4. Plan again (step 2 without the `rm`). No deletes are left. Objects that the old state didn't manage, or
    that step 1 forgot, now show as creates. Write imports for exactly those:
 
    ```bash
-   uv run sonar-iac-bootstrap generate-imports --only-creates environments/main/plan.json
+   uv run sonar-iac-bootstrap generate-imports --only-creates environments/prod/plan.json
    ```
 
-   Check `.bootstrap/main/reports/imports.csv` for "planned create, not covered by the generator" rows. A create
+   Check `.bootstrap/prod/reports/imports.csv` for "planned create, not covered by the generator" rows. A create
    of an object that already exists fails or makes a duplicate.
 
 5. Plan again, then `mise run plan:csv`. Check:
@@ -75,7 +75,7 @@ Prefer a `[[forget]]` rule that names the provider or type.
 ## Fix unmatched deletes
 
 `moved:generate` fails with `FAILED: N unmatched deletes` when the plan wants to delete resources it can't pair
-with a create. Applying would really destroy them. `.bootstrap/main/reports/moved.md` lists each with its reason:
+with a create. Applying would really destroy them. `.bootstrap/prod/reports/moved.md` lists each with its reason:
 
 | Reason | Cause | Fix |
 |---|---|---|
@@ -89,7 +89,7 @@ with a create. Applying would really destroy them. `.bootstrap/main/reports/move
 To find out where X comes from, list the providers of the deletes:
 
 ```bash
-jq -r '.resource_changes[] | select(.change.actions==["delete"]) | "\(.provider_name) \(.type)"' environments/main/plan.json | sort | uniq -c
+jq -r '.resource_changes[] | select(.change.actions==["delete"]) | "\(.provider_name) \(.type)"' environments/prod/plan.json | sort | uniq -c
 ```
 
 For the GitHub integration, a forget rule keeps it unmanaged; the built-in move rule adopts it (see

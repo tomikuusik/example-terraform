@@ -1,17 +1,17 @@
 # Work with the environments
 
-A change goes to `test` first, then `main`. Per-environment files: [Environments reference](../reference/environments.md).
+A change goes to `test` first, then `prod`. Per-environment files: [Environments reference](../reference/environments.md).
 
 An environment is one root module per SonarQube instance. The repository has two, on the same `data/`:
 
 | Environment | Instance | Its bootstrap |
 |---|---|---|
-| `main` | The one the data describes. | Generates `data/` and the platform data, and `environments/main/imports.tf`. |
+| `prod` | The one the data describes. | Generates `data/` and the platform data, and `environments/prod/imports.tf`. |
 | `test` | A second instance that runs the same data; a change goes there first. | Only adopts: `environments/test/imports.tf` for what the data files describe and the instance has. No data file. |
 
 [`environments/example`](../reference/environments.md#environmentsexample) is a sample, never applied: it shows every option once.
 
-Every command that touches one instance takes the environment; without one it is `main`:
+Every command that touches one instance takes the environment; without one it is `prod`:
 
 | Command | Environment |
 |---|---|
@@ -45,7 +45,7 @@ To add another environment:
 2. Give it its own backend workspace in `terraform.tf`, and the GitHub Environments `<env>` and
    `<env>-plan` with its secrets ([Run OpenTofu in CI](ci.md#run-opentofu-in-ci)).
 3. Write where it differs from `environments/base.tfvars.json` to its `terraform.auto.tfvars.json` (at least
-   `sonar_host` (required: a root without its own, or any root but `main` with main's, fails the plan), `sonar.core.serverBaseURL` and the `sonar.auth.*` settings in `settings`,
+   `sonar_host` (required: a root without its own, or any root but `prod` with prod's, fails the plan), `sonar.core.serverBaseURL` and the `sonar.auth.*` settings in `settings`,
    `secured_setting_keys`, the GitHub integration details in `alm`).
    Keep `base.tf` and `variables.tf` as copied: every root has the same two files (`mise run check` compares them).
 4. Put resources only it has in their own `.tf` files next to `main.tf`; they may use the modules' outputs. Run

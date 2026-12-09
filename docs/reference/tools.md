@@ -22,7 +22,7 @@ Each command is a module `src/sonar_iac/<name>.py` with a `COMMAND` that `cli.py
 
 Only what no other file hard-codes is a key of `sonar-iac.toml` (it shows each with its
 default; `src/sonar_iac/config.py` is the typed definition). Every key is optional; paths are relative to the root.
-The repository's layout (`data/`, `modules/`, `environments/`, `main`, `example`, `.reports/`, `.bootstrap/`, the
+The repository's layout (`data/`, `modules/`, `environments/`, `prod`, `example`, `.reports/`, `.bootstrap/`, the
 issue form, `ISSUE_JSON` / `ISSUE_BODY`) is fixed: bash, HCL, the workflows and pre-commit use the same paths, so a key
 for it would make Python disagree with them. The file refuses such a key.
 
@@ -87,19 +87,19 @@ Move or delete gates and profiles by hand. For the rules, see [`project:cleanup`
 ### Review a plan as a spreadsheet
 
 ```bash
-mise run tofu:plan -- main
+mise run tofu:plan -- prod
 mise run plan:csv
 ```
 
-Open `.reports/main/plan.csv` and filter the `change` column. For another environment, run
+Open `.reports/prod/plan.csv` and filter the `change` column. For another environment, run
 `mise run tofu:plan -- <env>` and `mise run plan:csv -- <env>`. For the columns, see [`plan:csv`](tools.md#plancsv).
 
 ## Reference
 
 | Command (`sonar-iac …`) or module | Task | Reads | Writes |
 |---|---|---|---|
-| `folders` | `mise run folders` (`--check` in `bin/check`) | The object files of each data folder and of `environments/<env>/projects/<team>` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `teams.tf` of `environments/main` and of every environment that has one, such as `test` (one `module "team_<folder>"` per `data/projects` folder and per folder of the root's own `projects/`; a team in both fails). Fails on a key a root defines and holds in its `unmanaged.auto.tfvars.json` |
-| `issue-form` | `mise run issue-form` (`--check` in `bin/check`) | `permission_sets`, `project_key_pattern` in the platform data (`environments/base.tfvars.json` + `environments/main`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
+| `folders` | `mise run folders` (`--check` in `bin/check`) | The object files of each data folder and of `environments/<env>/projects/<team>` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `teams.tf` of `environments/prod` and of every environment that has one, such as `test` (one `module "team_<folder>"` per `data/projects` folder and per folder of the root's own `projects/`; a team in both fails). Fails on a key a root defines and holds in its `unmanaged.auto.tfvars.json` |
+| `issue-form` | `mise run issue-form` (`--check` in `bin/check`) | `permission_sets`, `project_key_pattern` in the platform data (`environments/base.tfvars.json` + `environments/prod`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
 | `issue` | `bin/issue-request` (`issue-to-pr.yml`) | The issue's body (`$ISSUE_BODY`) read with the committed form, or its answers as JSON (`$ISSUE_JSON`) | See [`issue`](tools.md#issue). With `--pull-request DIR`, the pull request's `title` and `body.md`. |
 | `rename` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/`, each environment's `project_key_pattern` | The renamed file and module, the views listing the key, a `moved` block in the team folder's `moved.tf` |
 | `promote` | `mise run project:promote -- ENV TEAM` | `environments/ENV/projects/TEAM`, every `environments/*/unmanaged.auto.tfvars.json`, each root's `unmanaged_rules` and platform data | See [`project:promote`](tools.md#projectpromote). |
@@ -107,7 +107,7 @@ Open `.reports/main/plan.csv` and filter the `change` column. For another enviro
 | `candidates` | `mise run cleanup:candidates` | `data/`, `environments/*/projects/`, optional `--usage` JSON | `.reports/candidates.json` |
 | `cleanup-issues` | `bin/cleanup-scan` (`cleanup-scan.yml`) | `.reports/candidates.json`, the open `cleanup-candidate` issues | The issue changes: see [`cleanup-issues`](tools.md#cleanup-issues). |
 | `approve-cleanup` | `bin/cleanup-request` (`cleanup-to-pr.yml`) | The issue body (`$ISSUE_BODY`), `data/`, `environments/` | See [`approve-cleanup`](tools.md#approve-cleanup). |
-| `plan-csv` | `mise run plan:csv [-- ENV]` | Your `environments/<env>/plan.json` (default `main`) | `.reports/<env>/plan.csv` |
+| `plan-csv` | `mise run plan:csv [-- ENV]` | Your `environments/<env>/plan.json` (default `prod`) | `.reports/<env>/plan.csv` |
 | `common.py` | — | — | `Json`, YAML in, report history |
 | `repository.py` | — | — | The objects every tool works through: `Repository` (the configured paths, the environments and their platform data, the environments' `moved` blocks), `ProjectStore` (find, read, write, new, move, delete a project file) and `TeamFolder` (`_team.tf`, the folder's files and names) |
 | `issue_actions.py` | — | — | The issue form's actions, one handler class each, in a registry: the form lists them and `issue` runs them |
@@ -147,7 +147,7 @@ Each action is one handler class in `src/sonar_iac/issue_actions.py`, registered
 `handle` of `ProjectAction` for one about a project of a team), give it a test in `tests/test_issue_actions.py`,
 and run `mise run issue-form`.
 
-The tool checks the key against `main`'s `project_key_pattern`, the team against the folders (not `_<name>`; a new
+The tool checks the key against `prod`'s `project_key_pattern`, the team against the folders (not `_<name>`; a new
 team name: lower-case letters, digits and `_`, not `applications`, `portfolios`, `quality_gates` or `quality_profiles`;
 a project key never gives a file named `terraform`, `outputs`, `variables`, `_team` or `moved`), and the
 gate, profiles and permission sets against what exists, as the form offers them. A team change on `update` is refused:

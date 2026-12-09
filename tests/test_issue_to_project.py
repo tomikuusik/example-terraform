@@ -97,11 +97,11 @@ def test_rename(root: Path, subtests: pytest.Subtests) -> None:
 def test_move(root: Path, subtests: pytest.Subtests) -> None:
     x = root / "data/projects/team_x"
     apply_request({**CREATE, "key": "my-org:demo2"}, at(root))
-    (root / "environments/prod").mkdir()
-    (root / "environments/prod/main.tf").write_text(
+    (root / "environments/live").mkdir()
+    (root / "environments/live/main.tf").write_text(
         'module "x" {\n  source = "../../data/projects/team_x"\n}\n\nmodule "y" {\n  source = "../../data/projects/team_y"\n}\n')
     (root / "environments/stage").mkdir()
-    (root / "environments/prod/terraform.tf").write_text("")
+    (root / "environments/live/terraform.tf").write_text("")
     (root / "environments/stage/terraform.tf").write_text("")
     (root / "environments/stage/main.tf").write_text('module "x" {\n  source = "../../data/projects/team_x"\n}\n')
     mv = {"action": "move", "team": "team_x", "key": "my-org:demo2", "new_team": "team_y"}
@@ -112,12 +112,12 @@ def test_move(root: Path, subtests: pytest.Subtests) -> None:
     assert action == "move" and path == root / "data/projects/team_y/my-org_demo2.tf" and not (x / "my-org_demo2.tf").exists()
     ty = path.read_text()
     assert "tags        = concat(local.team.tags, [" in ty and 'merge(local.team.group_roles, {' in ty, "the new team's values composed in: " + ty
-    assert (root / "environments/main/moved_projects.tf").read_text() == moved_block("module.team_team_x.module.my_org_demo2", "module.team_team_y.module.my_org_demo2")
-    assert (root / "environments/prod/moved_projects.tf").read_text() == moved_block("module.x.module.my_org_demo2", "module.y.module.my_org_demo2")
+    assert (root / "environments/prod/moved_projects.tf").read_text() == moved_block("module.team_team_x.module.my_org_demo2", "module.team_team_y.module.my_org_demo2")
+    assert (root / "environments/live/moved_projects.tf").read_text() == moved_block("module.x.module.my_org_demo2", "module.y.module.my_org_demo2")
     assert not (root / "environments/stage/moved_projects.tf").exists() and "environments/stage call only team_x" in note, note
     assert not stale(at(root))
     apply_request({**mv, "team": "team_y", "new_team": "team_x"}, at(root))
-    assert (root / "environments/prod/moved_projects.tf").read_text() == moved_block("module.y.module.my_org_demo2", "module.x.module.my_org_demo2"), \
+    assert (root / "environments/live/moved_projects.tf").read_text() == moved_block("module.y.module.my_org_demo2", "module.x.module.my_org_demo2"), \
         "a move back drops the first block"
 
 
@@ -144,7 +144,7 @@ def test_team(root: Path, subtests: pytest.Subtests) -> None:
     text = path.read_text()
     for line in ("    quality_gate = var.gates.strict.name", '    tags         = ["pci", "service-4711"]', '      "Team Z" = "dev"'):
         assert line in text.splitlines(), (line, text)
-    assert "module.team_s4711" in (root / "environments/main/teams.tf").read_text() and not stale(at(root)), "teams.tf follows"
+    assert "module.team_s4711" in (root / "environments/prod/teams.tf").read_text() and not stale(at(root)), "teams.tf follows"
     _, _, path, _ = apply_request({"action": "create", "team": "s4711", "key": "my-org:new", "name": "New"}, at(root))
     assert modules(path.parent)["my_org_new"]["quality_gate"] == "${local.team.quality_gate}", "its projects use the team's values"
 
@@ -228,10 +228,10 @@ def test_the_rename_note_names_a_moved_block_only_when_one_is_written(root: Path
 
 
 def test_a_create_checks_the_key_pattern_of_every_environment(root: Path) -> None:
-    (root / "environments/prod").mkdir()
-    (root / "environments/prod/terraform.tf").write_text("")
-    (root / "environments/prod/terraform.auto.tfvars.json").write_text(json.dumps({"project_key_pattern": r"^my-org:[a-z]+$"}))
-    with pytest.raises(RequestError, match=r"environments/prod \(pattern"):
+    (root / "environments/live").mkdir()
+    (root / "environments/live/terraform.tf").write_text("")
+    (root / "environments/live/terraform.auto.tfvars.json").write_text(json.dumps({"project_key_pattern": r"^my-org:[a-z]+$"}))
+    with pytest.raises(RequestError, match=r"environments/live \(pattern"):
         apply_request({**WHY, "key": "my-org:w1"}, at(root))
     apply_request({**WHY, "key": "my-org:wy"}, at(root))
 

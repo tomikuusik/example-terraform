@@ -2,7 +2,7 @@
 what is imported, moved, created, updated, replaced or deleted. Offline - reads the plan JSON
 you produced yourself (`tofu show -json plan.tfplan > plan.json`).
 
-  uv run sonar-iac plan-csv                       # environments/main/plan.json -> .reports/main/plan.csv
+  uv run sonar-iac plan-csv                       # environments/prod/plan.json -> .reports/prod/plan.csv
   uv run sonar-iac plan-csv ENV                   # environments/ENV/plan.json -> .reports/ENV/plan.csv
   uv run sonar-iac plan-csv --plan x.json --out x.csv
 

@@ -78,8 +78,8 @@ run "only_main_targets_mains_instance" {
 run "examples_host_is_not_mains" {
   command = plan
   assert {
-    condition     = local.sonar_host != local.main_host && local.main_host != null
-    error_message = "example ${local.sonar_host} vs main ${local.main_host}"
+    condition     = local.sonar_host != local.prod_host && local.prod_host != null
+    error_message = "example ${local.sonar_host} vs prod ${local.prod_host}"
   }
 }
 

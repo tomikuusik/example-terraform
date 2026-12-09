@@ -131,8 +131,8 @@ def test_write_hcl(snap: Json, props: Json, tmp_path: Path) -> None:
     conv, cfg = Generated(model, tfvars, report), Config(root=tmp_path)
     Writer(cfg, Workspace.of(cfg)).write(conv, tmp_path / "r.md", force=False)
     read = lambda rel: (tmp_path / rel).read_text()
-    base, host = json.loads(read("environments/base.tfvars.json")), json.loads(read("environments/main/terraform.auto.tfvars.json"))
-    assert host == {"sonar_host": "https://sq.internal:9000", "settings": {"sonar.core.serverBaseURL": "https://sq.acme.example"}}, "SQ-141: the host and URLs are main's own"
+    base, host = json.loads(read("environments/base.tfvars.json")), json.loads(read("environments/prod/terraform.auto.tfvars.json"))
+    assert host == {"sonar_host": "https://sq.internal:9000", "settings": {"sonar.core.serverBaseURL": "https://sq.acme.example"}}, "SQ-141: the host and URLs are prod's own"
     assert "sonar_host" not in base and "sonar.core.serverBaseURL" not in base["settings"] and base["settings"] | host["settings"] == tfvars["settings"], base
     assert not list(tmp_path.rglob("*.yaml")), "SQ-75: HCL only"
     gate = read("data/quality_gates/strict_gate.tf")
@@ -152,11 +152,11 @@ def test_write_hcl(snap: Json, props: Json, tmp_path: Path) -> None:
     assert '"org:one" = module.org_one.key' in read("data/projects/s42/outputs.tf")
     assert "_team.tf" not in {f.name for f in (tmp_path / "data/projects/_unowned").iterdir()}, "no team values in _ folders"
     assert {f.name for f in (tmp_path / "data/projects/_conflict").iterdir()} >= {"FOO_dup.tf", "FOO_dup__2.tf"}
-    main = read("environments/main/main.tf")
-    teams = read("environments/main/teams.tf")
+    main = read("environments/prod/main.tf")
+    teams = read("environments/prod/teams.tf")
     assert 'module "team_s42" {\n  source      = "../../data/projects/s42"\n  depends_on  = [module.platform]\n' in teams, teams
     assert "  projects = merge(module.team__cleanup.projects, module.team__conflict.projects, module.team__unowned.projects, module.team_s42.projects)" in teams
-    assert "projects = local.projects" in main and "local.resolved" in read("environments/main/outputs.tf"), "SQ-77: main.tf once, teams.tf kept by sonar-iac folders"
+    assert "projects = local.projects" in main and "local.resolved" in read("environments/prod/outputs.tf"), "SQ-77: main.tf once, teams.tf kept by sonar-iac folders"
     assert '  projects   = [var.projects["org:one"]]' in read("data/applications/app.tf").splitlines() and "applications = module.applications.all" in main
 
     with pytest.raises(SystemExit, match="would overwrite"):
@@ -278,7 +278,7 @@ def test_staged_onboarding(snap: Json, props: Json, tmp_path: Path) -> None:
 
 
 def test_a_second_run_keeps_the_imports_of_the_first(snap: Json, props: Json, tmp_path: Path) -> None:
-    """SQ-129: written.json and model.json add up over runs; the imports of `main` (staged) and `test` (all) keep every object."""
+    """SQ-129: written.json and model.json add up over runs; the imports of `prod` (staged) and `test` (all) keep every object."""
     cfg = Config(root=tmp_path)
     ws = Workspace.of(cfg)
 

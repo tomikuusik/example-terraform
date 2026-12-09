@@ -96,10 +96,10 @@ def test_sonar_usage(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("script", ["tofu-init", "tofu-check", "tofu-plan", "tofu-drift", "tofu-apply", "tofu-state"])
 def test_tofu_scripts_take_one_environment(script: str) -> None:
-    for args in ((), ("main", "example")):
+    for args in ((), ("prod", "example")):
         r = run(script, *args)
-        assert r.returncode == 2 and "usage: bin/" in r.stderr and "main" in r.stderr, (script, args, r.stderr)
-    for env in ("nope", "../modules/stack", "main/../../modules", ""):
+        assert r.returncode == 2 and "usage: bin/" in r.stderr and "prod" in r.stderr, (script, args, r.stderr)
+    for env in ("nope", "../modules/stack", "prod/../../modules", ""):
         r = run(script, env)
         assert r.returncode == 2 and "not an environment" in r.stderr, (script, env, r.stderr)
 
@@ -125,7 +125,7 @@ def test_environment_connection() -> None:
     env = {"PATH": os.environ["PATH"], "SONAR_TOKEN": "plain", "SONAR_TOKEN_MY_TEST": "own", "SONAR_HOST_MY_TEST": "https://test"}
     run_for = lambda name: subprocess.run(["bash", "-c", script, "_", name], capture_output=True, text=True, env=env, check=True).stdout
     assert run_for("my-test") == "own https://test\n", "the environment's own variables win"
-    assert run_for("main") == "plain \n", "no own variable: the plain one"
+    assert run_for("prod") == "plain \n", "no own variable: the plain one"
 
 
 def test_sonar_usage_takes_an_environment(tmp_path: Path) -> None:
@@ -285,12 +285,12 @@ def test_decrypt_needs_an_age_key(tmp_path: Path) -> None:
 
 def test_environments_list() -> None:
     listing = subprocess.run([str(BIN / "environments")], capture_output=True, text=True)
-    assert listing.returncode == 0 and "example" not in listing.stdout and '"main"' in listing.stdout, listing
-    assert subprocess.run([str(BIN / "environments"), "main"], capture_output=True, text=True).stdout == 'list=["main"]\n'
-    assert listing.stdout == 'list=["main","test"]\n'
+    assert listing.returncode == 0 and "example" not in listing.stdout and '"prod"' in listing.stdout, listing
+    assert subprocess.run([str(BIN / "environments"), "prod"], capture_output=True, text=True).stdout == 'list=["prod"]\n'
+    assert listing.stdout == 'list=["prod","test"]\n'
 
 
-@pytest.mark.parametrize("bad", ["example", "nope", "../main"])
+@pytest.mark.parametrize("bad", ["example", "nope", "../prod"])
 def test_environments_list_refuses(bad: str) -> None:
     r = subprocess.run([str(BIN / "environments"), bad], capture_output=True, text=True)
     assert r.returncode == 1 and "not an environment" in r.stderr, (bad, r.stderr)
@@ -308,14 +308,14 @@ def engine(tmp: Path, *names: str) -> dict[str, str]:
 
 def test_in_image_builds_then_passes_variables_by_name(tmp_path: Path) -> None:
     env = engine(tmp_path, "podman", "buildah")
-    subprocess.run([str(BIN / "in-image"), "bin/tofu-plan", "main"], capture_output=True, text=True, env=env, check=True)
+    subprocess.run([str(BIN / "in-image"), "bin/tofu-plan", "prod"], capture_output=True, text=True, env=env, check=True)
     calls = (tmp_path / "calls").read_text()
     build, run_ = calls.split("== podman\n")
     assert build.split("\n")[:5] == ["== buildah", "build", "--layers", "--format", "docker"] and f"localhost/sonarqube-iac\n{ROOT}\n" in build, build
     argv = run_.split("\n")
     assert "SECRET" not in calls, "values never on the command line"
     assert {"SONAR_TOKEN", "TF_VAR_secured_settings", "SOPS_AGE_KEY", "TF_TOKEN_art_example_com", "SONAR_TOKEN_TEST"} <= set(argv), argv
-    assert argv[0] == "run" and argv[-4:-1] == ["localhost/sonarqube-iac", "bin/tofu-plan", "main"] and f"{ROOT}:/repo:Z" in argv, argv
+    assert argv[0] == "run" and argv[-4:-1] == ["localhost/sonarqube-iac", "bin/tofu-plan", "prod"] and f"{ROOT}:/repo:Z" in argv, argv
     assert "GH_TOKEN" not in argv, "the token that writes to GitHub stays on the runner"
 
 
@@ -349,7 +349,7 @@ def test_check_reports_each_failure_and_goes_on(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     (root / "bin").mkdir(parents=True)
     shutil.copy2(BIN / "check", root / "bin/check")
-    for env, text in (("main", "a"), ("test", "b"), ("example", "a")):
+    for env, text in (("prod", "a"), ("test", "b"), ("example", "a")):
         (root / "environments" / env).mkdir(parents=True)
         (root / "environments" / env / "base.tf").write_text(text)
         (root / "environments" / env / "variables.tf").write_text("v")
@@ -363,7 +363,7 @@ def test_check_reports_each_failure_and_goes_on(tmp_path: Path) -> None:
     r = subprocess.run([str(root / "bin/check"), "hadolint", "same-root-files", "tofu-fmt"], capture_output=True, text=True, env={"PATH": f"{fake}:{os.environ['PATH']}"})
     assert r.returncode == 1 and r.stderr.endswith("failed: hadolint same-root-files\n"), r
     assert r.stdout == ("hadolint         FAILED\n    Dockerfile:1 DL0000 bad\n"
-                        "same-root-files  FAILED\n    environments/test/base.tf differs from environments/main/base.tf - change every copy\n"
+                        "same-root-files  FAILED\n    environments/test/base.tf differs from environments/prod/base.tf - change every copy\n"
                         "tofu-fmt         ok\n"), r.stdout
 
 

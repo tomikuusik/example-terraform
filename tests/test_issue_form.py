@@ -17,7 +17,7 @@ def root(repo: Path) -> Path:
 
 
 def test_collect_platform_data(root: Path) -> None:
-    env = root / "environments/main"
+    env = root / "environments/prod"
     empty = collect(at(root))
     assert (empty["permission_sets"], empty["alm"], empty["key_pattern"]) == ([], [], r"^[A-Za-z0-9_.:-]+$"), "no tfvars yet: nothing to offer"
     (env.parent / "base.tfvars.json").write_text(json.dumps({

@@ -25,7 +25,7 @@ def root(repo: Path) -> Path:
     write(pr / "s2/b.tf", project("A:y", "var.gates.strict.name"))
     write(pr / "s2/c.tf", project("A:z", "var.gates.used.name"))
     write(pr / "s2/d.tf", project("A:w", "var.gates.strict_old.name"))
-    for env in ("main", "test", "example"):
+    for env in ("prod", "test", "example"):
         write(repo / f"environments/{env}/terraform.tf", "")
     return repo
 

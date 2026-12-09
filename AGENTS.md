@@ -14,8 +14,8 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
 - **Nothing testbed-specific reaches `main`.** Never merge `experiment` into `main`. A fix that is not about the
   testbed is made on `main` and then merged from `main` into `experiment`.
 
-- Environments: `main` and `test` share `data/`; every command that touches one instance takes the environment
-  (`main` by default), and only `main`'s bootstrap writes `data/`
+- Environments: `prod` and `test` share `data/`; every command that touches one instance takes the environment
+  (`prod` by default), and only `prod`'s bootstrap writes `data/`
   ([Work with the environments](docs/maintainer-guide/environments.md)).
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
 - Checks: `mise run check` (`bin/check`: generated files up to date, ruff, mypy, shellcheck, actionlint, hadolint,
@@ -39,7 +39,7 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
     their generator.
 - Secrets: reading and using the testbed's credentials is fine; never commit a value, except SOPS-encrypted in
   `environments/<env>/secrets.enc.json` (`.mise.local.toml`, `.env*`, `*.agekey`, `secrets.auto.tfvars.json`,
-  `*.tfstate*`, `*.tfplan`, `plan.json`, `.bootstrap/main/raw/` stay git-ignored). Tests use fake data only.
+  `*.tfstate*`, `*.tfplan`, `plan.json`, `.bootstrap/prod/raw/` stay git-ignored). Tests use fake data only.
   A committed value: stop, say what and where, recommend rotation.
 - Writing (code, docs, replies): brief, precise, correct terminology. Correct mistakes when you find them, including the user's.
 - Agents own the code in this repository and are free to change any of it (refactor, rename, move, delete) without asking, within the rules here.

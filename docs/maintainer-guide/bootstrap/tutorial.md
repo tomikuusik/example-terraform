@@ -37,8 +37,8 @@ least:
 mise run bootstrap -- fetch
 ```
 
-The step writes the raw API data to `.bootstrap/main/raw/`, and nothing else. Check that
-`.bootstrap/main/raw/sonarqube/unreadable.json` is `[]` and `unreadable_bindings.json` is `{}`. If the first lists
+The step writes the raw API data to `.bootstrap/prod/raw/`, and nothing else. Check that
+`.bootstrap/prod/raw/sonarqube/unreadable.json` is `[]` and `unreadable_bindings.json` is `{}`. If the first lists
 projects, give the token's user *Browse* on them and fetch again; for the second, see
 [Troubleshooting](../troubleshooting.md#bootstrap-errors).
 
@@ -48,7 +48,7 @@ projects, give the token's user *Browse* on them and fetch again; for the second
 mise run bootstrap -- transform
 ```
 
-Open `.bootstrap/main/reports/match.md`. It lists each project's repository (by binding or by key pattern), the
+Open `.bootstrap/prod/reports/match.md`. It lists each project's repository (by binding or by key pattern), the
 conflicts, and the projects without a match. If too few projects match, adjust
 `github.match.key_patterns` and run `transform` again.
 
@@ -59,10 +59,10 @@ mise run bootstrap -- generate
 ```
 
 The step writes `data/`, the issue form, `environments/base.tfvars.json` (the platform data)
-and `environments/main/imports.tf`. It prints what the first plan must show, for example
+and `environments/prod/imports.tf`. It prints what the first plan must show, for example
 `2262 import, 4006 idempotent, 0 new`.
 
-Open `.bootstrap/main/reports/config.md`. It says where each project went and why, what stays unmanaged, what to
+Open `.bootstrap/prod/reports/config.md`. It says where each project went and why, what stays unmanaged, what to
 check before the apply, and which secrets to provide. Put those secrets in `.mise.local.toml`.
 
 To generate again after a change, add `FORCE=1`: without it, `generate` keeps every data file that exists
@@ -70,12 +70,12 @@ and writes only the rest ([Onboard step by step](onboarding.md#onboard-step-by-s
 
 Delete the example environment: `git rm -r environments/example`. It shows every environment option against
 the starter data, and its test in `mise run check` fails once `data/` and `environments/base.tfvars.json` hold
-your instance. To add an environment later, copy `environments/main`.
+your instance. To add an environment later, copy `environments/prod`.
 
 ## 5. Plan
 
 ```bash
-cd environments/main
+cd environments/prod
 mise exec -- tofu init
 mise exec -- tofu plan -out=plan.tfplan
 mise exec -- tofu show -json plan.tfplan > plan.json
@@ -85,20 +85,20 @@ mise run plan:csv
 
 Compare the plan with what `generate` printed. For `2262 import, 4006 idempotent, 0 new`, the plan must show
 2262 to import, 4006 to add and **0 to destroy**. More adds mean an address didn't match: in
-`.reports/main/plan.csv`, filter `change` for `create`. The only updates must be the
+`.reports/prod/plan.csv`, filter `change` for `create`. The only updates must be the
 [expected ones](../../reference/bootstrap.md#expected-first-plan-updates).
 
 ## 6. Apply
 
-1. Configure a real backend in `environments/main/terraform.tf`.
+1. Configure a real backend in `environments/prod/terraform.tf`.
 2. Apply the plan:
 
    ```bash
-   cd environments/main
+   cd environments/prod
    mise exec -- tofu apply plan.tfplan
    ```
 
-3. Delete `environments/main/imports.tf`.
+3. Delete `environments/prod/imports.tf`.
 4. Commit the data files.
 
 Next, sort out the `_cleanup`, `_conflict` and `_unowned` folders (see

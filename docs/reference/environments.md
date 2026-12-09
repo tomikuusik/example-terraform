@@ -2,7 +2,7 @@
 
 One folder per SonarQube instance under `environments/`: what each holds, its files and variables. How to work with them: [Work with the environments](../maintainer-guide/environments.md).
 
-## `environments/main`
+## `environments/prod`
 
 The root module for the instance the data describes. It sets up the provider, the backend and the secrets,
 takes the platform data as its variables (`../base.tfvars.json`, with its own `terraform.auto.tfvars.json` over it:
@@ -15,7 +15,7 @@ per value (their checks and the instance-wide resources), then the data folders 
 ### Run OpenTofu
 
 CI plans this environment on a pull request and applies it on `main`. To run it yourself:
-`mise run tofu:check -- main`, `mise run tofu:plan -- main` and `mise run tofu:apply -- main`, or the same `bin/tofu-*` commands in Docker
+`mise run tofu:check -- prod`, `mise run tofu:plan -- prod` and `mise run tofu:apply -- prod`, or the same `bin/tofu-*` commands in Docker
 ([Run OpenTofu in Docker](../maintainer-guide/ci.md#run-opentofu-in-docker)).
 
 The state is in Artifactory (`backend "remote"` in `terraform.tf`). Before the first apply, replace its
@@ -34,7 +34,7 @@ placeholders ([Run OpenTofu in CI](../maintainer-guide/ci.md#run-opentofu-in-ci)
 | `moved_imports.tf` | Written by `mise run moved:generate` where a move would still replace: `import` plus `removed { destroy = false }`. Delete it once applied. |
 | `imports.tf` | Written by `sonar-iac-bootstrap generate-imports`. Apply it once, then delete it. |
 | `variables.tf` | Connection, the platform data (one variable per value, over the base), secrets. |
-| `base.tf` | Merges `../base.tfvars.json` and the variables: maps by key (this root wins, `null` removes a key), any other variable replaced when set. It fails the plan (`platform_data_checked`) on a key in the base it does not know (a misspelled key would be dropped), on a root without its own `sonar_host`, and on a root other than `main` that targets main's host. Each fallback default is in its `defaults` local. The same file in every root. |
+| `base.tf` | Merges `../base.tfvars.json` and the variables: maps by key (this root wins, `null` removes a key), any other variable replaced when set. It fails the plan (`platform_data_checked`) on a key in the base it does not know (a misspelled key would be dropped), on a root without its own `sonar_host`, and on a root other than `prod` that targets prod's host. Each fallback default is in its `defaults` local. The same file in every root. |
 | `outputs.tf` | Generated: `projects_resolved`, what the conventions made of each project (tags, permissions). |
 | `tests/` | `tofu test` with a mock provider: the merged platform data reaches `modules/platform`, one resource per key; a catch-all map plans (the module overridden: the mock provider cannot import). With data: `tests/fixtures/wiring`. |
 | `terraform.tf` | OpenTofu and provider versions, backend. |
@@ -60,7 +60,7 @@ placeholders ([Run OpenTofu in CI](../maintainer-guide/ci.md#run-opentofu-in-ci)
 
 base: `../base.tfvars.json`, with this root's `terraform.auto.tfvars.json` over it.
 
-The provider reads its token from `SONAR_TOKEN`. It and the `TF_VAR_*` values come from `.mise.local.toml`, `.env` (Docker) or the GitHub Environments `main` and `main-plan` (CI).
+The provider reads its token from `SONAR_TOKEN`. It and the `TF_VAR_*` values come from `.mise.local.toml`, `.env` (Docker) or the GitHub Environments `prod` and `prod-plan` (CI).
 `secured_settings` and `alm_secrets` can instead be committed encrypted in `secrets.enc.json`
 ([Keep secrets encrypted in the repository](../maintainer-guide/secrets.md#keep-secrets-encrypted-in-the-repository)). For a variable set in both a `TF_VAR_*` environment
 variable and a `*.tfvars` file, the file wins.
@@ -71,7 +71,7 @@ them by name.
 ## `environments/test`
 
 The root module of the test instance: a second SonarQube that runs the same `data/` as
-[environments/main](environments.md#environmentsmain). A change is applied here first, then in `main`.
+[environments/prod](environments.md#environmentsprod). A change is applied here first, then in `prod`.
 
 | What | Where |
 |---|---|
@@ -79,7 +79,7 @@ The root module of the test instance: a second SonarQube that runs the same `dat
 | Where this instance differs from the platform data | `terraform.auto.tfvars.json`, over `../base.tfvars.json`: its URL (`sonar_host`, required, and `sonar.core.serverBaseURL`), and whatever else differs (`sonar.auth.*`, `secured_setting_keys`, `alm`) |
 | Projects only this instance has | `projects/<team>/`, called from `main.tf` as [environments/example](environments.md#environmentsexample) does |
 | Its state | Its own backend workspace (`terraform.tf`) |
-| Its test | `tests/test.tftest.hcl`: the same `data/` as `main`, the committed `base.tfvars.json` with this root's `terraform.auto.tfvars.json` over it, against a mock provider (`mise run modules:test`) |
+| Its test | `tests/test.tftest.hcl`: the same `data/` as `prod`, the committed `base.tfvars.json` with this root's `terraform.auto.tfvars.json` over it, against a mock provider (`mise run modules:test`) |
 | Its secrets | The GitHub Environments `test` and `test-plan`, or `secrets.enc.json` here; on a machine `SONAR_TOKEN_TEST` (and `SONAR_HOST_TEST` for the bootstrap) in `.mise.local.toml`, else `SONAR_TOKEN` |
 
 ### Run OpenTofu
@@ -89,7 +89,7 @@ scripts for every environment.
 
 ### Adopt the instance
 
-`data/` is generated once, by `main`'s bootstrap. For this instance the bootstrap only adopts what the data files
+`data/` is generated once, by `prod`'s bootstrap. For this instance the bootstrap only adopts what the data files
 describe and the instance already has:
 
 ```bash
@@ -102,13 +102,13 @@ Apply `imports.tf` once, then delete it.
 
 ### Files
 
-As in [environments/main](environments.md#files). `base.tf` and `variables.tf` are the same in every root, `unmanaged.tf` in
+As in [environments/prod](environments.md#files). `base.tf` and `variables.tf` are the same in every root, `unmanaged.tf` in
 every root with a `teams.tf`; `teams.tf` is generated here too, because this root has one (`mise run folders`).
 
 ## `environments/example`
 
 An example of a second environment: the same modules and data files (`data/`) as
-[environments/main](environments.md#environmentsmain), the shared platform data (`../base.tfvars.json`) with its own differences over it, plus what this instance changes. Copy it to
+[environments/prod](environments.md#environmentsprod), the shared platform data (`../base.tfvars.json`) with its own differences over it, plus what this instance changes. Copy it to
 `environments/<env>` and keep only what you need (see [Work with the environments](../maintainer-guide/environments.md)).
 
 | Where | What it shows |
@@ -122,7 +122,7 @@ An example of a second environment: the same modules and data files (`data/`) as
 | `outputs.tf` | What the conventions made of its projects. |
 | `tests/example.tftest.hcl` | Plans the committed data against a mock provider (`mise run modules:test`): the merge with the base, and every platform and project check. |
 
-Run it like `environments/main`, with its own backend in `terraform.tf` and its own secrets: `TF_VAR_secured_settings` with
+Run it like `environments/prod`, with its own backend in `terraform.tf` and its own secrets: `TF_VAR_secured_settings` with
 `sonar.auth.github.clientSecret.secured`, `TF_VAR_alm_secrets` with `example-github`:
 
 ```bash

@@ -9,7 +9,7 @@ on:
       environment:
         description: Environment to check and plan
         type: choice
-        options: [all, test, main]
+        options: [all, test, prod]
         default: all
 
 permissions:
@@ -30,14 +30,14 @@ jobs:
       apply: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets: inherit
 
-  main:
+  prod:
     needs: [checks, test]
     if: >-
       !cancelled() && needs.checks.result == 'success' && contains('success skipped', needs.test.result)
       && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      && (inputs.environment == 'all' || inputs.environment == 'main')
+      && (inputs.environment == 'all' || inputs.environment == 'prod')
     uses: ./.github/workflows/environment.yml
     with:
-      environment: main
+      environment: prod
       apply: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets: inherit

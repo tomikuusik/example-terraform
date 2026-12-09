@@ -7,7 +7,7 @@ For every environment: environments/<env>/imports.tf, unmanaged.auto.tfvars.json
 For the main environment also the data, back to the starter: every team folder of data/projects, every object
 file of data/quality_gates, quality_profiles, applications and portfolios, then the generated files again (the
 folders' variables.tf / outputs.tf / terraform.tf, each teams.tf, the issue form) and environments/base.tfvars.json
-as it was before the first generate (generate-config keeps that copy in .bootstrap/<main>/starter/).
+as it was before the first generate (generate-config keeps that copy in .bootstrap/<prod>/starter/).
 
 It deletes local files only: never a state, never anything in SonarQube. It refuses when the environment's state
 holds resources, because their data files would be gone: bin/tofu-state reads the count (this tool runs no OpenTofu

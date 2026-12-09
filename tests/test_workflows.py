@@ -22,11 +22,11 @@ def test_checks_is_callable_only_and_gates_every_environment() -> None:
     assert list(load("checks.yml")[True]) == ["workflow_call"]
     jobs = load("ci.yml")["jobs"]
     assert jobs["checks"]["uses"] == "./.github/workflows/checks.yml"
-    assert all("checks" in needs(jobs[j]) for j in ("test", "main"))
+    assert all("checks" in needs(jobs[j]) for j in ("test", "prod"))
 
 
-def test_main_waits_for_test() -> None:
-    assert "test" in needs(load("ci.yml")["jobs"]["main"])
+def test_prod_waits_for_test() -> None:
+    assert "test" in needs(load("ci.yml")["jobs"]["prod"])
 
 
 def test_only_apply_holds_the_environment_group_and_never_cancels() -> None:
@@ -34,7 +34,7 @@ def test_only_apply_holds_the_environment_group_and_never_cancels() -> None:
     assert jobs["apply"]["concurrency"] == {"group": "apply-${{ inputs.environment }}", "cancel-in-progress": False}
     plan = jobs["plan"]["concurrency"]
     assert plan["cancel-in-progress"] is True and "github.ref" in plan["group"] and "apply-" not in plan["group"]
-    assert "concurrency" not in load("ci.yml")["jobs"]["test"] and "concurrency" not in load("ci.yml")["jobs"]["main"]
+    assert "concurrency" not in load("ci.yml")["jobs"]["test"] and "concurrency" not in load("ci.yml")["jobs"]["prod"]
 
 
 def test_sealed_plan_outlives_the_approval_wait() -> None:

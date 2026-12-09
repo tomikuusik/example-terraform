@@ -4,15 +4,15 @@ Sort out what the bootstrap could not place, and find what could be deleted.
 
 ## Sort out `_cleanup`, `_conflict` and `_unowned`
 
-After the bootstrap, these folders hold the projects that need a decision. `.bootstrap/main/reports/config.md`
+After the bootstrap, these folders hold the projects that need a decision. `.bootstrap/prod/reports/config.md`
 says why each project landed there.
 
 - To keep a project, move it into its `s<service_id>/` folder with a `move` row in the CSV below, or the issue
   form's `move` ([Move a project to another team](../user-guide/move-rename-delete.md#move-a-project-to-another-team)). Moving the file by hand
   plans a delete.
 - To remove a project, follow [Delete a project](../user-guide/move-rename-delete.md#delete-a-project).
-- To decide many at once, fill in `.bootstrap/main/reports/projects.csv` and run
-  `mise run project:cleanup -- .bootstrap/main/reports/projects.csv`.
+- To decide many at once, fill in `.bootstrap/prod/reports/projects.csv` and run
+  `mise run project:cleanup -- .bootstrap/prod/reports/projects.csv`.
 
 ## Find what could be deleted
 

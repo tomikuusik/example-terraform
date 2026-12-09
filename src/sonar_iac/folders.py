@@ -196,4 +196,4 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
         sys.exit(str(e))
 
 
-COMMAND = Command("folders", "Write each data folder's variables.tf, outputs.tf, terraform.tf and environments/main/teams.tf (--check: fail if stale)", arguments, run, __doc__)
+COMMAND = Command("folders", "Write each data folder's variables.tf, outputs.tf, terraform.tf and environments/prod/teams.tf (--check: fail if stale)", arguments, run, __doc__)

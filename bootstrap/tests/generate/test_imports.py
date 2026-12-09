@@ -106,12 +106,12 @@ def test_only_creates() -> None:
 
 
 def test_another_environment_is_adopted_without_writing_data(snap: Json, props: Json, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """SQ-94: main's bootstrap generates data/; test's writes only its own imports.tf, from its own raw data."""
+    """SQ-94: prod's bootstrap generates data/; test's writes only its own imports.tf, from its own raw data."""
     cfg = Config(root=tmp_path)
-    for env in ("main", "test"):
+    for env in ("prod", "test"):
         (tmp_path / "environments" / env).mkdir(parents=True)
     run = lambda *argv: cli.main(["--root", str(tmp_path), *argv])
-    with pytest.raises(SystemExit, match="no model at .*/.bootstrap/main/derived/model.json.*bootstrap main first"):
+    with pytest.raises(SystemExit, match="no model at .*/.bootstrap/prod/derived/model.json.*bootstrap prod first"):
         run("generate-imports", "--env", "test")
 
     report, tfvars, model = generate(snap, props)
@@ -132,12 +132,12 @@ def test_another_environment_is_adopted_without_writing_data(snap: Json, props: 
     run("generate-imports", "--env", "test")
     after = {f: f.read_bytes() for f in sorted(tmp_path.rglob("*")) if f.is_file() and ".bootstrap" not in f.parts}
     imports = tmp_path / "environments/test/imports.tf"
-    assert set(after) - set(before) == {imports} and all(after[f] == before[f] for f in before), "no data file, nothing of main's: only test's imports.tf"
+    assert set(after) - set(before) == {imports} and all(after[f] == before[f] for f in before), "no data file, nothing of prod's: only test's imports.tf"
     text = imports.read_text()
     assert "to = module.team_s42.module.org_one.sonarqube_project.this" in text and "module.team_s42.module.org_two.sonarqube_project.this" not in text
     assert "to = module.gates.module.strict_gate.sonarqube_qualitygate.this" in text and "java_my_java.sonarqube_qualityprofile.this" not in text
     assert "test_only" not in text, "a project the data files lack is not adopted"
     audit = (tmp_path / ".bootstrap/test/reports/imports.csv").read_text(encoding="utf-8-sig")
-    assert "new,module.team_s42.module.org_two.sonarqube_project.this," in audit, "main's project the test instance lacks: created there"
+    assert "new,module.team_s42.module.org_two.sonarqube_project.this," in audit, "prod's project the test instance lacks: created there"
     assert 'import,"module.platform.sonarqube_permissions.template[""Testers""]",Testers:tn_Default template' in audit, "test's own platform data over the base"
-    assert not (tmp_path / "environments/main/imports.tf").exists()
+    assert not (tmp_path / "environments/prod/imports.tf").exists()

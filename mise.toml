@@ -17,7 +17,7 @@ UV_PYTHON = "3.14"
 includes = ["bootstrap/tasks.toml"]
 
 [tasks.issue-form]
-description = "Regenerate the issue form dropdowns from the platform data (environments/base.tfvars.json + environments/main) and the module names in data/"
+description = "Regenerate the issue form dropdowns from the platform data (environments/base.tfvars.json + environments/prod) and the module names in data/"
 run = "uv run sonar-iac issue-form"
 
 [tasks."docs:serve"]
@@ -46,7 +46,7 @@ description = "List gates / profiles no project uses (and identical gates); with
 run = "uv run sonar-iac candidates"
 
 [tasks."plan:csv"]
-description = "Plan JSON -> CSV for Excel: what is imported, moved, created, updated, replaced, deleted. Usage: mise run plan:csv [-- ENV] [--plan x.json --out x.csv] (default main: environments/main/plan.json -> .reports/main/plan.csv)"
+description = "Plan JSON -> CSV for Excel: what is imported, moved, created, updated, replaced, deleted. Usage: mise run plan:csv [-- ENV] [--plan x.json --out x.csv] (default prod: environments/prod/plan.json -> .reports/prod/plan.csv)"
 run = "uv run sonar-iac plan-csv"
 
 [tasks."tofu:init"]

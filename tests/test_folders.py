@@ -38,7 +38,7 @@ def test_team_folders(root: Path) -> None:
 
 def test_teams_tf(root: Path) -> None:
     f = all_files(at(root))
-    teams = f["environments/main/teams.tf"]
+    teams = f["environments/prod/teams.tf"]
     assert 'module "team__cleanup"' in teams and 'module "team_s1" {\n  source      = "../../data/projects/s1"\n  depends_on  = [module.platform]\n' in teams
     assert "  projects = merge(module.team__cleanup.projects, module.team_s1.projects)\n" in teams, teams
     assert "environments/test/teams.tf" not in f and "own" not in teams, "other environments call their folders themselves"
@@ -56,7 +56,7 @@ def test_an_environment_with_a_teams_tf_runs_every_team_folder_and_its_own(root:
     test = f["environments/test/teams.tf"]
     assert 'module "team_own" {\n  source      = "./projects/own"\n' in test, test
     assert 'source      = "../../data/projects/s1"' in test and "  projects = merge(module.team__cleanup.projects, module.team_own.projects, module.team_s1.projects)\n" in test, test
-    assert "own" not in f["environments/main/teams.tf"], "another environment's own folder"
+    assert "own" not in f["environments/prod/teams.tf"], "another environment's own folder"
 
 
 def test_a_team_in_data_and_in_an_environments_own_folders_fails(root: Path) -> None:
@@ -83,9 +83,9 @@ def test_drop_defined_removes_only_the_keys_the_root_defines(root: Path) -> None
 
 
 def test_a_key_another_root_defines_may_be_in_a_map(root: Path) -> None:
-    (root / "environments/main/unmanaged.auto.tfvars.json").write_text('{"unmanaged": {"t:x": {"name": "X", "visibility": "private"}}}')
+    (root / "environments/prod/unmanaged.auto.tfvars.json").write_text('{"unmanaged": {"t:x": {"name": "X", "visibility": "private"}}}')
     (root / "environments/test/unmanaged.auto.tfvars.json").write_text('{"unmanaged": {"acme:a": {"name": "A", "visibility": "private"}}}')
-    assert "environments/main/teams.tf" in all_files(at(root)), "main does not run test's own folder; test has no teams.tf, so no data/projects"
+    assert "environments/prod/teams.tf" in all_files(at(root)), "prod does not run test's own folder; test has no teams.tf, so no data/projects"
 
 
 def test_a_key_repeated_across_folders_fails_folders_check(root: Path) -> None:

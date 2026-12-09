@@ -18,7 +18,7 @@ from its own raw data (<bootstrap_dir>/<env>/raw/sonarqube), placed with the mai
 workspace records them for generate-imports --env ENV. Gates, profiles, views and the platform data stay the ones of
 data/: a project in data/projects is left out, and one whose team is in data/projects or that names a gate or profile
 data/ does not define is reported, not written. --onboard and --force work as for the main environment.
-Everything that cannot be expressed in the data files is listed in .bootstrap/main/reports/config.md -
+Everything that cannot be expressed in the data files is listed in .bootstrap/prod/reports/config.md -
 read it before planning.
 """
 

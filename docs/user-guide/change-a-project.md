@@ -10,7 +10,7 @@ Your project's settings, permissions, tags, links, gate and profiles are fields 
 2. A field written `local.team.<field>`, or `merge(local.team.<field>, { … })` / `concat(…)`, takes the team's value
    from `_team.tf`, with your own entries over it. Remove the `local.team` part to stop following the team.
    Which value wins: [Precedence](../explanation/architecture.md#precedence).
-3. Open a pull request. CI plans it on `test` and `main`; read the plan summary, then merge.
+3. Open a pull request. CI plans it on `test` and `prod`; read the plan summary, then merge.
 
 The issue form's `update` does the same without editing HCL: the fields you fill replace the file's
 ([what each action writes](../reference/tools.md#issue)). It rewrites the whole block, so comments in the file are lost.

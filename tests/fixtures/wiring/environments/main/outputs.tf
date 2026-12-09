@@ -1,1 +1,0 @@
-../../../../../environments/main/outputs.tf

@@ -30,7 +30,7 @@ managed". The bindings are managed anyway: every project bound to GitHub gets a 
    Any other address in that list is a real problem.
 
 4. Set the secrets, one entry per key in `alm` in `environments/base.tfvars.json`. The key is case-sensitive. To list the keys, run
-   `jq -r '.github[].key' .bootstrap/main/raw/sonarqube/alm.json`.
+   `jq -r '.github[].key' .bootstrap/prod/raw/sonarqube/alm.json`.
 
    ```toml
    TF_VAR_alm_secrets = '{"KEY": {"client_secret": "...", "private_key": "...", "webhook_secret": "..."}}'

@@ -19,12 +19,12 @@ def entry(name: str) -> dict[str, str]:
 
 @pytest.fixture
 def root(repo: Path) -> Path:
-    """main and test share data/projects; test holds team t1 on its own; main's catch-all holds its two keys."""
+    """prod and test share data/projects; test holds team t1 on its own; prod's catch-all holds its two keys."""
     write(repo / "environments/base.tfvars.json", json.dumps({
         "permission_sets": {"reader": ["user"], "admin": ["admin", "user"], "browse": ["architectureadmin"]},
         "standard_groups": {"Devs": "reader", "Guests": "browse"}}))
-    write(repo / "environments/main/terraform.auto.tfvars.json", json.dumps(RULES))
-    write(repo / "environments/main/unmanaged.auto.tfvars.json", json.dumps({"unmanaged": {"k:b": entry("B"), "k:a": entry("A"), "k:z": entry("Z")}}))
+    write(repo / "environments/prod/terraform.auto.tfvars.json", json.dumps(RULES))
+    write(repo / "environments/prod/unmanaged.auto.tfvars.json", json.dumps({"unmanaged": {"k:b": entry("B"), "k:a": entry("A"), "k:z": entry("Z")}}))
     write(repo / "environments/test/terraform.tf", "")
     write(repo / "environments/test/teams.tf", "")
     write(repo / "environments/test/projects/t1/_team.tf", 'locals {\n  team = {\n    group_roles = { "Ops" = "admin" }\n  }\n}\n')
@@ -46,7 +46,7 @@ def test_promote_moves_the_folder_and_rewrites_the_sources(root: Path) -> None:
     assert not (root / "environments/test/projects/t1").exists()
     a = (root / "data/projects/t1/k_a.tf").read_text()
     assert 'source       = "../../../modules/project"' in a, a
-    assert 'module "team_t1" {\n  source      = "../../data/projects/t1"\n' in (root / "environments/main/teams.tf").read_text()
+    assert 'module "team_t1" {\n  source      = "../../data/projects/t1"\n' in (root / "environments/prod/teams.tf").read_text()
     assert (root / "environments/test/teams.tf").read_text() == test_teams.replace('"./projects/t1"', '"../../data/projects/t1"'), \
         "test keeps module.team_t1: its plan changes nothing"
     assert stale(at(root)) == {}
@@ -55,7 +55,7 @@ def test_promote_moves_the_folder_and_rewrites_the_sources(root: Path) -> None:
 def test_promote_drops_the_keys_from_every_map(root: Path) -> None:
     write(root / "environments/test/unmanaged.auto.tfvars.json", json.dumps({"unmanaged": {"k:y": entry("Y")}}))
     promote(root, "test", "t1")
-    assert (root / "environments/main/unmanaged.auto.tfvars.json").read_text() == \
+    assert (root / "environments/prod/unmanaged.auto.tfvars.json").read_text() == \
         '{\n  "unmanaged": {\n    "k:z": {\n      "name": "Z",\n      "visibility": "private"\n    }\n  }\n}\n'
     assert json.loads((root / "environments/test/unmanaged.auto.tfvars.json").read_text()) == {"unmanaged": {"k:y": entry("Y")}}, "untouched"
     assert not (root / "environments/test/moved_projects.tf").exists(), "test's map held none of the keys"
@@ -64,7 +64,7 @@ def test_promote_drops_the_keys_from_every_map(root: Path) -> None:
 def test_promote_writes_the_moved_blocks_of_the_contract(root: Path) -> None:
     promote(root, "test", "t1")
     to = "module.team_t1.module"
-    assert (root / "environments/main/moved_projects.tf").read_text() == "\n".join([
+    assert (root / "environments/prod/moved_projects.tf").read_text() == "\n".join([
         moved_block('module.unmanaged.sonarqube_project.this["k:a"]', f"{to}.k_a.sonarqube_project.this"),
         moved_block('module.unmanaged.sonarqube_permissions.groups["k:a/Devs"]', f'{to}.k_a.sonarqube_permissions.groups["Devs"]'),
         moved_block('module.unmanaged.sonarqube_permissions.groups["k:a/Ops"]', f'{to}.k_a.sonarqube_permissions.groups["Ops"]'),
@@ -74,22 +74,22 @@ def test_promote_writes_the_moved_blocks_of_the_contract(root: Path) -> None:
 
 
 def test_no_gate_rule_moves_no_gate(root: Path) -> None:
-    write(root / "environments/main/terraform.auto.tfvars.json", json.dumps({"unmanaged_rules": {"group_permissions": {}}}))
+    write(root / "environments/prod/terraform.auto.tfvars.json", json.dumps({"unmanaged_rules": {"group_permissions": {}}}))
     promote(root, "test", "t1")
-    assert "qualitygate" not in (moved := (root / "environments/main/moved_projects.tf").read_text()) and "permissions" not in moved, moved
+    assert "qualitygate" not in (moved := (root / "environments/prod/moved_projects.tf").read_text()) and "permissions" not in moved, moved
 
 
 @pytest.mark.parametrize(("setup", "args", "message"), [
     (lambda r: None, ("test", "t9"), "no team folder environments/test/projects/t9"),
     (lambda r: (r / "data/projects/t1").mkdir(), ("test", "t1"), "data/projects/t1 already exists"),
     (lambda r: write(r / "data/projects/s1/k_a.tf", 'module "k_a" {\n  key = "k:a"\n}\n'), ("test", "t1"), "already defined: 'k:a' in data/projects/s1/k_a.tf"),
-    (lambda r: (r / "environments/main/projects/t1").mkdir(parents=True), ("test", "t1"), "environments/main/projects/t1 would be a second module team_t1"),
+    (lambda r: (r / "environments/prod/projects/t1").mkdir(parents=True), ("test", "t1"), "environments/prod/projects/t1 would be a second module team_t1"),
     (lambda r: None, ("nope", "t1"), "not an environment"),
-    (lambda r: None, ("test", "../../main"), "no team folder"),
+    (lambda r: None, ("test", "../../prod"), "no team folder"),
 ])
 def test_promote_refuses(root: Path, setup: Callable[[Path], object], args: tuple[str, str], message: str) -> None:
     setup(root)
-    before = (root / "environments/main/unmanaged.auto.tfvars.json").read_text()
+    before = (root / "environments/prod/unmanaged.auto.tfvars.json").read_text()
     with pytest.raises(SystemExit, match=message):
         promote(root, *args)
-    assert (root / "environments/main/unmanaged.auto.tfvars.json").read_text() == before and not (root / "environments/main/moved_projects.tf").exists()
+    assert (root / "environments/prod/unmanaged.auto.tfvars.json").read_text() == before and not (root / "environments/prod/moved_projects.tf").exists()

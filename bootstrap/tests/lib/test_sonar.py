@@ -35,4 +35,4 @@ def test_connection_per_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SONAR_HOST_MY_TEST", "https://test")
     monkeypatch.setenv("SONAR_TOKEN_MY_TEST", "test-token")
     assert (Sonar.from_env("my-test").host, Sonar.from_env("my-test").session.auth) == ("https://test", ("test-token", "")), "its own variables win"
-    assert Sonar.from_env("main").host == "https://main" and Sonar.from_env("my-test", "https://flag").host == "https://flag"
+    assert Sonar.from_env("prod").host == "https://main" and Sonar.from_env("my-test", "https://flag").host == "https://flag"

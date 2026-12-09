@@ -34,7 +34,7 @@ run "plan" {
     error_message = "one sonarqube_alm_github per managed integration: ${jsonencode(module.platform.alm_keys)}"
   }
   assert {
-    condition     = local.sonar_host == var.own.sonar_host && local.sonar_host == local.main_host
+    condition     = local.sonar_host == var.own.sonar_host && local.sonar_host == local.prod_host
     error_message = "main's own host: ${local.sonar_host}"
   }
   assert {

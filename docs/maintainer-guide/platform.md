@@ -26,7 +26,7 @@ The shared objects: quality gates, quality profiles, team folders and the GitHub
      Or use the issue form with action `team`: it writes the folder and its `_team.tf` from the form's gate,
      profiles, tags and group permissions, and step 2 happens in its pull request.
 
-2. Regenerate the folders' generated files (`outputs.tf`, `variables.tf`, `terraform.tf`, `environments/main/teams.tf`)
+2. Regenerate the folders' generated files (`outputs.tf`, `variables.tf`, `terraform.tf`, `environments/prod/teams.tf`)
    and the issue form dropdowns:
 
    ```bash
@@ -40,7 +40,7 @@ No tool does it; it is a manual step. The folder's name is in the address of eve
 (`module.team_<folder>.module.<project>`), so a plain rename plans a delete of all of them. Instead:
 
 1. `git mv data/projects/OLD data/projects/NEW` (and `environments/<env>/projects/OLD` where the environment has one).
-2. `mise run folders` regenerates `environments/main/teams.tf` with the new module call.
+2. `mise run folders` regenerates `environments/prod/teams.tf` with the new module call.
 3. In `moved_projects.tf` of each environment root that calls the folder, add one block for the whole module call
    (`team_<folder>` is `teams.tf`'s name; an environment's own `main.tf` uses the name it gave the call):
 
@@ -87,7 +87,7 @@ replace the real ones and break pull request decoration until you apply the real
 `client_secret` or `private_key` replaces the integration (the provider treats them as force-new); a change
 of `webhook_secret` alone updates it.
 
-You can set `alm_secrets` in `environments/main/terraform.tfvars` (or `*.local.tfvars`, passed with
+You can set `alm_secrets` in `environments/prod/terraform.tfvars` (or `*.local.tfvars`, passed with
 `-var-file`) instead; values there override `TF_VAR_alm_secrets`. Both are git-ignored.
 
 To bind projects to an integration whose secrets you don't have, or that you want to keep as it is in

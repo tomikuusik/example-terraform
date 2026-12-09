@@ -2,7 +2,7 @@
 
 This repository manages a SonarQube instance with OpenTofu. Every project, quality gate, quality profile,
 application and portfolio is a small data file. A pull request plans the change on the `test` instance and then on
-prod (`main`); merging it applies the reviewed plan.
+prod; merging it applies the reviewed plan.
 
 ## Who are you?
 
