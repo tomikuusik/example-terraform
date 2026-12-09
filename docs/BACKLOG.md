@@ -98,7 +98,7 @@ Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image'
 
 | Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p3.svg" alt="P3"> <img src="badges/size-s.svg" alt="S"></div> |
 |---|---|
-| **What** | `sandbox/sonar-tf/iac-refactor` and `sandbox/sonar-tf/sonarqube-iac-example` have no `mise.lock` and no `.python-version` (they set `UV_PYTHON` in `mise.toml` instead), have no `agents:fragments` block in `AGENTS.md`, and their `AGENTS.md` files are about 830 and 640 words, over the roughly 1,000-token limit once counted as tokens. |
+| **What** | The owner chose `locks-only`: `sandbox/sonar-tf/iac-refactor` and `sandbox/sonar-tf/sonarqube-iac-example` get a committed `mise.lock` (`mise lock`) and a `.python-version` (`3.14`) that replaces `UV_PYTHON = "3.14"` in the `[env]` table of `mise.toml`. `AGENTS.md` and the missing rules block stay as they are (sandbox gets no managed block, WS-21). |
 | **Why** | Tier `none` exempts them from `mise run standard`, but they are still repos where agents work, and global rules ask for committed `.python-version` and pinned tools. Found by the 2026-12-09 audit. |
 | **Links** | `working: 563b2989, 2026-12-09T21:58Z` |
 | **Notes** | Both folders are branches of one repository (same branch list). Run `wsctl rules init <repo> --defaults` rather than editing a fragments block by hand. |
@@ -117,6 +117,7 @@ Context: `.agents/profiles.toml` gives `sandbox` no rules block (WS-21, "Agent r
 #### Log
 - 2026-12-09 agent: asked Q1
 - 2026-12-09 owner (session): answered Q1 `locks-only`
+- 2026-12-10 agent: edited what
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 
