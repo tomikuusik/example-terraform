@@ -1,3 +1,4 @@
+import json
 import subprocess
 from pathlib import Path
 
@@ -29,7 +30,7 @@ def test_python_and_jq_merge_base_and_environment_alike() -> None:
     keys = data["secured_setting_keys"]
     assert managed == ["example-github"] and keys == ["sonar.auth.github.clientSecret.secured"]
     hcl = (ROOT / "environments/example/tests/example.tftest.hcl").read_text()
-    assert f'module.platform.alm_keys == {str(sorted(data["alm"])).replace(chr(39), chr(34))}' in hcl, "HCL: the same alm keys"
+    assert f"jsonencode(module.platform.alm_keys) == jsonencode({json.dumps(sorted(data['alm']))})" in hcl, "HCL: the same alm keys"
     assert all(k in hcl for k in (*data["settings"], *data["multi_settings"])), "HCL: the same settings"
     problems = bash("require_secrets environments/example", TF_VAR_secured_settings="{}", TF_VAR_alm_secrets="{}").stderr
     expected = [f'secured_settings["{k}"]' for k in keys] + [f'alm_secrets["{k}"].{f}' for k in managed for f in ("client_secret", "private_key")]
