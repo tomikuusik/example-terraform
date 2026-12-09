@@ -2,6 +2,12 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: a promoted view is imported by the other roots (SQ-171 follow-up, owner)
+
+| Decision | Why |
+|---|---|
+| `promote --view KEY` appends an `import` block (id: the key) to every other sharing root's `imports_promoted.tf`. | Owner: prod is a copy of test, so it has the view; phase 4 then needs no bootstrap run. A root whose instance lacks the view fails its plan on that import, and the block is deleted there. |
+
 ## 2026-12-09: a root's own views, promoted into `data/` (SQ-171)
 
 | Decision | Why |

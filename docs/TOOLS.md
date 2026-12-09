@@ -195,8 +195,9 @@ its module name: the source is rewritten, a `moved` block from `module.own_<kind
 `moved_projects.tf`, and a folder left without views is deleted. It refuses while a sharing root has one of the view's
 projects neither in a team folder it runs nor in its catch-all map, while a portfolio names an application not in
 `data/applications`, and when `data/` already has the key, the module name or the file. The plan of `test` shows the
-move; prod creates the view, so where prod has it already (a copy of test), adopt it first: `mise run bootstrap --
-all prod` writes its import.
+move. Every other sharing root gets an `import` block for the view (id: its key) in its `imports_promoted.tf`, so prod,
+a copy of test, adopts the view it already has; a root whose instance lacks the view fails its plan on that import:
+delete the block there and the plan creates it. Delete `imports_promoted.tf` once applied.
 
 ### `project:cleanup`
 

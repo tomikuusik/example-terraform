@@ -112,6 +112,9 @@ def test_promote_view_moves_it_into_data(root: Path) -> None:
     assert not (root / "environments/test/applications").exists() and "own_applications" not in (root / "environments/test/teams.tf").read_text()
     assert (root / "environments/test/moved_projects.tf").read_text() == moved_block("module.own_applications.module.app_1", "module.applications.module.app_1")
     assert '"app:1" = module.app_1.key' in (root / "data/applications/outputs.tf").read_text() and stale(at(root)) == {}
+    assert (root / "environments/prod/imports_promoted.tf").read_text() == \
+        'import {\n  to = module.applications.module.app_1.sonarqube_application.this\n  id = "app:1"\n}\n', "prod adopts the view"
+    assert not (root / "environments/test/imports_promoted.tf").exists(), "the root it came from moves it"
 
 
 def test_promote_view_waits_for_its_projects_in_prod(root: Path) -> None:

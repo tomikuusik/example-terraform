@@ -17,8 +17,9 @@ moves the application or portfolio KEY of environments/<env>/applications or por
 its module name, with a moved block from module.own_<kind> in the root's moved_projects.tf. It refuses while a sharing
 root has one of its projects neither in a team folder it runs nor in its catch-all map (a view may name a catch-all
 project), while a portfolio names an application not in data/applications, and when data/ has the key or the module
-name. A folder left without views is deleted. The view is new to the other roots: one that has it (prod, a copy of
-test) adopts it with the bootstrap's generate-imports.
+name. A folder left without views is deleted. The view is new to every other sharing root: promote appends an import
+block (id: the key) to its imports_promoted.tf, so a root whose instance has the view (prod, a copy of test) adopts it;
+a root without it fails the plan on that import, and the block is deleted by hand. Delete the file once applied.
 """
 
 import argparse
@@ -32,6 +33,8 @@ from sonar_iac.command import Command
 from sonar_iac.config import Config
 from sonar_iac.hcl import blocks, ident, modules
 from sonar_iac.projects import ROOT_MOVED, append, moved_block
+
+IMPORTS = "imports_promoted.tf"
 from sonar_iac.repository import GENERATED, Repository, TeamFolder
 
 
@@ -99,7 +102,11 @@ def promote_view(repo: Repository, env: str, key: str) -> list[Path]:
             f.unlink()
         src.parent.rmdir()
     append(root / ROOT_MOVED, moved_block(f"module.own_{kind}.module.{module}", f"module.{kind}.module.{module}"))
-    return [dst, root / ROOT_MOVED, *(repo.root / f for f in folders.update(repo))]
+    imports = [e / IMPORTS for e in repo.sharing() if e != root]
+    for f in imports:
+        f.write_text((f.read_text() + "\n" if f.exists() else "")
+                     + f'import {{\n  to = module.{kind}.module.{module}.sonarqube_{kind[:-1]}.this\n  id = "{key}"\n}}\n')
+    return [dst, root / ROOT_MOVED, *imports, *(repo.root / f for f in folders.update(repo))]
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
@@ -119,8 +126,8 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     except (PromoteError, ValueError) as e:
         sys.exit(str(e))
     if args.view:
-        print(f"Plan {env}: a move into module.applications / module.portfolios, no change. Other roots create the view: where it exists, "
-              "adopt it first (mise run bootstrap -- all <env> writes its import).")
+        print(f"Plan {env}: a move into module.applications / module.portfolios, no change. Every other root imports the view "
+              f"({IMPORTS}): a root whose instance lacks it fails on that import; delete the block there. Delete {IMPORTS} once applied.")
     else:
         print("Plan every environment: the one promoted from changes nothing; each whose map held a key shows moves, 0 to destroy.")
 

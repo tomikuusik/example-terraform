@@ -302,8 +302,7 @@ source_environment: test
    projects is in `data/projects` or prod's catch-all:
 
    ```bash
-   mise run project:promote -- test --view shop   # environments/test/applications -> data/applications
-   mise run bootstrap -- all prod                 # prod has the view already: its import
+   mise run project:promote -- test --view shop   # environments/test/applications -> data/applications, prod's import
    mise run tofu:plan -- test                     # a move into module.applications, no change
    mise run tofu:plan -- prod                     # imports the view, 0 to destroy
    ```
