@@ -3,11 +3,13 @@
   uv run sonar-iac-bootstrap reset [ENV] [--dry-run] [--force]      # mise run bootstrap:reset -- [ENV]
 
 For every environment: environments/<env>/imports.tf, unmanaged.auto.tfvars.json, its own team folders
-(environments/<env>/projects/<team>, from generate --into), .bootstrap/<env>/ and .reports/<env>/.
+(environments/<env>/projects/<team>, from generate --into), .bootstrap/<env>/ and .reports/<env>/; its
+terraform.auto.tfvars.json goes back to the copy in .bootstrap/<env>/starter/ if the bootstrap wrote its host.
 For the source environment (source_environment of the settings, default: the main one) also the data, back to the
 starter: every team folder of data/projects, every object file of data/quality_gates, quality_profiles, applications
 and portfolios, then the generated files again (the folders' variables.tf / outputs.tf / terraform.tf, each teams.tf,
-the issue form) and environments/base.tfvars.json as it was before the first generate (generate-config keeps that copy in .bootstrap/<source>/starter/).
+the issue form) and environments/base.tfvars.json as it was before the first generate (generate-config keeps that
+copy in .bootstrap/<source>/starter/).
 
 It deletes local files only: never a state, never anything in SonarQube. It refuses when the environment's state
 holds resources, because their data files would be gone: bin/tofu-state reads the count (this tool runs no OpenTofu
@@ -67,7 +69,7 @@ def reset(cfg: Config, env: str, src: str) -> list[str]:
     elif is_source:
         done.append(f"kept {cfg.base_file}: no starter copy at {starter} - restore it from git if a generate changed it")
     host = Workspace.of(cfg, env).starter_host
-    if is_source and host.exists():
+    if host.exists():
         shutil.copyfile(host, cfg.environment(env) / ENV_FILE)
         done.append(f"restored {cfg.environment(env) / ENV_FILE} (as before the first generate)")
     for path in generated(cfg, env, src):

@@ -5,6 +5,8 @@ Read an existing instance, generate the data files and apply a first plan that o
 In this tutorial, you read an existing instance, generate the data files, and apply a first plan that only
 imports what exists. It assumes an empty state, so no older OpenTofu code manages the instance. If one
 does, follow [Take over an existing state](existing-state.md#take-over-an-existing-state) from step 5 instead.
+It bootstraps prod, the default source; to bootstrap `test` first and onboard prod after it, set
+`source_environment: test` and follow [Bootstrap from test first](onboarding.md#bootstrap-from-test-first).
 
 ## Before you begin
 

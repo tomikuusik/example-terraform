@@ -2,6 +2,13 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-09: prod after test (SQ-168)
+
+| Decision | Why |
+|---|---|
+| `generate-imports --env <main>` writes the main environment's own host and URL settings, from its own fetch, when it is not the source; any other non-source environment keeps them by hand, as before. | The item's scope (prod after test); the default prod-first flow does not change. `generate-imports` is the part every adopt runs and already reads that fetch. |
+| `reset` puts back any environment's `terraform.auto.tfvars.json` it has a starter copy of, not only the source's. | Prod's file is now written by the bootstrap too. |
+
 ## 2026-12-09: the bootstrap's source environment (SQ-167)
 
 | Decision | Why |

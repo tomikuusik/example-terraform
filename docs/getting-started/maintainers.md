@@ -1,6 +1,6 @@
 # Quick start: maintainers
 
-Connect the repository to a SonarQube instance and read your first plan in about ten minutes. Nothing changes in SonarQube: you stop before `bin/tofu-apply`. If `data/` is still the starter, start with the [bootstrap tutorial](../maintainer-guide/bootstrap/tutorial.md).
+Connect the repository to a SonarQube instance and read your first plan in about ten minutes. Nothing changes in SonarQube: you stop before `bin/tofu-apply`. If `data/` is still the starter, start with the [bootstrap tutorial](../maintainer-guide/bootstrap/tutorial.md) (prod first, the default), or [Bootstrap from test first](../maintainer-guide/bootstrap/onboarding.md#bootstrap-from-test-first) to try the platform on `test` before prod.
 
 ## Before you begin
 

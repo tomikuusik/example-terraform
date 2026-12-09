@@ -9,7 +9,8 @@ come from the raw SonarQube data.
 An environment other than the source (source_environment of the settings, default: the main one) shares the data
 files, so it is only adopted: the objects of the source's model whose file is in data/ (not the source's own team
 folders), looked up in its own raw data (.bootstrap/<env>/raw/sonarqube), written to its own root. No data file is
-written for it. The
+written for it; the main environment, when it is not the source (SQ-168), gets its own host and URL settings from
+its fetch into its terraform.auto.tfvars.json. The
 projects generate-config --into wrote into its own folders (SQ-159) are added from its own workspace's model and
 written.json, every staged run's.
 
@@ -40,8 +41,9 @@ from sonar_iac.command import Command
 from sonar_iac.common import Json, keep_history
 from sonar_iac.config import Config
 from sonar_iac.hcl import ident, string
-from sonar_iac.platform import load_platform
+from sonar_iac.platform import ENV_FILE, load_platform
 from sonar_iac_bootstrap.generate.config.hcl import Layout, module_names, out_file
+from sonar_iac_bootstrap.generate.config.write import own_values, write_own
 from sonar_iac_bootstrap.generate.resources import BY_TYPE, KINDS, Item, ProjectItem, Scope
 from sonar_iac_bootstrap.lib.snapshot import Snapshot
 from sonar_iac_bootstrap.settings import source
@@ -146,6 +148,10 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     snap = Snapshot.load(snapshot)
     written, data = model.with_name(origin.written.name), json.loads(model.read_text())
     staged = (json.loads(written.read_text()) if written.exists() else None) if env == src else in_data(cfg, data)
+    if env == cfg.main_environment != src:
+        write_own(cfg, ws, env, own_values(snap))
+        print(f"wrote {env}'s own host and URLs into {cfg.environment(env) / ENV_FILE}")
+        tfvars = load_platform(cfg, env)
     creates = planned(data, tfvars, staged)
     if env != src and ws.model.exists():
         creates += planned(json.loads(ws.model.read_text()), tfvars, json.loads(ws.written.read_text()))

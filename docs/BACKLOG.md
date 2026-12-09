@@ -45,7 +45,6 @@ Rules:
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
-| SQ-168 | Onboard prod after test: its own values and every project in the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![S](badges/size-s.svg) |
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -108,19 +107,6 @@ Rules:
 | **Why** | The owner's instances are `test` and `prod`; test is a copy of prod's database and is where the solution is tried first. |
 | **Notes** | Owner, 2026-12-09: rename `main` to `prod` now (SQ-166); test and prod databases are copies, so no difference report: the first prod plan shows any drift and the owner reviews it; projects only on prod go to prod's catch-all. The owner copies this repository's changes into another repository whose prod must keep working until the cut-over; nothing here targets that prod. Checked on the testbed with SQ-162. |
 | **Done when** | SQ-166 to SQ-168 are closed and the flow is in `docs/maintainer-guide/bootstrap/onboarding.md`; the testbed run of SQ-162 follows this order. |
-| **Created** | 2026-12-09 |
-| **Type** | feature |
-
-### SQ-168: Onboard prod after test: its own values and every project in the catch-all
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![S](badges/size-s.svg) |
-| **What** | When prod is not the source, `generate prod` also writes prod's own `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl` into `environments/prod/terraform.auto.tfvars.json` (today written by hand for any non-main environment), keeps the rest of that file, and puts every prod project no data file defines into its catch-all map (already done by `generate-unmanaged`). Document the whole test-first flow in `docs/maintainer-guide/bootstrap/onboarding.md` and the quick starts. |
-| **Why** | Without it, prod's first plan after a test-first bootstrap needs hand edits, and the docs describe the prod-first order only. |
-| **Links** | parent: SQ-165 · order: 3 |
-| **Notes** | Owner: no difference report between test and prod (the databases are copies); the first prod plan shows any drift and the owner reviews it. |
-| **Done when** | A bootstrap test: after `generate test` (source), `generate prod` writes prod's host into its `terraform.auto.tfvars.json` without dropping other keys; `bin/check docs` passes with the flow documented. |
 | **Created** | 2026-12-09 |
 | **Type** | feature |
 

@@ -143,16 +143,16 @@ source_environment: test
 
    Apply, delete `imports.tf` and commit. A view (application, portfolio) waits until its projects are all in
    `data/projects`: `.bootstrap/test/reports/config.md` lists it. Operate test until its folders are the standard.
-2. Onboard prod: set its `unmanaged_rules` (step 1 of [Onboard through test, then prod](#onboard-through-test-then-prod))
-   and its own `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl` in
-   `environments/prod/terraform.auto.tfvars.json`, then:
+2. Onboard prod: set its `unmanaged_rules` in `environments/prod/terraform.auto.tfvars.json` (step 1 of
+   [Onboard through test, then prod](#onboard-through-test-then-prod)), then:
 
    ```bash
    mise run bootstrap -- all prod    # imports.tf for the shared objects, every prod project into the catch-all
    mise run tofu:plan -- prod
    ```
 
-   Without test's bootstrap it stops and says to bootstrap test first. Test and prod run copies of one database,
+   `generate` also writes prod's own `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl`, from prod's
+   fetch, into that file and keeps its other keys. Without test's bootstrap it stops and says to bootstrap test first. Test and prod run copies of one database,
    so there is no difference report: the first prod plan shows any drift; review it, apply, delete `imports.tf`.
    A project only on prod stays in prod's catch-all.
 3. Promote team by team: `mise run project:promote -- test <team>`, as in step 4 of
@@ -170,7 +170,7 @@ mise run bootstrap:reset -- test          # another environment
 
 | Environment | Deleted |
 |---|---|
-| Every one | `environments/<env>/imports.tf`, `environments/<env>/unmanaged.auto.tfvars.json`, every team folder of `environments/<env>/projects`, `.bootstrap/<env>/`, `.reports/<env>/`. |
+| Every one | `environments/<env>/imports.tf`, `environments/<env>/unmanaged.auto.tfvars.json`, every team folder of `environments/<env>/projects`, `.bootstrap/<env>/`, `.reports/<env>/`. `environments/<env>/terraform.auto.tfvars.json` is put back as it was before the bootstrap wrote its host (the source, or prod after test). |
 | The source (`prod` by default) also | Every team folder of `data/projects` and every object file of the other data folders. The generated files are written again for the empty data (the folders' files, each `teams.tf`, the issue form), and `environments/base.tfvars.json` and the source's `terraform.auto.tfvars.json` are put back as they were before the first `generate` (`generate` keeps those copies in `.bootstrap/<source>/starter/`; without the copy the file is kept and the command says so). |
 
 It prints each thing it deleted or restored. It deletes local files only: never a state, never anything in

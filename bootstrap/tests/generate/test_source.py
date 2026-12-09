@@ -79,3 +79,20 @@ def test_reset_of_the_source_resets_data(root: Path) -> None:
     assert (root / "data/quality_gates/strict_gate.tf").exists(), "prod is not the source: data/ stays"
     run(root, "reset", "test", "--force")
     assert not (root / "data/quality_gates/strict_gate.tf").exists() and not (root / "environments/test/projects/s42").exists()
+
+
+def test_prod_after_test_gets_its_own_host_and_keeps_its_other_values(root: Path, snap: Json) -> None:
+    """SQ-168: prod is not the source: its generate writes its own host and URLs, from its own fetch."""
+    inst = snap["instance.json"] | {"host": "https://prod.internal",
+                                    "settings": [{"key": "sonar.core.serverBaseURL", "value": "https://sq.prod.example"}, {"key": "sonar.a", "value": "2"}]}
+    (Workspace.of(Config(root=root), "prod").snapshot / "instance.json").write_text(json.dumps(inst))
+    own = root / "environments/prod/terraform.auto.tfvars.json"
+    before = {"unmanaged_rules": {"quality_gate": "Sonar way"}, "settings": {"sonar.lf.logoUrl": "https://logo", "sonar.x": "1"}}
+    own.write_text(json.dumps(before))
+    run(root, "generate-config")
+    run(root, "generate-imports", "--env", "prod")
+    assert json.loads(own.read_text()) == {"unmanaged_rules": {"quality_gate": "Sonar way"}, "sonar_host": "https://prod.internal",
+                                           "settings": {"sonar.lf.logoUrl": "https://logo", "sonar.x": "1", "sonar.core.serverBaseURL": "https://sq.prod.example"}}
+    assert json.loads((root / "environments/test/terraform.auto.tfvars.json").read_text())["sonar_host"] == "https://sq.internal:9000", "test keeps its own"
+    run(root, "reset", "prod", "--force")
+    assert json.loads(own.read_text()) == before, "reset puts prod's file back"

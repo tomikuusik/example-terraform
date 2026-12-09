@@ -22,6 +22,7 @@ from sonar_iac_bootstrap.generate.config.hcl import Layout, module_names, out_fi
 from sonar_iac_bootstrap.generate.config.model import Report
 from sonar_iac_bootstrap.generate.config.run import Generated
 from sonar_iac_bootstrap.generate.config.shared import Shared
+from sonar_iac_bootstrap.lib.snapshot import Snapshot
 from sonar_iac_bootstrap.workspace import Workspace
 
 HOST_SETTINGS = ("sonar.core.serverBaseURL", "sonar.lf.logoUrl")
@@ -37,6 +38,25 @@ def split_host(tfvars: Json) -> tuple[Json, Json]:
     if "settings" in rest:
         rest["settings"] = {k: v for k, v in settings.items() if k not in HOST_SETTINGS}
     return rest, mine
+
+
+def own_values(snap: Snapshot) -> Json:
+    """The instance's host and URL settings, from an environment's own fetch."""
+    inst = snap["instance.json"]
+    settings = {s["key"]: s["value"] for s in inst["settings"] if s["key"] in HOST_SETTINGS and "value" in s and not s.get("inherited")}
+    return ({"sonar_host": inst["host"]} if inst.get("host") else {}) | ({"settings": settings} if settings else {})
+
+
+def write_own(cfg: Config, ws: Workspace, env: str, values: Json) -> None:
+    """values (own_values) into env's terraform.auto.tfvars.json, keeping its other keys and settings; the file as it
+    was first is kept in the workspace, for reset."""
+    own = cfg.environment(env) / ENV_FILE
+    old = json.loads(own.read_text()) if own.exists() else {}
+    if own.exists() and not ws.starter_host.exists():
+        ws.starter_host.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(own, ws.starter_host)
+    own.parent.mkdir(parents=True, exist_ok=True)
+    own.write_text(json.dumps(old | values | {"settings": old.get("settings", {}) | values.get("settings", {})}, indent=2) + "\n")
 
 
 class Writer:
@@ -68,13 +88,7 @@ class Writer:
         tfvars, host = split_host(tfvars)
         base.write_text(json.dumps(tfvars, indent=2) + "\n")
         if platform and host:
-            own = cfg.environment(env or cfg.main_environment) / ENV_FILE
-            old = json.loads(own.read_text()) if own.exists() else {}
-            if own.exists() and not self.ws.starter_host.exists():
-                self.ws.starter_host.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(own, self.ws.starter_host)
-            own.parent.mkdir(parents=True, exist_ok=True)
-            own.write_text(json.dumps(old | host | {"settings": old.get("settings", {}) | host.get("settings", {})}, indent=2) + "\n")
+            write_own(cfg, self.ws, env or cfg.main_environment, host)
         self.record(model, objects, kept, force, platform)
         write_report(result.report, report)
 
