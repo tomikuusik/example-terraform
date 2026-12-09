@@ -4,7 +4,7 @@ import pytest
 from sonar_iac_bootstrap.settings import Settings, load_settings, settings_for
 from sonar_iac_bootstrap.workspace import Workspace
 
-from sonar_iac.config import Config, ConfigError
+from sonar_iac.config import FILE, Config, ConfigError, load
 
 BOOTSTRAP = Path(__file__).parents[1]
 
@@ -52,3 +52,9 @@ def test_a_workspace_per_environment_under_the_bootstrap_dir(tmp_path: Path) -> 
     ws = Workspace.of(cfg)
     assert (ws.snapshot, ws.model, ws.reports) == (tmp_path / "b/main/raw/sonarqube", tmp_path / "b/main/derived/model.json", tmp_path / "b/main/reports")
     assert Workspace.of(cfg, "test").snapshot == tmp_path / "b/test/raw/sonarqube", "another environment, another instance"
+
+
+def test_the_configuration_file_names_the_settings_file(tmp_path: Path) -> None:
+    (tmp_path / FILE).write_text('bootstrap_settings = "mine.yaml"\n')
+    (tmp_path / "mine.yaml").write_text("cleanup_after_days: 45\n")
+    assert settings_for(None, load(tmp_path, environ={})).cleanup_after_days == 45

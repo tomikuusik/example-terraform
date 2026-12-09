@@ -4,6 +4,10 @@ Precedence, highest first: a command's own flag, an environment variable SONAR_I
 (<root>/sonar-iac.toml, or --config / SONAR_IAC_CONFIG), the defaults below. Paths are relative to the repository
 root (--root / SONAR_IAC_ROOT, default: the current directory).
 
+Only the keys in CONFIGURABLE come from the file or the environment: only Python reads them. The other fields are
+the repository's fixed layout, which bash, HCL, the workflows and pre-commit hard-code too; tests set them through
+the constructor.
+
 `build` is the one loader: it makes any dataclass from a mapping and names the key and the file of a value it
 refuses. The bootstrap loads its settings (bootstrap.yaml) with it.
 """
@@ -24,6 +28,7 @@ ENV_PREFIX = "SONAR_IAC_"
 
 
 ENVIRONMENT = r"[A-Za-z0-9_-]+"
+CONFIGURABLE = ("stale_after_days", "bootstrap_settings")
 
 
 class ConfigError(Exception):
@@ -173,7 +178,9 @@ def load(root: str | Path | None = None, file: str | Path | None = None, environ
             raise ConfigError(f"{path}: {e}") from None
     if "root" in values:
         raise ConfigError(f"{path}: unknown key root (the root is --root or {ENV_PREFIX}ROOT)")
+    if fixed := sorted((set(values) - set(CONFIGURABLE)) & {f.name for f in dataclasses.fields(Config)}):
+        raise ConfigError(f"{path}: {', '.join(fixed)} is fixed: other files hard-code it (configurable: {', '.join(CONFIGURABLE)})")
     hints = get_type_hints(Config)
     overrides = {f.name: convert(from_text(env[var], hints[f.name], var), hints[f.name], var) for f in dataclasses.fields(Config)
-                 if f.name != "root" and (var := ENV_PREFIX + f.name.upper()) in env}
+                 if f.name in CONFIGURABLE and (var := ENV_PREFIX + f.name.upper()) in env}
     return dataclasses.replace(build(Config, values, str(path)), root=root, **overrides)

@@ -73,9 +73,9 @@ def actions(candidates: list[Json], exempt: list[Json], existing: list[Json]) ->
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--candidates", help="(default: <reports_dir>/candidates.json)")
+    p.add_argument("--candidates", help="(default: .reports/candidates.json)")
     p.add_argument("--existing", required=True, help="open cleanup-candidate issues: JSON list of {number, title, body}")
-    p.add_argument("--out", help="(default: <reports_dir>/cleanup_issues.json)")
+    p.add_argument("--out", help="(default: .reports/cleanup_issues.json)")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:

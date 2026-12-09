@@ -20,28 +20,21 @@ Each command is a module `src/sonar_iac/<name>.py` with a `COMMAND` that `cli.py
 
 ### Configuration
 
-Every path and default is one key of [`sonar-iac.toml`](../sonar-iac.toml), which shows each with its default
-(`src/sonar_iac/config.py` is the typed definition). Every key is optional; paths are relative to the root.
+Only what no other file hard-codes is a key of [`sonar-iac.toml`](../sonar-iac.toml) (it shows each with its
+default; `src/sonar_iac/config.py` is the typed definition). Every key is optional; paths are relative to the root.
+The repository's layout (`data/`, `modules/`, `environments/`, `main`, `example`, `.reports/`, `.bootstrap/`, the
+issue form, `ISSUE_JSON` / `ISSUE_BODY`) is fixed: bash, HCL, the workflows and pre-commit use the same paths, so a key
+for it would make Python disagree with them. The file refuses such a key.
 
 | Key | Default | What it is |
 |---|---|---|
-| `data_dir` | `data` | The data files: `quality_gates/`, `quality_profiles/`, `applications/`, `portfolios/`, `projects/<team>/`. |
-| `modules_dir` | `modules` | The OpenTofu modules the data files call. |
-| `environments_dir` | `environments` | One root module per SonarQube instance, and `base.tfvars.json`. |
-| `main_environment` | `main` | The environment whose bootstrap generates `data/`; its platform data feeds the issue form; the default of every `[ENV]`. |
-| `sample_environments` | `["example"]` | Roots CI never applies. |
-| `reports_dir` | `.reports` | Local output of the tools and `bin/tofu-plan` (git-ignored). |
-| `issue_form` | `.github/ISSUE_TEMPLATE/sonarqube-project.yml` | The issue form `issue-form` generates. |
 | `stale_after_days` | `180` | `cleanup:candidates`: a project without an analysis for longer is stale. |
-| `issue_env_var` | `ISSUE_JSON` | `issue`: the variable that holds a request as JSON (field id to value); it wins over the body. |
-| `issue_body_env_var` | `ISSUE_BODY` | `issue`, `approve-cleanup`: the variable that holds the issue's body as GitHub sends it. |
-| `bootstrap_dir` | `.bootstrap` | The bootstrap's raw data, derived data and reports, one folder per environment (git-ignored). |
 | `bootstrap_settings` | `bootstrap/bootstrap.yaml` | The bootstrap's settings ([bootstrap/README.md](../bootstrap/README.md#settings)). |
 
 Precedence, highest first:
 
 1. A command's own flag (`--out`, `--issue-form`, `--stale-after-days` …).
-2. The environment variable `SONAR_IAC_<KEY>`, such as `SONAR_IAC_REPORTS_DIR`; a list splits on commas and spaces.
+2. The environment variable `SONAR_IAC_<KEY>`, such as `SONAR_IAC_STALE_AFTER_DAYS`; a list splits on commas and spaces.
 3. The file: `<root>/sonar-iac.toml`, or `--config FILE` / `SONAR_IAC_CONFIG`.
 4. The default.
 

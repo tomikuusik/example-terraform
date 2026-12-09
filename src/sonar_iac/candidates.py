@@ -196,7 +196,7 @@ def find(data_dir: Path, projects: dict[str, Json]) -> list[Json]:
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--out", help="(default: <reports_dir>/candidates.json)")
+    p.add_argument("--out", help="(default: .reports/candidates.json)")
     p.add_argument("--usage", help="SonarQube project list (JSON, see above); without it: gates / profiles only")
     p.add_argument("--stale-after-days", type=int, help="(default: stale_after_days of the configuration, 180)")
 

@@ -99,7 +99,7 @@ def apply(rows: list[Json], repo: Repository) -> tuple[list[str], list[Json]]:
 
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("csv", help="decisions CSV: key, action, team[, sof_code]")
-    p.add_argument("--out", help="deleted projects (default: <reports_dir>/delete_in_sonarqube.csv)")
+    p.add_argument("--out", help="deleted projects (default: .reports/delete_in_sonarqube.csv)")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:

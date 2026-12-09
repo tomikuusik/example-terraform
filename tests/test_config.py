@@ -7,14 +7,10 @@ from pathlib import Path
 import pytest
 
 from sonar_iac import cli
-from sonar_iac.config import FILE, Config, ConfigError, build, load
-from sonar_iac.hcl import modules
-from tests.helpers import write
+from sonar_iac.config import CONFIGURABLE, FILE, Config, ConfigError, build, load
 
 REPO = Path(__file__).parents[1]
-OTHER = {"data_dir": "d", "modules_dir": "m", "environments_dir": "e", "main_environment": "prod", "sample_environments": ["demo"],
-         "reports_dir": "r", "issue_form": "form.yml", "stale_after_days": 1, "issue_env_var": "REQ", "issue_body_env_var": "BODY",
-         "bootstrap_dir": "b", "bootstrap_settings": "s.yaml"}
+OTHER = {"stale_after_days": 1, "bootstrap_settings": "s.yaml"}
 
 
 def toml(values: dict[str, object]) -> str:
@@ -23,30 +19,35 @@ def toml(values: dict[str, object]) -> str:
 
 def test_the_committed_file_shows_every_key_at_its_default() -> None:
     values = tomllib.loads((REPO / FILE).read_text())
-    assert set(values) == {f.name for f in dataclasses.fields(Config)} - {"root"}, "sonar-iac.toml lists every key"
+    assert set(values) == set(CONFIGURABLE), "sonar-iac.toml lists every configurable key"
     assert load(REPO, environ={}) == Config(root=REPO), "and each at its default"
 
 
 def test_precedence_file_then_environment(tmp_path: Path) -> None:
     assert load(tmp_path, environ={}) == Config(root=tmp_path), "no file: the defaults"
-    (tmp_path / FILE).write_text('data_dir = "d"\nstale_after_days = 30\n')
+    (tmp_path / FILE).write_text('stale_after_days = 30\nbootstrap_settings = "s.yaml"\n')
     cfg = load(tmp_path, environ={})
-    assert (cfg.data, cfg.stale_after_days, cfg.reports) == (tmp_path / "d", 30, tmp_path / ".reports")
-    env = {"SONAR_IAC_STALE_AFTER_DAYS": "7", "SONAR_IAC_SAMPLE_ENVIRONMENTS": "a, b", "SONAR_IAC_REPORTS_DIR": "out", "SONAR_IAC_ROOT": str(tmp_path)}
-    cfg = load(environ=env)
-    assert (cfg.stale_after_days, cfg.sample_environments, cfg.reports, cfg.data) == (7, ["a", "b"], tmp_path / "out", tmp_path / "d")
+    assert (cfg.stale_after_days, cfg.bootstrap_settings_file) == (30, tmp_path / "s.yaml")
+    assert load(environ={"SONAR_IAC_STALE_AFTER_DAYS": "7", "SONAR_IAC_ROOT": str(tmp_path)}).stale_after_days == 7
     other = tmp_path / "other.toml"
-    other.write_text('main_environment = "prod"\n')
-    assert load(tmp_path, environ={"SONAR_IAC_CONFIG": str(other)}).main == tmp_path / "environments/prod"
-    assert load(tmp_path, other, environ={}).data == tmp_path / "data", "a named file replaces <root>/sonar-iac.toml"
+    other.write_text("stale_after_days = 5\n")
+    assert load(tmp_path, environ={"SONAR_IAC_CONFIG": str(other)}).stale_after_days == 5
+    assert load(tmp_path, other, environ={}).bootstrap_settings == Config().bootstrap_settings, "a named file replaces <root>/sonar-iac.toml"
+
+
+def test_a_fixed_path_is_not_configurable(tmp_path: Path) -> None:
+    for key in (f.name for f in dataclasses.fields(Config) if f.name not in (*CONFIGURABLE, "root")):
+        (tmp_path / FILE).write_text(f'{key} = "x"\n')
+        with pytest.raises(ConfigError, match=f"{key} is fixed"):
+            load(tmp_path, environ={})
 
 
 @pytest.mark.parametrize(("text", "environ", "names"), [
     ('data = "d"\n', {}, ["sonar-iac.toml", "unknown key data"]),
+    ('data_dir = "d"\n', {}, ["sonar-iac.toml: data_dir is fixed"]),
     ('stale_after_days = "30"\n', {}, ["sonar-iac.toml: stale_after_days must be an integer"]),
-    ("sample_environments = \"example\"\n", {}, ["sonar-iac.toml: sample_environments must be a list"]),
     ('root = "/x"\n', {}, ["unknown key root"]),
-    ("data_dir = \n", {}, ["sonar-iac.toml"]),
+    ("stale_after_days = \n", {}, ["sonar-iac.toml"]),
     ("", {"SONAR_IAC_STALE_AFTER_DAYS": "soon"}, ["SONAR_IAC_STALE_AFTER_DAYS must be an integer"]),
     ("", {"SONAR_IAC_CONFIG": "nope.toml"}, ["nope.toml"]),
 ])
@@ -77,42 +78,6 @@ def test_build_any_dataclass() -> None:
         with pytest.raises(ConfigError) as refused:
             build(Outer, values, "f.yaml")
         assert message in str(refused.value), refused.value
-
-
-def test_commands_follow_a_configuration_with_every_key_changed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    (tmp_path / FILE).write_text(toml(OTHER))
-    assert all(getattr(load(tmp_path, environ={}), k) != getattr(Config(), k) for k in OTHER), "every key is overridden"
-    write(tmp_path / "d/quality_gates/strict.tf", 'module "strict" {\n  name = "Strict"\n}\n')
-    write(tmp_path / "d/quality_profiles/java_p.tf", 'module "java_p" {\n  name     = "P"\n  language = "java"\n}\n')
-    write(tmp_path / "d/projects/team_x/_team.tf", "locals {\n  team = {}\n}\n")
-    write(tmp_path / "e/base.tfvars.json", json.dumps({"permission_sets": {"dev": ["user"]}}))
-    for env in ("prod", "test", "demo"):
-        write(tmp_path / f"e/{env}/terraform.tf", "")
-    write(tmp_path / "e/test/plan.json", '{"resource_changes": []}')
-    for kind in ("applications", "portfolios"):
-        (tmp_path / "d" / kind).mkdir()
-    run = lambda *argv: cli.main(["--root", str(tmp_path), *argv])
-
-    monkeypatch.setenv("REQ", json.dumps({"action": "create", "team": "team_x", "key": "a:b", "name": "B", "quality_gate": "strict", "group_roles": "G: dev"}))
-    run("issue")
-    project = modules(tmp_path / "d/projects/team_x")["a_b"]
-    assert project["source"] == "../../../m/project" and project["quality_gate"] == "${var.gates.strict.name}", project
-    teams = (tmp_path / "e/prod/teams.tf").read_text()
-    assert 'source      = "../../d/projects/team_x"' in teams and not (tmp_path / "e/main").exists(), "teams.tf in the main environment"
-    with pytest.raises(SystemExit) as fresh:
-        run("folders", "--check")
-    assert fresh.value.code == 0, "the generated files followed the issue"
-    run("issue-form")
-    assert "- team_x" in (tmp_path / "form.yml").read_text() and "Sets: dev" in (tmp_path / "form.yml").read_text()
-    run("candidates")
-    assert [c["id"] for c in json.loads((tmp_path / "r/candidates.json").read_text())["candidates"]] == ["profile:java_p"]
-    run("plan-csv", "test")
-    assert (tmp_path / "r/test/plan.csv").exists()
-    run("rename", "a:b", "a:c")
-    assert (tmp_path / "d/projects/team_x/a_c.tf").exists()
-    monkeypatch.setenv("BODY", "<!-- cleanup:project:a:c -->")
-    run("approve-cleanup")
-    assert not (tmp_path / "d/projects/team_x/a_c.tf").exists()
 
 
 def test_a_broken_configuration_stops_the_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

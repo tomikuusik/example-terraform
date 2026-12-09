@@ -51,7 +51,6 @@ Rules:
 | SQ-150 | Verify on the testbed what the mock provider cannot show | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-138 | Tests that assert too little or depend on the real repository | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-139 | Bootstrap details to verify: `moved.py` default, tag case, duplicated import IDs | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
-| SQ-110 | Trim `sonar-iac.toml` to the keys the whole repository honours | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-111 | Make the image reproducible and cheaper to build | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-113 | Secrets in pull-request plans: who can read the admin token | ![decision](badges/decision.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | SQ-115 | The bootstrap is not deletable as one folder | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
@@ -166,16 +165,6 @@ Rules:
 | **Notes** | Clean maintainability review 2026-12-08 (L7), from a helper's read-through that the reviewer did not re-check. Unverified. |
 | **Done when** | Each claim is reproduced in a test and fixed, or noted here as not a defect. |
 
-### SQ-110: Trim `sonar-iac.toml` to the keys the whole repository honours
-
-| | |
-|---|---|
-| **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
-| **What** | Remove the config keys that bash, HCL, workflows and pre-commit do not read (`data_dir`, `environments_dir`, `main_environment`, `sample_environments` …) or make every consumer read them; keep what the tests need. |
-| **Why** | Changing such a key today gives a repository where Python and everything else disagree; ~80 lines of loader for 12 keys. |
-| **Notes** | Maintainability review 2026-12-08 (M2). |
-| **Done when** | Every key left in `sonar-iac.toml` is read by every consumer of that value; a test changes each one and runs the checks. |
-
 ### SQ-111: Make the image reproducible and cheaper to build
 
 | | |
@@ -233,7 +222,7 @@ Rules:
 | **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
 | **What** | One `Json` type (`common.py` and `hcl.py`); one home for the `sof-` / `service-` prefixes (4 places); drop the pass-through `ProjectStore.read/write`, the `Result`-to-tuple unpacking in `apply_request` and the double `stale()` in `folders.run`; select ruff `B`, `UP`, `E` and fix or ignore in config; respect the line length. |
 | **Why** | Duplicates drift; `B` and `UP` catch real bugs at no cost today. |
-| **Notes** | Maintainability review 2026-12-08 (Low). Taste where noted in the review. Also: `resources.import_id` is called only by tests; `FORCE=0` / `NO_GITHUB=false` count as set (`bootstrap/.../cli.py`); `VIEWS` names two different constants (Clean maintainability review 2026-12-08 L2, Taste; Ponytail audit 2026-12-08 #18). From SQ-105 (CLI errors are one line since 2026-12-09): one error base class for `CleanupError`, `RequestError` and the rest, caught in `command.py` dispatch; domain code raises instead of calling `sys.exit`. |
+| **Notes** | Maintainability review 2026-12-08 (Low). Taste where noted in the review. Also: `resources.import_id` is called only by tests; `FORCE=0` / `NO_GITHUB=false` count as set (`bootstrap/.../cli.py`); `VIEWS` names two different constants (Clean maintainability review 2026-12-08 L2, Taste; Ponytail audit 2026-12-08 #18). From SQ-105 (CLI errors are one line since 2026-12-09): one error base class for `CleanupError`, `RequestError` and the rest, caught in `command.py` dispatch; domain code raises instead of calling `sys.exit`. From SQ-110: `Config` keeps ~80 lines of loader for two configurable keys (`stale_after_days`, `bootstrap_settings`); shrink it. |
 | **Done when** | `uv run ruff check` with the new rules passes; no duplicate definitions left. |
 
 ### SQ-120: `bin/check`: show the failing tofu test, cache providers

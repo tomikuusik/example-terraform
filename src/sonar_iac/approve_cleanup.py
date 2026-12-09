@@ -102,7 +102,7 @@ def approve(repo: Repository, cid: str) -> tuple[str, str]:
 
 
 def arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--env-var", help="variable holding the issue body (default: issue_body_env_var of the configuration, ISSUE_BODY)")
+    p.add_argument("--env-var", help="variable holding the issue body (default: ISSUE_BODY)")
     p.add_argument("--pull-request", metavar="DIR", help="write the pull request's title and body.md to this folder (bin/gh-pull-request)")
 
 

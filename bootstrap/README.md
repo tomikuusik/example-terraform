@@ -511,8 +511,8 @@ When the first apply is done and the state manages everything:
 
 The code is the package `bootstrap/src/sonar_iac_bootstrap`, run as `sonar-iac-bootstrap` from the repository root
 (`uv run sonar-iac-bootstrap --help` lists the steps and their parts). A step (`fetch`, `transform`, `generate`,
-`all`) runs its parts in order; a part is one module whose paths come from the configuration (`sonar-iac.toml`: `bootstrap_dir`,
-`bootstrap_settings`; its own flags override them: `uv run sonar-iac-bootstrap <part> --help`) and its tests in `tests/<group>/test_<name>.py`. Parts talk to
+`all`) runs its parts in order; a part is one module whose paths are the repository's layout (`.bootstrap/<env>/`; only `bootstrap_settings` is a key of
+`sonar-iac.toml`; its own flags override them: `uv run sonar-iac-bootstrap <part> --help`) and its tests in `tests/<group>/test_<name>.py`. Parts talk to
 each other only through files.
 
 | Group | Rule |

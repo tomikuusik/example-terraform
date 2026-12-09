@@ -133,7 +133,7 @@ def update(repo: Repository, path: Path | None = None) -> bool:
 
 def arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--check", action="store_true", help="do not write; exit 1 if anything is out of date")
-    p.add_argument("--issue-form", help="the form to write (default: issue_form of the configuration)")
+    p.add_argument("--issue-form", help="the form to write (default: .github/ISSUE_TEMPLATE/sonarqube-project.yml)")
 
 
 def run(args: argparse.Namespace, cfg: Config) -> None:

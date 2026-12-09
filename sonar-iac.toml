@@ -1,12 +1,2 @@
-data_dir = "data"
-modules_dir = "modules"
-environments_dir = "environments"
-main_environment = "main"
-sample_environments = ["example"]
-reports_dir = ".reports"
-issue_form = ".github/ISSUE_TEMPLATE/sonarqube-project.yml"
 stale_after_days = 180
-issue_env_var = "ISSUE_JSON"
-issue_body_env_var = "ISSUE_BODY"
-bootstrap_dir = ".bootstrap"
 bootstrap_settings = "bootstrap/bootstrap.yaml"
