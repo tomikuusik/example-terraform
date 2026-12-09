@@ -45,6 +45,9 @@ Rules:
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
+| SQ-169 | Docs back next to the code; no Backstage site for now | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
+| SQ-170 | `folders` writes the moves out of a root's catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
+| SQ-171 | Test's own applications and portfolios, promoted into `data/` | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-151 | Dependency updates and the issue-to-PR workflows | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-153 | One home for a project attribute and for a check name | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-154 | Module details: outputs, defaults and dependencies | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -107,6 +110,45 @@ Rules:
 | **Why** | The owner's instances are `test` and `prod`; test is a copy of prod's database and is where the solution is tried first. |
 | **Notes** | Owner, 2026-12-09: rename `main` to `prod` now (SQ-166); test and prod databases are copies, so no difference report: the first prod plan shows any drift and the owner reviews it; projects only on prod go to prod's catch-all. The owner copies this repository's changes into another repository whose prod must keep working until the cut-over; nothing here targets that prod. Checked on the testbed with SQ-162. |
 | **Done when** | SQ-166 to SQ-168 are closed and the flow is in `docs/maintainer-guide/bootstrap/onboarding.md`; the testbed run of SQ-162 follows this order. |
+| **Created** | 2026-12-09 |
+| **Type** | feature |
+
+### SQ-169: Docs back next to the code; no Backstage site for now
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | SQ-164 moved `README.md`, `bootstrap/README.md`, `docs/TOOLS.md` and `environments/*/README.md` into a MkDocs/TechDocs site under `docs/` (`getting-started/`, `user-guide/`, `maintainer-guide/`, `reference/`, `explanation/`), with `mkdocs.yml`, `catalog-info.yaml`, the `docs` dependency group (`pyproject.toml` `default-groups`), `bin/check docs`, a pre-commit hook, `mise run docs:serve` and `site/` in `.gitignore`. Move the current text of those pages back into the READMEs (structure as at commit `2990fde`), keep every edit made since (SQ-166 to SQ-168: `prod`, "Bootstrap from test first"), fold the new pages (teams quick start, onboarding and promotion, the "Edit the project file" section) into the README how-tos, and remove the site setup. |
+| **Why** | Owner, 2026-12-09: the docs were better next to the code; skip the Backstage docs for now. |
+| **Links** | — |
+| **Notes** | Owner decision; SQ-164 stays in history (`git show 6b502bd`). `tests/test_layout.py` reads README sections again; code strings pointing to `docs/…` pages point to the READMEs. |
+| **Done when** | `git ls-files docs` lists only `BACKLOG.md`, `DECISIONS.md`, `AUDIT.md`, `TOOLS.md`, `badges/`, `work/`; no `mkdocs.yml` or `catalog-info.yaml`; every relative Markdown link in the repository resolves (a test); `mise run check` and `mise run tools:test` pass. |
+| **Created** | 2026-12-09 |
+| **Type** | docs |
+
+### SQ-170: `folders` writes the moves out of a root's catch-all
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | When a key leaves a root's catch-all because a team folder that root runs now defines it, nothing writes the `moved` blocks unless `sonar-iac promote` runs. The bootstrap's `generate --into test` after a catch-all import (`ONBOARD=none` first, then `ONBOARD="s42"`) drops the key from `unmanaged.auto.tfvars.json` (`folders.drop_defined`) and writes an `import` for the team's address, so test's plan destroys the catch-all instance (refused by `prevent_destroy`). Make the moves part of `sonar-iac folders`: whenever it drops a key from a root's map, it appends the moves (project, group grants, gate: the rules of `promote.moves`) to a generated `environments/<env>/moved_unmanaged.tf`; the bootstrap writes no import for a key that moves. `promote` then only moves the folder and calls `folders`. |
+| **Why** | The owner's phase 3: test first holds every project in its catch-all, then onboards teams as code; phase 4 promotes them to prod. Both must plan 0 to destroy. |
+| **Links** | parent: SQ-165 |
+| **Notes** | Owner, 2026-12-09: keep the current layout (`data/` shared, `environments/test/projects` test's own). Moves already applied stay in the file (harmless). |
+| **Done when** | A bootstrap test: `ONBOARD=none` then `ONBOARD=s42` on test as the source writes `moved_unmanaged.tf` with the project's move and no import for it; a `tests/test_folders.py` case drops a key and writes its moves; `project:promote` tests still pass; offline real-provider check as in SQ-157 if possible, else SQ-162. |
+| **Created** | 2026-12-09 |
+| **Type** | feature |
+
+### SQ-171: Test's own applications and portfolios, promoted into `data/`
+
+| | |
+|---|---|
+| **Status** | ![open](badges/open.svg) ![P0](badges/p0.svg) ![M](badges/size-m.svg) |
+| **What** | Applications and portfolios are generated only into `data/applications` / `data/portfolios`, and only once all their projects are in `data/projects` (`run.py` `views_wait`), so with test as the source they are never written. Give a root its own `environments/<env>/applications/` and `portfolios/`, called from its root as `data/` ones are; the bootstrap's `generate --into` writes a view there once all its projects are code in that root; `promote` (and `folders`) move a view into `data/` once each of its projects is in prod: promoted, or still in prod's catch-all. A view may therefore refer to a catch-all project (`module.unmanaged` keys joined into the map views read). |
+| **Why** | The owner's phase 3 manages applications and portfolios in test; phase 4 propagates them to prod gradually. |
+| **Links** | parent: SQ-165 · blocked-by: SQ-170 |
+| **Notes** | Owner, 2026-12-09. Views keep their edition rules (applications Developer+, portfolios Enterprise+). |
+| **Done when** | Bootstrap and tool tests: a view whose projects are in test's own folders is written to `environments/test/applications/`; `promote` moves it into `data/applications/` and refuses while one of its projects is neither in `data/projects` nor in prod's catch-all; `tofu test` plans a view over a catch-all project. |
 | **Created** | 2026-12-09 |
 | **Type** | feature |
 
