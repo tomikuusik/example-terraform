@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-174](#sq-174-test_python_and_jq_merge_base_and_environment_alike-fails-in-the-ci-image) | test_python_and_jq_merge_base_and_environment_alike fails in the CI image | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-182](#sq-182-diagrams-of-how-the-setup-works-as-mermaid-in-docsdiagramsmd) | Diagrams of how the setup works, as mermaid in docs/DIAGRAMS.md | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -93,17 +92,6 @@ Rules:
 
 #### Evidence
 Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image's environment sets a `TF_VAR_*` or SOPS variable that overrides the test's `TF_VAR_secured_settings="{}"`, or the `require_secrets` code in `bin/tofu-functions.sh` reads the value another way in the image. Compare `env` in the image with the host first.
-
-### SQ-182 Diagrams of how the setup works, as mermaid in docs/DIAGRAMS.md
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
-|---|---|
-| **What** | The repository explains its structure only in prose (`README.md`, "How the pieces fit"). Add `docs/DIAGRAMS.md` with mermaid diagrams of the data flow, the root module's wiring, a project's way from the catch-all to `data/projects`, the bootstrap steps, CI, the issue form and which part may touch what. |
-| **Why** | Owner, 2026-12-10: wants graphs of the current setup, to publish with the docs in Backstage. Prose alone makes the wiring of `environments/<env>` slow to learn. |
-| **Notes** | Each diagram links to the section that holds the text; the page adds no rule of its own (one home per topic, SQ-169). |
-| **Done when** | `mise run tools:test` passes with `docs/DIAGRAMS.md` linked from `README.md`, and every diagram renders (checked in a browser). |
-| **Created** | 2026-12-10 |
-| **Type** | docs |
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 
