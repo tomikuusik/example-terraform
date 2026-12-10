@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-174](#sq-174-test_python_and_jq_merge_base_and_environment_alike-fails-in-the-ci-image) | test_python_and_jq_merge_base_and_environment_alike fails in the CI image | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-181](#sq-181-bincopy-over-copy-this-repositorys-files-into-the-owners-other-repository) | bin/copy-over: copy this repository's files into the owner's other repository | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -93,18 +92,6 @@ Rules:
 
 #### Evidence
 Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image's environment sets a `TF_VAR_*` or SOPS variable that overrides the test's `TF_VAR_secured_settings="{}"`, or the `require_secrets` code in `bin/tofu-functions.sh` reads the value another way in the image. Compare `env` in the image with the host first.
-
-### SQ-181 bin/copy-over: copy this repository's files into the owner's other repository
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
-|---|---|
-| **What** | The owner copies this repository by hand into another one that has its own `environments/prod`, `bin/` and CI. Add `bin/copy-over [--from-scratch] [--dry-run] OTHER_ROOT`: it copies what changed since the revision `copied=` in the script, or every tracked file with `--from-scratch`, and a rule in `AGENTS.md` that sets `copied=` when the owner reports a copy. |
-| **Why** | The file list was worked out by hand for `cf4cf66..e1fd0e1`; a wrong list overwrites the other repository's edited files (`bootstrap/bootstrap.yaml`) or its prod root. |
-| **Links** | `working: 6895dc48, 2026-12-10T08:39Z` |
-| **Notes** | Owner, 2026-12-10: the other repository is at `cf4cf66`; a push comes with the script. It never commits there and never overwrites a file edited there. |
-| **Done when** | `mise run tools:test` passes with cases for both modes in `tests/bin/test_bin.py`, and `AGENTS.md` has the rule. |
-| **Created** | 2026-12-10 |
-| **Type** | feature |
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 

@@ -49,6 +49,7 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
   imperative, specific messages and `SQ-n` when working a backlog item.
   - Before each commit, both checks pass. A change that makes a doc sentence wrong fixes it in the same commit.
   - Delete a finished item in the same commit. A commit that only files items is `Backlog: file SQ-n …`.
+  - The owner keeps a copy of this repository in another one, made with `bin/copy-over` ([Scripts](README.md#scripts)). A push's report names that command and the files changed since `copied=` in it. Set `copied=` to a revision, and commit, only when the owner says the copy holds that revision.
   - A pre-existing change you did not make is committed separately or surfaced. Agents may `git push` `main` and `experiment` to `origin`; never force-push. Never run `gh`: the user does every other GitHub operation.
 - End of a task: what changed (commits), what was checked, what was not and its risk, what waits on the user.
 

@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -o nounset -o errexit -o pipefail
+cd "$(dirname "$0")/.."
+
+copied=cf4cf6641e5757c09f715999e81030816bfd24ae
+keep=(environments/prod .github)
+
+usage="usage: bin/copy-over [--from-scratch] [--dry-run] OTHER_ROOT"
+scratch='' dry=''
+while [[ ${1:-} == --* ]]; do
+  case $1 in
+    --from-scratch) scratch=1 ;;
+    --dry-run) dry=1 ;;
+    *) echo "$usage" >&2; exit 2 ;;
+  esac
+  shift
+done
+[[ $# -eq 1 ]] || { echo "$usage" >&2; exit 2; }
+other=$1
+[[ -d $other ]] || { echo "not a folder: $other" >&2; exit 1; }
+[[ ! $other -ef . ]] || { echo "$other is this repository" >&2; exit 1; }
+git cat-file -e "$copied^{commit}" 2>/dev/null || { echo "copied=$copied is not a commit of this repository" >&2; exit 1; }
+
+kept() {
+  local k
+  for k in "${keep[@]}"; do
+    if [[ $1 == "$k" || $1 == "$k"/* ]]; then return 0; fi
+  done
+  return 1
+}
+
+there() { [[ -e $other/$1 || -L $other/$1 ]]; }
+
+copy=()
+skipped=0 hand=0
+if [[ -n $scratch ]]; then
+  while IFS= read -r -d '' f; do
+    if kept "$f"; then
+      skipped=$((skipped + 1))
+    elif there "$f"; then
+      echo "exists there, not copied: $f"
+      hand=$((hand + 1))
+    else
+      copy+=("$f")
+    fi
+  done < <(git ls-tree -r -z --name-only HEAD)
+else
+  while IFS= read -r -d '' status && IFS= read -r -d '' f; do
+    if kept "$f"; then
+      skipped=$((skipped + 1))
+    elif [[ $status == D ]]; then
+      if there "$f"; then
+        echo "deleted here, delete it there by hand: $f"
+        hand=$((hand + 1))
+      fi
+    elif ! there "$f"; then
+      copy+=("$f")
+    elif git show "HEAD:$f" | cmp -s - "$other/$f"; then
+      :
+    elif [[ $status == M ]] && git show "$copied:$f" | cmp -s - "$other/$f"; then
+      copy+=("$f")
+    else
+      echo "edited there, merge by hand: $f"
+      hand=$((hand + 1))
+    fi
+  done < <(git diff --name-status --no-renames -z "$copied" HEAD)
+fi
+
+for f in "${copy[@]}"; do
+  echo "copy: $f"
+done
+if [[ -z $dry && ${#copy[@]} -gt 0 ]]; then
+  git --literal-pathspecs archive HEAD -- "${copy[@]}" | tar -x -C "$other"
+fi
+
+head=$(git rev-parse HEAD)
+echo "${dry:+would have }copied ${#copy[@]} file(s) of $head into $other; $hand left to you (above); $skipped under ${keep[*]} skipped"
+[[ -n $scratch || $hand -eq 0 ]] || echo "to merge one: git diff $copied $head -- FILE"

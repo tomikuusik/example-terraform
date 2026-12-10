@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -574,3 +575,74 @@ def test_a_hand_made_secrets_file_survives(tmp_path: Path) -> None:
     r = subprocess.run([str(root / "bin/tofu-check"), "prod"], capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stderr
     assert secrets.exists()
+
+
+def copy_repo(tmp: Path) -> tuple[Path, Path]:
+    """A git repository with bin/copy-over and two commits, `copied` set to the first; and an empty other folder."""
+    repo, other = tmp / "repo", tmp / "other"
+    for d in (repo / "bin", repo / "environments/prod", repo / ".github", other):
+        d.mkdir(parents=True)
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+
+    old = {"same.txt": "1\n", "edited.txt": "1\n", "gone.txt": "1\n", "bin/tool": "#!/bin/sh\n", "environments/prod/main.tf": "1\n"}
+    for name, text in old.items():
+        (repo / name).write_text(text)
+    (repo / "bin/tool").chmod(0o755)
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-q", "-m", "one")
+    first = git("rev-parse", "HEAD")
+    for name in ("same.txt", "edited.txt", "environments/prod/main.tf", "new.txt", ".github/ci.yml", "bin/tool"):
+        (repo / name).write_text("#!/bin/sh\necho 2\n" if name == "bin/tool" else "2\n")
+    (repo / "gone.txt").unlink()
+    script = (BIN / "copy-over").read_text()
+    (repo / "bin/copy-over").write_text(re.sub(r"(?m)^copied=.*$", f"copied={first}", script))
+    (repo / "bin/copy-over").chmod(0o755)
+    git("add", "-A")
+    git("commit", "-q", "-m", "two")
+    for name, text in old.items():
+        (other / name).parent.mkdir(parents=True, exist_ok=True)
+        (other / name).write_text(text)
+    return repo, other
+
+
+def copy_over(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([str(repo / "bin/copy-over"), *args], capture_output=True, text=True)
+
+
+def test_copy_over_copies_what_changed_since_the_copied_revision_and_keeps_what_was_edited_there(tmp_path: Path) -> None:
+    repo, other = copy_repo(tmp_path)
+    (other / "edited.txt").write_text("mine\n")
+    dry = copy_over(repo, "--dry-run", str(other))
+    assert dry.returncode == 0 and "copy: same.txt" in dry.stdout and (other / "same.txt").read_text() == "1\n"
+    r = copy_over(repo, str(other))
+    assert r.returncode == 0, r.stderr
+    assert (other / "same.txt").read_text() == "2\n" and (other / "new.txt").read_text() == "2\n"
+    assert os.access(other / "bin/tool", os.X_OK) and "echo 2" in (other / "bin/tool").read_text()
+    assert (other / "edited.txt").read_text() == "mine\n" and "edited there, merge by hand: edited.txt" in r.stdout
+    assert (other / "gone.txt").exists() and "deleted here, delete it there by hand: gone.txt" in r.stdout
+    assert (other / "environments/prod/main.tf").read_text() == "1\n" and not (other / ".github/ci.yml").exists()
+    assert not (other / ".git").exists()
+    again = copy_over(repo, str(other))
+    assert "copied 0 file(s)" in again.stdout and "copy: " not in again.stdout
+
+
+def test_copy_over_from_scratch_never_overwrites_and_skips_prod_and_the_workflows(tmp_path: Path) -> None:
+    repo, other = copy_repo(tmp_path)
+    (other / "new.txt").unlink(missing_ok=True)
+    (other / "same.txt").unlink()
+    r = copy_over(repo, "--from-scratch", str(other))
+    assert r.returncode == 0, r.stderr
+    assert (other / "same.txt").read_text() == "2\n" and (other / "new.txt").read_text() == "2\n" and (other / "bin/copy-over").exists()
+    assert (other / "edited.txt").read_text() == "1\n" and "exists there, not copied: edited.txt" in r.stdout
+    assert (other / "bin/tool").read_text() == "#!/bin/sh\n" and "exists there, not copied: bin/tool" in r.stdout
+    assert (other / "environments/prod/main.tf").read_text() == "1\n" and not (other / ".github").exists()
+
+
+def test_copy_over_refuses_a_folder_that_is_missing_or_this_repository(tmp_path: Path) -> None:
+    repo, other = copy_repo(tmp_path)
+    assert copy_over(repo).returncode == 2
+    assert copy_over(repo, str(other / "none")).returncode == 1
+    assert copy_over(repo, str(repo)).returncode == 1

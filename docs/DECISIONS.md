@@ -2,6 +2,15 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-10: `bin/copy-over` (SQ-181)
+
+| Decision | Why |
+|---|---|
+| The revision the owner's copy holds is the line `copied=` of `bin/copy-over`, set by an agent when the owner reports a copy (owner). | One place, in the script the owner runs; no new top-level file. |
+| An update overwrites a file only when the copy there is byte for byte the one of `copied`; else it is listed to merge by hand. `--from-scratch` never overwrites. A file deleted here is listed, never deleted there. | The other repository holds edited settings (`bootstrap/bootstrap.yaml`), generated data and its own `bin/`; the script must not destroy them. |
+| `keep=(environments/prod .github)` is skipped in both modes, whole. | The owner's other repository has its own prod root and CI (owner); a new `.tf` file in that root or a new workflow would change them. Its `bin/` is merged file by file, since the tools need this repository's scripts. |
+| Files come from `HEAD` (`git archive`), not the working tree; nothing is committed in either repository. | Only what a push holds is copied (owner: no commit, no history). |
+
 ## 2026-12-09: `manage_profile_rules` leaves profile rules unmanaged (SQ-178, owner)
 
 | Decision | Why |
