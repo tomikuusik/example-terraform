@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| [SQ-180](#sq-180-bintest-fails-since-sq-179-python-version-and-miselock-are-unknown-to-two-tests) | bin/test fails since SQ-179: .python-version and mise.lock are unknown to two tests | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![XS](badges/size-xs.svg) |
 | [SQ-174](#sq-174-test_python_and_jq_merge_base_and_environment_alike-fails-in-the-ci-image) | test_python_and_jq_merge_base_and_environment_alike fails in the CI image | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
@@ -79,17 +78,6 @@ Rules:
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
-
-### SQ-180 bin/test fails since SQ-179: .python-version and mise.lock are unknown to two tests
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p1.svg" alt="P1"> <img src="badges/size-xs.svg" alt="XS"></div> |
-|---|---|
-| **What** | `mise run tools:test` fails at `e1fd0e1`: `tests/test_layout.py::test_the_layout_names_every_tracked_top_level_entry` (README's Repository layout lacks `.python-version` and `mise.lock`) and `tests/test_no_comments.py::test_no_tracked_file_outside_the_docs_has_a_comment` (`scanner()` knows no syntax for `.python-version`; `mise.lock` starts with mise's `# @generated` line). |
-| **Why** | Both checks must pass before every commit, and CI runs `bin/test`; the commit was pushed red. |
-| **Notes** | — |
-| **Done when** | `mise run tools:test` passes, with cases for both files in `tests/test_no_comments.py`. |
-| **Created** | 2026-12-10 |
-| **Type** | bug |
 
 ### SQ-174 test_python_and_jq_merge_base_and_environment_alike fails in the CI image
 
