@@ -1,0 +1,13 @@
+site_name: sonarqube-iac-example
+nav:
+  - Overview: index.md
+  - Diagrams: DIAGRAMS.md
+  - Tools: TOOLS.md
+  - Audit: AUDIT.md
+  - Decisions: DECISIONS.md
+exclude_docs: |
+  BACKLOG.md
+  badges/
+  work/
+plugins:
+  - techdocs-core

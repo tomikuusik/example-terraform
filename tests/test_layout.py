@@ -84,3 +84,11 @@ def test_every_relative_markdown_link_resolves() -> None:
             elif anchor and (target.is_dir() or target.suffix != ".md" or anchor not in anchors(target.read_text())):
                 broken.append(f"{name}: {href}")
     assert not broken, broken
+
+
+def test_every_page_of_the_docs_site_exists() -> None:
+    """mkdocs.yml (the owner's Backstage builds it): index.md is README.md, copied at build time; the rest is in docs/."""
+    nav = re.findall(r"^  - [^:]+: (\S+)$", (REPO / "mkdocs.yml").read_text(), re.M)
+    assert nav[0] == "index.md" and len(nav) > 1
+    assert not (REPO / "docs/index.md").exists(), "docs/index.md would replace README.md as the site's first page"
+    assert all((REPO / "docs" / page).is_file() for page in nav[1:]), [p for p in nav[1:] if not (REPO / "docs" / p).is_file()]

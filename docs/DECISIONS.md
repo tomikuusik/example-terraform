@@ -2,6 +2,15 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-10: back in Backstage, docs staying put (SQ-183, owner)
+
+| Decision | Why |
+|---|---|
+| Owner: the repository is in the owner's Backstage again (`catalog-info.yaml`, `mkdocs.yml`), and the docs stay next to the code, as SQ-169 left them. | The owner wants the docs and the diagrams in Backstage without moving them. |
+| The site is `README.md` (copied to `docs/index.md` by Backstage's build) and the pages of `docs/`; `bootstrap/README.md` and the environment READMEs are not in it (owner). | MkDocs reads only `docs/`; inlining or moving them was offered and declined. |
+| No `mkdocs` dependency, no `bin/check docs`: one test checks that every page of `mkdocs.yml` exists. | Backstage builds the site; the link test of SQ-169 already checks every link in the repository. |
+| `spec.owner` is `household-ops`, not SQ-164's placeholder. | It is the owner's own catalog. |
+
 ## 2026-12-10: `bin/copy-over` (SQ-181)
 
 | Decision | Why |
