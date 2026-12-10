@@ -100,6 +100,7 @@ Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image'
 |---|---|
 | **What** | The owner copies this repository by hand into another one that has its own `environments/prod`, `bin/` and CI. Add `bin/copy-over [--from-scratch] [--dry-run] OTHER_ROOT`: it copies what changed since the revision `copied=` in the script, or every tracked file with `--from-scratch`, and a rule in `AGENTS.md` that sets `copied=` when the owner reports a copy. |
 | **Why** | The file list was worked out by hand for `cf4cf66..e1fd0e1`; a wrong list overwrites the other repository's edited files (`bootstrap/bootstrap.yaml`) or its prod root. |
+| **Links** | `working: 6895dc48, 2026-12-10T08:39Z` |
 | **Notes** | Owner, 2026-12-10: the other repository is at `cf4cf66`; a push comes with the script. It never commits there and never overwrites a file edited there. |
 | **Done when** | `mise run tools:test` passes with cases for both modes in `tests/bin/test_bin.py`, and `AGENTS.md` has the rule. |
 | **Created** | 2026-12-10 |
