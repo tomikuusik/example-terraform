@@ -80,7 +80,7 @@ def test_folders_drops_a_defined_key_and_writes_its_moves(root: Path) -> None:
     """SQ-170: the key leaves the map of the root that runs its folder, and the root's moved_unmanaged.tf moves it."""
     (root / "environments/test/teams.tf").write_text("")
     (root / "environments/test/unmanaged_rules.tf").write_text('locals {\n  unmanaged_rules = { group_permissions = { Devs = ["user"] }, quality_gate = "Strict" }\n}\n')
-    (root / "environments/base.tfvars.json").write_text('{"permission_sets": {"reader": ["user"]}, "standard_groups": {"Devs": "reader"}}')
+    (root / "environments/test/terraform.auto.tfvars.json").write_text('{"permission_sets": {"reader": ["user"]}, "standard_groups": {"Devs": "reader"}}')
     m = root / "environments/test/unmanaged.auto.tfvars.json"
     m.write_text('{"unmanaged": {"t:x": {"name": "X", "visibility": "private"}, "z:z": {"name": "Z", "visibility": "public"}}}')
     moved = root / "environments/test/moved_unmanaged.tf"

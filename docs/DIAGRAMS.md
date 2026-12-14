@@ -27,7 +27,6 @@ flowchart LR
   end
   subgraph repo["This repository"]
     data["data/: gates, profiles, team folders, views"]
-    base["environments/base.tfvars.json: platform data"]
     mods["modules/"]
     etest["environments/test"]
     eprod["environments/prod"]
@@ -49,14 +48,12 @@ flowchart LR
 
 ## Inside an environment
 
-One root module per instance. It merges the platform data, then calls the modules top to bottom
+One root module per instance. It takes its platform data, then calls the modules top to bottom
 ([How the pieces fit](../README.md#how-the-pieces-fit), [Precedence](../README.md#precedence)).
 
 ```mermaid
 flowchart TD
-  basefile["environments/base.tfvars.json"] --> merge
-  own["terraform.auto.tfvars.json (what differs here)"] --> merge
-  merge["base.tf: merge, the environment wins"] --> platform
+  own["terraform.auto.tfvars.json: platform data"] --> platform
   secrets["secrets.enc.json or TF_VAR_*"] --> platform
   platform["module.platform: settings, permission template, integration"]
   platform -->|"conventions"| teams
@@ -124,7 +121,7 @@ flowchart LR
   transform --> derived[".bootstrap/ENV/derived/ and reports/match.md"]
   raw --> generate["generate"]
   derived --> generate
-  generate --> data["data/ and environments/base.tfvars.json (the source only)"]
+  generate --> data["data/ and its terraform.auto.tfvars.json (the source only)"]
   generate --> imports["environments/ENV/imports.tf"]
   generate --> unmanaged["environments/ENV/unmanaged.auto.tfvars.json"]
   generate --> report[".bootstrap/ENV/reports/config.md"]

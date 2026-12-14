@@ -25,6 +25,6 @@ def repo(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def platform(repo: Path) -> Json:
-    """The repository's platform data (environments/base.tfvars.json), written from PLATFORM."""
-    (repo / "environments/base.tfvars.json").write_text(json.dumps(PLATFORM))
+    """The repository's platform data (environments/prod/terraform.auto.tfvars.json), written from PLATFORM."""
+    (repo / "environments/prod/terraform.auto.tfvars.json").write_text(json.dumps(PLATFORM))
     return PLATFORM

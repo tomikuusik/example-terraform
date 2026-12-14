@@ -1,20 +1,15 @@
 
-variable "base_file" {
-  description = "The shared base, relative to this root (only tests change it)."
-  type        = string
-  default     = "../base.tfvars.json"
-}
-
 variable "sonar_host" {
-  description = "URL OpenTofu connects to: this root's own (required; the base holds none)."
+  description = "URL of the SonarQube instance OpenTofu connects to."
   type        = string
-  default     = null
+  nullable    = false
 }
 
 variable "permission_template_name" {
   description = "Name of the instance's default project permission template."
   type        = string
-  default     = null
+  default     = "Default template"
+  nullable    = false
 }
 
 variable "permission_sets" {
@@ -32,13 +27,15 @@ variable "standard_groups" {
 variable "standard_tags" {
   description = "Tags every project carries."
   type        = list(string)
-  default     = null
+  default     = []
+  nullable    = false
 }
 
 variable "project_key_pattern" {
   description = "Regex every project key matches."
   type        = string
-  default     = null
+  default     = "^[A-Za-z0-9_.:-]+$"
+  nullable    = false
 }
 
 variable "settings" {
@@ -62,11 +59,12 @@ variable "field_settings" {
 variable "secured_setting_keys" {
   description = "Keys of the secured global settings; their values: secured_settings."
   type        = list(string)
-  default     = null
+  default     = []
+  nullable    = false
 }
 
 variable "new_code_period" {
-  description = "The instance's new-code period; unset: the base's; { type = \"NONE\" }: not managed, whatever the base says."
+  description = "The instance's new-code period; unset: not managed."
   type        = object({ type = string, value = optional(string) })
   default     = null
 }

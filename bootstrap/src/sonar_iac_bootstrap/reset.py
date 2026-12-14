@@ -5,12 +5,11 @@
 For every environment: environments/<env>/imports.tf, unmanaged.auto.tfvars.json, its own team and view folders
 (environments/<env>/projects/<team>, applications/, portfolios/, from generate --into), .bootstrap/<env>/ and
 .reports/<env>/; its terraform.auto.tfvars.json goes back to the copy in .bootstrap/<env>/starter/ if the bootstrap
-wrote its host.
+wrote it.
 For the source environment (source_environment of the settings, default: the main one) also the data, back to the
 starter: every team folder of data/projects, every object file of data/quality_gates, quality_profiles, applications
 and portfolios, then the generated files again (the folders' variables.tf / outputs.tf / terraform.tf, each teams.tf,
-the issue form) and environments/base.tfvars.json as it was before the first generate (generate-config keeps that
-copy in .bootstrap/<source>/starter/).
+the issue form).
 
 It deletes local files only: never a state, never anything in SonarQube. It refuses when the environment's state
 holds resources, because their data files would be gone: bin/tofu-state reads the count (this tool runs no OpenTofu
@@ -63,17 +62,12 @@ def generated(cfg: Config, env: str, src: str) -> list[Path]:
 def reset(cfg: Config, env: str, src: str) -> list[str]:
     """Delete it; one line per thing deleted or restored."""
     done = []
-    starter = Workspace.of(cfg, env).starter_base
-    is_source = env == src
-    if is_source and starter.exists():
-        shutil.copyfile(starter, cfg.base_file)
-        done.append(f"restored {cfg.base_file} (as before the first generate)")
-    elif is_source:
-        done.append(f"kept {cfg.base_file}: no starter copy at {starter} - restore it from git if a generate changed it")
     host = Workspace.of(cfg, env).starter_host
     if host.exists():
         shutil.copyfile(host, cfg.environment(env) / ENV_FILE)
         done.append(f"restored {cfg.environment(env) / ENV_FILE} (as before the first generate)")
+    elif env == src:
+        done.append(f"kept {cfg.environment(env) / ENV_FILE}: no starter copy at {host} - restore it from git if a generate changed it")
     for path in generated(cfg, env, src):
         if path.is_dir():
             n = sum(1 for f in path.rglob("*") if f.is_file())
@@ -84,7 +78,7 @@ def reset(cfg: Config, env: str, src: str) -> list[str]:
             done.append(f"deleted {path}")
     repo = Repository(cfg)
     done += [f"regenerated {rel}" for rel in folders.update(repo)]
-    if is_source and issue_form.update(repo):
+    if env == src and issue_form.update(repo):
         done.append(f"regenerated {cfg.issue_form_file}")
     return done
 

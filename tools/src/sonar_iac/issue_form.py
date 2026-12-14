@@ -1,5 +1,5 @@
 """Generate the GitHub issue form (.github/ISSUE_TEMPLATE/sonarqube-project.yml) from the platform data
-(environments/base.tfvars.json + environments/prod) and the module names in data/, so its dropdowns offer only
+(environments/prod/terraform.auto.tfvars.json) and the module names in data/, so its dropdowns offer only
 what exists, and the actions issue_actions.py registers. sonar-iac issue checks a request against the same values.
 
   uv run sonar-iac issue-form           # (re)write the form

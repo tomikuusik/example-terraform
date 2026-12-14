@@ -4,12 +4,12 @@ run "plan" {
   command = plan
 
   assert {
-    condition     = local.sonar_host == "https://sonar-test.acme.example" && local.settings["sonar.core.serverBaseURL"] == "https://sonar-test.acme.example"
-    error_message = "this root's instance, not the base's: ${local.sonar_host}"
+    condition     = var.sonar_host == "https://sonar-test.acme.example" && var.settings["sonar.core.serverBaseURL"] == "https://sonar-test.acme.example"
+    error_message = "this root's instance: ${var.sonar_host}"
   }
   assert {
-    condition     = local.settings["sonar.forceAuthentication"] == "true" && local.permission_template_name == "Default template"
-    error_message = "everything else comes from the base: ${jsonencode(local.settings)}"
+    condition     = var.settings["sonar.forceAuthentication"] == "true" && var.permission_template_name == "Default template"
+    error_message = "its own platform data: ${jsonencode(var.settings)}"
   }
   assert {
     condition     = keys(output.projects_resolved) == keys(local.projects)

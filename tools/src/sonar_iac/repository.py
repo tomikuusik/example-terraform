@@ -195,7 +195,7 @@ class Repository:
         return {f.parent: read_json(f).get("unmanaged", {}) for f in sorted(self.cfg.environments.glob(f"*/{UNMANAGED}"))}
 
     def platform(self, env: str | None = None) -> Json:
-        """The platform data of an environment (the main one by default): the base with its own file over it."""
+        """The platform data of an environment (the main one by default)."""
         return load_platform(self.cfg, env or self.cfg.main_environment)
 
     def unmanaged_rules(self, env: str) -> Json:

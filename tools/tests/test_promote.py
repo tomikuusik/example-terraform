@@ -20,9 +20,10 @@ def entry(name: str) -> dict[str, str]:
 @pytest.fixture
 def root(repo: Path) -> Path:
     """prod and test share data/projects; test holds team t1 on its own; prod's catch-all holds its two keys."""
-    write(repo / "environments/base.tfvars.json", json.dumps({
-        "permission_sets": {"reader": ["user"], "admin": ["admin", "user"], "browse": ["architectureadmin"]},
-        "standard_groups": {"Devs": "reader", "Guests": "browse"}}))
+    for env in ("prod", "test"):
+        write(repo / f"environments/{env}/terraform.auto.tfvars.json", json.dumps({
+            "permission_sets": {"reader": ["user"], "admin": ["admin", "user"], "browse": ["architectureadmin"]},
+            "standard_groups": {"Devs": "reader", "Guests": "browse"}}))
     write(repo / "environments/prod/unmanaged_rules.tf", RULES)
     write(repo / "environments/prod/unmanaged.auto.tfvars.json", json.dumps({"unmanaged": {"k:b": entry("B"), "k:a": entry("A"), "k:z": entry("Z")}}))
     write(repo / "environments/test/terraform.tf", "")

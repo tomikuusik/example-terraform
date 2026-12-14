@@ -20,14 +20,13 @@ def test_collect_platform_data(root: Path) -> None:
     env = root / "environments/prod"
     empty = collect(at(root))
     assert (empty["permission_sets"], empty["alm"], empty["key_pattern"]) == ([], [], r"^[A-Za-z0-9_.:-]+$"), "no tfvars yet: nothing to offer"
-    (env.parent / "base.tfvars.json").write_text(json.dumps({
-        "permission_sets": {"dev": ["user"], "old": ["user"]}, "standard_groups": {"sonar-users": "dev"},
-        "project_key_pattern": r"^[a-z]+:\S+$", "alm": {"gh": {"url": "u", "app_id": "1", "client_id": "c"}}}))
-    (env / "terraform.auto.tfvars.json").write_text(json.dumps({"permission_sets": {"old": None}, "alm": {"gh2": {"managed": False}}}))
+    (env / "terraform.auto.tfvars.json").write_text(json.dumps({
+        "permission_sets": {"dev": ["user"]}, "standard_groups": {"sonar-users": "dev"},
+        "project_key_pattern": r"^[a-z]+:\S+$", "alm": {"gh": {"url": "u", "app_id": "1", "client_id": "c"}, "gh2": {"managed": False}}}))
     d = collect(at(root))
     assert d["teams"] == ["s1"], d["teams"]
     assert (d["permission_sets"], d["standard_groups"], d["alm"], d["key_pattern"]) == (["dev"], ["sonar-users"], ["gh", "gh2"], r"^[a-z]+:\S+$"), \
-        "the environment's file over the base: keys added and removed"
+        "the main environment's file"
     assert "_cleanup" not in build_issue_form(d)
 
 

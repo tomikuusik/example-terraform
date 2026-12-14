@@ -68,11 +68,6 @@ class Config:
     def environments(self) -> Path:
         return self.root / self.environments_dir
 
-    @property
-    def base_file(self) -> Path:
-        """The platform data every environment starts from."""
-        return self.environments / "base.tfvars.json"
-
     def environment(self, name: str) -> Path:
         """An environment's root module."""
         return self.environments / name

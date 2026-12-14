@@ -82,17 +82,16 @@ secret_value() {
 }
 
 require_secrets() {
-  local base own secured alm problems
-  base=$(json_or_empty "$root/environments/base.tfvars.json")
+  local own secured alm problems
   own=$(json_or_empty "$1/terraform.auto.tfvars.json")
   secured=$(secret_value "$1" secured_settings)
   alm=$(secret_value "$1" alm_secrets)
   jq -e 'type == "object"' <<<"$secured" >/dev/null 2>&1 || die "secured_settings is not a JSON object (TF_VAR_secured_settings or secrets.enc.json)"
   jq -e 'type == "object"' <<<"$alm" >/dev/null 2>&1 || die "alm_secrets is not a JSON object (TF_VAR_alm_secrets or secrets.enc.json)"
-  problems=$(jq -nr --argjson b "$base" --argjson e "$own" --slurpfile s <(printf '%s' "$secured") --slurpfile a <(printf '%s' "$alm") '
+  problems=$(jq -nr --argjson e "$own" --slurpfile s <(printf '%s' "$secured") --slurpfile a <(printf '%s' "$alm") '
     $s[0] as $s | $a[0] as $a
-    | ($e.secured_setting_keys // $b.secured_setting_keys // []) as $keys
-    | ((($b.alm // {}) + ($e.alm // {})) | with_entries(select(.value != null and .value.managed != false)) | keys) as $managed
+    | ($e.secured_setting_keys // []) as $keys
+    | (($e.alm // {}) | with_entries(select(.value.managed != false)) | keys) as $managed
     | ($keys - ($s | keys) | map("secured_settings[\"\(.)\"]"))
       + [$managed[] as $k | ("client_secret", "private_key") as $f | select(($a[$k][$f] // "") == "") | "alm_secrets[\"\($k)\"].\($f)"]
     | .[]')

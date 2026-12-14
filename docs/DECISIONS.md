@@ -2,6 +2,17 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-14: no `base.tfvars.json`, no mise tasks for `bin/` (SQ-184, SQ-185, owner)
+
+| Decision | Why |
+|---|---|
+| Owner: `environments/base.tfvars.json` is gone "for now"; each environment's `terraform.auto.tfvars.json` holds its whole platform data, as ordinary root variables. This replaces the base of 2026-11 below. | Simpler roots: no merge, no second layer. The cost, accepted: `prod` and `test` share no platform data, a change is made in each file. |
+| The file stays JSON (`terraform.auto.tfvars.json`), not an HCL `terraform.tfvars`. | `jq` in `bin/tofu-functions.sh` and the Python tools read it, and the bootstrap writes it. |
+| Gone with the merge: `null` removing a key, `new_code_period = { type = "NONE" }` (unset now means not managed), and the unknown-key check. The variables carry the defaults; `sonar_host` is required. | Nothing is left to opt out of. OpenTofu warns, and does not fail, on a key no variable declares. |
+| `base.tf` is `checks.tf`: the prod-host and one-default-gate preconditions. | The file merges nothing any more. |
+| `generate-config` writes the platform data whole into the source's file and keeps its `sonar_host` and URLs when the fetch has none. When `prod` is not the source, `generate-imports` for `prod` copies the source's platform data under what prod's file sets, with prod's own host and URLs. Any other environment's file is copied by hand. | The SQ-168 flow (test first, then prod) needs prod to have platform data; a third environment is rare and its instance differs anyway. |
+| Owner: no mise task wraps a `bin/` script; the docs name the scripts. The `sonar-iac` and bootstrap tasks stay. | The owner runs the OpenTofu scripts directly. `.mise.local.toml` then needs an activated mise shell or `mise exec --`. |
+
 ## 2026-12-10: back in Backstage, docs staying put (SQ-183, owner)
 
 | Decision | Why |

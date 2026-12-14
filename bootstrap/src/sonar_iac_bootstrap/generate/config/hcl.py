@@ -136,18 +136,18 @@ def views(model: dict[str, Json], mods: dict[str, str], layout: Layout) -> dict[
 PLATFORM = '''module "platform" {{
   source = "{source}"
 
-  permission_sets      = local.permission_sets
-  standard_groups      = local.standard_groups
-  settings             = local.settings
-  multi_settings       = local.multi_settings
-  field_settings       = local.field_settings
-  secured_setting_keys = local.secured_setting_keys
-  new_code_period      = local.new_code_period
-  alm                  = local.alm
-  standard_tags        = local.standard_tags
-  project_key_pattern  = local.project_key_pattern
+  permission_sets      = var.permission_sets
+  standard_groups      = var.standard_groups
+  settings             = var.settings
+  multi_settings       = var.multi_settings
+  field_settings       = var.field_settings
+  secured_setting_keys = var.secured_setting_keys
+  new_code_period      = var.new_code_period
+  alm                  = var.alm
+  standard_tags        = var.standard_tags
+  project_key_pattern  = var.project_key_pattern
 
-  permission_template_name = local.permission_template_name
+  permission_template_name = var.permission_template_name
   secured_settings         = var.secured_settings
   alm_secrets              = var.alm_secrets
 }}

@@ -29,7 +29,7 @@ HOST_SETTINGS = ("sonar.core.serverBaseURL", "sonar.lf.logoUrl")
 
 
 def split_host(tfvars: Json) -> tuple[Json, Json]:
-    """(the shared base, the main environment's own values): the instance's host and URL settings belong to one root, not to every root."""
+    """(the rest, the instance's host and URL settings): the host and URLs belong to one root, and are never copied to another."""
     settings = tfvars.get("settings", {})
     mine = {k: tfvars[k] for k in ("sonar_host",) if k in tfvars}
     if own := {k: v for k, v in settings.items() if k in HOST_SETTINGS}:
@@ -40,6 +40,14 @@ def split_host(tfvars: Json) -> tuple[Json, Json]:
     return rest, mine
 
 
+def over(old: Json, values: Json) -> Json:
+    """values over old, the settings merged by key."""
+    out = old | values
+    if "settings" in old or "settings" in values:
+        out["settings"] = old.get("settings", {}) | values.get("settings", {})
+    return out
+
+
 def own_values(snap: Snapshot) -> Json:
     """The instance's host and URL settings, from an environment's own fetch."""
     inst = snap["instance.json"]
@@ -47,16 +55,23 @@ def own_values(snap: Snapshot) -> Json:
     return ({"sonar_host": inst["host"]} if inst.get("host") else {}) | ({"settings": settings} if settings else {})
 
 
-def write_own(cfg: Config, ws: Workspace, env: str, values: Json) -> None:
-    """values (own_values) into env's terraform.auto.tfvars.json, keeping its other keys and settings; the file as it
-    was first is kept in the workspace, for reset."""
+def read_own(cfg: Config, env: str) -> Json:
     own = cfg.environment(env) / ENV_FILE
-    old = json.loads(own.read_text()) if own.exists() else {}
+    return json.loads(own.read_text()) if own.exists() else {}
+
+
+def write_own(cfg: Config, ws: Workspace, env: str, values: Json, whole: bool = False) -> None:
+    """values into env's terraform.auto.tfvars.json, keeping its other keys and settings (whole: only its host and
+    URLs where values has none); the file as it was first is kept in the workspace, for reset."""
+    own = cfg.environment(env) / ENV_FILE
+    old = read_own(cfg, env)
+    if whole:
+        old = split_host(old)[1]
     if own.exists() and not ws.starter_host.exists():
         ws.starter_host.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(own, ws.starter_host)
     own.parent.mkdir(parents=True, exist_ok=True)
-    own.write_text(json.dumps(old | values | {"settings": old.get("settings", {}) | values.get("settings", {})}, indent=2) + "\n")
+    own.write_text(json.dumps(over(old, values), indent=2) + "\n")
 
 
 class Writer:
@@ -65,7 +80,7 @@ class Writer:
         self.fresh = True
 
     def write(self, result: Generated, report: Path, force: bool, env: str | None = None) -> None:
-        """data/ and the platform data; the instance's host and URLs into env's own file (the source; default: the main environment)."""
+        """data/ and the platform data, into env's own file (the source; default: the main environment)."""
         cfg, out, model = self.cfg, self.cfg.root, result.model
         existing = [p for p in cfg.data.rglob("*.tf")]
         files = render(model, self.layout)
@@ -77,18 +92,13 @@ class Writer:
         generated = self.generated()
         for f in sorted({p.relative_to(out).as_posix() for p in existing} - set(files) - set(generated)) if force else []:
             result.report.note("Stale files (not written by this run - delete or keep by hand)", f)
-        base, tfvars = cfg.base_file, result.tfvars
+        source = env or cfg.main_environment
         platform = force or not [f for f in existing if f.name not in GENERATED]
-        if not platform:
-            tfvars = (old := json.loads(base.read_text())) | {"permission_sets": dict(sorted((tfvars["permission_sets"] | old.get("permission_sets", {})).items()))}
-        if base.exists() and not self.ws.starter_base.exists():
-            self.ws.starter_base.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(base, self.ws.starter_base)
-        base.parent.mkdir(parents=True, exist_ok=True)
-        tfvars, host = split_host(tfvars)
-        base.write_text(json.dumps(tfvars, indent=2) + "\n")
-        if platform and host:
-            write_own(cfg, self.ws, env or cfg.main_environment, host)
+        if platform:
+            write_own(cfg, self.ws, source, result.tfvars, whole=True)
+        else:
+            old = read_own(cfg, source).get("permission_sets", {})
+            write_own(cfg, self.ws, source, {"permission_sets": dict(sorted((result.tfvars["permission_sets"] | old).items()))})
         self.record(model, objects, kept, force, platform)
         write_report(result.report, report)
 

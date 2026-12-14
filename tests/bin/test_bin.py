@@ -255,10 +255,9 @@ def test_apply_guards_the_saved_plan(tmp_path: Path, case: str) -> None:
 def test_require_secrets(tmp_path: Path) -> None:
     root = fake_repo(tmp_path)
     envs = root / "environments"
-    (envs / "base.tfvars.json").write_text(json.dumps({
+    (envs / "prod/terraform.auto.tfvars.json").write_text(json.dumps({
         "secured_setting_keys": ["a.secured", "b.secured"],
-        "alm": {"gh": {"url": "u"}, "keyonly": {"managed": False}, "gone": {"url": "u"}}}))
-    (envs / "prod/terraform.auto.tfvars.json").write_text(json.dumps({"alm": {"gh2": {"url": "u"}, "gone": None}}))
+        "alm": {"gh": {"url": "u"}, "keyonly": {"managed": False}, "gh2": {"url": "u"}}}))
     secured = json.dumps({"a.secured": "SECRET-A"})
     r = sourced(root, "require_secrets", {"TF_VAR_secured_settings": secured, "TF_VAR_alm_secrets": json.dumps({"gh": {"client_secret": "SECRET-C"}})})
     assert r.returncode == 2 and r.stderr.endswith(
@@ -267,15 +266,15 @@ def test_require_secrets(tmp_path: Path) -> None:
     assert "SECRET" not in r.stderr, "never a value"
     complete = {"TF_VAR_secured_settings": json.dumps({"a.secured": "1", "b.secured": "2"}),
                 "TF_VAR_alm_secrets": json.dumps({k: {"client_secret": "c", "private_key": "p"} for k in ("gh", "gh2")})}
-    assert sourced(root, "require_secrets", complete).returncode == 0, "key-only and removed integrations need none"
+    assert sourced(root, "require_secrets", complete).returncode == 0, "a key-only integration needs none"
     r = sourced(root, "require_secrets", complete | {"TF_VAR_secured_settings": "not json"})
     assert r.returncode == 2 and "secured_settings is not a JSON object" in r.stderr, r.stderr
     (envs / "prod/secrets.auto.tfvars.json").write_text(json.dumps({"secured_settings": {"a.secured": "1"}}))
     r = sourced(root, "require_secrets", complete)
     assert r.returncode == 2 and 'secured_settings["b.secured"]' in r.stderr, "the decrypted file wins over TF_VAR_*"
     (envs / "prod/secrets.auto.tfvars.json").unlink()
-    (envs / "prod/terraform.auto.tfvars.json").write_text(json.dumps({"secured_setting_keys": [], "alm": {"gh": None, "gone": None}}))
-    assert sourced(root, "require_secrets", {}).returncode == 0, "the environment's own list replaces the base's"
+    (envs / "prod/terraform.auto.tfvars.json").write_text(json.dumps({"secured_setting_keys": [], "alm": {}}))
+    assert sourced(root, "require_secrets", {}).returncode == 0, "nothing listed: nothing needed"
 
 
 def test_decrypt_needs_an_age_key(tmp_path: Path) -> None:
@@ -353,7 +352,7 @@ def test_check_reports_each_failure_and_goes_on(tmp_path: Path) -> None:
     shutil.copy2(BIN / "check", root / "bin/check")
     for env, text in (("prod", "a"), ("test", "b"), ("example", "a")):
         (root / "environments" / env).mkdir(parents=True)
-        (root / "environments" / env / "base.tf").write_text(text)
+        (root / "environments" / env / "checks.tf").write_text(text)
         (root / "environments" / env / "variables.tf").write_text("v")
         (root / "environments" / env / "providers.tf").write_text("p")
     fake = tmp_path / "fake"
@@ -365,7 +364,7 @@ def test_check_reports_each_failure_and_goes_on(tmp_path: Path) -> None:
     r = subprocess.run([str(root / "bin/check"), "hadolint", "same-root-files", "tofu-fmt"], capture_output=True, text=True, env={"PATH": f"{fake}:{os.environ['PATH']}"})
     assert r.returncode == 1 and r.stderr.endswith("failed: hadolint same-root-files\n"), r
     assert r.stdout == ("hadolint         FAILED\n    Dockerfile:1 DL0000 bad\n"
-                        "same-root-files  FAILED\n    environments/test/base.tf differs from environments/prod/base.tf - change every copy\n"
+                        "same-root-files  FAILED\n    environments/test/checks.tf differs from environments/prod/checks.tf - change every copy\n"
                         "tofu-fmt         ok\n"), r.stdout
 
 
@@ -547,7 +546,7 @@ def logging_tool(directory: Path, name: str, body: str = "") -> None:
 
 def test_no_secret_value_reaches_an_argv(tmp_path: Path) -> None:
     root = fake_repo(tmp_path, backend="")
-    (root / "environments/base.tfvars.json").write_text(json.dumps({"secured_setting_keys": ["a.secured"]}))
+    (root / "environments/prod/terraform.auto.tfvars.json").write_text(json.dumps({"secured_setting_keys": ["a.secured"]}))
     real_jq = shutil.which("jq", path=real_bins())
     assert real_jq
     fake = tmp_path / "fake"

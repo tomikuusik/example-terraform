@@ -6,11 +6,11 @@ The root module of the test instance: a second SonarQube that runs the same `dat
 | What | Where |
 |---|---|
 | The data (gates, profiles, projects, views) | `data/`, shared: `main.tf` calls the same folders as `main`'s, `teams.tf` every `data/projects/<team>` |
-| Where this instance differs from the platform data | `terraform.auto.tfvars.json`, over `../base.tfvars.json`: its URL (`sonar_host`, required, and `sonar.core.serverBaseURL`), and whatever else differs (`sonar.auth.*`, `secured_setting_keys`, `alm`) |
+| Its platform data | `terraform.auto.tfvars.json`, whole: its URL (`sonar_host`, required, and `sonar.core.serverBaseURL`) and every other value; nothing is shared with `prod`'s file, so a change is made in both |
 | Projects only this instance has | `projects/<team>/`, called from `teams.tf` (`mise run folders`) |
 | Views (applications, portfolios) only this instance manages yet | `applications/`, `portfolios/`, called from `teams.tf`; `mise run project:promote -- test --view <key>` moves one to `data/` |
 | Its state | Its own backend workspace (`terraform.tf`) |
-| Its test | `tests/test.tftest.hcl`: the same `data/` as `prod`, the committed `base.tfvars.json` with this root's `terraform.auto.tfvars.json` over it, against a mock provider (`bin/check tofu-test`) |
+| Its test | `tests/test.tftest.hcl`: the same `data/` as `prod`, this root's `terraform.auto.tfvars.json`, against a mock provider (`bin/check tofu-test`) |
 | Its secrets | The GitHub Environments `test` and `test-plan`, or `secrets.enc.json` here; on a machine `SONAR_TOKEN_TEST` (and `SONAR_HOST_TEST` for the bootstrap) in `.mise.local.toml`, else `SONAR_TOKEN` |
 
 ## Run OpenTofu
@@ -33,5 +33,5 @@ Apply `imports.tf` once, then delete it.
 
 ## Files
 
-As in [environments/prod](../prod/README.md#files). `base.tf` and `variables.tf` are the same in every root, `unmanaged.tf` in
+As in [environments/prod](../prod/README.md#files). `checks.tf` and `variables.tf` are the same in every root, `unmanaged.tf` in
 every root with a `teams.tf`; `teams.tf` is generated here too, because this root has one (`mise run folders`).

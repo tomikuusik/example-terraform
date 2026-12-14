@@ -11,7 +11,7 @@ CHECKS=(
   "shellcheck:bin/, tools/bin/, bootstrap/*.sh"
   "actionlint:the workflows"
   "hadolint:the Dockerfile"
-  "same-root-files:environments/*/base.tf, variables.tf, providers.tf, and main.tf, outputs.tf, unmanaged.tf of roots with a teams.tf, are the same as environments/prod's"
+  "same-root-files:environments/*/checks.tf, variables.tf, providers.tf, and main.tf, outputs.tf, unmanaged.tf of roots with a teams.tf, are the same as environments/prod's"
   "tf-file-layout:modules/* and environments/* have main.tf, variables.tf, outputs.tf, terraform.tf; only environments have providers.tf"
   "tofu-fmt:tofu fmt -check -recursive"
   "tofu-validate:tofu validate of every environments/<env> (no backend, no SonarQube, no token)"
@@ -30,7 +30,7 @@ check_tofu_fmt() { tofu fmt -check -recursive; }
 check_same_root_files() {
   local d f rc=0 shared
   for d in environments/*/; do
-    shared=(base variables providers)
+    shared=(checks variables providers)
     [[ ! -f ${d}teams.tf ]] || shared+=(main outputs unmanaged)
     for f in "${shared[@]}"; do
       cmp -s "$d$f.tf" "environments/prod/$f.tf" || { echo "$d$f.tf differs from environments/prod/$f.tf - change every copy"; rc=1; }

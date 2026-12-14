@@ -1,3 +1,3 @@
 provider "sonarqube" {
-  host = local.sonar_host
+  host = var.sonar_host
 }

@@ -38,7 +38,7 @@ def test_test_as_the_source_writes_data_and_its_own_folders(root: Path, snap: Js
         run(root, "generate-imports", "--env", "prod")
 
     run(root, "generate-config")
-    assert (root / "data/quality_gates/strict_gate.tf").exists() and (root / "environments/base.tfvars.json").exists()
+    assert (root / "data/quality_gates/strict_gate.tf").exists() and (root / "environments/test/terraform.auto.tfvars.json").exists()
     assert (root / "environments/test/projects/s42/org_one.tf").exists() and not list((root / "data/projects").glob("*/*.tf")), \
         "the source's projects go to its own folders, never data/projects"
     assert json.loads((root / "environments/test/terraform.auto.tfvars.json").read_text())["sonar_host"] == "https://sq.internal:9000", "its own host"
@@ -82,7 +82,7 @@ def test_reset_of_the_source_resets_data(root: Path) -> None:
 
 
 def test_prod_after_test_gets_its_own_host_and_keeps_its_other_values(root: Path, snap: Json) -> None:
-    """SQ-168: prod is not the source: its generate writes its own host and URLs, from its own fetch."""
+    """SQ-168, SQ-185: prod is not the source: its generate writes the source's platform data, its own values over it, and its own host and URLs from its own fetch."""
     inst = snap["instance.json"] | {"host": "https://prod.internal",
                                     "settings": [{"key": "sonar.core.serverBaseURL", "value": "https://sq.prod.example"}, {"key": "sonar.a", "value": "2"}]}
     (Workspace.of(Config(root=root), "prod").snapshot / "instance.json").write_text(json.dumps(inst))
@@ -91,8 +91,11 @@ def test_prod_after_test_gets_its_own_host_and_keeps_its_other_values(root: Path
     own.write_text(json.dumps(before))
     run(root, "generate-config")
     run(root, "generate-imports", "--env", "prod")
-    assert json.loads(own.read_text()) == {"standard_tags": ["a"], "sonar_host": "https://prod.internal",
-                                           "settings": {"sonar.lf.logoUrl": "https://logo", "sonar.x": "1", "sonar.core.serverBaseURL": "https://sq.prod.example"}}
+    after, test = json.loads(own.read_text()), json.loads((root / "environments/test/terraform.auto.tfvars.json").read_text())
+    assert (after["standard_tags"], after["sonar_host"]) == (["a"], "https://prod.internal"), "its own values and host"
+    assert after["settings"] == {k: v for k, v in test["settings"].items() if k != "sonar.core.serverBaseURL"} | {
+        "sonar.lf.logoUrl": "https://logo", "sonar.x": "1", "sonar.core.serverBaseURL": "https://sq.prod.example"}, "the source's settings but its URL"
+    assert after["permission_sets"] == test["permission_sets"], "the source's platform data"
     assert json.loads((root / "environments/test/terraform.auto.tfvars.json").read_text())["sonar_host"] == "https://sq.internal:9000", "test keeps its own"
     run(root, "reset", "prod", "--force")
     assert json.loads(own.read_text()) == before, "reset puts prod's file back"

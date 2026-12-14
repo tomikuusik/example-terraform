@@ -99,7 +99,7 @@ Open `.reports/prod/plan.csv` and filter the `change` column. For another enviro
 | Command (`sonar-iac …`) or module | Task | Reads | Writes |
 |---|---|---|---|
 | `folders` | `mise run folders` (`--check` in `bin/check`) | The object files of each data folder and of `environments/<env>/projects/<team>`, `applications/`, `portfolios/` | Each folder's `variables.tf`, `outputs.tf`, `terraform.tf`; `teams.tf` of `environments/prod` and of every environment that has one, such as `test` (one `module "team_<folder>"` per `data/projects` folder and per folder of the root's own `projects/`, a team in both fails; `module "own_applications"` and `"own_portfolios"` for the root's own view folders). A key a root holds in its `unmanaged.auto.tfvars.json` and defines in a team folder it runs leaves the map, and its moves out of the catch-all are appended to the root's `moved_unmanaged.tf` (see [`project:promote`](#projectpromote) for what moves); a move from a key that is in the map again is dropped |
-| `issue-form` | `mise run issue-form` (`--check` in `bin/check`) | `permission_sets`, `project_key_pattern` in the platform data (`environments/base.tfvars.json` + `environments/prod`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
+| `issue-form` | `mise run issue-form` (`--check` in `bin/check`) | `permission_sets`, `project_key_pattern` in the platform data (`environments/prod/terraform.auto.tfvars.json`), the module names in `data/` (gates, profiles by language, teams) | `.github/ISSUE_TEMPLATE/sonarqube-project.yml`; `--check` also fails on a file under `data/` OpenTofu doesn't read |
 | `issue` | `tools/bin/issue-request` (`issue-to-pr.yml`) | The issue's body (`$ISSUE_BODY`) read with the committed form, or its answers as JSON (`$ISSUE_JSON`) | See [`issue`](#issue). With `--pull-request DIR`, the pull request's `title` and `body.md`. |
 | `rename` | `mise run project:rename -- OLD NEW` | The project file, `data/applications/`, `data/portfolios/`, each environment's `project_key_pattern` | The renamed file and module, the views listing the key, a `moved` block in the team folder's `moved.tf` |
 | `promote` | `mise run project:promote -- ENV TEAM`, `-- ENV --view KEY` | `environments/ENV/projects/TEAM`, every `environments/*/unmanaged.auto.tfvars.json`, each root's `unmanaged_rules.tf` and platform data | See [`project:promote`](#projectpromote). |
@@ -112,7 +112,7 @@ Open `.reports/prod/plan.csv` and filter the `change` column. For another enviro
 | `repository.py` | — | — | The objects every tool works through: `Repository` (the configured paths, the environments and their platform data, the environments' `moved` blocks), `ProjectStore` (find, read, write, new, move, delete a project file) and `TeamFolder` (`_team.tf`, the folder's files and names) |
 | `issue_actions.py` | — | — | The issue form's actions, one handler class each, in a registry: the form lists them and `issue` runs them |
 | `projects.py` | — | — | A project file as a value: read and write its block, edit its maps, lists and tags over its team's values (`local.team`), the text of `_team.tf`, of applications and portfolios that list a project, of `moved` blocks |
-| `platform.py` | — | — | Read an environment's platform data: `environments/base.tfvars.json` with its `terraform.auto.tfvars.json` over it, merged as `base.tf` does. List the environments CI applies (every root but `example`). |
+| `platform.py` | — | — | Read an environment's platform data: its `terraform.auto.tfvars.json`. List the environments CI applies (every root but `example`). |
 | `hcl.py` | — | — | Read HCL (python-hcl2): literal values with template escapes undone; for editing, references kept as `Ref` and `merge` / `concat` with `local.team` as `Team`. Write strings, values and blocks in `tofu fmt` form. |
 
 Every report in `.reports/` also gets a copy in `.reports/history/`.
@@ -163,7 +163,7 @@ use `move`.
   and chains blocks with the same target: A → B, B → C, C → B leaves A → C, C → B.
 
 It refuses an unknown old key, an existing new key or file name, and a key outside `project_key_pattern` of
-any environment CI applies (`environments/base.tfvars.json` + `environments/<env>`; not `example`), from the
+any environment CI applies (`environments/<env>/terraform.auto.tfvars.json`; not `example`), from the
 command line and from the issue form.
 
 ### `project:promote`

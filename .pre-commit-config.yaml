@@ -44,11 +44,11 @@ repos:
         pass_filenames: false
         files: ^(Dockerfile|\.hadolint\.yaml)$
       - id: same-root-files
-        name: environments/*/base.tf, variables.tf the same as environments/prod's
+        name: environments/*/checks.tf, variables.tf the same as environments/prod's
         language: system
         entry: bin/check same-root-files
         pass_filenames: false
-        files: ^environments/[^/]+/(base|variables)\.tf$
+        files: ^environments/[^/]+/(checks|variables)\.tf$
       - id: tf-file-layout
         name: modules/*, environments/* have main.tf, variables.tf, outputs.tf, terraform.tf (no versions.tf); environments/* also providers.tf, modules/* none
         language: system

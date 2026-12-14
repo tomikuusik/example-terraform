@@ -1,6 +1,6 @@
 """sonar-iac-bootstrap: bootstrap this repository from an existing SonarQube (+ GitHub custom properties).
 STRICTLY READ-ONLY: SonarQube and GitHub are only read (GET), OpenTofu is never run. The commands write local files
-only (.bootstrap/<env>/, data/, the issue form, environments/base.tfvars.json, environments/<env>/imports.tf and
+only (.bootstrap/<env>/, data/, the issue form, the source's terraform.auto.tfvars.json, environments/<env>/imports.tf and
 unmanaged.auto.tfvars.json, environments/<env>/projects/ with INTO). Plans
 and applies are yours.
 

@@ -14,7 +14,7 @@ age = "1.3.2"
 includes = ["bootstrap/tasks.toml"]
 
 [tasks.issue-form]
-description = "Regenerate the issue form dropdowns from the platform data (environments/base.tfvars.json + environments/prod) and the module names in data/"
+description = "Regenerate the issue form dropdowns from the platform data (environments/prod/terraform.auto.tfvars.json) and the module names in data/"
 run = "uv run sonar-iac issue-form"
 
 [tasks.folders]

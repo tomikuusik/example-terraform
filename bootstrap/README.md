@@ -83,7 +83,7 @@ conflicts, and the projects without a match. If too few projects match, adjust
 mise run bootstrap -- generate
 ```
 
-The step writes `data/`, the issue form, `environments/base.tfvars.json` (the platform data)
+The step writes `data/`, the issue form, `environments/prod/terraform.auto.tfvars.json` (the platform data)
 and `environments/prod/imports.tf`. It prints what the first plan must show, for example
 `2262 import, 4006 idempotent, 0 new`.
 
@@ -94,7 +94,7 @@ To generate again after a change, add `FORCE=1`: without it, `generate` keeps ev
 and writes only the rest ([Onboard step by step](#onboard-step-by-step)).
 
 Delete the example environment: `git rm -r environments/example`. It shows every environment option against
-the starter data, and its test in `bin/check` fails once `data/` and `environments/base.tfvars.json` hold
+the starter data, and its test in `bin/check` fails once `data/` holds
 your instance. To add an environment later, copy `environments/prod`.
 
 ### 5. Plan
@@ -156,7 +156,7 @@ a time, name what each run adds in `ONBOARD`:
 What a run without `FORCE=1` does:
 
 - It keeps every file that exists, and writes only what is missing: the projects it adds, their folders, and any
-  gate or profile that is new in SonarQube. `environments/base.tfvars.json` gets only the permission sets the
+  gate or profile that is new in SonarQube. The source's `terraform.auto.tfvars.json` gets only the permission sets the
   new projects use.
 - `imports.tf` holds the imports of every object onboarded so far, earlier runs included (`written.json` and
   `model.json` add up; `FORCE=1` or `reset` starts over).
@@ -165,7 +165,7 @@ What a run without `FORCE=1` does:
 - An application or portfolio waits until all its projects are onboarded: "Views waiting for projects" in
   `config.md`.
 - Without `ONBOARD`, a run adds every project not onboarded yet.
-- A run counts as onboarded once `data/` has an object file (the starter `base.tfvars.json` is example data).
+- A run counts as onboarded once `data/` has an object file (the starter `terraform.auto.tfvars.json` is example data).
   After an `ONBOARD=none` run on an instance with no gate and no profile, the next run writes the platform and its
   imports again; OpenTofu skips the imports of what is in the state.
 
@@ -192,8 +192,8 @@ mise run bootstrap -- all test       # or the steps: fetch test, generate test
 
 The addresses come from the model of the source's last `generate` (`.bootstrap/<source>/derived/model.json`): only
 the objects whose file is in `data/`,
-the lookups from the environment's own raw data, and the platform data is the base with the environment's
-`terraform.auto.tfvars.json` over it. So bootstrap the source first, and the other environment before you edit the data
+the lookups from the environment's own raw data, and the platform data is the environment's own
+`terraform.auto.tfvars.json`: copy the source's file to it first and set its `sonar_host` and URLs (`generate` does that itself only for `prod` when the source is another environment). So bootstrap the source first, and the other environment before you edit the data
 by hand. In `imports.csv`, `new` is what the data describes and that instance lacks: the apply creates it. What
 only that instance has is not adopted; `mise run cleanup:candidates -- --usage <file from tools/bin/sonar-usage <env>>`
 lists its projects without a file.
@@ -263,8 +263,8 @@ platform on `test` before prod, make test the source in `bootstrap/bootstrap.yam
 source_environment: test
 ```
 
-1. Bootstrap test: its fetch reads GitHub too, and `generate` writes `data/` (the platform data, gates, profiles),
-   test's own host and URLs into `environments/test/terraform.auto.tfvars.json`, and test's projects into its own
+1. Bootstrap test: its fetch reads GitHub too, and `generate` writes `data/` (gates, profiles),
+   the platform data into `environments/test/terraform.auto.tfvars.json`, and test's projects into its own
    team folders `environments/test/projects/<team>/`, never `data/projects`. `ONBOARD` limits which projects a run
    adds.
 
@@ -297,8 +297,9 @@ source_environment: test
    bin/tofu-plan prod
    ```
 
-   `generate` also writes prod's own `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl`, from prod's
-   fetch, into that file and keeps its other keys. Without test's bootstrap it stops and says to bootstrap test first. Test and prod run copies of one database,
+   `generate` also writes test's platform data into `environments/prod/terraform.auto.tfvars.json`, under what that file
+   already sets, with prod's own `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl`, from prod's
+   fetch. Without test's bootstrap it stops and says to bootstrap test first. Test and prod run copies of one database,
    so there is no difference report: the first prod plan shows any drift; review it, apply, delete `imports.tf`.
    A project only on prod stays in prod's catch-all.
 3. Promote team by team: `mise run project:promote -- test <team>`, as in step 4 of
@@ -324,7 +325,7 @@ mise run bootstrap:reset -- test          # another environment
 | Environment | Deleted |
 |---|---|
 | Every one | `environments/<env>/imports.tf`, `environments/<env>/unmanaged.auto.tfvars.json`, every team folder of `environments/<env>/projects`, `.bootstrap/<env>/`, `.reports/<env>/`. `environments/<env>/terraform.auto.tfvars.json` is put back as it was before the bootstrap wrote its host (the source, or prod after test). |
-| The source (`prod` by default) also | Every team folder of `data/projects` and every object file of the other data folders. The generated files are written again for the empty data (the folders' files, each `teams.tf`, the issue form), and `environments/base.tfvars.json` and the source's `terraform.auto.tfvars.json` are put back as they were before the first `generate` (`generate` keeps those copies in `.bootstrap/<source>/starter/`; without the copy the file is kept and the command says so). |
+| The source (`prod` by default) also | Every team folder of `data/projects` and every object file of the other data folders. The generated files are written again for the empty data (the folders' files, each `teams.tf`, the issue form), and the source's `terraform.auto.tfvars.json` is put back as it was before the first `generate` (`generate` keeps that copy in `.bootstrap/<source>/starter/`; without the copy the file is kept and the command says so). |
 
 It prints each thing it deleted or restored. It deletes local files only: never a state, never anything in
 SonarQube. Hand-written data files go too, so commit or copy what you want to keep. It leaves `main.tf`,
@@ -437,7 +438,7 @@ project of the snapshot doesn't get exactly one file. After a refactor, compare 
 
 ### Manage the GitHub integration and bindings
 
-With `manage_alm: false` (the default), `alm` in `environments/base.tfvars.json` holds each GitHub integration key-only
+With `manage_alm: false` (the default), `alm` in the source's `terraform.auto.tfvars.json` holds each GitHub integration key-only
 (`managed = false`): OpenTofu never creates, changes or deletes it, and `config.md` lists it under "Not
 managed". The bindings are managed anyway: every project bound to GitHub gets a `binding` in its own file
 (never in `_team.tf`), imported by `imports.tf`. To manage the integration too:
@@ -454,7 +455,7 @@ managed". The bindings are managed anyway: every project bound to GitHub gets a 
    FORCE=1 mise run bootstrap -- generate
    ```
 
-   `alm` in `environments/base.tfvars.json` now holds each GitHub integration's key with its `url`, `app_id` and
+   `alm` in the source's `terraform.auto.tfvars.json` now holds each GitHub integration's key with its `url`, `app_id` and
    `client_id`.
 
 3. Expect `generate` to exit with `CONFLICT - exist in SonarQube but cannot be imported`, naming
@@ -462,7 +463,7 @@ managed". The bindings are managed anyway: every project bound to GitHub gets a 
    issue form and `imports.tf` are already written; only the cleanup CSVs of `generate.cleanup` are skipped.
    Any other address in that list is a real problem.
 
-4. Set the secrets, one entry per key in `alm` in `environments/base.tfvars.json`. The key is case-sensitive. To list the keys, run
+4. Set the secrets, one entry per key in `alm` in the source's `terraform.auto.tfvars.json`. The key is case-sensitive. To list the keys, run
    `jq -r '.github[].key' .bootstrap/prod/raw/sonarqube/alm.json`.
 
    ```toml
@@ -517,7 +518,7 @@ creates.
 3. In `config.md`, check "Bindings added from the match". Projects with a conflict never get one, and an
    existing binding is never replaced.
 
-If SonarQube has no GitHub integration, `alm` in `environments/base.tfvars.json` stays empty and no binding is added. Add the
+If SonarQube has no GitHub integration, `alm` in the source's `terraform.auto.tfvars.json` stays empty and no binding is added. Add the
 integration to `alm` there by hand (see
 [Add the GitHub integration](../README.md#add-the-github-integration)), set `matched_binding_alm` to its key, and generate
 again.
@@ -749,7 +750,7 @@ each other only through files.
 | `fetch-github` | `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`. A repository list the token can't read only warns. | `.bootstrap/<source>/raw/github/<org>.json`, `.bootstrap/<source>/raw/github_repos/<org>.json` |
 | `transform-properties` | `.bootstrap/<source>/raw/github/` | `.bootstrap/<source>/derived/github_properties.json` (`<org>:<repo>` to `sof_code`, `service_id`) |
 | `transform-match` | Raw SonarQube projects, GitHub properties | `.bootstrap/<source>/derived/project_properties.json`, `.bootstrap/<source>/reports/match.md` |
-| `generate-config` | The source's raw SonarQube data, project properties, settings | `data/`, `environments/<source>/terraform.auto.tfvars.json` (`sonar_host` from `SONAR_HOST`, `sonar.core.serverBaseURL`, `sonar.lf.logoUrl`; other keys there are kept), `environments/base.tfvars.json` (the other platform data, one variable each: `permission_template_name`, `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `settings`, `multi_settings`, `field_settings`, `secured_setting_keys`, `new_code_period`, `alm`), `environments/prod/main.tf` and `outputs.tf`, and the files `sonar-iac folders` generates (each folder's `variables.tf`, `outputs.tf`, `terraform.tf`, `environments/prod/teams.tf`), `.bootstrap/<source>/derived/model.json` (what the data files were written from), `.bootstrap/<source>/reports/config.md`. With a source other than `prod` (`source_environment: test`): `data/` without projects (as `ONBOARD=none`: a view only once its projects are all in `data/projects`), then the source's projects into its own team folders, as `--into`; never `data/projects` |
+| `generate-config` | The source's raw SonarQube data, project properties, settings | `data/`, `environments/<source>/terraform.auto.tfvars.json` (the platform data, written whole, one variable each: `sonar_host` from `SONAR_HOST` (kept when the fetch has none), `permission_template_name`, `permission_sets`, `standard_groups`, `standard_tags`, `project_key_pattern`, `settings`, `multi_settings`, `field_settings`, `secured_setting_keys`, `new_code_period`, `alm`), `environments/prod/main.tf` and `outputs.tf`, and the files `sonar-iac folders` generates (each folder's `variables.tf`, `outputs.tf`, `terraform.tf`, `environments/prod/teams.tf`), `.bootstrap/<source>/derived/model.json` (what the data files were written from), `.bootstrap/<source>/reports/config.md`. With a source other than `prod` (`source_environment: test`): `data/` without projects (as `ONBOARD=none`: a view only once its projects are all in `data/projects`), then the source's projects into its own team folders, as `--into`; never `data/projects` |
 | `generate-config --into <env>` | The environment's raw SonarQube data, the source's project properties, settings, the gates, profiles and projects of `data/` | `environments/<env>/projects/<team>/` (the projects `data/projects` does not define; a project whose team is in `data/projects`, or that names a gate or profile `data/` lacks, is reported, not written) and their generated files, `.bootstrap/<env>/derived/model.json` and `written.json`, `.bootstrap/<env>/reports/config.md` |
 | `generate-imports` | `.bootstrap/<source>/derived/model.json`, the platform data and raw SonarQube data. For the source, what its runs wrote; for another environment, every object of that model whose file is in `data/`, and its own `.bootstrap/<env>/derived/model.json` (from `--into`). No plan. | `environments/<env>/imports.tf`, `.bootstrap/<env>/reports/imports.csv`; for `prod` when it is not the source, its own `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl` from its fetch into `environments/prod/terraform.auto.tfvars.json` (other keys kept) |
 | `generate-unmanaged` | The environment's raw SonarQube data, `data/projects`, `environments/<env>/projects` | `environments/<env>/unmanaged.auto.tfvars.json`: the catch-all map, each fetched project no data file defines, with its `name` and `visibility`; keys sorted |
@@ -781,18 +782,18 @@ or a value of the wrong type, stops the step with the key and the file named.
 | `github.match.ignore_case` | `true` | Case-insensitive repository name match. |
 | `github.match.key_patterns` | `<org>:<repo>`, `FOO:<repo>` / `FOO_<repo>`, `<repo>` | Regexes on the project key, tried in order. Group `repo` is the repository name; optional group `org` must equal the org. |
 | `cleanup_after_days` | `180` | Projects without an analysis for this long before the fetch, or never analyzed, go to `data/projects/_cleanup/`. |
-| `project_key_pattern` | `^[A-Za-z0-9_.:-]+$` | Written to `project_key_pattern` in `environments/base.tfvars.json`. Existing keys can't change by importing, so the default is SonarQube's own key rule, which every key it created matches (an old instance may have others: then `^\S+$`). |
-| `permission_set_names` | `admin`, `developer`, `reader`, `scanner` | Name for a set of permissions. Other combinations get `set-<permissions>` in `permission_sets` of `environments/base.tfvars.json`; rename them there freely. |
+| `project_key_pattern` | `^[A-Za-z0-9_.:-]+$` | Written to `project_key_pattern` in the source's `terraform.auto.tfvars.json`. Existing keys can't change by importing, so the default is SonarQube's own key rule, which every key it created matches (an old instance may have others: then `^\S+$`). |
+| `permission_set_names` | `admin`, `developer`, `reader`, `scanner` | Name for a set of permissions. Other combinations get `set-<permissions>` in `permission_sets` of the source's `terraform.auto.tfvars.json`; rename them there freely. |
 | `ignore_groups` | `[Anyone]` | Groups never managed. `Anyone` can't hold permissions on a private project, and on a public one it is implicit. |
 | `standard_tags` | `[]` | Tags every project must carry. |
 | `factor_team_defaults` | `true` | Values shared by every project of an `s<service_id>` folder go to its `_team.tf` (`local.team`), and each project names them. |
 | `min_projects_for_team_defaults` | `2` | Fewest projects a folder needs for a `_team.tf`. |
-| `manage_alm` | `false` | `false` writes the GitHub integrations key-only (`managed = false`) to `alm` in `environments/base.tfvars.json`; `true` writes each key with its `url`, `app_id`, `client_id`, to be managed. GitHub bindings are written to project files either way. |
+| `manage_alm` | `false` | `false` writes the GitHub integrations key-only (`managed = false`) to `alm` in the source's `terraform.auto.tfvars.json`; `true` writes each key with its `url`, `app_id`, `client_id`, to be managed. GitHub bindings are written to project files either way. |
 | `manage_profile_rules` | `true` | `false` leaves the rules of quality profiles unmanaged (SQ-178): `fetch` does not ask `rules/search` or `rules/show` (faster, and no rule-data errors), and `generate` writes each profile with its name, parent, default flag and editors but no `activate` / `deactivate`, even when the raw data has `active_rules` from an earlier fetch. No rule activation or deactivation is planned or imported. To turn it on later, set `true`, run `fetch`, then `FORCE=1 … generate`. |
 | `add_matched_bindings` | `false` | `true` writes each `suggested_binding` (a project without a binding that the key patterns matched to exactly one repository) as a real binding, so the next plan creates it. An existing binding is never replaced; a conflict gets none. |
 | `matched_binding_alm` | empty | Integration key for those bindings. Empty: the only GitHub integration in SonarQube. |
 | `follow_standard_permissions` | `false` | `true` gives projects whose standard groups differ the standard permissions on the next apply. See [Project permissions and the standard](#project-permissions-and-the-standard). |
-| `skip_settings` | `sonar.core.id`, `sonar.core.startTime` | Global settings never managed: not written to `settings`, `multi_settings`, `field_settings` in `environments/base.tfvars.json`, nor, for a `.secured` key, to `secured_setting_keys` (no `TF_VAR_secured_settings` value needed; SonarQube keeps the stored one). |
+| `skip_settings` | `sonar.core.id`, `sonar.core.startTime` | Global settings never managed: not written to `settings`, `multi_settings`, `field_settings` in the source's `terraform.auto.tfvars.json`, nor, for a `.secured` key, to `secured_setting_keys` (no `TF_VAR_secured_settings` value needed; SonarQube keeps the stored one). |
 
 Environment variables of the steps (each also a flag: `--settings`, `--into`, `--onboard`, `--force`, `--no-github`, `--skip-existing`):
 
@@ -1045,7 +1046,7 @@ SonarQube and GitHub are only read. The SonarQube client (`lib/sonar.py`) uses `
 every HTTP method except GET and HEAD (`tests/lib/test_sonar.py` checks it). GitHub is read with
 `gh api --method GET` and no request body (`tests/fetch/test_github.py` checks the command). No script runs `tofu`;
 `moved` only reads a plan JSON you produced. The only writes are local files: `.bootstrap/`,
-`data/`, `environments/base.tfvars.json`, `imports.tf`, `moved.tf`,
+`data/`, `terraform.auto.tfvars.json`, `imports.tf`, `moved.tf`,
 `moved_imports.tf`, and, through `sonar-iac issue-form`, the issue form.
 
 ### How projects are matched to repositories
@@ -1061,7 +1062,7 @@ sections in `match.md`, and the `data/projects/_conflict/` folder.
 ### Project permissions and the standard
 
 `generate` takes the standard groups from the default permission template (`standard_groups` in
-`environments/base.tfvars.json`). A project whose standard groups have exactly those permissions gets nothing written
+the source's `terraform.auto.tfvars.json`). A project whose standard groups have exactly those permissions gets nothing written
 for them: the stack adds them to every project, so changing `standard_groups` changes all those projects at
 once.
 

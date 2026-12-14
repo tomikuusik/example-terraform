@@ -63,11 +63,11 @@ def test_key_patterns(tmp_path: Path) -> None:
     for env in ("prod", "live", "example"):
         (tmp_path / f"environments/{env}").mkdir(parents=True)
         (tmp_path / f"environments/{env}/terraform.tf").write_text("")
-    (tmp_path / "environments/base.tfvars.json").write_text('{"project_key_pattern": "^b$"}')
+    (tmp_path / "environments/prod/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^b$"}')
     (tmp_path / "environments/live/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^p$"}')
     (tmp_path / "environments/example/terraform.auto.tfvars.json").write_text('{"project_key_pattern": "^e$"}')
-    assert at(tmp_path).key_patterns() == {"prod": "^b$", "live": "^p$"}, "base, an environment's own over it, example skipped"
-    (tmp_path / "environments/base.tfvars.json").unlink()
+    assert at(tmp_path).key_patterns() == {"prod": "^b$", "live": "^p$"}, "each environment's own, example skipped"
+    (tmp_path / "environments/prod/terraform.auto.tfvars.json").unlink()
     assert at(tmp_path).key_patterns()["prod"] == "^[A-Za-z0-9_.:-]+$", "the roots' default"
 
 

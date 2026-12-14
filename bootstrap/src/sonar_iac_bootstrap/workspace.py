@@ -52,13 +52,8 @@ class Workspace:
         return self.dir / "derived/written.json"
 
     @property
-    def starter_base(self) -> Path:
-        """The platform data as it was before the first generate-config: what `reset` puts back."""
-        return self.dir / "starter/base.tfvars.json"
-
-    @property
     def starter_host(self) -> Path:
-        """The source environment's own file as it was before the first generate-config (it holds the instance's host)."""
+        """The environment's terraform.auto.tfvars.json as it was before the bootstrap first wrote it: what `reset` puts back."""
         return self.dir / "starter/main.auto.tfvars.json"
 
     @property

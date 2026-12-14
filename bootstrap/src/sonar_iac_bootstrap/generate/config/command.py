@@ -1,5 +1,5 @@
 """Generate the data files (data/) from the raw SonarQube data, plus the
-platform data (environments/base.tfvars.json, the roots' variables). Offline - no SonarQube access.
+platform data (the source's terraform.auto.tfvars.json, its root's variables). Offline - no SonarQube access.
 
   uv run sonar-iac-bootstrap generate-config
 
@@ -35,6 +35,7 @@ from pathlib import Path
 
 from sonar_iac.command import Command
 from sonar_iac.config import Config
+from sonar_iac.platform import ENV_FILE
 from sonar_iac.repository import ProjectStore
 from sonar_iac_bootstrap.generate.config.onboarding import Onboarding
 from sonar_iac_bootstrap.generate.config.run import Generator
@@ -87,7 +88,7 @@ def run(args: argparse.Namespace, cfg: Config) -> None:
     n_projects = sum(1 for k in written["paths"] if k.startswith("data/projects/"))
     n_props = sum(1 for x in snap["projects.json"] if x["key"] in properties)
     print(f"recorded {len(written['paths'])} objects ({n_projects} projects; {len(onboarding.onboarded)} were on disk; {n_props} in SonarQube have GitHub "
-          f"properties) under {store.dir.parent if own else cfg.data}, platform data {'written' if written['platform'] else 'kept'}: {cfg.base_file}")
+          f"properties) under {store.dir.parent if own else cfg.data}, platform data {'written' if written['platform'] else 'kept'}: {cfg.environment(src) / ENV_FILE}")
     for section, items in sorted(result.report.sections.items()):
         print(f"  {section}: {len(items)}")
     print(f"Read {report} before planning.")

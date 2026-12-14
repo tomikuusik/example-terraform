@@ -138,9 +138,8 @@ def test_write_hcl(snap: Json, props: Json, tmp_path: Path) -> None:
     conv, cfg = Generated(model, tfvars, report), Config(root=tmp_path)
     Writer(cfg, Workspace.of(cfg)).write(conv, tmp_path / "r.md", force=False)
     read = lambda rel: (tmp_path / rel).read_text()
-    base, host = json.loads(read("environments/base.tfvars.json")), json.loads(read("environments/prod/terraform.auto.tfvars.json"))
-    assert host == {"sonar_host": "https://sq.internal:9000", "settings": {"sonar.core.serverBaseURL": "https://sq.acme.example"}}, "SQ-141: the host and URLs are prod's own"
-    assert "sonar_host" not in base and "sonar.core.serverBaseURL" not in base["settings"] and base["settings"] | host["settings"] == tfvars["settings"], base
+    own = json.loads(read("environments/prod/terraform.auto.tfvars.json"))
+    assert own == tfvars and own["sonar_host"] == "https://sq.internal:9000" and own["settings"]["sonar.core.serverBaseURL"] == "https://sq.acme.example", "SQ-185: the whole platform data, host and URLs included, in the source's own file"
     assert not list(tmp_path.rglob("*.yaml")), "SQ-75: HCL only"
     gate = read("data/quality_gates/strict_gate.tf")
     assert gate.startswith('module "strict_gate" {\n  source = "../../modules/gate"\n  name   = "Strict Gate"\n'), gate
@@ -252,18 +251,18 @@ def test_staged_onboarding(snap: Json, props: Json, tmp_path: Path) -> None:
         Writer(cfg, ws).write(result, root / "r.md", force)
         w = json.loads(ws.written.read_text())
         model = json.loads(ws.model.read_text())
-        return result.report, w, [a for a, _, _ in planned(model, json.loads((root / "environments/base.tfvars.json").read_text()), w)]
+        return result.report, w, [a for a, _, _ in planned(model, json.loads((root / "environments/prod/terraform.auto.tfvars.json").read_text()), w)]
 
     c, w, addrs = run(set())
     assert not all_projects(root / "data/projects") and w["platform"] and (root / "data/quality_gates/strict_gate.tf").exists()
     assert not (root / "data/applications/app.tf").exists() and "application app: org:one" in c.sections["Views waiting for projects (onboard them, then generate again)"]
     assert "module.platform.sonarqube_permission_template.default" in addrs and not any(".team_" in a for a in addrs), addrs
     assert "s42: 2 project(s)" in c.sections["Not onboarded yet (ONBOARD=<folder or key> adds them)"], c.sections
-    base = (root / "environments/base.tfvars.json").read_text()
+    base = (root / "environments/prod/terraform.auto.tfvars.json").read_text()
 
     c, w, addrs = run({"org:one"})
     assert [p.key for p in all_projects(root / "data/projects")] == ["org:one"] and not (root / "data/projects/s42/_team.tf").exists()
-    assert (root / "environments/base.tfvars.json").read_text() == base, "the platform data is kept"
+    assert (root / "environments/prod/terraform.auto.tfvars.json").read_text() == base, "the platform data is kept"
     assert w["platform"] and {"data/applications/app.yaml", "data/projects/s42/org_one.yaml"} <= set(w["paths"]), ("the waiting view follows its project; earlier runs stay", w)
     assert "module.platform.sonarqube_permission_template.default" in addrs and "module.team_s42.module.org_one.sonarqube_project.this" in addrs
     assert "module.team_s42.module.org_one.sonarqube_project.this" in addrs
@@ -293,7 +292,7 @@ def test_a_second_run_keeps_the_imports_of_the_first(snap: Json, props: Json, tm
         onboarding = Onboarding.from_disk(ProjectStore(cfg), onboard, force)
         Writer(cfg, ws).write(Generator(Snapshot(snap), Settings(), props, onboarding).run(), tmp_path / "r.md", force)
         w, model = json.loads(ws.written.read_text()), json.loads(ws.model.read_text())
-        tfvars = json.loads((tmp_path / "environments/base.tfvars.json").read_text())
+        tfvars = json.loads((tmp_path / "environments/prod/terraform.auto.tfvars.json").read_text())
         return ({a for a, _, _ in planned(model, tfvars, w)}, {a for a, _, _ in planned(model, tfvars)})
 
     first = run(None)

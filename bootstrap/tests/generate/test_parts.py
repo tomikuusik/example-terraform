@@ -85,5 +85,5 @@ def test_the_writer_follows_the_configured_folders(snap: Json, props: Json, tmp_
     assert '  source       = "../../../../lib/project"\n' in read("sonar/data/projects/s42/org_one.tf")
     assert '  source = "../../lib/platform"\n' in read("envs/prod/main.tf") and 'source = "../../sonar/data/quality_gates"' in read("envs/prod/main.tf")
     assert 'source      = "../../sonar/data/projects/s42"' in read("envs/prod/teams.tf")
-    assert (tmp_path / "envs/base.tfvars.json").exists() and (tmp_path / "work/prod/derived/model.json").exists() and not (tmp_path / "data").exists()
+    assert (tmp_path / "envs/prod/terraform.auto.tfvars.json").exists() and (tmp_path / "work/prod/derived/model.json").exists() and not (tmp_path / "data").exists()
     assert render(model)["data/quality_gates/strict_gate.tf"].startswith('module "strict_gate" {\n  source = "../../modules/gate"\n'), "the default layout"

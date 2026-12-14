@@ -14,7 +14,7 @@ from sonar_iac.common import Json
 from sonar_iac.config import Config
 
 REPO = Path(__file__).parents[2]
-STARTER = ("data", "environments/base.tfvars.json", "environments/prod", "environments/test", ".github/ISSUE_TEMPLATE", ".gitignore")
+STARTER = ("data", "environments/prod", "environments/test", ".github/ISSUE_TEMPLATE", ".gitignore")
 
 
 def git(root: Path, *argv: str) -> str:
@@ -65,13 +65,13 @@ def test_reset_of_main_is_back_at_the_starter(root: Path, capsys: pytest.Capture
     out = capsys.readouterr().out
     assert git(root, "status", "--porcelain", "-uall") == "?? environments/test/imports.tf\n", "every tracked file as committed; only test's import blocks left"
     assert not (root / ".bootstrap/prod").exists() and not (root / ".reports/prod").exists() and not (root / "environments/prod/imports.tf").exists()
-    for line in (f"restored {root}/environments/base.tfvars.json", f"deleted {root}/data/projects/s42/ (", f"deleted {root}/data/quality_gates/strict_gate.tf",
+    for line in (f"restored {root}/environments/prod/terraform.auto.tfvars.json", f"deleted {root}/data/projects/s42/ (", f"deleted {root}/data/quality_gates/strict_gate.tf",
                  f"deleted {root}/environments/prod/imports.tf", f"deleted {root}/.bootstrap/prod/ (", "regenerated environments/prod/teams.tf",
                  "regenerated environments/test/teams.tf"):
         assert line in out, (line, out)
     assert (root / "environments/test/imports.tf").exists() and (root / ".bootstrap/test").exists(), "test's own files are test's reset"
     run(root)
-    assert "kept" in capsys.readouterr().out, "nothing left but the note about base.tfvars.json"
+    assert "kept" in capsys.readouterr().out, "nothing left but the note about terraform.auto.tfvars.json"
     run(root, "test")
     assert git(root, "status", "--porcelain", "-uall") == "" and not (root / ".bootstrap/test").exists(), "both reset: the committed starter"
 
