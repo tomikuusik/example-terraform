@@ -72,10 +72,11 @@ default), or [Bootstrap from test first](bootstrap/README.md#bootstrap-from-test
 3. Initialize the root module and create a plan:
 
    ```bash
-   mise run tofu:plan -- prod
+   bin/tofu-plan prod
    ```
 
-   `mise run` loads `.mise.local.toml`, so OpenTofu gets the connection details and secrets. `bin/tofu-plan`
+   A shell with mise activated loads `.mise.local.toml`, so OpenTofu gets the connection details and secrets
+   (without one: `mise exec -- bin/tofu-plan prod`). `bin/tofu-plan`
    writes `environments/prod/plan.json` and stops if the plan deletes a project or profile.
 
 4. Turn the plan into a spreadsheet:
@@ -87,7 +88,7 @@ default), or [Bootstrap from test first](bootstrap/README.md#bootstrap-from-test
 5. Open `.reports/prod/plan.csv` and filter the `change` column. Risky rows (`delete`, `replace`, `forget`) come
    first.
 
-Before your first `mise run tofu:apply -- prod`, replace the Artifactory placeholders of the backend in
+Before your first `bin/tofu-apply prod`, replace the Artifactory placeholders of the backend in
 `environments/prod/terraform.tf` ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 
 ## How-to guides
@@ -411,7 +412,7 @@ Every command that touches one instance takes the environment; without one it is
 
 | Command | Environment |
 |---|---|
-| `mise run tofu:init`, `tofu:check`, `tofu:plan`, `tofu:apply -- <env>` (`bin/tofu-*`) | Required. |
+| `bin/tofu-init`, `bin/tofu-check`, `bin/tofu-plan`, `bin/tofu-drift`, `bin/tofu-apply <env>` | Required. |
 | `mise run plan:csv -- [<env>]` | `environments/<env>/plan.json` to `.reports/<env>/plan.csv`. |
 | `mise run bootstrap -- <step> [<env>]`, `mise run moved:generate -- [--env <env>]` | `.bootstrap/<env>/`, `environments/<env>/imports.tf` ([Bootstrap](bootstrap/README.md#bootstrap-another-environment)). |
 | `mise run project:promote -- <env> <team>` (`sonar-iac promote`) | Moves `environments/<env>/projects/<team>` to `data/projects/<team>` and its keys out of every sharing root's `unmanaged.auto.tfvars.json`, with `moved` blocks; `-- <env> --view <key>` moves an application or portfolio of `environments/<env>/applications/` or `portfolios/` to `data/` ([Tools reference](docs/TOOLS.md#projectpromote)). |
@@ -443,7 +444,7 @@ To add another environment:
 3. Write where it differs from `environments/base.tfvars.json` to its `terraform.auto.tfvars.json` (at least
    `sonar_host` (required: a root without its own, or any root but `prod` with prod's, fails the plan), `sonar.core.serverBaseURL` and the `sonar.auth.*` settings in `settings`,
    `secured_setting_keys`, the GitHub integration details in `alm`).
-   Keep `base.tf` and `variables.tf` as copied: every root has the same two files (`mise run check` compares them).
+   Keep `base.tf` and `variables.tf` as copied: every root has the same two files (`bin/check` compares them).
 4. Put resources only it has in their own `.tf` files next to `main.tf`; they may use the modules' outputs. Run
    `mise run folders`, then `mise run bootstrap -- all <env>` to adopt what its instance already has.
 
@@ -505,8 +506,8 @@ bin/in-image bin/tofu-plan test             # needs SONAR_TOKEN (or SONAR_TOKEN_
 ISSUE_BODY="$(cat issue.md)" ISSUE_NUMBER=7 bin/in-image tools/bin/issue-request
 ```
 
-`mise run ci -- <step>` is the same. With the tools of `mise.toml` installed, run a script directly:
-`mise run check`, `mise run tools:test`, `mise run tofu:plan -- test`. `tools/bin/gh-pull-request` and
+With the tools of `mise.toml` installed, run a script directly:
+`bin/check`, `bin/test`, `bin/tofu-plan test`. `tools/bin/gh-pull-request` and
 `tools/bin/gh-cleanup-issues` talk to GitHub with `gh` and are not for a machine.
 
 #### Set up once
@@ -591,23 +592,23 @@ docker run --rm -v "${PWD}:/repo" --env-file .env sonarqube-iac bin/tofu-apply p
 ```
 
 Podman and buildah take the same commands (`buildah build -t sonarqube-iac .`, `podman run …`).
-Without Docker: `mise run tofu:check -- prod`, `mise run tofu:plan -- prod`, `mise run tofu:apply -- prod`.
+Without Docker: `bin/tofu-check prod`, `bin/tofu-plan prod`, `bin/tofu-apply prod`.
 
 ### Scripts
 
-| Script (mise task) | Does | Needs |
+| Script | Does | Needs |
 |---|---|---|
-| `bin/tofu-init <env>` (`tofu:init`) | `tofu init` against the environment's backend. | `SONAR_TOKEN`; `TF_TOKEN_<backend host>` for a remote backend, unless `tofu login` stored it. |
-| `bin/tofu-check <env>` (`tofu:check`) | Without the backend or SonarQube: the variables, the secrets against the platform data, `tofu fmt -check` (modules and the environment), `tofu validate`. | As `tofu-init`; `SOPS_AGE_KEY` or `SOPS_AGE_KEY_FILE` with a `secrets.enc.json`; a value for every `secured_setting_keys` entry and `client_secret`, `private_key` for every managed `alm` key, from `secrets.enc.json` or `TF_VAR_secured_settings`, `TF_VAR_alm_secrets`. |
-| `bin/tofu-plan <env>` (`tofu:plan`) | The checks of `tofu-check` but formatting, init, plan. Writes `environments/<env>/plan.tfplan`, `.reports/<env>/plan.txt`, `.reports/<env>/summary.md` and, outside CI, `environments/<env>/plan.json` for `mise run plan:csv -- <env>`. Fails, and deletes `plan.tfplan`, if the plan deletes or replaces a project, a quality profile, an application, a portfolio or the permission template (`bin/project-guard`): a rename or move without its `moved` block, or a file deleted without its `removed` block. A forget passes. When `unmanaged.auto.tfvars.json` is not empty, it first lists the instance's projects (one paged `projects/search`) and passes the map without the keys SonarQube no longer has as a `-var-file`, so a project deleted in the UI is not created again; it prints the dropped keys, and stops if the listing fails. | As `tofu-check`, and `SONAR_HOST` with an `unmanaged` map. |
-| `bin/tofu-drift <env>` (`tofu:drift`) | `tofu plan -refresh-only`: prints, per resource address, the attributes whose value changed in SonarQube outside OpenTofu (names only, never values), or `deleted`; changes nothing. | As `tofu-plan`. |
-| `bin/tofu-apply <env>` (`tofu:apply`) | Applies the plan `tofu-plan` saved; without one it stops, and it stops if `bin/project-guard` refuses that plan. The plan holds the variables. | As `tofu-init`. |
+| `bin/tofu-init <env>` | `tofu init` against the environment's backend. | `SONAR_TOKEN`; `TF_TOKEN_<backend host>` for a remote backend, unless `tofu login` stored it. |
+| `bin/tofu-check <env>` | Without the backend or SonarQube: the variables, the secrets against the platform data, `tofu fmt -check` (modules and the environment), `tofu validate`. | As `tofu-init`; `SOPS_AGE_KEY` or `SOPS_AGE_KEY_FILE` with a `secrets.enc.json`; a value for every `secured_setting_keys` entry and `client_secret`, `private_key` for every managed `alm` key, from `secrets.enc.json` or `TF_VAR_secured_settings`, `TF_VAR_alm_secrets`. |
+| `bin/tofu-plan <env>` | The checks of `tofu-check` but formatting, init, plan. Writes `environments/<env>/plan.tfplan`, `.reports/<env>/plan.txt`, `.reports/<env>/summary.md` and, outside CI, `environments/<env>/plan.json` for `mise run plan:csv -- <env>`. Fails, and deletes `plan.tfplan`, if the plan deletes or replaces a project, a quality profile, an application, a portfolio or the permission template (`bin/project-guard`): a rename or move without its `moved` block, or a file deleted without its `removed` block. A forget passes. When `unmanaged.auto.tfvars.json` is not empty, it first lists the instance's projects (one paged `projects/search`) and passes the map without the keys SonarQube no longer has as a `-var-file`, so a project deleted in the UI is not created again; it prints the dropped keys, and stops if the listing fails. | As `tofu-check`, and `SONAR_HOST` with an `unmanaged` map. |
+| `bin/tofu-drift <env>` | `tofu plan -refresh-only`: prints, per resource address, the attributes whose value changed in SonarQube outside OpenTofu (names only, never values), or `deleted`; changes nothing. | As `tofu-plan`. |
+| `bin/tofu-apply <env>` | Applies the plan `tofu-plan` saved; without one it stops, and it stops if `bin/project-guard` refuses that plan. The plan holds the variables. | As `tofu-init`. |
 | `bin/tofu-state <env>` | Prints the number of resources in the environment's state (0 without one); it only reads. The bootstrap's `reset` asks it. | `TF_TOKEN_<backend host>` for a remote backend. |
 | `bin/tofu-functions.sh` | Shared by the scripts, sourced. | — |
 | `bin/plan-file seal\|open <env>` | Seals the saved plan to `.reports/<env>/plan.tfplan.enc` (AES-256, the key derived with PBKDF2), or opens it again: how CI carries the plan from the job that made it to the job that applies it. | `PLAN_KEY`, else `SONAR_TOKEN`; `openssl`. |
-| `bin/check [NAME…]` (`check`) | Every check, or the named ones (`--list`). | The tools of `mise.toml`, or the image. |
-| `bin/test [PYTEST ARGS]` (`tools:test`) | pytest. | As `bin/check`. |
-| `bin/in-image <command…>` (`ci`) | Builds the image and runs the command in it. | buildah and podman, or podman, or docker. |
+| `bin/check [NAME…]` | Every check, or the named ones (`--list`). | The tools of `mise.toml`, or the image. |
+| `bin/test [PYTEST ARGS]` | pytest. | As `bin/check`. |
+| `bin/in-image <command…>` | Builds the image and runs the command in it. | buildah and podman, or podman, or docker. |
 | `bin/copy-over [--from-scratch] [--dry-run] OTHER_ROOT` | Copies this repository's committed files into the folder `OTHER_ROOT` of another repository, for an owner who keeps a copy there: what changed between `copied=` in the script (the revision that copy holds) and `HEAD`. A file edited there is left and listed, to merge by hand; a file deleted here is listed, never deleted. `--from-scratch` copies every tracked file that is not there yet and lists those that are. Both skip the paths of `keep=` in the script (`environments/prod` and `.github`: the other repository has its own prod root and CI). Never commits, there or here; `--dry-run` only lists. | `git`, `tar`. |
 | `bin/environments [ENV]` | The environments that exist, as a list (`tests/test_workflows.py` checks that `ci.yml` has one job for each). Plain bash. | — |
 | `tools/bin/issue-request`, `tools/bin/cleanup-request` | An approved issue into the data files, and the pull request's text into `.reports/pull-request/`. | `ISSUE_BODY`, `ISSUE_NUMBER`. |
@@ -645,7 +646,7 @@ Where a file goes. Every tracked top-level entry is in this table (`tests/test_l
 | `.github/` | The issue form (generated) and the workflows. | A workflow only says when, with which secrets and in which order: each step is one `bin/` script, in the image where it can be. |
 | `docs/` | `BACKLOG.md` (open work), `DECISIONS.md`, `TOOLS.md`, `DIAGRAMS.md` (mermaid diagrams of the setup), `AUDIT.md`, the backlog's `badges/`, and `work/` (an open item's working files). | A README sits next to what it describes (`README.md`, `bootstrap/`, `environments/<env>/`); everything else is here. Relative links and anchors in every tracked Markdown file must resolve (`tests/test_layout.py`). |
 | `Dockerfile`, `.dockerignore` | The image CI and Docker users run `bin/` in: every tool the scripts need, linux/amd64 only. | The versions of `mise.toml` (a test compares them; `pre-commit` is only in `mise.toml`, because CI runs `bin/check`), each download checked against a checksum (`age` and `shellcheck` publish no checksum file: the `Dockerfile` holds the checksum of their archive, changed with the version); the repository is mounted, never copied in. The Python environment is in `/opt/venv`, outside `/repo`: the checkout is mounted over `/repo`, and the package, installed editable, is read from there. `uv run` uses that environment as it is (no sync, no download); `HOME` is `/tmp`, so any user id can run the image. |
-| `mise.toml`, `mise.lock`, `.python-version` | The tools for work on a machine, and the tasks (`mise tasks`); the lock holds each tool's download checksums, and `.python-version` is the Python uv installs. CI uses none of them. | A task is a name for a `bin/` script or a `sonar-iac` command. The lock changes only through `mise lock`. |
+| `mise.toml`, `mise.lock`, `.python-version` | The tools for work on a machine, and the tasks (`mise tasks`); the lock holds each tool's download checksums, and `.python-version` is the Python uv installs. CI uses none of them. | A task is a name for a `sonar-iac` or bootstrap command; the `bin/` scripts have none and are run directly. The lock changes only through `mise lock`. |
 | `pyproject.toml`, `uv.lock` | The Python package, its dependencies and the settings of ruff, mypy and pytest. | Dependencies through `uv add`; the lock is committed. |
 | `sonar-iac.toml` | The tools' configuration: the two settings only Python reads ([Tools reference](docs/TOOLS.md#configuration)). | The layout (paths, `prod`, `example`) is fixed, not a key. |
 | `.pre-commit-config.yaml`, `.shellcheckrc`, `.hadolint.yaml` | The checks as hooks for `pre-commit install`, and the settings of shellcheck and hadolint (`DL3008` off: the image takes Debian's current packages, unpinned). | A hook is one check of `bin/check` with the files that trigger it; a new check is a function there. |
@@ -655,7 +656,7 @@ Where a file goes. Every tracked top-level entry is in this table (`tests/test_l
 | `AGENTS.md`, `CLAUDE.md`, `README.md` | The rules for agents, and this guide. | — |
 
 Generated files are committed where their reader needs them, and change only through their generator. They carry
-no header comment; `mise run check` runs `folders --check` and `issue-form --check`, which catch a hand edit of theirs.
+no header comment; `bin/check` runs `folders --check` and `issue-form --check`, which catch a hand edit of theirs.
 
 | File | Generator |
 |---|---|
@@ -693,7 +694,7 @@ Local output is git-ignored and never committed:
 | `data/projects/_conflict/` | Ambiguous GitHub match: one key, several repositories, or several keys (`FOO:pay`, `FOO_pay`) for one repository. Generated anyway; fix by hand (`.bootstrap/prod/reports/match.md`). |
 | `data/projects/_unowned/` | No GitHub repository matches the key, or the repository has no `service_id`. |
 | `data/projects/_<name>/` | Folders starting with `_` are not offered as teams in the issue form. |
-| `data/projects/<folder>/<KEY>.tf` | One project, one `module` block. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name or the name is a generated file's (`moved`, `outputs`, `terraform`, `variables`, `_team`). A key used twice fails `folders`. `variables.tf`, `outputs.tf` and `terraform.tf` of each folder, and `environments/prod/teams.tf`, are generated: `mise run folders` after adding or deleting a file or a team folder (`--check` in `mise run check`). |
+| `data/projects/<folder>/<KEY>.tf` | One project, one `module` block. File name: the key with `:` replaced by `_`, plus `__2`, `__3` when two keys give the same name or the name is a generated file's (`moved`, `outputs`, `terraform`, `variables`, `_team`). A key used twice fails `folders`. `variables.tf`, `outputs.tf` and `terraform.tf` of each folder, and `environments/prod/teams.tf`, are generated: `mise run folders` after adding or deleting a file or a team folder (`--check` in `bin/check`). |
 | `environments/<env>/` | One root module per SonarQube instance: backend, secrets, its differences from the platform data in `terraform.auto.tfvars.json` ([environments/prod](environments/prod/README.md), [environments/test](environments/test/README.md); [environments/example](environments/example/README.md) shows every option). |
 | `modules/platform` | One input per platform value: the checks of each, the template name and the secrets (`variables.tf`), the instance-wide resources (`main.tf`: default permission template, global and secured settings, new code period, GitHub integrations). Outputs `alm_keys` and `conventions` (what every `modules/project` follows). |
 | `modules/profile` | One quality profile: the profile (`prevent_destroy`; `parent` and `is_default` at creation only), its editor grants, its rule activations and deactivations, keyed by rule. |
@@ -744,7 +745,8 @@ project file are kept, but a tool that has to change that attribute refuses (edi
 ### Environment variables
 
 Connection details and secrets are environment variables in `.mise.local.toml`. That file is git-ignored,
-and mise loads it for every `mise run` and `mise exec`. The template is `.mise.local.toml.example`, with the
+and mise loads it in a shell with mise activated (`mise activate`), and for every `mise run` and `mise exec`:
+a `bin/` script run from another shell needs `mise exec -- bin/<script>`. The template is `.mise.local.toml.example`, with the
 required variables; add the optional ones from this table where you need them.
 
 | Variable | Required | Value |
@@ -757,22 +759,22 @@ required variables; add the optional ones from this table where you need them.
 | `TF_VAR_alm_secrets` | Once the environment's `alm` has managed integrations | JSON `{"<alm key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
 
 After a bootstrap, `.bootstrap/prod/reports/config.md` lists exactly which secret keys the generated data needs.
-The checks need none of them: `check`, `validate` and `tools:test` run without SonarQube. CI's plan and apply
+The checks need none of them: `bin/check` and `bin/test` run without SonarQube. CI's plan and apply
 take them from each environment's GitHub Environments ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 
 ### Checks
 
 | Command | What it runs |
 |---|---|
-| `mise run check` (`bin/check`) | Generated files up to date, ruff, mypy, shellcheck (`bin/`, `tools/bin/`, `bootstrap/*.sh`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment (with a placeholder `SONAR_TOKEN` when none is set: the provider block wants one, and validate never connects), `tofu test` of the modules, the environments and `tests/fixtures/wiring` (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
-| `mise run tools:test` (`bin/test`) | pytest: `tests/` (the repository and `bin/`), `tools/tests/` (the tools) and `bootstrap/tests/`. One case: `mise run tools:test -- -k <name>`. |
+| `bin/check` | Generated files up to date, ruff, mypy, shellcheck (`bin/`, `tools/bin/`, `bootstrap/*.sh`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment (with a placeholder `SONAR_TOKEN` when none is set: the provider block wants one, and validate never connects), `tofu test` of the modules, the environments and `tests/fixtures/wiring` (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
+| `bin/test` | pytest: `tests/` (the repository and `bin/`), `tools/tests/` (the tools) and `bootstrap/tests/`. One case: `bin/test -k <name>`. |
 
 No file but the Markdown docs holds a comment: the explanation is in the docs, a tool's setting in its config file
 (`pyproject.toml`, `.shellcheckrc`, `.hadolint.yaml`). `tests/test_no_comments.py` fails on a comment in any tracked
 file; a shebang, the header `tofu init` writes in `.terraform.lock.hcl` and the commented presets of each
 `environments/<env>/unmanaged_rules.tf` (the file the owner edits by hand) are the only ones allowed.
 
-CI runs both on every pull request (`checks.yml`). `mise run check -- <name>` runs one check (`bin/check --list`);
+CI runs both on every pull request (`checks.yml`). `bin/check <name>` runs one check (`bin/check --list`);
 `pre-commit install` runs, on every commit, the checks whose files changed.
 
 ### Limits

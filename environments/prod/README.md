@@ -11,7 +11,7 @@ per value (their checks and the instance-wide resources), then the data folders 
 ## Run OpenTofu
 
 CI plans this environment on a pull request and applies it on `main`. To run it yourself:
-`mise run tofu:check -- prod`, `mise run tofu:plan -- prod` and `mise run tofu:apply -- prod`, or the same `bin/tofu-*` commands in Docker
+`bin/tofu-check prod`, `bin/tofu-plan prod` and `bin/tofu-apply prod`, or the same `bin/tofu-*` commands in Docker
 ([Run OpenTofu in Docker](../../README.md#run-opentofu-in-docker)).
 
 The state is in Artifactory (`backend "remote"` in `terraform.tf`). Before the first apply, replace its

@@ -10,12 +10,12 @@ The root module of the test instance: a second SonarQube that runs the same `dat
 | Projects only this instance has | `projects/<team>/`, called from `teams.tf` (`mise run folders`) |
 | Views (applications, portfolios) only this instance manages yet | `applications/`, `portfolios/`, called from `teams.tf`; `mise run project:promote -- test --view <key>` moves one to `data/` |
 | Its state | Its own backend workspace (`terraform.tf`) |
-| Its test | `tests/test.tftest.hcl`: the same `data/` as `prod`, the committed `base.tfvars.json` with this root's `terraform.auto.tfvars.json` over it, against a mock provider (`mise run modules:test`) |
+| Its test | `tests/test.tftest.hcl`: the same `data/` as `prod`, the committed `base.tfvars.json` with this root's `terraform.auto.tfvars.json` over it, against a mock provider (`bin/check tofu-test`) |
 | Its secrets | The GitHub Environments `test` and `test-plan`, or `secrets.enc.json` here; on a machine `SONAR_TOKEN_TEST` (and `SONAR_HOST_TEST` for the bootstrap) in `.mise.local.toml`, else `SONAR_TOKEN` |
 
 ## Run OpenTofu
 
-`mise run tofu:check -- test`, `mise run tofu:plan -- test`, `mise run tofu:apply -- test`; CI runs the same
+`bin/tofu-check test`, `bin/tofu-plan test`, `bin/tofu-apply test`; CI runs the same
 scripts for every environment.
 
 ## Adopt the instance

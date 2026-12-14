@@ -44,7 +44,7 @@ Decisions agents made without asking, and owner decisions marked "owner", newest
 |---|---|
 | `modules/profile` accepts `/` in the name, as `modules/gate` does. | The profile is imported by its server key, so only the association breaks; refusing the profile stopped the whole plan. |
 | `modules/project` validates `quality_gate` and `quality_profiles` (the one place a project's or a team's settings become association resources) and names provider 0.16.30's ID split and `needs_rename.csv`. | A team's value reaches the module through the same variables, so one check covers both. Without it the profile association silently leaves the state and is replanned each time. |
-| The wiring fixture holds a profile `Foo XX/YYY`; its root test asserts it. | `tofu test` in `mise run check` plans a generated-shaped profile with `/`; no bootstrap test needed. |
+| The wiring fixture holds a profile `Foo XX/YYY`; its root test asserts it. | `tofu test` in `bin/check` plans a generated-shaped profile with `/`; no bootstrap test needed. |
 
 ## 2026-12-09: `unmanaged_rules` is a hand-edited `unmanaged_rules.tf` per root (SQ-175, owner)
 
@@ -263,7 +263,7 @@ Built on the owner's decision (below: CI without mise, in one image).
 | `stefanbuck/github-issue-parser` is replaced by `issue_form.parse_body`: the issue's body is read with the committed form (`### <label>`, then the answer). `ISSUE_JSON` still works, for a machine. | 15 lines, and the form that wrote the issue is the one that reads it. |
 | `peter-evans/create-pull-request` is replaced by `bin/gh-pull-request`: `git add --all`, a commit as `github-actions[bot]`, a forced push of the branch, `gh pr create` or `gh pr edit`. The tools write the title and body as files (`--pull-request DIR`); `--github-output` is gone. | Git and the runner's `gh` do it in 20 lines. No change means no pull request, as before. |
 | Scripts that need `gh` are named `bin/gh-*` and run on the runner; everything else runs in the image, which has no `gh` and never gets `GH_TOKEN`. | The token that writes to GitHub stays out of the container that runs repository code. |
-| `bin/check` holds the checks as functions and runs them all; `.pre-commit-config.yaml` maps each to the files that trigger it; `mise run check` runs `bin/check`, no longer `pre-commit run --all-files`. | CI needs the checks without pre-commit, and one list of checks, not two. |
+| `bin/check` holds the checks as functions and runs them all; `.pre-commit-config.yaml` maps each to the files that trigger it; `bin/check` runs `bin/check`, no longer `pre-commit run --all-files`. | CI needs the checks without pre-commit, and one list of checks, not two. |
 | Every plan runs in the GitHub Environment `<env>-plan`, every apply in `<env>`. Before, a push to `main` planned in `<env>`. | Plan and apply are separate jobs with separate secrets, and the approval of `<env>` is the review of the plan. No condition on the event in the workflow. |
 | The plan travels as an artifact sealed with AES-256 (`bin/plan-file`, `openssl`), key `PLAN_KEY` or else `SONAR_TOKEN`, with the plan's SHA-256 inside (SQ-99: AES-CBC alone let about 1 wrong key in 256 decrypt to garbage). | A plan holds the secrets and an artifact is readable by everyone who can read the repository. Reusing the token asks nothing new of the owner; a wrong key stops the apply. |
 | The concurrency group `tofu-<env>` is on the calling job, so it covers plan and apply together. | Another run can't plan between the two. |
@@ -313,7 +313,7 @@ The owner's decision is above (2026-12-08, environments `main` and `test`). How 
 | `generate-imports --env <env>` takes the addresses from `main`'s model, the lookups from the environment's raw data, the platform data from the base with the environment's file over it, and ignores `written.json`. | The environment has its own, empty state, so it adopts everything the data describes, not only `main`'s last stage. Limit: it needs `main`'s model (SQ-96). |
 | `.bootstrap/<env>/` per environment (`raw/`, `derived/`, `reports/`); `.bootstrap/settings.yaml` of the testbed guide stays outside. `.reports/<env>/` was per environment already. | Each environment is another instance. Existing `.bootstrap/raw` folders must move to `.bootstrap/main/raw`. |
 | Connection per environment: `SONAR_HOST_<ENV>` / `SONAR_TOKEN_<ENV>` win over the plain variables, in `bin/tofu-*`, `bin/sonar-usage` and the fetch. | CI needs nothing new (a GitHub Environment sets the plain ones); one `.mise.local.toml` holds both instances. The secrets OpenTofu writes stay per environment in `secrets.enc.json` or the GitHub Environment. |
-| `environments/test` is committed with `main`'s `main.tf`, its own backend workspace and URL, and a `tofu test` of its merge. | `mise run check` validates and tests it; CI's matrix picks it up (`bin/environments`). |
+| `environments/test` is committed with `main`'s `main.tf`, its own backend workspace and URL, and a `tofu test` of its merge. | `bin/check` validates and tests it; CI's matrix picks it up (`bin/environments`). |
 
 ## 2026-12-08: one repository layout (SQ-90, branch `refactor`)
 
@@ -642,7 +642,7 @@ or Python, state in Artifactory (placeholders), automatic apply on `main`, no pl
 | Decision | Why |
 |---|---|
 | `ci-mise.yaml`, next to `ci.yaml`: mise from a pinned, checksum-checked download, then `mise install opentofu sops jq`; `MISE_URL_REPLACEMENTS` for `github.com` and `api.github.com`, auto-install off. | Asked for: no actions but checkout, every mise download from a mirror. A real install contacted only those two hosts (signatures and attestations included); with auto-install on, `mise exec` installs every tool in `mise.toml`. |
-| No checks job in CI: `validate.yml` is gone. | Asked for: workflows cannot use mise. The checks run locally (`mise run check`, `tools:test`). |
+| No checks job in CI: `validate.yml` is gone. | Asked for: workflows cannot use mise. The checks run locally (`bin/check`, `tools:test`). |
 | The matrix is every `environments/*/` but `example`. | `example` is a sample; a new environment fails its plan until its GitHub Environments have secrets, so nothing applies by accident. |
 | Plan and apply are separate steps; `bin/apply` only applies the plan `bin/plan` saved, and runs only on a push to `main`. | Asked for. The apply cannot do more than the plan in the same job showed. |
 | Only the Markdown summary goes to the job summary; nothing is uploaded. | `*.tfplan` and `plan.json` hold secret values; the text plan is already in the job log. |
@@ -668,7 +668,7 @@ and every data check on a `modules/data` output.
 | The checks of the platform data are validations of `modules/platform`'s required `var.conventions`, `var.instance` and `var.alm`, which get the merged values. | Validations run before any resource uses the value; with the merge in `modules/defaults`, they check one variable each. |
 | `modules/data` outputs only what the files set (layers merged, gate and profile slugs as names) and checks the files. `modules/stack` takes `conventions` and `alm` from `module.defaults` and applies them in `projects.tf`: standard groups as the lowest layer minus excluded ones, standard tags, permission sets into permissions (minus what SonarQube never lists); the checks that need them (key pattern, set and standard group names, `binding.alm`) are validations of `var.projects`. `projects_resolved` is `module.stack.projects_resolved`. | Asked for: the defaults applied at the stack level, the data only the values that differ. Supersedes the resolution in `modules/data`. The definition stays in `modules/defaults`, since `modules/platform` needs it too and the stack waits for the platform. Ordering still comes from `depends_on`, not from looking names up through resources. |
 | The data files live in one folder, `data/`: `quality_gates/`, `quality_profiles/`, `applications/`, `portfolios/`, `projects/` (was `config/<kind>/` and `projects/` at the root). Environment-only projects stay in `environments/<env>/projects/`. | Asked for: one place for the data, flat (no `data/config/`). |
-| `environments/example`, committed, shows every environment option once (overlay incl. conventions, extra projects, an override, custom resources with `after` and module outputs); `mise run check` validates it. | Asked for, in place of a testbed-only `environments/test`. Generic (no instance, no data keys from `data/`): the override names its own extra project. |
+| `environments/example`, committed, shows every environment option once (overlay incl. conventions, extra projects, an override, custom resources with `after` and module outputs); `bin/check` validates it. | Asked for, in place of a testbed-only `environments/test`. Generic (no instance, no data keys from `data/`): the override names its own extra project. |
 
 ## 2026-11-24: linear modules/stack (branch `linear`)
 

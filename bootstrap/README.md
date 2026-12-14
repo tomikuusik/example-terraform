@@ -94,7 +94,7 @@ To generate again after a change, add `FORCE=1`: without it, `generate` keeps ev
 and writes only the rest ([Onboard step by step](#onboard-step-by-step)).
 
 Delete the example environment: `git rm -r environments/example`. It shows every environment option against
-the starter data, and its test in `mise run check` fails once `data/` and `environments/base.tfvars.json` hold
+the starter data, and its test in `bin/check` fails once `data/` and `environments/base.tfvars.json` hold
 your instance. To add an environment later, copy `environments/prod`.
 
 ### 5. Plan
@@ -198,7 +198,7 @@ by hand. In `imports.csv`, `new` is what the data describes and that instance la
 only that instance has is not adopted; `mise run cleanup:candidates -- --usage <file from tools/bin/sonar-usage <env>>`
 lists its projects without a file.
 
-Then plan and apply that environment (`mise run tofu:plan -- <env>`), and delete its `imports.tf`.
+Then plan and apply that environment (`bin/tofu-plan <env>`), and delete its `imports.tf`.
 
 ### Onboard through test, then prod
 
@@ -225,15 +225,15 @@ catch-all (`modules/unmanaged`) and takes them over a team at a time. Interfaces
 
    ```bash
    ONBOARD=none mise run bootstrap -- generate
-   mise run tofu:plan -- prod      # imports the platform and every project into module.unmanaged
+   bin/tofu-plan prod      # imports the platform and every project into module.unmanaged
    ```
 
-   Apply, delete `imports.tf` and commit. `mise run tofu:drift -- prod` shows what the UI changed since.
+   Apply, delete `imports.tf` and commit. `bin/tofu-drift prod` shows what the UI changed since.
 3. Onboard test from its own fetch into its own team folders `environments/test/projects/<team>/`:
 
    ```bash
    INTO=test mise run bootstrap -- all          # fetch test, generate --into test
-   mise run tofu:plan -- test
+   bin/tofu-plan test
    ```
 
    Gates and profiles come from `data/`. A project whose team is in `data/projects` or whose gate or profile
@@ -243,8 +243,8 @@ catch-all (`modules/unmanaged`) and takes them over a team at a time. Interfaces
 
    ```bash
    mise run project:promote -- test s42
-   mise run tofu:plan -- test      # no change: the same objects, now from data/projects
-   mise run tofu:plan -- prod      # moves from module.unmanaged, 0 to destroy; unset rules reset
+   bin/tofu-plan test      # no change: the same objects, now from data/projects
+   bin/tofu-plan prod      # moves from module.unmanaged, 0 to destroy; unset rules reset
    ```
 
    `promote` moves the folder to `data/projects/s42`; `sonar-iac folders` then drops its keys from prod's
@@ -270,7 +270,7 @@ source_environment: test
 
    ```bash
    mise run bootstrap -- all test
-   mise run tofu:plan -- test       # imports the platform and test's projects
+   bin/tofu-plan test       # imports the platform and test's projects
    ```
 
    Apply, delete `imports.tf` and commit. A view (application, portfolio) goes to test's own
@@ -283,7 +283,7 @@ source_environment: test
    ```bash
    ONBOARD=none mise run bootstrap -- all test        # the platform, every project into test's catch-all
    ONBOARD="s42" mise run bootstrap -- generate test  # s42 out of the catch-all, into environments/test/projects/s42
-   mise run tofu:plan -- test                         # moves from module.unmanaged, imports the rest, 0 to destroy
+   bin/tofu-plan test                         # moves from module.unmanaged, imports the rest, 0 to destroy
    ```
 
    The second `generate` drops s42's keys from `environments/test/unmanaged.auto.tfvars.json`, appends their
@@ -294,7 +294,7 @@ source_environment: test
 
    ```bash
    mise run bootstrap -- all prod    # imports.tf for the shared objects, every prod project into the catch-all
-   mise run tofu:plan -- prod
+   bin/tofu-plan prod
    ```
 
    `generate` also writes prod's own `sonar_host`, `sonar.core.serverBaseURL` and `sonar.lf.logoUrl`, from prod's
@@ -307,8 +307,8 @@ source_environment: test
 
    ```bash
    mise run project:promote -- test --view shop   # environments/test/applications -> data/applications, prod's import
-   mise run tofu:plan -- test                     # a move into module.applications, no change
-   mise run tofu:plan -- prod                     # imports the view, 0 to destroy
+   bin/tofu-plan test                     # a move into module.applications, no change
+   bin/tofu-plan prod                     # imports the view, 0 to destroy
    ```
 
 ### Start again: reset an environment
@@ -553,7 +553,7 @@ Set `source_environment: test` in `bootstrap/bootstrap.yaml` and the rules in
 
    ```bash
    rm -rf environments/test/.terraform
-   mise run tofu:init -- test
+   bin/tofu-init test
    ```
 
 5. Check the providers. `tofu providers` lists, under "Providers required by state", the old provider's address:
@@ -574,7 +574,7 @@ Set `source_environment: test` in `bootstrap/bootstrap.yaml` and the rules in
    all the same:
 
    ```bash
-   mise run tofu:plan -- test
+   bin/tofu-plan test
    ```
 
 7. Write the blocks: a `moved` block for each old resource that pairs with one the new code creates or imports
@@ -592,7 +592,7 @@ Set `source_environment: test` in `bootstrap/bootstrap.yaml` and the rules in
    created. With `manage_profile_rules: false` (set it in the same settings file), `generate` writes no profile rules, so an
    old `activate_rule` or `deactivate_rule` in the state has no partner: `--forget-unmatched` forgets it (`removed`,
    `destroy = false`) and the rule stays active in SonarQube. To manage the rules later, set `true`, `fetch`, `FORCE=1 … generate`.
-8. Plan again and review: `mise run tofu:plan -- test`, then `mise run plan:csv -- test`.
+8. Plan again and review: `bin/tofu-plan test`, then `mise run plan:csv -- test`.
    - 0 to destroy, and the guard passes.
    - `move` rows, `forget` rows (`.bootstrap/test/reports/moved.md`), `import` rows from `imports.tf`.
    - Creates: the catch-all's guide links, grants and gates (a gate assignment that differs is forgotten and set
@@ -600,9 +600,9 @@ Set `source_environment: test` in `bootstrap/bootstrap.yaml` and the rules in
    - `is tainted, so it must be replaced`: the old state marks it failed. Untaint it
      (`mise exec -- tofu -chdir=environments/test untaint '<address>'`) and plan again.
    - Updates: the [expected updates](#expected-first-plan-updates) and the catch-all's rules.
-9. Apply: `mise run tofu:apply -- test`.
+9. Apply: `bin/tofu-apply test`.
 10. Clean up: delete `environments/test/imports.tf`, `moved.tf` and `moved_imports.tf`; for another provider, delete
-    `old_provider.tf` and its `required_providers` entry. `mise run tofu:plan -- test` shows no changes. Commit.
+    `old_provider.tf` and its `required_providers` entry. `bin/tofu-plan test` shows no changes. Commit.
 11. Remove test from the old repository (its root or workspace), so it can never apply to test again. Keep the backup
     until prod is done.
 
@@ -724,7 +724,7 @@ When the first apply is done and the state manages everything:
    `[tool.mypy] files` and `mypy_path` and pytest's `testpaths`, and the `bootstrap/**` ruff lines; then `uv lock`. In
    `mise.toml`, drop the `[task_config]` include: mise ignores a missing file, but the line is dead.
 4. `rm -rf .bootstrap/`. It is git-ignored local data, and its values may be sensitive.
-5. Run `mise run check` and `mise run tools:test`. Both must pass.
+5. Run `bin/check` and `bin/test`. Both must pass.
 
 ## Reference
 

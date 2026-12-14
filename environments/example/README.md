@@ -13,7 +13,7 @@ An example of a second environment: the same modules and data files (`data/`) as
 | `custom.tf` | Resources only this environment has: the extra standard group, and a webhook on the extra project from `module.team_demo.projects`. |
 | `projects/demo/` | Its own team folder, in the usual layout: `example_demo.tf` (public, tags, a setting, a link, main branch, new-code period; the conventions add the extra group and tag), `variables.tf`, `outputs.tf`, `terraform.tf`. |
 | `outputs.tf` | What the conventions made of its projects. |
-| `tests/example.tftest.hcl` | Plans the committed data against a mock provider (`mise run modules:test`): the merge with the base, and every platform and project check. |
+| `tests/example.tftest.hcl` | Plans the committed data against a mock provider (`bin/check tofu-test`): the merge with the base, and every platform and project check. |
 
 Run it like `environments/prod`, with its own backend in `terraform.tf` and its own secrets: `TF_VAR_secured_settings` with
 `sonar.auth.github.clientSecret.secured`, `TF_VAR_alm_secrets` with `example-github`:

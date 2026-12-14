@@ -87,12 +87,12 @@ Move or delete gates and profiles by hand. For the rules, see [`project:cleanup`
 ### Review a plan as a spreadsheet
 
 ```bash
-mise run tofu:plan -- prod
+bin/tofu-plan prod
 mise run plan:csv
 ```
 
 Open `.reports/prod/plan.csv` and filter the `change` column. For another environment, run
-`mise run tofu:plan -- <env>` and `mise run plan:csv -- <env>`. For the columns, see [`plan:csv`](#plancsv).
+`bin/tofu-plan <env>` and `mise run plan:csv -- <env>`. For the columns, see [`plan:csv`](#plancsv).
 
 ## Reference
 
@@ -120,7 +120,7 @@ Every report in `.reports/` also gets a copy in `.reports/history/`.
 To run every test of the tools, `bin/` and the bootstrap (no SonarQube or GitHub needed):
 
 ```bash
-mise run tools:test
+bin/test
 ```
 
 ### `issue`
