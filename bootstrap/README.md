@@ -115,7 +115,7 @@ Compare the plan with what `generate` printed. For `2262 import, 4006 idempotent
 
 ### 6. Apply
 
-1. Configure a real backend in `environments/prod/terraform.tf`.
+1. Configure a real backend in `environments/prod/backend.tf`.
 2. Apply the plan:
 
    ```bash
@@ -549,7 +549,7 @@ Set `source_environment: test` in `bootstrap/bootstrap.yaml` and the rules in
    ONBOARD=none mise run bootstrap -- all test
    ```
 
-4. Point the root at the old state: replace the `backend` block in `environments/test/terraform.tf` with the old
+4. Point the root at the old state: replace the `backend` block in `environments/test/backend.tf` with the old
    root's (same type, bucket or workspace, key), then initialize:
 
    ```bash
@@ -567,7 +567,7 @@ Set `source_environment: test` in `bootstrap/bootstrap.yaml` and the rules in
    |---|---|
    | `registry.opentofu.org/jdamata/sonarqube` or `registry.terraform.io/jdamata/sonarqube` | Nothing: OpenTofu reads the second as the first. |
    | `jdamata/sonarqube` under another host (a mirror) | `mise exec -- tofu -chdir=environments/test state replace-provider <old address> registry.opentofu.org/jdamata/sonarqube`, then the row above. |
-   | Another provider (a fork) | Add it to `required_providers` in `environments/test/terraform.tf` under its own name (e.g. `old-sonarqube = { source = "<old address>" }`) and give it the old root's settings in `environments/test/old_provider.tf` (`provider "old-sonarqube" { host = local.sonar_host }`); the plan needs it to read its resources. |
+   | Another provider (a fork) | Add it to `required_providers` in `environments/test/terraform.tf` under its own name (e.g. `old-sonarqube = { source = "<old address>" }`) and give it the old root's settings in `environments/test/old_provider.tf` (`provider "old-sonarqube" { host = var.sonar_host }`); the plan needs it to read its resources. |
 
    The old version of `jdamata/sonarqube` is in the old root's `.terraform.lock.hcl`. Older than 0.16.30 is fine: the
    provider upgrades the state on read. Newer: stop and raise this repository's pin first.

@@ -2,6 +2,17 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-14: the HashiCorp style guide (SQ-186, owner)
+
+| Decision | Why |
+|---|---|
+| Owner: the `.tf` files follow https://developer.hashicorp.com/terraform/language/style, generated files included. | Asked for: "Bring it to accordance with the style guide." |
+| `checks.tf` (SQ-185, earlier today) is gone again: its output and `unmanaged_checked` are in each root's `outputs.tf`, which the bootstrap generates with them; `prod_host` is a local at the top of that file. | The guide: every `output` block in `outputs.tf`; a local used by one file sits at its top. A `check` block would only warn. |
+| `backend.tf` per root; `terraform.tf` is now the same in every root and joins the same-root check. The data folders' generated `terraform.tf` gets `required_version`. | The guide's file names. |
+| `nullable` goes after `sensitive` in a variable. | The guide does not place it. |
+| `tests/test_tf_style.py` enforces what `tofu fmt` and TFLint do not (order, placement). TFLint 0.66.0 is in `mise.toml`, the `Dockerfile` and `bin/check`, with three rules off; the README's "OpenTofu style" says which and why. | The guide recommends a linter; none of its rules checks block or argument order. |
+| No `README.md` per module. | The guide asks for one per repository; the modules are described in the root `README.md` (one home per rule). |
+
 ## 2026-12-14: no `base.tfvars.json`, no mise tasks for `bin/` (SQ-184, SQ-185, owner)
 
 | Decision | Why |

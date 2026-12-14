@@ -1,53 +1,6 @@
-variable "name" {
-  description = "Profile name."
-  type        = string
-  nullable    = false
-
-  validation {
-    condition     = length(trimspace(var.name)) > 0
-    error_message = "Profile name '${var.name}': not empty."
-  }
-}
-
-variable "language" {
-  description = "Language key, e.g. java."
-  type        = string
-  nullable    = false
-
-  validation {
-    condition     = can(regex("^[a-z0-9_+-]+$", var.language))
-    error_message = "Profile ${var.name}: language '${var.language}' is not a language key (lower-case letters, digits, _ + -)."
-  }
-}
-
-variable "parent" {
-  description = "Profile to inherit rules from, e.g. \"Sonar way\"; set at creation only."
-  type        = string
-  default     = null
-}
-
-variable "is_default" {
-  description = "Default profile of the language; set at creation only."
-  type        = bool
-  default     = false
-  nullable    = false
-}
-
-variable "editors" {
-  description = "Groups and users that may edit the profile besides admins."
-  type        = object({ groups = optional(set(string), []), users = optional(set(string), []) })
-  default     = {}
-  nullable    = false
-
-  validation {
-    condition     = alltrue([for e in concat(tolist(var.editors.groups), tolist(var.editors.users)) : length(trimspace(e)) > 0])
-    error_message = "${var.language}/${var.name}: an editor group or login is empty."
-  }
-}
-
 variable "activate" {
-  description = "Rule key => severity / params where not the rule's default: rules the profile activates or overrides."
   type        = map(object({ severity = optional(string), params = optional(map(string), {}) }))
+  description = "Rule key => severity / params where not the rule's default: rules the profile activates or overrides."
   default     = {}
   nullable    = false
 
@@ -61,9 +14,20 @@ variable "activate" {
   }
 }
 
+variable "cleanup_exempt" {
+  type        = string
+  description = "Not a cleanup candidate until then (tools/candidates.py): \"<reason> until <YYYY-MM-DD>\". No effect on SonarQube."
+  default     = null
+
+  validation {
+    condition     = var.cleanup_exempt == null || can(formatdate("YYYY", "${regex("^\\S.* until (\\d{4}-\\d{2}-\\d{2})$", var.cleanup_exempt)[0]}T00:00:00Z"))
+    error_message = "cleanup_exempt must be \"<reason> until <YYYY-MM-DD>\", with a date that exists."
+  }
+}
+
 variable "deactivate" {
-  description = "Parent rules the profile deactivates."
   type        = list(string)
+  description = "Parent rules the profile deactivates."
   default     = []
   nullable    = false
 
@@ -77,20 +41,56 @@ variable "deactivate" {
   }
 }
 
-variable "cleanup_exempt" {
-  description = "Not a cleanup candidate until then (tools/candidates.py): \"<reason> until <YYYY-MM-DD>\". No effect on SonarQube."
-  type        = string
-  default     = null
+variable "editors" {
+  type        = object({ groups = optional(set(string), []), users = optional(set(string), []) })
+  description = "Groups and users that may edit the profile besides admins."
+  default     = {}
+  nullable    = false
 
   validation {
-    condition     = var.cleanup_exempt == null || can(formatdate("YYYY", "${regex("^\\S.* until (\\d{4}-\\d{2}-\\d{2})$", var.cleanup_exempt)[0]}T00:00:00Z"))
-    error_message = "cleanup_exempt must be \"<reason> until <YYYY-MM-DD>\", with a date that exists."
+    condition     = alltrue([for e in concat(tolist(var.editors.groups), tolist(var.editors.users)) : length(trimspace(e)) > 0])
+    error_message = "${var.language}/${var.name}: an editor group or login is empty."
   }
 }
 
-variable "prevent_destroy" {
-  description = "Refuse to destroy or replace the profile (lifecycle prevent_destroy). Only tests set it to false, so their cleanup can destroy what an apply run created."
+variable "is_default" {
   type        = bool
+  description = "Default profile of the language; set at creation only."
+  default     = false
+  nullable    = false
+}
+
+variable "language" {
+  type        = string
+  description = "Language key, e.g. java."
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z0-9_+-]+$", var.language))
+    error_message = "Profile ${var.name}: language '${var.language}' is not a language key (lower-case letters, digits, _ + -)."
+  }
+}
+
+variable "name" {
+  type        = string
+  description = "Profile name."
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.name)) > 0
+    error_message = "Profile name '${var.name}': not empty."
+  }
+}
+
+variable "parent" {
+  type        = string
+  description = "Profile to inherit rules from, e.g. \"Sonar way\"; set at creation only."
+  default     = null
+}
+
+variable "prevent_destroy" {
+  type        = bool
+  description = "Refuse to destroy or replace the profile (lifecycle prevent_destroy). Only tests set it to false, so their cleanup can destroy what an apply run created."
   default     = true
   nullable    = false
 }

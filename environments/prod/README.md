@@ -13,7 +13,7 @@ CI plans this environment on a pull request and applies it on `main`. To run it 
 `bin/tofu-check prod`, `bin/tofu-plan prod` and `bin/tofu-apply prod`, or the same `bin/tofu-*` commands in Docker
 ([Run OpenTofu in Docker](../../README.md#run-opentofu-in-docker)).
 
-The state is in Artifactory (`backend "remote"` in `terraform.tf`). Before the first apply, replace its
+The state is in Artifactory (`backend "remote"` in `backend.tf`). Before the first apply, replace its
 placeholders ([Run OpenTofu in CI](../../README.md#run-opentofu-in-ci)).
 
 ## Files
@@ -32,10 +32,10 @@ placeholders ([Run OpenTofu in CI](../../README.md#run-opentofu-in-ci)).
 | `moved_imports.tf` | Written by `mise run moved:generate` where a move would still replace: `import` plus `removed { destroy = false }`. Delete it once applied. |
 | `imports.tf` | Written by `sonar-iac-bootstrap generate-imports`. Apply it once, then delete it. |
 | `variables.tf` | Connection, the platform data (one variable per value), secrets. |
-| `checks.tf` | Fails the plan (`platform_data_checked`) on a root other than `prod` that targets prod's host, and on more than one default gate. The same file in every root. |
-| `outputs.tf` | Generated: `projects_resolved`, what the conventions made of each project (tags, permissions). |
+| `outputs.tf` | Generated: `projects_resolved`, what the conventions made of each project (tags, permissions), and the two outputs that only fail the plan: `platform_data_checked` (a root other than `prod` that targets prod's host; more than one default gate) and `unmanaged_checked` (a key both in the catch-all and in a team folder). |
 | `tests/` | `tofu test` with a mock provider: the platform data reaches `modules/platform`; a catch-all map plans (the module overridden: the mock provider cannot import). With data: `tests/fixtures/wiring`. |
-| `terraform.tf` | OpenTofu and provider versions, backend. |
+| `terraform.tf` | OpenTofu and provider versions. The same file in every root. |
+| `backend.tf` | The backend: where this root's state is. |
 | `providers.tf` | Provider configuration. |
 | `terraform.auto.tfvars.json` | This instance's platform data, whole: written by `sonar-iac-bootstrap generate-config` from this instance, then edited by hand (a starter until then). No secrets; committed. |
 

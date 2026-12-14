@@ -40,7 +40,7 @@ def test_team_folders(root: Path) -> None:
 def test_teams_tf(root: Path) -> None:
     f = all_files(at(root))
     teams = f["environments/prod/teams.tf"]
-    assert 'module "team__cleanup"' in teams and 'module "team_s1" {\n  source      = "../../data/projects/s1"\n  depends_on  = [module.platform]\n' in teams
+    assert 'module "team__cleanup"' in teams and 'module "team_s1" {\n  source      = "../../data/projects/s1"\n  gates       = module.gates.all\n' in teams and "  depends_on  = [module.platform]\n}\n" in teams
     assert "  projects = merge(module.team__cleanup.projects, module.team_s1.projects)\n" in teams, teams
     assert "environments/test/teams.tf" not in f and "own" not in teams, "other environments call their folders themselves"
 

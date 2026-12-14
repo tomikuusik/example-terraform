@@ -89,7 +89,7 @@ default), or [Bootstrap from test first](bootstrap/README.md#bootstrap-from-test
    first.
 
 Before your first `bin/tofu-apply prod`, replace the Artifactory placeholders of the backend in
-`environments/prod/terraform.tf` ([Run OpenTofu in CI](#run-opentofu-in-ci)).
+`environments/prod/backend.tf` ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 
 ## How-to guides
 
@@ -437,12 +437,12 @@ To add another environment:
 1. Copy `environments/test` to `environments/<env>`: it shares all of `data/` because it has a `teams.tf`, which
    `mise run folders` keeps in step. For an instance with its own projects only, copy `environments/example`
    instead, delete `teams.tf` if there is one, and call the folders it manages in its `main.tf`.
-2. Give it its own backend workspace in `terraform.tf`, and the GitHub Environments `<env>` and
+2. Give it its own backend workspace in `backend.tf`, and the GitHub Environments `<env>` and
    `<env>-plan` with its secrets ([Run OpenTofu in CI](#run-opentofu-in-ci)).
 3. Set its own values in the copied `terraform.auto.tfvars.json` (at least
    `sonar_host` (required; any root but `prod` with prod's fails the plan), `sonar.core.serverBaseURL` and the `sonar.auth.*` settings in `settings`,
    `secured_setting_keys`, the GitHub integration details in `alm`).
-   Keep `checks.tf` and `variables.tf` as copied: every root has the same two files (`bin/check` compares them).
+   Keep `variables.tf`, `providers.tf` and `terraform.tf` as copied: every root has the same three files (`bin/check` compares them).
 4. Put resources only it has in their own `.tf` files next to `main.tf`; they may use the modules' outputs. Run
    `mise run folders`, then `mise run bootstrap -- all <env>` to adopt what its instance already has.
 
@@ -512,7 +512,7 @@ With the tools of `mise.toml` installed, run a script directly:
 
 Per environment (`prod`, `test`):
 
-1. In `environments/<env>/terraform.tf`, replace the placeholders of `backend "remote"`: `hostname` (your
+1. In `environments/<env>/backend.tf`, replace the placeholders of `backend "remote"`: `hostname` (your
    Artifactory host), `organization` (its Terraform backend repository), the workspace `name`.
 2. Create the GitHub Environment `<env>-plan` with the secrets
    `SONAR_TOKEN`, `ARTIFACTORY_TOKEN` and, if the data needs them, `SECURED_SETTINGS` and `ALM_SECRETS`
@@ -578,7 +578,7 @@ key. The state still holds the values in plain text, as with `TF_VAR_*`.
 ### Run OpenTofu in Docker
 
 The `Dockerfile` is CI's toolchain: OpenTofu, SOPS, age, `jq`, uv with Python and the locked dependencies, and the
-linters (shellcheck, actionlint, hadolint), for linux/amd64. `mise.toml` pins the same tools for work on a machine;
+linters (shellcheck, actionlint, hadolint, tflint), for linux/amd64. `mise.toml` pins the same tools for work on a machine;
 a test (`tests/test_versions.py`) fails when a version differs between the two files, and names the tool and both
 values. The repository is mounted, so the image also works on Windows with Docker Desktop. Copy `.env.example` to `.env` (git-ignored) and fill it in.
 
@@ -635,8 +635,8 @@ Where a file goes. Every tracked top-level entry is in this table (`tests/test_l
 | Path | Holds | Rule |
 |---|---|---|
 | `data/` | The data files: what the instance should look like. | One object per `.tf` file, one `module` block; only `data/<kind>/*.tf` and `data/projects/<team>/*.tf` (anything else fails the check). Shared by every environment. Details: [Data files](#data-files). |
-| `modules/` | The OpenTofu modules the data files call: one object each, and `platform`. | `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tf`, a `tests/` with `tofu test` cases; no provider block, no data. |
-| `environments/` | One root module per SonarQube instance (`prod` and `test`; `example` is the sample). | An environment's own: backend, `terraform.auto.tfvars.json` (its platform data), `unmanaged_rules.tf`, its own `projects/`, `secrets.enc.json`. `checks.tf` and `variables.tf` are the same in every environment. |
+| `modules/` | The OpenTofu modules the data files call: one object each, and `platform`. | `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tf` (the style guide's file names), a `tests/` with `tofu test` cases; no provider block, no data. |
+| `environments/` | One root module per SonarQube instance (`prod` and `test`; `example` is the sample). | An environment's own: `backend.tf`, `terraform.auto.tfvars.json` (its platform data), `unmanaged_rules.tf`, its own `projects/`, `secrets.enc.json`. `variables.tf`, `providers.tf` and `terraform.tf` are the same in every environment. |
 | `tools/` | The day-to-day tools: `src/sonar_iac/`, the package behind `sonar-iac` ([Tools reference](docs/TOOLS.md)); its tests in `tests/` (`test_<module>.py`, shared fixtures in `conftest.py`, shared text in `helpers.py`); `bin/`, the scripts that run it (the issue and cleanup steps `issue-request`, `cleanup-request`, `cleanup-scan`, `sonar-usage`, and GitHub's side `gh-pull-request`, `gh-cleanup-issues`; [Scripts](#scripts)). | One module per command or job; local files only, never OpenTofu, never SonarQube; never imports the bootstrap. The `gh-*` scripts are the only place that talks to GitHub. shellcheck and `tests/bin/` cover the scripts. |
 | `tests/` | The repository's own tests (layout, workflows, versions, no comments, environments), those of the scripts (`tests/bin/`); `fixtures/wiring`, a fake repository whose `environments/prod` links to the real root's files and plans filled data folders (one gate, one profile, two team folders, an application, a portfolio, a catch-all project and an application of the root's own) in its `tofu test`. | pytest; fake data only. A fixture's generated files are those of `sonar-iac --root <fixture> folders` (`tools/tests/test_folders.py` checks it). |
 | `bootstrap/` | The one-time bootstrap, whole: the package `sonar_iac_bootstrap` (`src/`), its tests, `bootstrap.yaml`, its mise tasks and shell scripts ([Bootstrap](bootstrap/README.md)). | Reads SonarQube and GitHub with GET only. Nothing outside the folder depends on it: delete it when done. |
@@ -647,7 +647,7 @@ Where a file goes. Every tracked top-level entry is in this table (`tests/test_l
 | `mise.toml`, `mise.lock`, `.python-version` | The tools for work on a machine, and the tasks (`mise tasks`); the lock holds each tool's download checksums, and `.python-version` is the Python uv installs. CI uses none of them. | A task is a name for a `sonar-iac` or bootstrap command; the `bin/` scripts have none and are run directly. The lock changes only through `mise lock`. |
 | `pyproject.toml`, `uv.lock` | The Python package, its dependencies and the settings of ruff, mypy and pytest. | Dependencies through `uv add`; the lock is committed. |
 | `sonar-iac.toml` | The tools' configuration: the two settings only Python reads ([Tools reference](docs/TOOLS.md#configuration)). | The layout (paths, `prod`, `example`) is fixed, not a key. |
-| `.pre-commit-config.yaml`, `.shellcheckrc`, `.hadolint.yaml` | The checks as hooks for `pre-commit install`, and the settings of shellcheck and hadolint (`DL3008` off: the image takes Debian's current packages, unpinned). | A hook is one check of `bin/check` with the files that trigger it; a new check is a function there. |
+| `.pre-commit-config.yaml`, `.shellcheckrc`, `.hadolint.yaml`, `.tflint.hcl` | The checks as hooks for `pre-commit install`, and the settings of shellcheck, hadolint (`DL3008` off: the image takes Debian's current packages, unpinned) and TFLint ([OpenTofu style](#opentofu-style)). | A hook is one check of `bin/check` with the files that trigger it; a new check is a function there. |
 | `.env.example`, `.mise.local.toml.example` | Templates for local secrets and connection settings. | The real files are git-ignored; a template holds no value. |
 | `.gitignore`, `.gitattributes` | What git ignores (secrets, state, plans, local output), and line endings. | A new kind of local output is ignored before it is written. `terraform.tfvars` and `*.local.tfvars` are ignored: they may hold secrets, and OpenTofu loads `terraform.tfvars` on its own. A module is not a root, so only `environments/*/.terraform.lock.hcl` is committed. |
 | `catalog-info.yaml`, `mkdocs.yml` | The entry in the owner's Backstage catalog, and its TechDocs site: `README.md` as the first page, then `docs/DIAGRAMS.md`, `TOOLS.md`, `AUDIT.md` and `DECISIONS.md`. | The docs stay next to the code: no content moves into `docs/` for the site, so `bootstrap/README.md` and the environment READMEs are not in it. Backstage builds the site; nothing here depends on MkDocs. A page of `mkdocs.yml` must exist (`tests/test_layout.py`). |
@@ -764,13 +764,33 @@ take them from each environment's GitHub Environments ([Run OpenTofu in CI](#run
 
 | Command | What it runs |
 |---|---|
-| `bin/check` | Generated files up to date, ruff, mypy, shellcheck (`bin/`, `tools/bin/`, `bootstrap/*.sh`), actionlint, hadolint, `tofu fmt`, `tofu validate` per environment (with a placeholder `SONAR_TOKEN` when none is set: the provider block wants one, and validate never connects), `tofu test` of the modules, the environments and `tests/fixtures/wiring` (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
+| `bin/check` | Generated files up to date, ruff, mypy, shellcheck (`bin/`, `tools/bin/`, `bootstrap/*.sh`), actionlint, hadolint, tflint, `tofu fmt`, `tofu validate` per environment (with a placeholder `SONAR_TOKEN` when none is set: the provider block wants one, and validate never connects), `tofu test` of the modules, the environments and `tests/fixtures/wiring` (a mock provider where a module has resources). It also fails on a file under `data/projects/` or `data/` that OpenTofu wouldn't read, such as a `.yml` project file or a folder nested too deep. |
 | `bin/test` | pytest: `tests/` (the repository and `bin/`), `tools/tests/` (the tools) and `bootstrap/tests/`. One case: `bin/test -k <name>`. |
 
 No file but the Markdown docs holds a comment: the explanation is in the docs, a tool's setting in its config file
-(`pyproject.toml`, `.shellcheckrc`, `.hadolint.yaml`). `tests/test_no_comments.py` fails on a comment in any tracked
+(`pyproject.toml`, `.shellcheckrc`, `.hadolint.yaml`, `.tflint.hcl`). `tests/test_no_comments.py` fails on a comment in any tracked
 file; a shebang, the header `tofu init` writes in `.terraform.lock.hcl` and the commented presets of each
 `environments/<env>/unmanaged_rules.tf` (the file the owner edits by hand) are the only ones allowed.
+
+#### OpenTofu style
+
+The `.tf` files follow the [HashiCorp style guide](https://developer.hashicorp.com/terraform/language/style), generated
+files included. Three things enforce it:
+
+- `tofu fmt` (in `bin/check`): indentation and alignment.
+- `tests/test_tf_style.py` (in `bin/test`): `variable` blocks only in `variables.tf` and `output` blocks only in
+  `outputs.tf`, both in alphabetical order; a variable's arguments in the order `type`, `description`, `default`,
+  `sensitive`, `nullable`, `validation`; a type and description on every variable, a description on every output;
+  `count` / `for_each` first and `depends_on` last.
+- TFLint (`bin/check tflint`) with every rule of its bundled ruleset but three (`.tflint.hcl`):
+  `terraform_unused_declarations` (each data folder declares the same variables whether or not its objects use them,
+  and `cleanup_exempt` is read by the tools, not by OpenTofu), `terraform_standard_module_structure` (a data folder
+  has one file per object and no `main.tf`) and `terraform_unused_required_providers` (a data folder pins the provider
+  for the modules it calls).
+
+The backend is in `backend.tf`, the versions in `terraform.tf`. An output that only carries a precondition
+(`platform_data_checked`, `unmanaged_checked`) is in `outputs.tf` like any other. The repository's `README.md` and
+each environment's describe the code; the modules have no README of their own.
 
 CI runs both on every pull request (`checks.yml`). `bin/check <name>` runs one check (`bin/check --list`);
 `pre-commit install` runs, on every commit, the checks whose files changed.

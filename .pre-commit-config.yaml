@@ -43,12 +43,18 @@ repos:
         entry: bin/check hadolint
         pass_filenames: false
         files: ^(Dockerfile|\.hadolint\.yaml)$
+      - id: tflint
+        name: tflint
+        language: system
+        entry: bin/check tflint
+        pass_filenames: false
+        files: (\.tf|^\.tflint\.hcl)$
       - id: same-root-files
-        name: environments/*/checks.tf, variables.tf the same as environments/prod's
+        name: environments/*/variables.tf, providers.tf, terraform.tf the same as environments/prod's
         language: system
         entry: bin/check same-root-files
         pass_filenames: false
-        files: ^environments/[^/]+/(checks|variables)\.tf$
+        files: ^environments/[^/]+/(variables|providers|terraform)\.tf$
       - id: tf-file-layout
         name: modules/*, environments/* have main.tf, variables.tf, outputs.tf, terraform.tf (no versions.tf); environments/* also providers.tf, modules/* none
         language: system

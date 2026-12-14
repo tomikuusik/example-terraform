@@ -50,7 +50,8 @@ def fake_repo(tmp: Path, backend: str = "art.example-x.com") -> Path:
     for f in ("tofu-functions.sh", "tofu-init", "tofu-check", "tofu-plan", "tofu-drift", "tofu-apply"):
         shutil.copy2(BIN / f, root / "bin" / f)
     (root / "environments/prod").mkdir(parents=True)
-    (root / "environments/prod/terraform.tf").write_text(f'terraform {{\n  backend "remote" {{\n    hostname = "{backend}"\n  }}\n}}\n')
+    (root / "environments/prod/terraform.tf").write_text("")
+    (root / "environments/prod/backend.tf").write_text(f'terraform {{\n  backend "remote" {{\n    hostname = "{backend}"\n  }}\n}}\n')
     return root
 
 
@@ -117,7 +118,7 @@ def test_require_connection(tmp_path: Path) -> None:
     assert sourced(root, "require_connection", {"HOME": tmp, "SONAR_TOKEN": "t"}).returncode == 0, "a token from `tofu login` counts"
 
     local = fake_repo(tmp_path / "local", backend="")
-    (local / "environments/prod/terraform.tf").write_text('terraform {\n  backend "local" {}\n}\n')
+    (local / "environments/prod/backend.tf").write_text('terraform {\n  backend "local" {}\n}\n')
     r = sourced(local, "require_connection", {"HOME": tmp})
     assert r.returncode == 2 and r.stderr.endswith("not set: SONAR_TOKEN (.mise.local.toml locally, the GitHub environment's secrets in CI)\n"), r.stderr
 
@@ -341,7 +342,7 @@ def test_in_image_needs_an_engine(tmp_path: Path) -> None:
 def test_check_lists_and_refuses_an_unknown_name() -> None:
     listed = subprocess.run([str(BIN / "check"), "--list"], capture_output=True, text=True, check=True).stdout
     assert [line.split("\t")[0] for line in listed.splitlines()] == [
-        "issue-form", "folders", "ruff", "mypy", "shellcheck", "actionlint", "hadolint", "same-root-files", "tf-file-layout", "tofu-fmt", "tofu-validate", "tofu-test"]
+        "issue-form", "folders", "ruff", "mypy", "shellcheck", "actionlint", "hadolint", "tflint", "same-root-files", "tf-file-layout", "tofu-fmt", "tofu-validate", "tofu-test"]
     r = subprocess.run([str(BIN / "check"), "nope"], capture_output=True, text=True)
     assert r.returncode == 2 and "no check named nope" in r.stderr
 
@@ -352,7 +353,7 @@ def test_check_reports_each_failure_and_goes_on(tmp_path: Path) -> None:
     shutil.copy2(BIN / "check", root / "bin/check")
     for env, text in (("prod", "a"), ("test", "b"), ("example", "a")):
         (root / "environments" / env).mkdir(parents=True)
-        (root / "environments" / env / "checks.tf").write_text(text)
+        (root / "environments" / env / "terraform.tf").write_text(text)
         (root / "environments" / env / "variables.tf").write_text("v")
         (root / "environments" / env / "providers.tf").write_text("p")
     fake = tmp_path / "fake"
@@ -364,7 +365,7 @@ def test_check_reports_each_failure_and_goes_on(tmp_path: Path) -> None:
     r = subprocess.run([str(root / "bin/check"), "hadolint", "same-root-files", "tofu-fmt"], capture_output=True, text=True, env={"PATH": f"{fake}:{os.environ['PATH']}"})
     assert r.returncode == 1 and r.stderr.endswith("failed: hadolint same-root-files\n"), r
     assert r.stdout == ("hadolint         FAILED\n    Dockerfile:1 DL0000 bad\n"
-                        "same-root-files  FAILED\n    environments/test/checks.tf differs from environments/prod/checks.tf - change every copy\n"
+                        "same-root-files  FAILED\n    environments/test/terraform.tf differs from environments/prod/terraform.tf - change every copy\n"
                         "tofu-fmt         ok\n"), r.stdout
 
 

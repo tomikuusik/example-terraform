@@ -1,6 +1,12 @@
-variable "key" {
-  description = "Application key: letters, digits, - _ . :, not only digits."
+variable "description" {
   type        = string
+  description = "Description; null: none."
+  default     = null
+}
+
+variable "key" {
+  type        = string
+  description = "Application key: letters, digits, - _ . :, not only digits."
   nullable    = false
 
   validation {
@@ -10,8 +16,8 @@ variable "key" {
 }
 
 variable "name" {
-  description = "Application name."
   type        = string
+  description = "Application name."
   nullable    = false
 
   validation {
@@ -20,22 +26,20 @@ variable "name" {
   }
 }
 
-variable "description" {
-  description = "Description; null: none."
-  type        = string
-  default     = null
-}
-
-variable "visibility" {
-  description = "private or public."
-  type        = string
-  default     = "private"
+variable "projects" {
+  type        = set(string)
+  description = "Keys of its projects: module.<project>.key, so each project exists first."
   nullable    = false
+
+  validation {
+    condition     = alltrue([for p in var.projects : length(trimspace(p)) > 0])
+    error_message = "Application ${var.key}: a project key is empty."
+  }
 }
 
 variable "tags" {
-  description = "Application tags: lower-case letters, digits, . _ + # -."
   type        = set(string)
+  description = "Application tags: lower-case letters, digits, . _ + # -."
   default     = []
   nullable    = false
 
@@ -45,13 +49,9 @@ variable "tags" {
   }
 }
 
-variable "projects" {
-  description = "Keys of its projects: module.<project>.key, so each project exists first."
-  type        = set(string)
+variable "visibility" {
+  type        = string
+  description = "private or public."
+  default     = "private"
   nullable    = false
-
-  validation {
-    condition     = alltrue([for p in var.projects : length(trimspace(p)) > 0])
-    error_message = "Application ${var.key}: a project key is empty."
-  }
 }

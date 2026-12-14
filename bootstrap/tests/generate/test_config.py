@@ -160,7 +160,7 @@ def test_write_hcl(snap: Json, props: Json, tmp_path: Path) -> None:
     assert {f.name for f in (tmp_path / "data/projects/_conflict").iterdir()} >= {"FOO_dup.tf", "FOO_dup__2.tf"}
     main = read("environments/prod/main.tf")
     teams = read("environments/prod/teams.tf")
-    assert 'module "team_s42" {\n  source      = "../../data/projects/s42"\n  depends_on  = [module.platform]\n' in teams, teams
+    assert 'module "team_s42" {\n  source      = "../../data/projects/s42"\n  gates       = module.gates.all\n' in teams and "  depends_on  = [module.platform]\n}\n" in teams, teams
     assert "  projects = merge(module.team__cleanup.projects, module.team__conflict.projects, module.team__unowned.projects, module.team_s42.projects)" in teams
     assert "projects = local.view_projects" in main and "local.resolved" in read("environments/prod/outputs.tf"), "SQ-77: main.tf once, teams.tf kept by sonar-iac folders"
     assert '  projects   = [var.projects["org:one"]]' in read("data/applications/app.tf").splitlines() and "applications = module.applications.all" in main

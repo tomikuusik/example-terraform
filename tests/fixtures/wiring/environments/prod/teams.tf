@@ -1,17 +1,17 @@
 module "team_alpha" {
   source      = "../../data/projects/alpha"
-  depends_on  = [module.platform]
   gates       = module.gates.all
   profiles    = module.profiles.all
   conventions = module.platform.conventions
+  depends_on  = [module.platform]
 }
 
 module "team_beta" {
   source      = "../../data/projects/beta"
-  depends_on  = [module.platform]
   gates       = module.gates.all
   profiles    = module.profiles.all
   conventions = module.platform.conventions
+  depends_on  = [module.platform]
 }
 
 module "own_applications" {

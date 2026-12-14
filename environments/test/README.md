@@ -9,7 +9,7 @@ The root module of the test instance: a second SonarQube that runs the same `dat
 | Its platform data | `terraform.auto.tfvars.json`, whole: its URL (`sonar_host`, required, and `sonar.core.serverBaseURL`) and every other value; nothing is shared with `prod`'s file, so a change is made in both |
 | Projects only this instance has | `projects/<team>/`, called from `teams.tf` (`mise run folders`) |
 | Views (applications, portfolios) only this instance manages yet | `applications/`, `portfolios/`, called from `teams.tf`; `mise run project:promote -- test --view <key>` moves one to `data/` |
-| Its state | Its own backend workspace (`terraform.tf`) |
+| Its state | Its own backend workspace (`backend.tf`) |
 | Its test | `tests/test.tftest.hcl`: the same `data/` as `prod`, this root's `terraform.auto.tfvars.json`, against a mock provider (`bin/check tofu-test`) |
 | Its secrets | The GitHub Environments `test` and `test-plan`, or `secrets.enc.json` here; on a machine `SONAR_TOKEN_TEST` (and `SONAR_HOST_TEST` for the bootstrap) in `.mise.local.toml`, else `SONAR_TOKEN` |
 
@@ -33,5 +33,5 @@ Apply `imports.tf` once, then delete it.
 
 ## Files
 
-As in [environments/prod](../prod/README.md#files). `checks.tf` and `variables.tf` are the same in every root, `unmanaged.tf` in
+As in [environments/prod](../prod/README.md#files). `variables.tf`, `providers.tf` and `terraform.tf` are the same in every root, `unmanaged.tf` in
 every root with a `teams.tf`; `teams.tf` is generated here too, because this root has one (`mise run folders`).

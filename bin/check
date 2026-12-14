@@ -11,8 +11,9 @@ CHECKS=(
   "shellcheck:bin/, tools/bin/, bootstrap/*.sh"
   "actionlint:the workflows"
   "hadolint:the Dockerfile"
-  "same-root-files:environments/*/checks.tf, variables.tf, providers.tf, and main.tf, outputs.tf, unmanaged.tf of roots with a teams.tf, are the same as environments/prod's"
-  "tf-file-layout:modules/* and environments/* have main.tf, variables.tf, outputs.tf, terraform.tf; only environments have providers.tf"
+  "tflint:every folder of .tf files, the rules of .tflint.hcl"
+  "same-root-files:environments/*/variables.tf, providers.tf, terraform.tf, and main.tf, outputs.tf, unmanaged.tf of roots with a teams.tf, are the same as environments/prod's"
+  "tf-file-layout:modules/* and environments/* have main.tf, variables.tf, outputs.tf, terraform.tf; only environments have providers.tf and backend.tf"
   "tofu-fmt:tofu fmt -check -recursive"
   "tofu-validate:tofu validate of every environments/<env> (no backend, no SonarQube, no token)"
   "tofu-test:tofu test of every module and environment with tests/, and of the fixture roots in tests/fixtures (mock provider)"
@@ -25,12 +26,13 @@ check_mypy() { uv run mypy; }
 check_shellcheck() { shellcheck bin/* tools/bin/* bootstrap/*.sh; }
 check_actionlint() { actionlint; }
 check_hadolint() { hadolint Dockerfile; }
+check_tflint() { tflint --recursive --format compact --config "$PWD/.tflint.hcl"; }
 check_tofu_fmt() { tofu fmt -check -recursive; }
 
 check_same_root_files() {
   local d f rc=0 shared
   for d in environments/*/; do
-    shared=(checks variables providers)
+    shared=(variables providers terraform)
     [[ ! -f ${d}teams.tf ]] || shared+=(main outputs unmanaged)
     for f in "${shared[@]}"; do
       cmp -s "$d$f.tf" "environments/prod/$f.tf" || { echo "$d$f.tf differs from environments/prod/$f.tf - change every copy"; rc=1; }
@@ -50,7 +52,9 @@ check_tf_file_layout() {
   done
   for d in environments/*/; do
     compgen -G "$d*.tf" >/dev/null || continue
-    [[ -f ${d}providers.tf ]] || { echo "${d}providers.tf missing"; rc=1; }
+    for f in providers backend; do
+      [[ -f $d$f.tf ]] || { echo "${d}$f.tf missing"; rc=1; }
+    done
   done
   for d in modules/*/; do
     [[ ! -f ${d}providers.tf ]] || { echo "${d}providers.tf - a module takes its provider from the root"; rc=1; }

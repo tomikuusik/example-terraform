@@ -1,6 +1,20 @@
-variable "key" {
-  description = "Portfolio key."
+variable "applications" {
+  type        = set(string)
+  description = "Keys of its applications: module.<application>.key."
+  default     = []
+  nullable    = false
+}
+
+variable "description" {
   type        = string
+  description = "Description."
+  default     = ""
+  nullable    = false
+}
+
+variable "key" {
+  type        = string
+  description = "Portfolio key."
   nullable    = false
 
   validation {
@@ -10,8 +24,8 @@ variable "key" {
 }
 
 variable "name" {
-  description = "Portfolio name."
   type        = string
+  description = "Portfolio name."
   nullable    = false
 
   validation {
@@ -20,28 +34,22 @@ variable "name" {
   }
 }
 
-variable "description" {
-  description = "Description."
-  type        = string
-  default     = ""
+variable "projects" {
+  type        = set(string)
+  description = "Keys of its projects for selection_mode MANUAL: module.<project>.key."
+  default     = []
   nullable    = false
 }
 
-variable "visibility" {
-  description = "private or public."
+variable "regexp" {
   type        = string
-  default     = "private"
-  nullable    = false
-
-  validation {
-    condition     = contains(["private", "public"], var.visibility)
-    error_message = "visibility must be private or public."
-  }
+  description = "Project key regex for selection_mode REGEXP."
+  default     = null
 }
 
 variable "selection_mode" {
-  description = "NONE (no projects of its own: applications only), MANUAL, REGEXP, TAGS or REST."
   type        = string
+  description = "NONE (no projects of its own: applications only), MANUAL, REGEXP, TAGS or REST."
   default     = "NONE"
   nullable    = false
 
@@ -49,45 +57,34 @@ variable "selection_mode" {
     condition     = contains(["NONE", "MANUAL", "REGEXP", "TAGS", "REST"], var.selection_mode)
     error_message = "selection_mode must be NONE, MANUAL, REGEXP, TAGS or REST."
   }
-
   validation {
     condition     = var.selection_mode != "MANUAL" || length(var.projects) > 0
     error_message = "selection_mode MANUAL needs at least one project."
   }
-
   validation {
     condition     = var.selection_mode != "REGEXP" || (var.regexp == null ? false : trimspace(var.regexp) != "")
     error_message = "selection_mode REGEXP needs a regexp."
   }
-
   validation {
     condition     = var.selection_mode != "TAGS" || length(coalesce(var.tags, [])) > 0
     error_message = "selection_mode TAGS needs at least one tag."
   }
 }
 
-variable "regexp" {
-  description = "Project key regex for selection_mode REGEXP."
-  type        = string
-  default     = null
-}
-
 variable "tags" {
-  description = "Project tags for selection_mode TAGS."
   type        = list(string)
+  description = "Project tags for selection_mode TAGS."
   default     = null
 }
 
-variable "projects" {
-  description = "Keys of its projects for selection_mode MANUAL: module.<project>.key."
-  type        = set(string)
-  default     = []
+variable "visibility" {
+  type        = string
+  description = "private or public."
+  default     = "private"
   nullable    = false
-}
 
-variable "applications" {
-  description = "Keys of its applications: module.<application>.key."
-  type        = set(string)
-  default     = []
-  nullable    = false
+  validation {
+    condition     = contains(["private", "public"], var.visibility)
+    error_message = "visibility must be private or public."
+  }
 }

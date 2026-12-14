@@ -18,7 +18,7 @@ hand or via issue → PR), bootstrapped once, read-only, from an existing instan
   (`prod` by default), and only the bootstrap's source (`source_environment`, default `prod`) writes `data/`
   ([Work with the environments](README.md#work-with-the-environments)).
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
-- Checks: `bin/check` (generated files up to date, ruff, mypy, shellcheck, actionlint, hadolint,
+- Checks: `bin/check` (generated files up to date, ruff, mypy, shellcheck, actionlint, hadolint, tflint,
   `tofu fmt`, `tofu validate`, `tofu test`) and `bin/test` (pytest, `tests/`, `tools/tests/` and
   `bootstrap/tests/`). Both run without SonarQube or GitHub.
 - CI uses no mise and only `actions/*`: every step is a `bin/` script run in the image of the `Dockerfile`

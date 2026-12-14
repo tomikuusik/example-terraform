@@ -28,10 +28,10 @@ module "profiles" {
 
 module "team_demo" {
   source      = "./projects/demo"
-  depends_on  = [module.platform, sonarqube_group.example]
   gates       = module.gates.all
   profiles    = module.profiles.all
   conventions = module.platform.conventions
+  depends_on  = [module.platform, sonarqube_group.example]
 }
 
 module "applications" {

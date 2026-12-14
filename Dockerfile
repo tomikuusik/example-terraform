@@ -9,6 +9,7 @@ ARG PYTHON_VERSION=3.14
 ARG SHELLCHECK_VERSION=0.11.0
 ARG ACTIONLINT_VERSION=1.7.12
 ARG HADOLINT_VERSION=2.15.1
+ARG TFLINT_VERSION=0.66.0
 ARG AGE_SHA256=cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10
 ARG SHELLCHECK_SHA256=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
 
@@ -70,6 +71,14 @@ RUN base="https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VER
  && install -m 0755 hadolint-linux-x86_64 /usr/local/bin/hadolint \
  && rm hadolint-linux-x86_64 \
  && hadolint --version
+
+RUN base="https://github.com/terraform-linters/tflint/releases/download/v${TFLINT_VERSION}" \
+ && zip="tflint_linux_amd64.zip" \
+ && curl -fsSLO "${base}/${zip}" \
+ && curl -fsSL "${base}/checksums.txt" | grep " ${zip}\$" | sha256sum -c - \
+ && unzip -q "${zip}" tflint -d /usr/local/bin \
+ && rm "${zip}" \
+ && tflint --version
 
 RUN base="https://github.com/astral-sh/uv/releases/download/${UV_VERSION}" \
  && tar="uv-x86_64-unknown-linux-gnu.tar.gz" \

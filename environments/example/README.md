@@ -15,7 +15,7 @@ An example of a second environment: the same modules and data files (`data/`) as
 | `outputs.tf` | What the conventions made of its projects. |
 | `tests/example.tftest.hcl` | Plans the committed data against a mock provider (`bin/check tofu-test`): every platform and project check. |
 
-Run it like `environments/prod`, with its own backend in `terraform.tf` and its own secrets: `TF_VAR_secured_settings` with
+Run it like `environments/prod`, with its own backend in `backend.tf` and its own secrets: `TF_VAR_secured_settings` with
 `sonar.auth.github.clientSecret.secured`, `TF_VAR_alm_secrets` with `example-github`:
 
 ```bash

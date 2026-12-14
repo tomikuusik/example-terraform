@@ -35,6 +35,8 @@ from sonar_iac.projects import Project, appended, moved_block, resolved
 from sonar_iac.repository import Repository, TeamFolder
 
 PROVIDER = '''terraform {
+  required_version = "~> 1.13"
+
   required_providers {
     sonarqube = {
       source  = "jdamata/sonarqube"
@@ -58,7 +60,7 @@ KINDS = ("quality_gates", "quality_profiles", "applications", "portfolios")
 
 
 def variables(*names: str) -> str:
-    return "\n".join(block("variable", [n], [("description", DESCRIPTIONS[n]), ("type", Ref("any"))]) for n in names)
+    return "\n".join(block("variable", [n], [("type", Ref("any")), ("description", DESCRIPTIONS[n])]) for n in sorted(names))
 
 
 def output(name: str, description: str, value: Json) -> str:
@@ -98,8 +100,8 @@ def teams(sources: dict[str, str], views: tuple[str, ...] = ()) -> str:
     and the catch-all's (local.view_projects, unmanaged.tf)."""
     names = sorted(sources)
     blocks = [block("module", [f"team_{ident(t)}"], [
-        ("source", sources[t]), ("depends_on", Ref("[module.platform]")),
-        ("gates", Ref("module.gates.all")), ("profiles", Ref("module.profiles.all")), ("conventions", Ref("module.platform.conventions"))]) for t in names]
+        ("source", sources[t]), ("gates", Ref("module.gates.all")), ("profiles", Ref("module.profiles.all")),
+        ("conventions", Ref("module.platform.conventions")), ("depends_on", Ref("[module.platform]"))]) for t in names]
     apps = "merge(module.applications.all, module.own_applications.all)" if "applications" in views else "module.applications.all"
     blocks += [block("module", [f"own_{k}"], [("source", f"./{k}"), ("projects", Ref("local.view_projects")),
                                                ("applications", Ref(apps) if k == "portfolios" else None)]) for k in VIEWS if k in views]

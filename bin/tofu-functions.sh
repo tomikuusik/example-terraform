@@ -36,7 +36,7 @@ environment_connection() {
 }
 
 backend_host() {
-  sed -n 's/^[[:space:]]*hostname[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$1/terraform.tf" | head -1
+  sed -n 's/^[[:space:]]*hostname[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$1/backend.tf" | head -1
 }
 
 backend_token_var() {

@@ -11,7 +11,7 @@ from sonar_iac.folders import PROVIDER
 
 REPO = Path(__file__).parents[1]
 SHARED = {"opentofu": "TOFU_VERSION", "sops": "SOPS_VERSION", "age": "AGE_VERSION", "jq": "JQ_VERSION", "uv": "UV_VERSION", "python": "PYTHON_VERSION",
-          "shellcheck": "SHELLCHECK_VERSION", "actionlint": "ACTIONLINT_VERSION", "hadolint": "HADOLINT_VERSION"}
+          "shellcheck": "SHELLCHECK_VERSION", "actionlint": "ACTIONLINT_VERSION", "hadolint": "HADOLINT_VERSION", "tflint": "TFLINT_VERSION"}
 MISE_ONLY = {"pre-commit"}
 
 
@@ -45,6 +45,6 @@ def test_a_difference_names_the_tool_and_both_values() -> None:
 
 @pytest.mark.parametrize("path", sorted(str(p.relative_to(REPO)) for d in ("modules", "environments") for p in (REPO / d).glob("*/terraform.tf")))
 def test_every_root_and_module_pins_the_provider_the_generated_files_pin(path: str) -> None:
-    want = re.search(r'version = "([^"]+)"', PROVIDER)
+    want = re.search(r'sonarqube = \{[^}]*version\s*=\s*"([^"]+)"', PROVIDER)
     got = re.search(r'sonarqube = \{[^}]*version\s*=\s*"([^"]+)"', (REPO / path).read_text())
     assert want and got and got[1] == want[1], f"{path} has {got and got[1]}, sonar-iac folders writes {want and want[1]} (tools/src/sonar_iac/folders.py PROVIDER)"
