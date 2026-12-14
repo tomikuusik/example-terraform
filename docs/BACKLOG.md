@@ -43,6 +43,7 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-174](#sq-174-test_python_and_jq_merge_base_and_environment_alike-fails-in-the-ci-image) | test_python_and_jq_merge_base_and_environment_alike fails in the CI image | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| [SQ-186](#sq-186-the-opentofu-code-departs-from-the-hashicorp-style-guide-in-six-places) | The OpenTofu code departs from the HashiCorp style guide in six places | ![decision](badges/decision.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -92,6 +93,26 @@ Rules:
 
 #### Evidence
 Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image's environment sets a `TF_VAR_*` or SOPS variable that overrides the test's `TF_VAR_secured_settings="{}"`, or the `require_secrets` code in `bin/tofu-functions.sh` reads the value another way in the image. Compare `env` in the image with the host first.
+
+### SQ-186 The OpenTofu code departs from the HashiCorp style guide in six places
+
+| Status | <div align="right"><img src="badges/decision.svg" alt="decision"> <img src="badges/p3.svg" alt="P3"> <img src="badges/size-m.svg" alt="M"></div> |
+|---|---|
+| **What** | Compared with https://developer.hashicorp.com/terraform/language/style on 2026-12-14, the hand-written and generated `.tf` files differ in six ways: (1) every `variable` block has `description` before `type` (guide: `type`, `description`, `default`, `sensitive`, `validation`); (2) no `variables.tf` is in alphabetical order, nor is `modules/gate/outputs.tf`; (3) `output` blocks that only carry preconditions sit in `environments/*/checks.tf` and `unmanaged.tf`, not in `outputs.tf`; (4) the backend is in `terraform.tf`, the guide puts it in `backend.tf`, and `required_version` has no blank line before `required_providers`; (5) `depends_on` is not last in `module "unmanaged"` (`environments/*/unmanaged.tf`) and `module "team_demo"` (`environments/example/main.tf`); (6) no TFLint, and no `README.md` in `modules/*`. |
+| **Why** | The owner asked whether the solution follows the guide. Each point is cosmetic, but (1) and (2) touch the generators (`tools/src/sonar_iac/folders.py`, the bootstrap's `hcl.py`) and their tests, so the scope is the owner's choice. |
+| **Notes** | Already as the guide says: file names, `#`-only comments (the repo allows none), resource names, `for_each` first and `lifecycle` last, a type and description on every variable, a description on every output, one default provider in `providers.tf`, pinned versions, `./modules/<name>`, one directory and state per environment, tests for every module, `.gitignore`. |
+| **Done when** | Answered; then the chosen points are changed and `bin/check` and `bin/test` pass. |
+| **Created** | 2026-12-14 |
+| **Type** | chore |
+
+#### Decision: Which style-guide departures should be fixed?
+- [ ] `cheap` Fix only the hand-written ones: `depends_on` last, a blank line in `terraform.tf`, alphabetical root and module `variables.tf` **Then:** open
+- [ ] `all` Also reorder `type` before `description` everywhere, generators included, split `backend.tf`, add TFLint and module READMEs **Then:** open
+- [ ] `none` Leave the code as it is **Then:** closed
+
+**Recommended:** `cheap`
+
+- **Answer:** —
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 
