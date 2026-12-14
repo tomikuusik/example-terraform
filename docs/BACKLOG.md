@@ -44,6 +44,7 @@ Rules:
 |---|---|---|---|---|
 | [SQ-174](#sq-174-test_python_and_jq_merge_base_and_environment_alike-fails-in-the-ci-image) | test_python_and_jq_merge_base_and_environment_alike fails in the CI image | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-184](#sq-184-remove-the-mise-tasks-that-only-wrap-a-bin-script-document-the-commands-instead) | Remove the mise tasks that only wrap a bin/ script; document the commands instead | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| [SQ-185](#sq-185-drop-environmentsbasetfvarsjson-each-environment-holds-its-whole-platform-data-in-its-own-tfvars-file) | Drop environments/base.tfvars.json: each environment holds its whole platform data in its own tfvars file | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![L](badges/size-l.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -107,6 +108,25 @@ Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image'
 
 #### Approach
 Delete the task blocks in `mise.toml`, then replace each mention: `mise run tofu:plan -- prod` becomes `bin/tofu-plan prod`, `mise run check` becomes `bin/check`, `mise run tools:test` becomes `bin/test`, `mise run ci -- X` becomes `bin/in-image X`.
+
+### SQ-185 Drop environments/base.tfvars.json: each environment holds its whole platform data in its own tfvars file
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-l.svg" alt="L"></div> |
+|---|---|
+| **What** | Each root's `base.tf` reads `environments/base.tfvars.json` with `jsondecode(file())` and merges the root's `terraform.auto.tfvars.json` over it (`null` removes a key). The owner asked (2026-12-14) to simplify for now: no base file, each environment's `terraform.auto.tfvars.json` holds its whole platform data and OpenTofu loads it as ordinary variables. |
+| **Why** | The merge is the hardest part of a root to read: a second variable layer, `null` deletion, an unknown-key check, and a copy of the merge in `tools/src/sonar_iac/platform.py` and in `require_secrets` of `bin/tofu-functions.sh`. |
+| **Notes** | The file stays JSON: `jq` in `bin/tofu-functions.sh` and the Python tools read it. Cost accepted with the request: `prod` and `test` no longer share platform data, a change is made in each file. |
+| **Done when** | `git ls-files \| grep base.tfvars` prints nothing; `grep -rn "base\.tfvars\|base_file" --exclude-dir=.git .` finds nothing outside `docs/DECISIONS.md`; `bin/check` and `bin/test` pass. |
+| **Created** | 2026-12-14 |
+| **Type** | chore |
+
+#### Approach
+- `environments/*/base.tf`: locals read `var.*` only; the variables in `variables.tf` get their real defaults; drop `base_file` and the unknown-key precondition.
+- Move the content of `base.tfvars.json` into `environments/prod` and `environments/test` (`terraform.auto.tfvars.json`), and the merged result into `environments/example` and the `tests/fixtures/wiring` root.
+- `tools/src/sonar_iac/platform.py`, `config.py`: read the environment's file only.
+- `bin/tofu-functions.sh` `require_secrets`: read the environment's file only.
+- Bootstrap `generate-config` (`generate/config/write.py`) writes the whole platform data to the source's `terraform.auto.tfvars.json`; `reset.py` and `workspace.py` keep the starter copy of that file.
+- Tests and docs (`README.md`, `bootstrap/README.md`, `docs/TOOLS.md`, `docs/DIAGRAMS.md`, the environments' READMEs, `AGENTS.md`).
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 
