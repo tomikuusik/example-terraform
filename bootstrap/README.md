@@ -312,6 +312,62 @@ source_environment: test
    bin/tofu-plan prod                     # imports the view, 0 to destroy
    ```
 
+### Copy into an existing repository, test first
+
+For a repository that has its own git history, its own `bin/`, `.github` and `environments/prod`, and takes this
+solution as files: no history comes with them. `test` is brought up first and manages the platform; prod follows.
+
+1. Copy the files. In this repository:
+
+   ```bash
+   bin/copy-over --from-scratch --dry-run <path to the other repository>   # lists, copies nothing
+   bin/copy-over --from-scratch <path to the other repository>
+   ```
+
+   It copies every committed file that is not there yet, and commits nothing in either repository
+   ([Scripts](../README.md#scripts)). It skips `environments/prod` and `.github` whole. A file that exists there is
+   never overwritten: it is listed as `exists there, not copied`.
+2. Merge `bin/` by hand. `bin/` is not skipped, so step 1 copied the scripts that were missing and listed the ones
+   that exist. For each listed file, take this repository's version unless yours has changes of its own; then merge
+   them. The tools, the checks and the workflows need this repository's scripts: `bin/tofu-functions.sh` reads the
+   backend from `backend.tf`, and `bin/check` compares the roots' files.
+3. Bring the existing `environments/prod` to the shape the scripts expect. The copy never touches it.
+
+   ```bash
+   cd <path to the other repository>
+   cp environments/test/{variables,providers,terraform,main,outputs,unmanaged}.tf environments/prod/
+   ```
+
+   Then, in `environments/prod`: move the `backend` block into its own `backend.tf`
+   (`terraform { backend "remote" { … } }`), delete `base.tf` and `checks.tf` if they exist, and keep its
+   `unmanaged_rules.tf`, secrets and `terraform.auto.tfvars.json`. That file needs at least `sonar_host`; step 7
+   fills in the rest. `bin/check same-root-files tf-file-layout` passes when the root is right.
+4. Check your workflows in `.github`. They were not copied. Each step must call a `bin/` script that now exists,
+   with the environment as its argument ([Run OpenTofu in CI](../README.md#run-opentofu-in-ci)).
+5. Set up `test`: its backend in `environments/test/backend.tf`, its connection in `.mise.local.toml`
+   (`SONAR_HOST_TEST`, `SONAR_TOKEN_TEST`), its GitHub Environments
+   ([Set up once](../README.md#set-up-once)). Run `bin/check` and `bin/test`: both must pass before the first
+   bootstrap.
+6. Make test the source, in `bootstrap/bootstrap.yaml`:
+
+   ```yaml
+   source_environment: test
+   ```
+
+   Then follow step 1 of [Bootstrap from test first](#bootstrap-from-test-first): `generate` writes `data/` (gates,
+   profiles), the platform data into `environments/test/terraform.auto.tfvars.json`, and test's projects into
+   `environments/test/projects/<team>/`. Plan, apply, and operate test until it is right. If an older OpenTofu root
+   already manages the test instance, follow
+   [Migrate an existing state, test first, then prod](#migrate-an-existing-state-test-first-then-prod) instead.
+7. Move to prod: steps 2 and 3 of [Bootstrap from test first](#bootstrap-from-test-first). The bootstrap of prod
+   writes test's platform data into `environments/prod/terraform.auto.tfvars.json`, under what that file already sets
+   and with prod's own host and URLs, and adopts the shared objects. From then on a platform change is made in both
+   files: in test's first.
+
+To take a later version of this repository, run `bin/copy-over <path>` without `--from-scratch`: it copies what
+changed since the revision in the script's `copied=` line and lists every file you edited, to merge by hand. That
+line must hold the revision your copy has.
+
 ### Start again: reset an environment
 
 During the bootstrap phase, to get back to a clean start:
