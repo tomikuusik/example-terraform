@@ -85,7 +85,6 @@ Rules:
 |---|---|
 | **What** | `bin/check` reports `shellcheck FAILED`: `bootstrap/try.sh` line 9 uses `cp -r` (SC2336, implementation-defined). |
 | **Why** | The full gate is red on the branch regardless of the change, so a real shellcheck finding hides behind it. |
-| **Links** | `parent: SQ-174` |
 | **Notes** | — |
 | **Done when** | `bin/check` prints no `failed:` line. |
 | **Created** | 2026-12-15 |
