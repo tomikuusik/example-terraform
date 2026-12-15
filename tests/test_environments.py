@@ -10,7 +10,7 @@ CFG = Config(root=ROOT)
 
 
 def bash(script: str, **env: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["bash", "-c", f"source bin/tofu-functions.sh; {script}"], cwd=ROOT, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", **env})
+    return subprocess.run(["bash", "-c", f"source bin/tofu-functions.sh; {script}"], cwd=ROOT, capture_output=True, text=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", **env})
 
 
 def test_every_list_of_environments_agrees() -> None:
