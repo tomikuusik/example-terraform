@@ -85,6 +85,7 @@ Rules:
 |---|---|
 | **What** | `bin/in-image bin/test -k test_python_and_jq_merge_base_and_environment_alike` fails in `tests/test_environments.py` (the `require_secrets environments/example` assertion), and its stderr says `secured_settings is not a JSON object`. On the host (`mise run tools:test`) it passes. |
 | **Why** | CI runs `bin/test` in the image, so the test suite step fails there. The failure was there before SQ-173: on the layout before the move, at 8ffef65, it fails in the image the same way. |
+| **Links** | `parent: WS-151` |
 | **Notes** | — |
 | **Done when** | `bin/in-image bin/test` passes with 0 failed. |
 | **Created** | 2026-12-09 |
