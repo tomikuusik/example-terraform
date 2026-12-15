@@ -43,6 +43,7 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-174](#sq-174-test_python_and_jq_merge_base_and_environment_alike-fails-in-the-ci-image) | test_python_and_jq_merge_base_and_environment_alike fails in the CI image | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| [SQ-189](#sq-189-bincheck-fails-shellcheck-on-bootstraptrysh-sc2336) | bin/check fails shellcheck on bootstrap/try.sh (SC2336) | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -96,6 +97,18 @@ Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image'
 
 #### Log
 - 2026-12-15 agent: Cause: the test's cleared PATH /usr/bin:/bin lacks /usr/local/bin, where the image has jq. Fix 4606592. bin/in-image bin/test: 395 passed (twice); bin/check passes. One earlier run failed test_many_moves_regenerate_the_folders_once (a <5s timing assert), passed on rerun.
+
+### SQ-189 bin/check fails shellcheck on bootstrap/try.sh (SC2336)
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p3.svg" alt="P3"> <img src="badges/size-xs.svg" alt="XS"></div> |
+|---|---|
+| **What** | `bin/check` reports `shellcheck FAILED`: `bootstrap/try.sh` line 9 uses `cp -r` (SC2336, implementation-defined). |
+| **Why** | The full gate is red on the branch regardless of the change, so a real shellcheck finding hides behind it. |
+| **Links** | `parent: SQ-174` |
+| **Notes** | — |
+| **Done when** | `bin/check` prints no `failed:` line. |
+| **Created** | 2026-12-15 |
+| **Type** | bug |
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 
