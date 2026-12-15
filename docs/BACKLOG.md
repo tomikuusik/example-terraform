@@ -94,6 +94,9 @@ Rules:
 #### Evidence
 Found while verifying SQ-173 (2026-12-09). Likely cause, not checked: the image's environment sets a `TF_VAR_*` or SOPS variable that overrides the test's `TF_VAR_secured_settings="{}"`, or the `require_secrets` code in `bin/tofu-functions.sh` reads the value another way in the image. Compare `env` in the image with the host first.
 
+#### Log
+- 2026-12-15 agent: Cause: the test's cleared PATH /usr/bin:/bin lacks /usr/local/bin, where the image has jq. Fix 4606592. bin/in-image bin/test: 395 passed (twice); bin/check passes. One earlier run failed test_many_moves_regenerate_the_folders_once (a <5s timing assert), passed on rerun.
+
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 
 | | |
