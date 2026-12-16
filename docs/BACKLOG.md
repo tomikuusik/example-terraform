@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| [SQ-189](#sq-189-bincheck-fails-shellcheck-on-bootstraptrysh-sc2336) | bin/check fails shellcheck on bootstrap/try.sh (SC2336) | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-156 | Staged onboarding: test first from its own fetch, then promote team by team to prod | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
 | SQ-162 | Run staged onboarding on the testbed | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![M](badges/size-m.svg) |
 | SQ-165 | Test first: bootstrap the platform from test, then onboard prod into the catch-all | ![open](badges/open.svg) | ![P0](badges/p0.svg) | ![L](badges/size-l.svg) |
@@ -78,17 +77,6 @@ Rules:
 | SQ-96 | Compute import addresses from the data files, not from the last `generate`'s model | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![M](badges/size-m.svg) |
 
 ## Items
-
-### SQ-189 bin/check fails shellcheck on bootstrap/try.sh (SC2336)
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p3.svg" alt="P3"> <img src="badges/size-xs.svg" alt="XS"></div> |
-|---|---|
-| **What** | `bin/check` reports `shellcheck FAILED`: `bootstrap/try.sh` line 9 uses `cp -r` (SC2336, implementation-defined). |
-| **Why** | The full gate is red on the branch regardless of the change, so a real shellcheck finding hides behind it. |
-| **Notes** | — |
-| **Done when** | `bin/check` prints no `failed:` line. |
-| **Created** | 2026-12-15 |
-| **Type** | bug |
 
 ### SQ-156: Staged onboarding: test first from its own fetch, then promote team by team to prod
 

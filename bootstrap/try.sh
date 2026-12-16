@@ -5,8 +5,8 @@ snap=$(cd "${1:?usage: bootstrap/try.sh <snapshot dir> [settings.yaml]}" && pwd)
 settings=$(realpath "${2:-$repo/bootstrap/bootstrap.yaml}")
 out=${OUT:-$(mktemp -d)}
 mkdir -p "$out/.bootstrap/prod/raw" "$out/environments/prod"
-cp -r "$snap/sonarqube" "$out/.bootstrap/prod/raw/"
-[[ -d "$snap/github" ]] && cp -r "$snap/github" "$out/.bootstrap/prod/raw/"
+cp -R "$snap/sonarqube" "$out/.bootstrap/prod/raw/"
+[[ -d "$snap/github" ]] && cp -R "$snap/github" "$out/.bootstrap/prod/raw/"
 cd "$out"
 
 step() { uv run --quiet --project "$repo" sonar-iac-bootstrap "$@"; }
