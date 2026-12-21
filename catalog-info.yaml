@@ -2,7 +2,7 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: sonarqube-iac-example
-  description: "SonarQube configuration as code: OpenTofu manages SonarQube from JSON data files in two stacks per environment, bootstrapped read-only from an existing instance (test repository)"
+  description: "SonarQube configuration as code: OpenTofu manages an instance from HCL data files, bootstrapped read-only from an existing instance (test repository)"
   tags: [sonarqube, opentofu, iac]
   annotations:
     backstage.io/techdocs-ref: dir:.
