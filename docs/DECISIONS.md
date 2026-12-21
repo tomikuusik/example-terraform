@@ -2,6 +2,32 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-21: the layout of the architecture brief (WS-177, owner)
+
+The entries below this one describe the layout before WS-177: one root per environment, HCL project files, the
+`sonar-iac` tools. They are history.
+
+| Decision | Why |
+|---|---|
+| Owner: the repository follows `docs/work/WS-177/brief.md`: `data/`, `modules/`, `environments/`, two stacks per environment. `bin/`, `bootstrap/`, `tests/` and `docs/` stay next to them; no governance or other stack folders. | Asked for in the run of 2026-12-21. |
+| Owner: `modules/project` is singular, called with `for_each`. Only `environments/test` is built; prod has a guide (`environments/README.md`). | The brief left the module shape open. |
+| Owner: the only tool is the bootstrap, with three commands: one project, the platform, all. Everything else went: the issue form, cleanup, promote, rename, plan CSV, the GitHub workflows, the Dockerfile, SOPS, the `bin/tofu-*` wrappers. | "Overhaul all the tools to be simpler." |
+| Owner: the stacks manage what the repository managed before, except per-project permissions and the catch-all of unmanaged projects. | Chosen from three options. |
+| OpenTofu stays, with Terraform conventions (`terraform.tf`, `providers.tf`, `backend.tf`, `variables.tf`, `outputs.tf`). | The brief says Terraform; the repository, its lock files and its tests run OpenTofu 1.13. |
+| Project keys stay as they are in SonarQube. `data/projects` refuses a key in two team folders. | The brief left the key format open. A renamed key breaks every scanner configuration. |
+| A project file holds its `key`; the file name is free. | SonarQube keys often hold `:`, which a file name cannot hold on Windows. |
+| The platform data is JSON in `data/platform/generated/`, read by one-line `.tf` loaders. The brief shows `.tf` value files. | The bootstrap writes JSON with the standard library; an HCL writer with `tofu fmt` alignment and escaping was 400 lines. JSON values are inert, the brief's own reason for the project files. |
+| `teams.tf` holds the team registry, apart from `main.tf`. | The bootstrap rewrites the registry when it adds a team folder; the aggregation logic stays hand-written. |
+| Reference checks are in `data/projects` (output preconditions), not a data source per project. | A typo in a gate or profile name fails offline; a data source per project is one more API read per project per plan. |
+| `alm` and `repo` are optional, both or neither. The brief marks them required. | An instance has projects without a binding. |
+| Imports are static `import` blocks with `for_each` over `var.adopt`, the per-environment list of what exists (`adopt.auto.tfvars.json`). No generated `imports.tf`. | The bootstrap needs no knowledge of resource addresses, and prod and test import from the same blocks. |
+| Only gates, profiles, permission templates, portfolios, projects and applications are imported. | The rest is re-applied with the same values; fewer import ID formats to keep right. |
+| The rules of a quality profile are not managed; the stacks manage the profile itself, its parent, default flag and editors. Before, `activate` and `deactivate` were data. | Found on the testbed, 2,245 projects, 66 profiles: SonarQube copies a parent profile's rule change down to its children. The first apply, which applies every rule again, failed on 2 deactivations in a random order, and with deactivations ordered after activations it removed 3 activations in 2 grandchild profiles (`DOCKER profile 52`, `TERRAFORM profile 42`). The second plan showed `No changes`: the provider does not read a lost activation back. A correct apply needs one resource tier per inheritance depth, and a parent's later change would still undo its children unseen. The owner decides whether to build that (WS-178). |
+| `count` for the optional gate association and binding of a project. The brief says never `count`. | Its reason is unstable list indexes; an optional single resource has only `[0]`. It is the Terraform idiom. |
+| Only projects carry `prevent_destroy`. | The brief. Removing a gate or profile is a reviewed plan. |
+| The bootstrap takes the team from `--team`. The match of projects to GitHub repositories and custom properties went. | "Simpler" tools; a project file moves between team folders with `git mv`, without a state change. |
+| No `bin/tofu-*` wrappers: `tofu -chdir=environments/<env>/<stack>`. | The brief: applied by hand. The wrappers existed for SOPS, the plan guard and CI. |
+
 ## 2026-12-14: the HashiCorp style guide (SQ-186, owner)
 
 | Decision | Why |

@@ -4,22 +4,15 @@ mise.local.toml
 mise.*.local.toml
 .env
 .env.*
-!.env.example
 
-.bootstrap/
-.reports/
 
 .terraform/
 *.tfstate
 *.tfstate.*
 .terraform.tfstate.lock.info
 *.tfplan
-plan.json
-secrets.auto.tfvars.json
-*.agekey
 terraform.tfvars
 *.local.tfvars
-plan.csv
 crash.log
 crash.*.log
 override.tf
@@ -38,4 +31,3 @@ __pycache__/
 .idea/
 .vscode/
 .DS_Store
-moved_report.md

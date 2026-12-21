@@ -32,14 +32,8 @@ def test_the_layout_names_every_tracked_top_level_entry() -> None:
 
 def test_every_script_in_bin_is_named() -> None:
     layout = section("Repository layout")
-    scripts = {Path(f).name for f in tracked() if f.startswith(("bin/", "tools/bin/"))}
+    scripts = {Path(f).name for f in tracked() if f.startswith("bin/")}
     assert all(f"`{s}`" in layout for s in scripts), sorted(s for s in scripts if f"`{s}`" not in layout)
-
-
-def test_the_ci_section_names_every_pinned_action() -> None:
-    pinned = {m for f in tracked() if f.startswith(".github/workflows/") for m in re.findall(r"uses: ([\w-]+/[\w-]+)@([0-9a-f]{40})", (REPO / f).read_text())}
-    table = set(re.findall(r"^\| `([\w-]+/[\w-]+)` \| `([0-9a-f]{40})` \| v[\d.]+ \|$", section("Run OpenTofu in CI"), re.M))
-    assert pinned == table, f"in the workflows only: {sorted(pinned - table)}; in README only: {sorted(table - pinned)}"
 
 
 LINK = re.compile(r"(?<!!)\[(?:[^\[\]]|\[[^\]]*\])*\]\(([^)\s]+)\)")

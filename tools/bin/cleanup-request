@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-set -o nounset -o errexit -o pipefail
-cd "$(dirname "$0")/../.."
-uv run sonar-iac approve-cleanup --pull-request .reports/pull-request
-uv run sonar-iac folders
-uv run sonar-iac issue-form

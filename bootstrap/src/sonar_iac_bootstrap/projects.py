@@ -1,0 +1,81 @@
+"""The project files: one SonarQube project into the JSON of its file in a team folder."""
+
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+
+import requests
+
+from sonar_iac_bootstrap.sonar import Json, Sonar
+
+Note = Callable[[str, str], None]
+WORKERS = 8
+
+
+def project_keys(api: Sonar) -> list[str]:
+    return sorted(c["key"] for c in api.pages("projects/search", "components", qualifiers="TRK"))
+
+
+def binding(api: Sonar, key: str) -> Json | None:
+    """The project's DevOps binding; None when it has none. Any other failure is an error."""
+    try:
+        return api.get("alm_settings/get_binding", project=key)
+    except requests.HTTPError as error:
+        if error.response is not None and error.response.status_code == 404 and "is not bound" in error.response.text:
+            return None
+        raise
+
+
+def read_project(api: Sonar, key: str) -> Json | None:
+    """What one project's file needs; None when the token cannot read the project."""
+    shown = api.get_or_none("components/show", component=key)
+    if shown is None:
+        return None
+    return {"component": shown["component"],
+            "gate": api.get("qualitygates/get_by_project", project=key)["qualityGate"],
+            "profiles": api.get("qualityprofiles/search", project=key)["profiles"],
+            "binding": binding(api, key)}
+
+
+def read_projects(api: Sonar, keys: list[str]) -> dict[str, Json]:
+    """Every project, in parallel. A project that cannot be read stops the run, with all such keys listed."""
+    with ThreadPoolExecutor(WORKERS) as pool:
+        raw = dict(zip(keys, pool.map(lambda key: read_project(api, key), keys), strict=True))
+    if unreadable := [key for key, found in raw.items() if found is None]:
+        raise SystemExit(f"{len(unreadable)} project(s) the token cannot read, nothing written: " + ", ".join(unreadable))
+    return {key: found for key, found in raw.items() if found is not None}
+
+
+def project_file(raw: Json, team: str, built_in_gates: set[str], note: Note) -> Json:
+    """The contract JSON of a project; what it cannot hold goes to `note`."""
+    component = raw["component"]
+    key = component["key"]
+    data: Json = {"key": key, "name": component["name"]}
+    if component.get("visibility") == "public":
+        data["visibility"] = "public"
+    if tags := sorted(set(component.get("tags", [])) - {f"team-{team}"}):
+        data["tags"] = tags
+    gate = raw["gate"]["name"]
+    if not raw["gate"].get("default"):
+        if "/" in gate:
+            note("gate with / in its name", f"{key}: {gate}")
+        elif gate in built_in_gates:
+            note("built-in gate assigned", f"{key}: {gate}")
+        else:
+            data["gate"] = gate
+    for profile in raw["profiles"]:
+        if profile["isDefault"]:
+            continue
+        if "/" in profile["name"]:
+            note("profile with / in its name", f"{key}: {profile['language']}/{profile['name']}")
+        elif profile["isBuiltIn"]:
+            note("built-in profile assigned", f"{key}: {profile['language']}/{profile['name']}")
+        else:
+            data.setdefault("profiles", {})[profile["language"]] = profile["name"]
+    if b := raw["binding"]:
+        if b.get("alm") == "github" and b.get("repository"):
+            data["alm"], data["repo"] = b["key"], b["repository"]
+            if b.get("monorepo"):
+                data["monorepo"] = True
+        else:
+            note("binding that is not GitHub", f"{key}: {b.get('alm')} {b.get('key')}")
+    return data

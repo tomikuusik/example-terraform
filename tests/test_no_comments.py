@@ -1,5 +1,5 @@
 """No comment in any tracked file outside the Markdown docs: the explanation lives in the docs (README.md#checks).
-The one exception: environments/<env>/unmanaged_rules.tf, the owner's hand-edited rules with commented presets."""
+"""
 
 import io
 import re
@@ -8,7 +8,6 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-import yaml
 
 from tests.test_layout import REPO, tracked
 
@@ -18,7 +17,7 @@ TOFU_LOCK_HEADER = '# This file is maintained automatically by "tofu init".\n# M
 
 
 def shell(text: str) -> list[int]:
-    """Lines with a `#` that starts a word outside quotes and heredoc bodies: bash, the Dockerfile, .env files."""
+    """Lines with a `#` that starts a word outside quotes and heredoc bodies: bash and .env files."""
     found: list[int] = []
     quote = ""
     pending: list[str] = []
@@ -127,26 +126,6 @@ def python(text: str) -> list[int]:
     return [t.start[0] for t in tokens if t.type == tokenize.COMMENT]
 
 
-def yaml_(text: str) -> list[int]:
-    """Lines with a `#` outside every YAML scalar, and comments in the bash of `run:` and `entry:` values."""
-    found: list[int] = []
-    scalars: list[tuple[int, int]] = []
-    key = ""
-    for t in yaml.scan(text):
-        if isinstance(t, yaml.ScalarToken):
-            scalars.append((t.start_mark.index, t.end_mark.index))
-            if key in ("run", "entry"):
-                first = t.start_mark.line + (2 if t.style in ("|", ">") else 1)
-                found += [first + k - 1 for k in shell(t.value)]
-            key = t.value if t.plain else ""
-        elif not isinstance(t, yaml.ValueToken):
-            key = ""
-    for i in (m.start() for m in re.finditer("#", text)):
-        if not any(a <= i < b for a, b in scalars):
-            found.append(text.count("\n", 0, i) + 1)
-    return sorted(set(found))
-
-
 def lock(text: str) -> list[int]:
     """A .terraform.lock.hcl: the header `tofu init` writes is allowed, the only comment a format requires."""
     return hcl(text.replace(TOFU_LOCK_HEADER, "\n\n", 1) if text.startswith(TOFU_LOCK_HEADER) else text)
@@ -158,7 +137,7 @@ def mise_lock(text: str) -> list[int]:
 
 
 def lines(text: str) -> list[int]:
-    """Lines that start with `#`: .gitignore, .dockerignore, .gitattributes, .shellcheckrc, .python-version."""
+    """Lines that start with `#`: .gitignore, .gitattributes, .shellcheckrc, .python-version, and the two YAML files."""
     return [n for n, line in enumerate(text.splitlines(), 1) if line.lstrip().startswith("#")]
 
 
@@ -177,12 +156,11 @@ def scanner(path: str, text: str) -> Callable[[str], list[int]] | None:
         ((".py",), python),
         ((".terraform.lock.hcl",), lock),
         ((".tf", ".hcl"), hcl),
-        ((".yml", ".yaml"), yaml_),
         (("mise.lock",), mise_lock),
         ((".toml", ".lock", ".toml.example"), toml),
         ((".json",), none),
         ((".svg",), xml),
-        ((".gitignore", ".dockerignore", ".gitattributes", ".shellcheckrc", ".python-version"), lines),
+        ((".gitignore", ".gitattributes", ".shellcheckrc", ".python-version", ".yml", ".yaml"), lines),
         ((".sh", ".env.example"), shell),
     ]
     for suffixes, scan in by_suffix:
@@ -190,14 +168,12 @@ def scanner(path: str, text: str) -> Callable[[str], list[int]] | None:
             return scan
     if name == ".gitkeep" and not text:
         return none
-    if name == "Dockerfile" or re.match(r"#!/usr/bin/env (ba)?sh\n", text):
+    if re.match(r"#!/usr/bin/env (ba)?sh\n", text):
         return shell
     return None
 
 
 def comments(path: str, text: str) -> list[int]:
-    if Path(path).name == "unmanaged_rules.tf":
-        return []
     scan = scanner(path, text)
     assert scan, f"{path}: no comment syntax known for this file: add it to scanner()"
     return [n for n in scan(text) if not (n == 1 and text.startswith("#!"))]
@@ -213,16 +189,14 @@ def test_no_tracked_file_outside_the_docs_has_a_comment() -> None:
     [
         ("bin/x", "#!/usr/bin/env bash\n# why\necho $# ${#a[@]} ${x#p} 'a # b' \"c # d\" # e\n", [2, 3]),
         ("bin/x", "#!/usr/bin/env bash\ncat <<'EOF'\n# data\nEOF\njq '.a # b\n  | .c' x\necho ok\n", []),
-        ("Dockerfile", "# syntax=docker/dockerfile:1\nFROM x\nRUN a \\\n # b\n && c # d\n", [1, 4, 5]),
         ("m.tf", 'a = "${b} # // /* c"\nd = 1 # e\n// f\n/* g\nh */\ni = <<EOT\n# j\nEOT\nk = "http://x"\n', [2, 3, 4, 5]),
         ("m.py", "#!/usr/bin/env python\n'''# doc'''\nx = '# s'  # c\n# d\n", [3, 4]),
         ("p.toml", 'a = "# s" # c\nb = """\n# t\n"""\n# d\n', [1, 5]),
-        ("w.yml", "on: push # c\njobs:\n  a:\n    steps:\n      - run: |\n          echo \"$#\"\n          # c\n        name: '# n'\n", [1, 7]),
+        ("w.yml", "# c\nsite_name: x\n", [1]),
         (".gitignore", "# c\n*.log\n", [1]),
         (".terraform.lock.hcl", TOFU_LOCK_HEADER + "# c\nprovider \"x\" {}\n", [3]),
         ("mise.lock", MISE_LOCK_HEADER + "# c\na = 1\n", [2]),
         (".python-version", "# c\n3.14\n", [1]),
-        ("environments/test/unmanaged_rules.tf", "# c\nlocals {}\n", []),
         ("environments/test/other.tf", "# c\nlocals {}\n", [1]),
     ],
 )

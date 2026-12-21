@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-source "$(dirname "$0")/tofu-functions.sh"
-
-dir=$(environment_dir "$@")
-environment_connection "$1"
-token=$(backend_token_var "$dir")
-require_env ${token:+"$token"}
-[[ -d $dir/.terraform ]] || tofu_init "$dir" >&2
-tofu -chdir="$dir" state pull | jq -s '(.[0].resources // []) | length'

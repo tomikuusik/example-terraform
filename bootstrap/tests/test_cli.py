@@ -1,110 +1,100 @@
-import argparse
+import json
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
+
+from bootstrap.tests.fakes import FakeApi, instance
 from sonar_iac_bootstrap import cli
+from sonar_iac_bootstrap.sonar import Sonar
 
-from sonar_iac.command import Command
-from sonar_iac.config import Config
-
-
-def test_help_lists_every_step_and_part(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit) as done:
-        cli.main(["--help"])
-    out = capsys.readouterr().out
-    assert done.value.code == 0 and all(f"\n    {c.name}" in out for c in [*cli.STEPS, *cli.PARTS]), out
-    assert [c.name for c in cli.STEPS] == ["all", "fetch", "transform", "generate"] and "moved" in {c.name for c in cli.PARTS}
+REPO = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
-def ran(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[tuple[str, tuple[str, ...]]]:
-    """A repository with the environments prod and test; the parts the steps run are recorded, not run."""
-    calls: list[tuple[str, tuple[str, ...]]] = []
-    monkeypatch.setattr(cli, "part", lambda cfg, command, *argv: calls.append((command.name, argv)))
-    for name in ("SETTINGS", "ONBOARD", "FORCE", "NO_GITHUB", "INTO", "SKIP_EXISTING"):
-        monkeypatch.delenv(name, raising=False)
-    for env in ("prod", "test"):
-        (tmp_path / "environments" / env).mkdir(parents=True)
-    monkeypatch.setenv("SONAR_IAC_ROOT", str(tmp_path))
-    return calls
+def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    shutil.copytree(REPO / "data", tmp_path / "data", ignore=shutil.ignore_patterns(".terraform*", "*.tfstate*"))
+    for stack in ("platform", "projects"):
+        (tmp_path / "environments" / "test" / stack).mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
 
 
-def test_steps_run_their_parts_with_the_settings(ran: list[tuple[str, tuple[str, ...]]], monkeypatch: pytest.MonkeyPatch,
-                                                 capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
-    cli.main(["all"])
-    assert [name for name, _ in ran] == ["fetch-sonarqube", "fetch-github", "transform-properties", "transform-match",
-                                         "generate-config", "issue-form", "generate-imports", "generate-unmanaged", "generate-cleanup"], ran
-    assert all(argv == (("--env", "prod") if name in ("fetch-sonarqube", "generate-imports", "generate-unmanaged") else ()) for name, argv in ran), \
-        "no flag, no variable: every part takes the configuration's settings"
-    out = capsys.readouterr().out
-    assert "tofu plan -out=plan.tfplan" in out and "environments/prod\n" in out and "mise run plan:csv -- prod" in out, "all prints the manual steps"
-
-    ran.clear()
-    x, y = tmp_path / "x.yaml", tmp_path / "y.yaml"
-    for f in (x, y):
-        f.write_text("cleanup_after_days: 90\n")
-    monkeypatch.setenv("SETTINGS", str(x))
-    monkeypatch.setenv("ONBOARD", "none")
-    monkeypatch.setenv("FORCE", "1")
-    monkeypatch.setenv("NO_GITHUB", "1")
-    cli.main(["fetch"])
-    cli.main(["transform"])
-    cli.main(["generate"])
-    assert ran[0] == ("fetch-sonarqube", ("--env", "prod", "--settings", str(x))) and ran[1] == ("generate-config", ("--settings", str(x), "--force", "--onboard", "none")), ran
-    assert "skipping the GitHub match" in capsys.readouterr().out
-
-    ran.clear()
-    cli.main(["generate", "--settings", str(y), "--onboard", "s1 a:b"])
-    assert ran[0][1] == ("--settings", str(y), "--force", "--onboard", "s1 a:b"), "a flag wins over the environment"
+def use(monkeypatch: pytest.MonkeyPatch, api: FakeApi) -> None:
+    monkeypatch.setattr(Sonar, "from_env", classmethod(lambda cls: api))
 
 
-def test_the_source_environment_is_a_setting(ran: list[tuple[str, tuple[str, ...]]], monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """SQ-167: with source_environment test, test's run reads GitHub and generates data/; prod's only adopts."""
-    (tmp_path / "s.yaml").write_text("source_environment: test\n")
-    monkeypatch.setenv("SETTINGS", str(tmp_path / "s.yaml"))
-    s = ("--settings", str(tmp_path / "s.yaml"))
-    cli.main(["all", "test"])
-    assert ran == [("fetch-sonarqube", ("--env", "test", *s)), ("fetch-github", s), ("transform-properties", s), ("transform-match", s),
-                   ("generate-config", s), ("issue-form", ()), ("generate-imports", ("--env", "test", *s)), ("generate-unmanaged", ("--env", "test")),
-                   ("generate-cleanup", s)], ran
-    ran.clear()
-    cli.main(["all"])
-    assert ran == [("fetch-sonarqube", ("--env", "prod", *s)), ("generate-imports", ("--env", "prod", *s)), ("generate-unmanaged", ("--env", "prod"))], ran
+def adopt(repo: Path, stack: str) -> dict[str, list[str]]:
+    adopted: dict[str, list[str]] = json.loads((repo / "environments" / "test" / stack / "adopt.auto.tfvars.json").read_text())["adopt"]
+    return adopted
 
 
-def test_another_environment_is_only_adopted(ran: list[tuple[str, tuple[str, ...]]], capsys: pytest.CaptureFixture[str]) -> None:
-    cli.main(["all", "test"])
-    assert ran == [("fetch-sonarqube", ("--env", "test")), ("generate-imports", ("--env", "test")), ("generate-unmanaged", ("--env", "test"))], \
-        "no GitHub, no data files, no cleanup CSVs"
-    out = capsys.readouterr().out
-    assert "nothing to transform for test" in out and "mise run plan:csv -- test" in out
-    with pytest.raises(SystemExit, match="not an environment: environments/nope - one of: prod test"):
-        cli.main(["generate", "nope"])
+def test_all_writes_everything(repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    use(monkeypatch, instance())
+    assert cli.main(["all", "--env", "test", "--team", "alpha"]) == 0
+    folder = repo / "data" / "projects" / "alpha" / "generated"
+    assert sorted(f.name for f in folder.glob("*.json")) == ["a_b-2.json", "a_b.json", "acme_billing.json", "acme_ledger.json"]
+    assert json.loads((folder / "acme_billing.json").read_text())["tags"] == ["java"]
+    assert json.loads((repo / "data/platform/generated/quality_gates.json").read_text()).keys() == {"Strict"}
+    assert adopt(repo, "projects") == {"applications": [], "projects": ["a:b", "a_b", "acme:billing", "acme:ledger"]}
+    assert adopt(repo, "platform")["quality_profiles"] == {"java/Team Java": "p-team"}
+    assert "alpha" in (repo / "data/projects/teams.tf").read_text()
+    assert "Left as is" in capsys.readouterr().out
 
 
-def test_part_parses_the_parts_own_flags(capsys: pytest.CaptureFixture[str]) -> None:
-    got: list[argparse.Namespace] = []
-    command = Command("x", "", lambda p: p.add_argument("--settings", default="d"), lambda args, cfg: got.append(args))
-    cli.part(Config(), command, "--settings", "s.yaml")
-    cli.part(Config(), command)
-    assert [g.settings for g in got] == ["s.yaml", "d"] and capsys.readouterr().err == "==> x\n==> x\n"
+def test_one_project_keeps_the_rest_of_the_adopt_file(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use(monkeypatch, instance())
+    path = repo / "environments/test/projects/adopt.auto.tfvars.json"
+    path.write_text('{"adopt": {"projects": ["old"], "applications": ["app"]}}')
+    assert cli.main(["project", "acme:ledger", "--env", "test", "--team", "alpha"]) == 0
+    assert adopt(repo, "projects") == {"projects": ["acme:ledger", "old"], "applications": ["app"]}
+    assert [f.name for f in (repo / "data/projects/alpha/generated").glob("*.json")] == ["acme_ledger.json"]
+    assert (repo / "data/platform/generated/quality_gates.json").read_text() == (REPO / "data/platform/generated/quality_gates.json").read_text()
 
 
-def test_into_onboards_another_environment(ran: list[tuple[str, tuple[str, ...]]], monkeypatch: pytest.MonkeyPatch) -> None:
-    """SQ-159: INTO names the environment of every step; generate writes its own folders, imports.tf and catch-all map."""
-    monkeypatch.setenv("INTO", "test")
-    monkeypatch.setenv("ONBOARD", "s42")
-    cli.main(["all"])
-    assert ran == [("fetch-sonarqube", ("--env", "test")), ("generate-config", ("--onboard", "s42", "--into", "test")),
-                   ("generate-imports", ("--env", "test")), ("generate-unmanaged", ("--env", "test"))], ran
-    with pytest.raises(SystemExit, match="--into test and the environment prod differ"):
-        cli.main(["generate", "prod"])
+def test_adopt_only_writes_the_adopt_files_and_no_data(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    api = instance()
+    use(monkeypatch, api)
+    before = {p: p.read_text() for p in (repo / "data").rglob("*") if p.is_file()}
+    assert cli.main(["all", "--env", "test", "--adopt-only"]) == 0
+    assert {p: p.read_text() for p in (repo / "data").rglob("*") if p.is_file()} == before
+    assert adopt(repo, "projects")["projects"] == ["a:b", "a_b", "acme:billing", "acme:ledger"]
+    assert adopt(repo, "platform")["quality_gates"] == ["Strict"]
+    assert "components/show" not in api.requested and "rules/search" not in api.requested
 
 
-def test_skip_existing_reaches_the_sonarqube_fetch(ran: list[tuple[str, tuple[str, ...]]], monkeypatch: pytest.MonkeyPatch) -> None:
-    cli.main(["fetch", "--no-github"])
-    assert "--skip-existing" not in ran[0][1]
-    ran.clear()
-    monkeypatch.setenv("SKIP_EXISTING", "1")
-    cli.main(["fetch", "--no-github"])
-    assert ran[0][0] == "fetch-sonarqube" and "--skip-existing" in ran[0][1]
+def test_a_new_project_without_a_team_writes_nothing(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use(monkeypatch, instance())
+    with pytest.raises(SystemExit, match="--team"):
+        cli.main(["all", "--env", "test"])
+    assert not (repo / "environments/test/platform/adopt.auto.tfvars.json").exists()
+    assert not list((repo / "data/projects").glob("*/generated/*.json"))
+
+
+def test_an_unreadable_project_writes_nothing(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    api = instance()
+    api.routes["components/show"] = lambda **p: None
+    use(monkeypatch, api)
+    with pytest.raises(SystemExit, match="cannot read"):
+        cli.main(["all", "--env", "test", "--team", "alpha"])
+    assert not (repo / "environments/test/platform/adopt.auto.tfvars.json").exists()
+
+
+def test_a_missing_environment_stops(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use(monkeypatch, instance())
+    with pytest.raises(SystemExit, match="environments/nope"):
+        cli.main(["platform", "--env", "nope"])
+
+
+def test_the_output_satisfies_the_terraform_schema(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use(monkeypatch, instance())
+    assert cli.main(["all", "--env", "test", "--team", "alpha"]) == 0
+    root = repo / "data" / "projects"
+    tofu = ["tofu", f"-chdir={root}"]
+    subprocess.run([*tofu, "init", "-input=false"], check=True, capture_output=True)
+    subprocess.run([*tofu, "plan", "-input=false", "-out=plan"], check=True, capture_output=True)
+    shown = subprocess.run([*tofu, "show", "-json", "plan"], check=True, capture_output=True, text=True).stdout
+    planned = json.loads(shown)["output_changes"]["projects"]["after"]
+    assert sorted(planned) == ["a:b", "a_b", "acme:billing", "acme:ledger"]
+    assert planned["acme:billing"]["tags"] == ["java", "team-alpha"] and planned["acme:billing"]["gate"] == "Strict"

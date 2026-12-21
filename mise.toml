@@ -2,42 +2,10 @@
 opentofu = "1.13.9"
 python = "3.14"
 uv = "0.13.8"
-pre-commit = "4.7.0"
 jq = "1.8.2"
 shellcheck = "0.11.0"
-actionlint = "1.7.12"
-hadolint = "2.15.1"
-sops = "3.13.3"
-age = "1.3.2"
 tflint = "0.66.0"
 
-[task_config]
-includes = ["bootstrap/tasks.toml"]
-
-[tasks.issue-form]
-description = "Regenerate the issue form dropdowns from the platform data (environments/prod/terraform.auto.tfvars.json) and the module names in data/"
-run = "uv run sonar-iac issue-form"
-
-[tasks.folders]
-description = "Rewrite each data folder's variables.tf, outputs.tf, terraform.tf and each root's teams.tf from the object files (after adding, renaming or deleting one, or a team folder)"
-run = "uv run sonar-iac folders"
-
-[tasks."project:rename"]
-description = "Change a project key in place: file, file name, applications / portfolios, moved block. Usage: mise run project:rename -- OLD NEW"
-run = "uv run sonar-iac rename"
-
-[tasks."project:promote"]
-description = "Move an environment's own team folder to data/projects, its keys out of the catch-all, with moved blocks; or a view to data/. Usage: mise run project:promote -- ENV TEAM | ENV --view KEY"
-run = "uv run sonar-iac promote"
-
-[tasks."project:cleanup"]
-description = "Apply a decisions CSV (key, action keep / move / delete, team): moves and deletes project files. Usage: mise run project:cleanup -- FILE"
-run = "uv run sonar-iac cleanup"
-
-[tasks."cleanup:candidates"]
-description = "List gates / profiles no project uses (and identical gates); with -- --usage FILE also stale / unmanaged projects -> .reports/candidates.json"
-run = "uv run sonar-iac candidates"
-
-[tasks."plan:csv"]
-description = "Plan JSON -> CSV for Excel: what is imported, moved, created, updated, replaced, deleted. Usage: mise run plan:csv [-- ENV] [--plan x.json --out x.csv] (default prod: environments/prod/plan.json -> .reports/prod/plan.csv)"
-run = "uv run sonar-iac plan-csv"
+[tasks.bootstrap]
+description = "Read an existing SonarQube (GET only) and write the data files: mise run bootstrap -- platform|project KEY|all --env ENV [--team TEAM] [--adopt-only]"
+run = "uv run sonar-iac-bootstrap"

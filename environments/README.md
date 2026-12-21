@@ -1,0 +1,151 @@
+# environments/
+
+Each folder `environments/<env>/<stack>` is one root module with its own state. An environment has two stacks,
+always applied in this order:
+
+| Stack | Manages | Reads |
+|---|---|---|
+| `platform` | Quality gates, quality profiles, permission templates, global settings, the default new code definition, GitHub integrations, portfolios | `data/platform`, and the portfolios of `data/projects` |
+| `projects` | Projects with their gate, profiles and binding; applications | `data/projects` |
+
+Only `test` exists today. Every environment loads the same `data/`, so two environments differ only in what their
+root modules say: the URL, the backend, the setting overrides, the integrations and the secrets.
+
+| You want to | Read |
+|---|---|
+| Plan and apply a stack | [Plan and apply](#plan-and-apply) |
+| Create `environments/prod` and adopt the production instance | [Initialise prod](#initialise-prod) |
+| Bring a project from test to prod, or from prod's UI into the data | [Propagate projects into prod](#propagate-projects-into-prod) |
+| Reset test after its database was cloned from prod | [Refresh test from prod](#refresh-test-from-prod) |
+| Give one environment another value | [Override a value in one environment](#override-a-value-in-one-environment) |
+
+## Plan and apply
+
+Run from the `main` branch, platform first, test before prod. `SONAR_TOKEN` is the admin token of that
+environment's instance; the URL is `sonar_host` in the root module's `variables.tf`.
+
+```bash
+tofu -chdir=environments/test/platform init
+tofu -chdir=environments/test/platform plan -out=plan.tfplan
+tofu -chdir=environments/test/platform apply plan.tfplan
+
+tofu -chdir=environments/test/projects init
+tofu -chdir=environments/test/projects plan -out=plan.tfplan
+tofu -chdir=environments/test/projects apply plan.tfplan
+```
+
+Read the plan before you apply it. After a bootstrap, the first plan of a stack imports what the instance has and
+re-applies settings, grants, rules, associations and bindings with the values the data holds
+([what the first plan shows](../bootstrap/README.md#what-the-first-plan-shows)). It must show `0 to destroy`.
+
+A removal that crosses the stacks takes two changes in reverse order. To retire a quality gate, first take it off
+its projects and apply `projects`, then delete the gate and apply `platform`.
+
+## Initialise prod
+
+Test is a clone of prod, so the data that the bootstrap wrote from test describes prod too. Prod gets its own two
+root modules and its own list of what to import. It gets no data of its own.
+
+1. Copy the test environment:
+
+   ```bash
+   cp -R environments/test environments/prod
+   ```
+
+2. In both `environments/prod/platform` and `environments/prod/projects`, edit:
+
+   | File | Change |
+   |---|---|
+   | `backend.tf` | The workspace name: `sonarqube-prod-platform`, `sonarqube-prod-projects`. Two environments never share a state. |
+   | `variables.tf` | The default of `sonar_host`: the URL of the production instance. |
+   | `main.tf` (`platform` only) | The values only prod has: `github_integrations` and the setting overrides. Delete the overrides that only test needs. |
+   | `adopt.auto.tfvars.json` | Nothing. The next step rewrites it. |
+
+3. List what exists on the production instance. `--adopt-only` writes the two `adopt.auto.tfvars.json` files of
+   `environments/prod` and no data file. The bootstrap sends GET requests only.
+
+   ```bash
+   export SONAR_HOST=https://sonarqube.example.com SONAR_TOKEN=<admin token of prod>
+   uv run sonar-iac-bootstrap all --env prod --adopt-only
+   ```
+
+4. Give prod its secrets as environment variables: `TF_VAR_secured_settings`, and `TF_VAR_github_secrets` when
+   `github_integrations` is not empty ([Environment variables](../README.md#environment-variables)).
+
+5. Plan and apply `platform`, then `projects`, as in [Plan and apply](#plan-and-apply) with `prod` in the paths.
+   What the data holds and prod has is imported. What the data holds and prod lacks is created. What only prod
+   has is left as it is: the plan does not show it.
+
+6. Commit `environments/prod`. The import blocks stay: an import of an object that is in the state already does
+   nothing.
+
+If prod has objects that test lacks and you want them managed, bootstrap the data from prod instead: run step 3
+without `--adopt-only` (add `--team <team>` for projects that no team folder holds). That rewrites the shared
+data from prod. Then run `uv run sonar-iac-bootstrap all --env test --adopt-only` against the test instance.
+
+## Propagate projects into prod
+
+A project is managed in every environment as soon as its file is in `data/projects/<team>/generated/`. What
+happens in prod depends on whether prod has the project already:
+
+| Case | Do this | The prod plan shows |
+|---|---|---|
+| A new project, added as a file | Merge the pull request. Apply test, then prod. | `module.project["<key>"]` created |
+| A project that the bootstrap wrote from test and prod has too | Nothing more: its key is in prod's `adopt.auto.tfvars.json` from [Initialise prod](#initialise-prod). | The project imported |
+| A project that someone created in prod's UI later | Against prod: `uv run sonar-iac-bootstrap project <key> --env prod --team <team>`. It writes the project file and adds the key to prod's adopt list. Commit both. Apply test (it creates the project there), then prod. | The project imported |
+| A project in the data that prod got after its adopt list was written | Against prod: `uv run sonar-iac-bootstrap project <key> --env prod --adopt-only`. Commit the adopt file. | The project imported |
+
+To onboard an instance team by team and not all at once, bootstrap one project at a time into its team folder:
+
+```bash
+while read -r key; do
+  uv run sonar-iac-bootstrap project "$key" --env test --team payments
+done < payments-keys.txt
+```
+
+A project that no file describes stays in SonarQube untouched, in every environment.
+
+When a create fails with `Could not create Project with key: "<key>". A similar key already exists`, the project
+exists on that instance and its key is missing from that environment's adopt list: run the `--adopt-only` command
+of the table.
+
+## Refresh test from prod
+
+A database clone replaces what the test instance holds, but not the test state. Objects with server-generated IDs
+(quality profiles, permission templates) then no longer match the state. Copy the state from prod as well:
+
+1. Restore the prod database into test and start SonarQube. Keep test closed to users and scanners.
+2. For each stack, platform first, copy the state from prod to test. Never copy in the other direction.
+
+   ```bash
+   tofu -chdir=environments/prod/platform state pull > platform.tfstate
+   tofu -chdir=environments/test/platform state push -force platform.tfstate
+   ```
+
+3. Plan and apply each test stack. The only changes are the values that test overrides.
+4. Delete the two state files you pulled. Reopen test.
+
+Rules for the refresh:
+
+- Run it from the `main` branch, and apply nothing to prod between the database dump and the state copy.
+- The copied state holds prod's secrets, and prod's user tokens work on test after the clone. Protect the test
+  state and the test instance to the prod standard.
+- Before prod has a state, there is nothing to copy: after a clone, adopt the test instance again with
+  `uv run sonar-iac-bootstrap all --env test --adopt-only`, on an empty test state.
+
+## Override a value in one environment
+
+Shared values live in `data/`. A root module states only what differs, in the `locals` of its `main.tf`:
+
+```hcl
+locals {
+  settings = merge(module.platform_data.settings, {
+    "sonar.core.serverBaseURL"         = { value = var.sonar_host }
+    "sonar.forceAuthentication"        = { value = "false" }
+    "sonar.dbcleaner.weeksBeforeDeletingAllSnapshots" = null
+  })
+}
+```
+
+A value replaces the shared one. `null` means that this environment does not manage the setting. A temporary
+experiment is not an override: change the shared data on a branch and apply that branch to test only.

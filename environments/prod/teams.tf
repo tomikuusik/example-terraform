@@ -1,4 +1,0 @@
-locals {
-  projects = {}
-  resolved = {}
-}

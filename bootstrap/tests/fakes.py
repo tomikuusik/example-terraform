@@ -1,92 +1,94 @@
-"""A fake SonarQube snapshot (what sonar-iac-bootstrap fetch-sonarqube saves) and GitHub match, for the generator's tests."""
+"""A fake SonarQube: a Sonar whose get() answers from a table of routes, with fake data only."""
 
-import dataclasses
+from collections.abc import Callable
 from typing import Any
 
-from sonar_iac_bootstrap.generate.config.model import Report
-from sonar_iac_bootstrap.generate.config.run import Generator
-from sonar_iac_bootstrap.lib.snapshot import Snapshot
-from sonar_iac_bootstrap.settings import Settings
+import requests
 
-from sonar_iac.common import Json
-
-RECENT = "2026-11-01T10:00:00+0000"
+from sonar_iac_bootstrap.sonar import Json, Sonar
 
 
-def active(inherit: str = "NONE", severity: str = "MAJOR", params: dict[str, str] | None = None, default_severity: str = "MAJOR") -> Json:
-    """One entry of a profile's active_rules, as the fetch saves it."""
-    return {"inherit": inherit, "severity": severity, "params": params or {"max": "10", "fmt": "x"},
-            "default_severity": default_severity, "default_params": {"max": "10", "fmt": "x"}}
+def fail(status: int, text: str = "") -> requests.HTTPError:
+    response = requests.Response()
+    response.status_code = status
+    response._content = text.encode()
+    return requests.HTTPError(response=response)
 
 
-def proj(key: str, **kw: Any) -> Json:
-    """One entry of projects.json: a private, recently analyzed project with one group."""
-    return {"key": key, "name": key, "visibility": "private", "tags": [], "quality_gate": {"name": "Sonar way", "default": True},
-            "quality_profiles": [], "groups": [{"name": "Devs", "permissions": ["codeviewer", "user"]}], "users": [],
-            "settings": [], "links": [], "branches": [{"name": "main", "isMain": True}], "new_code_period": None,
-            "binding": None, "lastAnalysisDate": RECENT} | kw
+class FakeApi(Sonar):
+    def __init__(self, routes: dict[str, Any]) -> None:
+        self.host = "http://fake"
+        self.routes = routes
+        self.requested: list[str] = []
+
+    def get(self, path: str, **params: Any) -> Json:
+        self.requested.append(path)
+        answer = self.routes[path]
+        answer = answer(**params) if callable(answer) else answer
+        if isinstance(answer, Exception):
+            raise answer
+        data: Json = answer
+        return data
 
 
-def snapshot() -> Json:
-    """A new copy on every call: tests change it."""
-    return {
-        "instance.json": {"host": "https://sq.internal:9000", "edition": "developer", "fetched_at": "2026-11-18T00:00:00+00:00",
-                          "settings": [{"key": "sonar.core.id", "value": "x"}, {"key": "sonar.a", "value": "1"},
-                                       {"key": "sonar.core.serverBaseURL", "value": "https://sq.acme.example"}, {"key": "sonar.auth.github.enabled", "value": "true"},
-                                       {"key": "sonar.global.exclusions", "values": ["**/gen/**"]},
-                                       {"key": "sonar.multi-quality-mode.enabled", "value": "true"}],
-                          "secured_set": ["sonar.x.secured"], "new_code_period": {"type": "PREVIOUS_VERSION"}, "plugins": [{"key": "acme"}],
-                          "webhooks": [{"name": "ci", "url": "https://u:pw@ci.acme.example/hook?t=x", "hasSecret": True}]},
-        "permissions.json": {"defaults": [{"qualifier": "TRK", "templateId": "t1"}], "templates": [
-            {"id": "t1", "name": "Default template", "groups": [{"name": "Admins", "permissions": ["admin", "user"]}], "users": []}],
-            "global": {"groups": [{"name": "sonar-admins", "permissions": ["admin", "gateadmin"]}], "users": [{"login": "bob", "permissions": ["provisioning"]}]}},
-        "quality_gates.json": [{"name": "Sonar way", "isBuiltIn": True, "conditions": []},
-                               {"name": "Strict Gate", "isDefault": False, "conditions": [{"metric": "coverage", "op": "LT", "error": "80"}], "groups": [{"name": "Leads"}], "users": []}],
-        "quality_profiles.json": [
-            {"key": "p0", "name": "Sonar way", "language": "java", "isBuiltIn": True, "isDefault": True,
-             "active_rules": {r: active() for r in ("java:S1", "java:S2", "java:S3", "java:S4")}},
-            {"key": "p1", "name": "My Java", "language": "java", "isBuiltIn": False, "isDefault": False, "parentKey": "p0", "parentName": "Sonar way",
-             "groups": [{"name": "Java Leads"}], "active_rules": {
-                 "java:S1": active("INHERITED"),
-                 "java:S2": active("OVERRIDES", severity="BLOCKER"),
-                 "java:S3": active("OVERRIDES", params={"max": "9", "fmt": "x"}),
-                 "java:S9": active(),
-                 "acme:custom": active(severity="MINOR", default_severity="MINOR")}},
-            {"key": "p4", "name": "My Child", "language": "java", "isBuiltIn": False, "isDefault": False, "parentKey": "p1", "parentName": "My Java"}],
-        "applications.json": [{"key": "app", "name": "App", "projects": [{"key": "org:one"}], "branches": [{"name": "main", "isMain": True}, {"name": "rc", "isMain": False}]}],
-        "alm.json": {"github": [{"key": "gh", "url": "u", "appId": "1", "clientId": "c"}], "gitlab": [{"key": "gl"}]},
-        "projects.json": [
-            proj("org:one", quality_gate={"name": "Strict Gate", "default": False}, tags=["x", "y", "sof-s1"],
-                 quality_profiles=[{"language": "java", "name": "My Java", "isDefault": False}]),
-            proj("org:two", tags=["x"], users=[{"login": "ci", "permissions": ["scan", "user", "codeviewer"]}, {"login": "Bob.X", "permissions": ["user"]}],
-                 settings=[{"key": "sonar.exclusions", "values": ["**/gen/**", "**/*.min.js"]},
-                           {"key": "sonar.issue.ignore.multicriteria", "fieldValues": [{"ruleKey": "java:S1", "resourceKey": "**/old/**"}]}],
-                 webhooks=[{"name": "jira", "url": "https://jira.acme.example/x"}],
-                 branch_new_code_periods=[{"projectKey": "org:two", "branchKey": "release", "type": "NUMBER_OF_DAYS", "value": "30"},
-                                          {"projectKey": "org:two", "branchKey": "main", "type": "NUMBER_OF_DAYS", "value": "14"}]),
-            proj("org:old", lastAnalysisDate="2025-01-01T00:00:00+0000"),
-            proj("org:never", lastAnalysisDate=None),
-            proj("org:nosvc", tags=["x"], links=[{"id": "L1", "name": "Homepage", "type": "homepage", "url": "https://h"},
-                                                 {"id": "L2", "name": "SCM_dev", "type": "scm_dev", "url": "https://s"},
-                                                 {"id": "L3", "name": "Runbook", "type": "custom", "url": "https://r"}]),
-            proj("FOO_dup"),
-            proj("FOO:dup"),
-            proj("lonely", groups=[{"name": "Admins", "permissions": ["admin", "user"]}], visibility="public", tags=["x"],
-                 branches=[{"name": "master", "isMain": True}], binding={"alm": "github", "key": "gh", "repository": "o/r", "monorepo": False}),
-        ],
-    }
+PROJECTS: dict[str, Json] = {
+    "acme:billing": {"name": "Billing", "visibility": "public", "tags": ["java", "team-alpha"], "gate": "Strict", "profile": "Team Java", "repo": "acme/billing"},
+    "acme:ledger": {"name": "Ledger", "tags": [], "gate": "Sonar way", "profile": "Sonar way", "repo": None},
+    "a:b": {"name": "AB", "tags": [], "gate": "Sonar way", "profile": "Sonar way", "repo": None},
+    "a_b": {"name": "A_B", "tags": [], "gate": "Sonar way", "profile": "Sonar way", "repo": None},
+}
 
 
-def properties() -> Json:
-    """Project key => what the GitHub match found (sonar-iac-bootstrap transform-match)."""
-    return {"org:one": {"sof_code": "S1", "service_id": "42", "suggested_binding": "org/one"}, "org:two": {"service_id": "42"},
-            "org:old": {"service_id": "42"}, "org:nosvc": {"sof_code": "S9"},
-            "FOO_dup": {"service_id": "42", "repo": "org:dup", "conflict": "repository org:dup also matched by FOO:dup"},
-            "FOO:dup": {"service_id": "42", "repo": "org:dup", "conflict": "repository org:dup also matched by FOO_dup"}}
+def project_route(field: str) -> Callable[..., Json]:
+    def route(**params: Any) -> Json:
+        data = PROJECTS[params.get("project") or params["component"]]
+        if field == "show":
+            return {"component": {"key": params["component"], "name": data["name"], "visibility": data.get("visibility", "private"), "tags": data["tags"]}}
+        if field == "gate":
+            return {"qualityGate": {"name": data["gate"], "default": data["gate"] == "Sonar way"}}
+        return {"profiles": [{"key": "k", "name": data["profile"], "language": "java", "isDefault": data["profile"] == "Sonar way",
+                              "isBuiltIn": data["profile"] == "Sonar way"}]}
+    return route
 
 
-def generate(snap: Json, props: Json | None = None, **settings: Any) -> tuple[Report, Json, dict[str, Json]]:
-    """Run the generator on a snapshot with the default settings and `settings` over them:
-    (the report, the platform data, model path => data)."""
-    result = Generator(Snapshot(snap), dataclasses.replace(Settings(), **settings), props).run()
-    return result.report, result.tfvars, result.model
+def binding(**params: Any) -> Json | Exception:
+    repo = PROJECTS[params["project"]]["repo"]
+    return {"alm": "github", "key": "gh", "repository": repo, "monorepo": True} if repo else fail(404, "Project is not bound to any DevOps platform")
+
+
+def profiles(**params: Any) -> Json:
+    if "project" in params:
+        return project_route("profiles")(**params)
+    return {"profiles": [
+        {"key": "p-way", "name": "Sonar way", "language": "java", "isBuiltIn": True, "isDefault": True},
+        {"key": "p-team", "name": "Team Java", "language": "java", "isBuiltIn": False, "isDefault": False, "parentKey": "p-way", "parentName": "Sonar way"}]}
+
+
+def instance(portfolios: bool = False) -> FakeApi:
+    return FakeApi({
+        "projects/search": {"components": [{"key": k} for k in PROJECTS], "paging": {"total": len(PROJECTS)}},
+        "components/show": project_route("show"),
+        "qualitygates/get_by_project": project_route("gate"),
+        "qualityprofiles/search": profiles,
+        "alm_settings/get_binding": binding,
+        "qualitygates/list": {"qualitygates": [{"name": "Sonar way", "isBuiltIn": True, "isDefault": True},
+                                               {"name": "Strict", "isBuiltIn": False, "isDefault": False}]},
+        "qualitygates/show": lambda **p: {"conditions": [] if p["name"] == "Sonar way" else [{"metric": "new_coverage", "op": "LT", "error": "80"}]},
+        "qualityprofiles/search_groups": {"groups": [{"name": "g"}]},
+        "qualityprofiles/search_users": {"users": []},
+        "permissions/search_templates": {"defaultTemplates": [{"templateId": "t1", "qualifier": "TRK"}],
+                                         "permissionTemplates": [{"id": "t1", "name": "Default template", "description": "d", "permissions": [{"key": "admin", "withProjectCreator": True}]},
+                                                                 {"id": "t2", "name": "Acme", "projectKeyPattern": "acme:.*", "permissions": []}]},
+        "permissions/template_groups": lambda **p: {"groups": [{"name": "sonar-users", "permissions": ["user", "codeviewer"]}, {"name": "Anyone", "permissions": ["user"]}]
+                                                    if p["templateId"] == "t1" else [], "paging": {"total": 2}},
+        "permissions/template_users": lambda **p: {"users": [{"login": "bob", "permissions": ["scan"]}] if p["templateId"] == "t1" else [], "paging": {"total": 1}},
+        "settings/values": lambda **p: {"setSecuredSettings": ["sonar.x.secured"]} if "keys" in p else {"settings": [
+            {"key": "sonar.a", "value": "1"}, {"key": "sonar.b", "values": ["x"]}, {"key": "sonar.c", "fieldValues": [{"k": "v"}]},
+            {"key": "sonar.d", "value": "2", "inherited": True}, {"key": "sonar.core.id", "value": "id"}, {"key": "other.e", "value": "3"},
+            {"key": "sonar.multi-quality-mode.enabled", "value": "true"}]},
+        "settings/list_definitions": {"definitions": [{"key": "sonar.x.secured"}, {"key": "sonar.a"}]},
+        "new_code_periods/show": {"type": "NUMBER_OF_DAYS", "value": "30"},
+        "components/search": (lambda **p: {"components": [{"key": "pf" if p["qualifiers"] == "VW" else "app"}], "paging": {"total": 1}}) if portfolios else fail(400),
+        "views/show": {"name": "P", "selectionMode": "MANUAL", "selectedProjects": [{"projectKey": "acme:billing"}], "subViews": [{"key": "sub", "name": "S", "qualifier": "VW"}]},
+        "applications/show": {"application": {"name": "A", "projects": [{"key": "acme:billing"}]}},
+    })

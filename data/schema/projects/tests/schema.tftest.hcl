@@ -1,0 +1,66 @@
+variables {
+  projects = {
+    "acme:billing" = { name = "Billing" }
+    web            = { name = "Web", visibility = "public", tags = ["java"], gate = "Strict", profiles = { java = "Team Java" }, alm = "github", repo = "acme/web", monorepo = true }
+  }
+  raw = {
+    "acme:billing" = { name = "Billing" }
+    web            = { name = "Web", visibility = "public", tags = ["java"], gate = "Strict", profiles = { java = "Team Java" }, alm = "github", repo = "acme/web", monorepo = true }
+  }
+}
+
+run "fills_in_the_defaults" {
+  command = plan
+
+  assert {
+    condition     = jsonencode(output.projects["acme:billing"]) == jsonencode({ alm = null, gate = null, monorepo = false, name = "Billing", profiles = {}, repo = null, tags = [], visibility = "private" })
+    error_message = "the optional attributes get their defaults: ${jsonencode(output.projects["acme:billing"])}"
+  }
+  assert {
+    condition     = output.projects["web"].repo == "acme/web" && output.projects["web"].monorepo
+    error_message = "a full project passes through"
+  }
+}
+
+run "rejects_an_unknown_attribute" {
+  command = plan
+
+  variables {
+    raw = { "acme:billing" = { name = "Billing", nmae = "x" }, web = { name = "Web" } }
+  }
+
+  expect_failures = [var.raw]
+}
+
+run "rejects_alm_without_repo" {
+  command = plan
+
+  variables {
+    projects = { web = { name = "Web", alm = "github" } }
+    raw      = { web = { name = "Web", alm = "github" } }
+  }
+
+  expect_failures = [var.projects]
+}
+
+run "rejects_a_malformed_key_tag_repo_and_visibility" {
+  command = plan
+
+  variables {
+    projects = { "a b" = { name = "A", tags = ["Java"], alm = "github", repo = "web", visibility = "internal" } }
+    raw      = { "a b" = { name = "A", tags = ["Java"], alm = "github", repo = "web", visibility = "internal" } }
+  }
+
+  expect_failures = [var.projects]
+}
+
+run "rejects_a_slash_in_a_gate_name" {
+  command = plan
+
+  variables {
+    projects = { web = { name = "Web", gate = "a/b" } }
+    raw      = { web = { name = "Web", gate = "a/b" } }
+  }
+
+  expect_failures = [var.projects]
+}

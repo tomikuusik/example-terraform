@@ -1,0 +1,107 @@
+"""What the bootstrap writes: collected while it reads, written in one go at the end."""
+
+import json
+import re
+import shutil
+from collections import Counter
+from functools import cached_property
+from pathlib import Path
+from typing import Any
+
+TEAM = re.compile(r"^[a-z][a-z0-9-]*$")
+EXAMPLES = 3
+
+
+def dump(data: Any) -> str:
+    return json.dumps(data, indent=2, sort_keys=True) + "\n"
+
+
+def slug(key: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]", "_", key)
+
+
+def check_team(team: str) -> str:
+    if not TEAM.match(team) or team == "generated":
+        raise SystemExit(f"team {team!r}: a team name matches ^[a-z][a-z0-9-]*$ and is not 'generated'")
+    return team
+
+
+def teams_tf(teams: list[str]) -> str:
+    if not teams:
+        return "locals {\n  teams = {}\n}\n"
+    modules = "".join(f'module "{t}" {{\n  source = "./{t}"\n}}\n\n' for t in teams)
+    width = max(map(len, teams))
+    entries = "".join(f"    {t:<{width}} = module.{t}.projects\n" for t in teams)
+    return f"{modules}locals {{\n  teams = {{\n{entries}  }}\n}}\n"
+
+
+class Output:
+    """The files to write, the team folders to create and what the instance has that the data cannot hold."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.projects_dir = root / "data" / "projects"
+        self.files: dict[Path, Any] = {}
+        self.kinds: Counter[str] = Counter()
+        self.left: dict[str, list[str]] = {}
+        self.new_teams: set[str] = set()
+
+    @cached_property
+    def held(self) -> dict[str, Path]:
+        """Project key => the file of a team folder that holds it."""
+        files = self.projects_dir.glob("*/generated/*.json")
+        return {json.loads(file.read_text())["key"]: file for file in sorted(files)}
+
+    def team_folders(self) -> list[str]:
+        return sorted(d.name for d in self.projects_dir.iterdir() if (d / "outputs.tf").is_file() and not d.name.startswith("_"))
+
+    def put(self, path: Path, data: Any, kind: str, count: int = 1) -> None:
+        self.files[path] = data
+        self.kinds[kind] += count
+
+    def note(self, kind: str, text: str) -> None:
+        self.left.setdefault(kind, []).append(text)
+
+    def adopt(self, path: Path, **lists: Any) -> dict[str, Any]:
+        """Set entries of an adopt file and keep the others it holds, written before or in this run; returns them all."""
+        base = self.files.get(path) or (json.loads(path.read_text()) if path.is_file() else {})
+        if path not in self.files:
+            self.kinds["adopt files"] += 1
+        adopted: dict[str, Any] = {**base.get("adopt", {}), **lists}
+        self.files[path] = {"adopt": adopted}
+        return adopted
+
+    def place(self, key: str, team: str | None) -> tuple[str, Path]:
+        """The team and the file of a project: where a team folder holds it, else a free file in the folder of `team`."""
+        if key in self.held:
+            return self.held[key].parent.parent.name, self.held[key]
+        if team is None:
+            raise SystemExit(f"{key}: no team folder holds it; pass --team TEAM")
+        if not (self.projects_dir / team).is_dir():
+            self.new_teams.add(team)
+        n = 1
+        while True:
+            path = self.projects_dir / team / "generated" / f"{slug(key)}{'' if n == 1 else f'-{n}'}.json"
+            if not path.exists() and path not in self.files:
+                return team, path
+            n += 1
+
+    def flush(self) -> None:
+        for team in self.new_teams:
+            shutil.copytree(self.projects_dir / "_template", self.projects_dir / team)
+        for path, data in self.files.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(data if isinstance(data, str) else dump(data))
+        if self.new_teams:
+            (self.projects_dir / "teams.tf").write_text(teams_tf(self.team_folders()))
+
+    def report(self) -> str:
+        lines = ["Wrote " + (", ".join(f"{n} {kind}" for kind, n in sorted(self.kinds.items())) or "nothing")]
+        if self.new_teams:
+            lines.append("New team folders: " + ", ".join(sorted(self.new_teams)))
+        if self.left:
+            lines.append("Left as is")
+        for kind, texts in sorted(self.left.items()):
+            more = f", ... ({len(texts) - EXAMPLES} more)" if len(texts) > EXAMPLES else ""
+            lines.append(f"  {kind}: {len(texts)}  e.g. " + "; ".join(texts[:EXAMPLES]) + more)
+        return "\n".join(lines)

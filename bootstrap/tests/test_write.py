@@ -1,0 +1,73 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from sonar_iac_bootstrap.write import Output, check_team, slug, teams_tf
+
+
+def tree(root: Path, teams: list[str]) -> Output:
+    template = root / "data" / "projects" / "_template"
+    (template / "generated").mkdir(parents=True)
+    (template / "outputs.tf").write_text("")
+    for team in teams:
+        (root / "data" / "projects" / team / "generated").mkdir(parents=True)
+        (root / "data" / "projects" / team / "outputs.tf").write_text("")
+    return Output(root)
+
+
+def test_slug_replaces_every_character_outside_the_set() -> None:
+    assert slug("acme:billing/x y.z-1_2") == "acme_billing_x_y.z-1_2"
+
+
+def test_slug_collisions_get_a_number(tmp_path: Path) -> None:
+    out = tree(tmp_path, ["alpha"])
+    (tmp_path / "data/projects/alpha/generated/a_b.json").write_text('{"key": "other"}')
+    first = out.place("a:b", "alpha")[1]
+    out.put(first, {}, "projects")
+    second = out.place("a b", "alpha")[1]
+    assert (first.name, second.name) == ("a_b-2.json", "a_b-3.json")
+
+
+def test_a_held_project_is_rewritten_in_place_and_needs_no_team(tmp_path: Path) -> None:
+    out = tree(tmp_path, ["alpha"])
+    held = tmp_path / "data/projects/alpha/generated/custom-name.json"
+    held.write_text('{"key": "k"}')
+    assert out.place("k", None) == ("alpha", held)
+
+
+def test_a_new_project_needs_a_team(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match="--team"):
+        tree(tmp_path, []).place("k", None)
+
+
+@pytest.mark.parametrize("name", ["Alpha", "1a", "a_b", "generated", "_x", ""])
+def test_bad_team_names(name: str) -> None:
+    with pytest.raises(SystemExit):
+        check_team(name)
+
+
+def test_teams_tf_is_in_tofu_fmt_style() -> None:
+    assert teams_tf(["alpha", "beta-team"]) == (
+        'module "alpha" {\n  source = "./alpha"\n}\n\nmodule "beta-team" {\n  source = "./beta-team"\n}\n\n'
+        "locals {\n  teams = {\n    alpha     = module.alpha.projects\n    beta-team = module.beta-team.projects\n  }\n}\n")
+    assert teams_tf([]) == "locals {\n  teams = {}\n}\n"
+
+
+def test_flush_copies_the_template_and_registers_the_team(tmp_path: Path) -> None:
+    out = tree(tmp_path, ["alpha"])
+    path = out.place("k", "zeta")[1]
+    out.put(path, {"key": "k"}, "projects")
+    out.flush()
+    assert json.loads(path.read_text()) == {"key": "k"}
+    assert 'module "alpha"' in (tmp_path / "data/projects/teams.tf").read_text() and 'module "zeta"' in (tmp_path / "data/projects/teams.tf").read_text()
+    assert path.read_text().endswith("}\n")
+
+
+def test_adopt_keeps_what_the_file_and_the_run_already_hold(tmp_path: Path) -> None:
+    out = tree(tmp_path, [])
+    file = tmp_path / "adopt.json"
+    file.write_text('{"adopt": {"projects": ["a"], "applications": ["x"]}}')
+    assert out.adopt(file) == {"projects": ["a"], "applications": ["x"]}
+    out.adopt(file, applications=["y"])
+    assert out.adopt(file) == {"projects": ["a"], "applications": ["y"]}

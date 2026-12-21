@@ -1,4 +1,4 @@
 output "key" {
-  description = "Key of the created application (carries the dependency)."
+  description = "Application key, known once the application exists."
   value       = sonarqube_application.this.key
 }

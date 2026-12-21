@@ -1,6 +1,0 @@
-*
-!pyproject.toml
-!uv.lock
-!tools/src
-!bootstrap/src
-**/__pycache__
