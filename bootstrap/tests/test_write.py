@@ -40,6 +40,13 @@ def test_a_400_character_key_gets_a_file_name_that_fits() -> None:
     assert len(slug("k" * 400)) == 200
 
 
+def test_keys_that_differ_by_case_only_get_different_file_names(tmp_path: Path) -> None:
+    out = tree(tmp_path, ["alpha"])
+    first = out.place("acme:Web", "alpha")
+    out.put(first, {}, "projects")
+    assert (first.name, out.place("acme_web", "alpha").name) == ("acme_web.json", "acme_web-2.json")
+
+
 def test_a_new_project_needs_a_team(tmp_path: Path) -> None:
     with pytest.raises(SystemExit, match="--team"):
         tree(tmp_path, []).place("k", None)

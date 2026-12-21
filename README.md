@@ -72,8 +72,8 @@ Each plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 
    ```
 
    Only `key` and `name` are required ([Project file](#project-file)).
-2. Run `bin/check tofu-test` and `bin/test`. A misspelled attribute, a key that another team holds, or a gate or
-   profile that `data/platform` does not have fails here.
+2. Run `bin/check data`. A misspelled attribute, a key that another team holds, or a gate or profile that
+   `data/platform` does not have fails here. Before the commit, run all of `bin/check` and `bin/test`.
 3. Open a pull request. After the merge, the platform team applies `projects` on test, then on prod.
 
 An entry that needs a loop or a computed value goes in the team's `custom.tf` instead: a map from project key to
@@ -307,6 +307,11 @@ Only objects whose create would fail or duplicate are imported. Settings, templa
 and profile associations and bindings are applied again with the values of the data, which changes nothing when
 the data matches the instance.
 
+The files are plain lists, and the bootstrap is only the quick way to fill them. To adopt one object by hand, add
+it to the list of that environment: a gate name, a portfolio, project or application key as a string, a profile as
+`"<language>/<name>": "<key>"` with the `key` that `api/qualityprofiles/search` returns, a permission template as
+`"<name>": "<id>"` with the `id` that `api/permissions/search_templates` returns.
+
 ### Environment variables
 
 | Variable | Used by | Value |
@@ -332,7 +337,7 @@ The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
 
 | Command | Checks |
 |---|---|
-| `bin/check` | ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate` of every root module, `tofu test` of every folder with `tests/` (mock provider). `bin/check --list` names them; `bin/check tofu-test` runs one. |
+| `bin/check` | ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate` of every root module, `tofu test` of every folder with `tests/` (mock provider), and `data`: a plan of `data/projects`, which needs no provider and checks the real project files against each other and against `data/platform`. `bin/check --list` names them; `bin/check data` runs one. |
 | `bin/test` | pytest: `tests/` and `bootstrap/tests/`. |
 
 Code files carry no comments; the explanation is in these docs (`tests/test_no_comments.py`).
@@ -344,8 +349,9 @@ Code files carry no comments; the explanation is in these docs (`tests/test_no_c
 - **Project names.** `name` is set at creation only. The provider would replace the project, which
   `prevent_destroy` refuses, so a later change is ignored and the plan warns. Rename the project in the UI.
 - **Quality profiles.** `parent` and `is_default` are set at creation only: the provider replaces a profile on an
-  `is_default` change and does not read `parent` back. The plan warns while the data differs. A new profile whose
-  parent is a new profile of the same change may be created before its parent: apply again. A profile is never
+  `is_default` change and does not read `parent` back. The plan warns while `is_default` differs. A changed
+  `parent` is ignored without a warning: nothing in OpenTofu can see it, so change the parent in SonarQube. A new
+  profile whose parent is a new profile of the same change may be created before its parent: apply again. A profile is never
   destroyed by an apply ([Change the platform data](#change-the-platform-data)).
 - **Quality profile rules.** Which rules a profile activates is not managed: edit rules in the UI. SonarQube
   copies a rule change of a parent profile down to its children, so applying a parent's rules again undid what a
@@ -366,8 +372,11 @@ Code files carry no comments; the explanation is in these docs (`tests/test_no_c
   before `platform`.
 - **Import blocks and the offline tests.** OpenTofu's mock provider cannot run an `import`, so `tofu test` does
   not cover `imports.tf`. A plan against a real instance does.
-- **State size.** Every project is one to four resources and one API read per resource at each plan. Split the
-  projects stack when its plan takes more than a few minutes.
+- **State size.** A project is one resource plus one per gate, per profile and per binding: 4.4 on average on an
+  instance with 2,245 projects, where the first plan of `projects` took 3 to 3.5 minutes. Most of that time is
+  OpenTofu's own work, about 17 ms per resource, not API calls, so it grows with the number of resources: a
+  straight-line estimate is 13 minutes at 10,000 such projects. Splitting the stack later is a move between states in every
+  environment; decide it before the first apply on prod.
 
 ## Explanation
 

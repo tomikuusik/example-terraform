@@ -8,6 +8,7 @@ from sonar_iac_bootstrap.write import Output
 PERMISSIONS = {"admin", "codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"}
 NOT_STORED = {"sonar.core.id", "sonar.core.startTime", "sonar.core.serverBaseURL"}
 API_V2_ONLY = "sonar.multi-quality-mode.enabled"
+PER_ENVIRONMENT = "sonar.auth."
 SETTING_FIELDS = {"value": "value", "values": "values", "fieldValues": "field_values"}
 
 
@@ -81,6 +82,8 @@ def settings(api: Sonar, out: Output) -> Json:
         field = next((f for f in SETTING_FIELDS if f in s), None)
         if not key.startswith(("sonar.", "provisioning.")):
             out.note("settings", f"{key}: not a sonar. or provisioning. key")
+        elif key.startswith(PER_ENVIRONMENT):
+            out.note("settings of one environment", f"{key}: set it in environments/<env>/platform/main.tf")
         elif key == API_V2_ONLY or field is None:
             out.note("settings", f"{key}: " + ("only settable through API v2" if field else "no value"))
         else:
@@ -100,8 +103,12 @@ def view_keys(api: Sonar, qualifier: str) -> list[str]:
 
 
 def portfolios(api: Sonar, out: Output) -> Json:
+    """Every portfolio but the team-<team> ones: data/projects derives those from the team folders."""
+    derived = {f"team-{team}" for team in out.team_folders()}
     result: Json = {}
     for key in view_keys(api, "VW"):
+        if key in derived:
+            continue
         v = api.get("views/show", key=key)
         entry: Json = {"name": v["name"], "description": v.get("desc") or v.get("description") or "",
                        "visibility": v.get("visibility", "private"), "selection_mode": v.get("selectionMode", "NONE")}

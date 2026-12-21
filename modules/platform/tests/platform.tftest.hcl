@@ -100,6 +100,17 @@ run "rejects_two_default_templates" {
   expect_failures = [var.permission_templates]
 }
 
+run "rejects_two_default_gates_and_two_default_profiles_of_a_language" {
+  command = plan
+
+  variables {
+    quality_gates    = { A = { is_default = true }, B = { is_default = true } }
+    quality_profiles = { java = { A = { is_default = true }, B = { is_default = true } }, py = { A = { is_default = true } } }
+  }
+
+  expect_failures = [var.quality_gates, var.quality_profiles]
+}
+
 run "rejects_an_unknown_permission" {
   command = plan
 

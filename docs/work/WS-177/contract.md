@@ -38,7 +38,7 @@ sonar-iac-bootstrap all         --env ENV [--team TEAM] [--adopt-only]
   rewritten in place. `--team` is required when such a new project exists, unless `--adopt-only`.
 - `--adopt-only` writes the two adopt files and no data: for a second environment that shares `data/`.
 - Fail closed: read everything first, write last. A project that does not exist or that the token cannot read stops
-  the run with exit 1, the keys listed, nothing written. A new project without `--team` stops it before any read.
+  the run with exit 1, the keys listed, nothing written. A new project without `--team` stops it before any project is read.
 - At the end it prints what it wrote and, under `Left as is`, what the instance has that the data cannot hold.
 
 ## Files the bootstrap writes

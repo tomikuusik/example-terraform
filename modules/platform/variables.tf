@@ -88,6 +88,10 @@ variable "quality_gates" {
     condition     = alltrue(flatten([for gate in values(var.quality_gates) : [for condition in values(gate.conditions) : contains(["GT", "LT"], condition.op)]]))
     error_message = "The op of a condition is GT or LT."
   }
+  validation {
+    condition     = length([for gate in values(var.quality_gates) : gate if gate.is_default]) <= 1
+    error_message = "One quality gate at most is the default: ${join(", ", [for name, gate in var.quality_gates : name if gate.is_default])}."
+  }
 }
 
 variable "quality_profiles" {
@@ -99,9 +103,14 @@ variable "quality_profiles" {
       users  = optional(set(string), [])
     }), {})
   })))
-  description = "Language => profile name => quality profile. parent and is_default are set at creation only. The rules of a profile are not managed."
+  description = "Language => profile name => quality profile. parent and is_default are set at creation only: a later change of parent is ignored without a warning, because the provider does not read it back. The rules of a profile are not managed."
   default     = {}
   nullable    = false
+
+  validation {
+    condition     = alltrue([for profiles in values(var.quality_profiles) : length([for profile in values(profiles) : profile if profile.is_default]) <= 1])
+    error_message = "One quality profile at most is the default of a language: ${join(", ", [for language, profiles in var.quality_profiles : language if length([for profile in values(profiles) : profile if profile.is_default]) > 1])}."
+  }
 }
 
 variable "secured_setting_values" {

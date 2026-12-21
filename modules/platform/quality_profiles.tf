@@ -36,12 +36,9 @@ resource "sonarqube_qualityprofile_usergroup_association" "this" {
   login_name   = each.value.user
 }
 
-check "profile_creation_only_inputs" {
+check "profile_default_is_set_at_creation" {
   assert {
-    condition = alltrue([
-      for key, profile in local.quality_profiles :
-      sonarqube_qualityprofile.this[key].is_default == profile.is_default && contains([null, profile.parent], sonarqube_qualityprofile.this[key].parent)
-    ])
-    error_message = "parent and is_default of a quality profile are set at creation only; the apply ignores a later change. Change them in SonarQube (Quality Profiles), or set the data back: ${join(", ", [for key, profile in local.quality_profiles : key if sonarqube_qualityprofile.this[key].is_default != profile.is_default || !contains([null, profile.parent], sonarqube_qualityprofile.this[key].parent)])}."
+    condition     = alltrue([for key, profile in local.quality_profiles : sonarqube_qualityprofile.this[key].is_default == profile.is_default])
+    error_message = "is_default of a quality profile is set at creation only; the apply ignores a later change. Change the default in SonarQube (Quality Profiles), or set the data back: ${join(", ", [for key, profile in local.quality_profiles : key if sonarqube_qualityprofile.this[key].is_default != profile.is_default])}."
   }
 }

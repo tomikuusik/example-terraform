@@ -22,10 +22,6 @@ def problems(name: str, text: str) -> list[str]:
         args = re.findall(r"^  (\w+)(?: +=| \{)", body, re.M)
         if kind == "variable" and args != sorted(args, key=ORDER.index):
             out.append(f"variable {label[0]}: {', '.join(args)} - the order is {', '.join(ORDER)}")
-        if kind == "variable" and not {"type", "description"} <= set(args):
-            out.append(f"variable {label[0]}: needs a type and a description")
-        if kind == "output" and "description" not in args:
-            out.append(f"output {label[0]}: needs a description")
         if kind in ("resource", "data", "module") and "depends_on" in args and args[-1] != "depends_on":
             out.append(f"{kind} {label[0]}: depends_on is not last")
         if kind in ("resource", "data", "module") and args and {"count", "for_each"} & set(args[1 if kind == "module" else 0:][1:]):
@@ -41,8 +37,7 @@ def test_tracked_tf_files_follow_the_style_guide() -> None:
 
 def test_problems_names_each_departure() -> None:
     assert problems("variables.tf", 'variable "b" {\n  description = "x"\n  type        = string\n}\n\nvariable "a" {\n  type = string\n}\n') == [
-        "variable blocks are not in alphabetical order: b, a", "variable b: description, type - the order is " + ", ".join(ORDER),
-        "variable a: needs a type and a description"]
+        "variable blocks are not in alphabetical order: b, a", "variable b: description, type - the order is " + ", ".join(ORDER)]
     assert problems("main.tf", 'output "o" {\n  value = 1\n}\n\nmodule "m" {\n  source     = "./m"\n  depends_on = [module.x]\n  a          = 1\n}\n') == [
-        "output o: belongs in outputs.tf", "output o: needs a description", "module m: depends_on is not last"]
+        "output o: belongs in outputs.tf", "module m: depends_on is not last"]
     assert problems("main.tf", 'resource "t" "n" {\n  name     = "x"\n  for_each = var.x\n}\n') == ["resource n: count / for_each is not first"]

@@ -51,6 +51,21 @@ def test_portfolios_and_applications(tmp_path: Path) -> None:
     assert platform.applications(api) == {"app": {"name": "A", "description": "", "visibility": "private", "tags": [], "projects": ["acme:billing"]}}
 
 
+def test_a_setting_that_differs_per_environment_stays_out_of_the_shared_data(tmp_path: Path) -> None:
+    out = Output(tmp_path)
+    assert "sonar.auth.saml.loginUrl" not in platform.settings(instance(), out)["settings"]
+    assert out.left["settings of one environment"] == ["sonar.auth.saml.loginUrl: set it in environments/<env>/platform/main.tf"]
+
+
+def test_a_team_portfolio_is_not_exported(tmp_path: Path) -> None:
+    team = tmp_path / "data" / "projects" / "alpha"
+    team.mkdir(parents=True)
+    (team / "outputs.tf").write_text("")
+    api = instance(portfolios=True)
+    api.routes["components/search"] = {"components": [{"key": "team-alpha"}, {"key": "pf"}], "paging": {"total": 2}}
+    assert list(platform.portfolios(api, Output(tmp_path))) == ["pf"]
+
+
 def test_a_portfolio_whose_projects_are_plain_keys(tmp_path: Path) -> None:
     api = instance(portfolios=True)
     api.routes["views/show"] = {"name": "P", "selectionMode": "MANUAL", "selectedProjects": ["web", "acme:billing"]}

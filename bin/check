@@ -11,6 +11,7 @@ CHECKS=(
   "tofu-fmt:tofu fmt -check -recursive"
   "tofu-validate:tofu validate of every root module environments/<env>/<stack> (no backend, no SonarQube, no token)"
   "tofu-test:tofu test of every folder with tests/ under data/, modules/ and environments/ (mock provider)"
+  "data:tofu plan of data/projects, which has no provider: a key in two team folders, a folder that teams.tf lacks, a gate or profile that data/platform lacks"
 )
 
 check_ruff() { uv run ruff check bootstrap tests; }
@@ -27,6 +28,11 @@ check_tofu_validate() {
     tofu -chdir="$d" init -backend=false -input=false >/dev/null
     tofu -chdir="$d" validate -no-color
   done
+}
+
+check_data() {
+  tofu -chdir=data/projects init -input=false >/dev/null
+  tofu -chdir=data/projects plan -input=false -no-color -lock=false >/dev/null
 }
 
 check_tofu_test() {

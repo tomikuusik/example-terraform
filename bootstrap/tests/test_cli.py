@@ -16,8 +16,12 @@ REPO = Path(__file__).resolve().parents[2]
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """The repository's data/ as it is before a bootstrap: no team folder, empty generated data; and an empty environment."""
     projects = REPO / "data" / "projects"
-    teams = [d.name for d in projects.iterdir() if (d / "outputs.tf").is_file() and d.name != "_template"]
-    shutil.copytree(REPO / "data", tmp_path / "data", ignore=shutil.ignore_patterns(".terraform*", "*.tfstate*", *teams))
+
+    def skipped(folder: str, names: list[str]) -> set[str]:
+        teams = {n for n in names if (projects / n / "outputs.tf").is_file() and n != "_template"} if Path(folder) == projects else set()
+        return teams | {n for n in names if n.startswith(".terraform") or ".tfstate" in n}
+
+    shutil.copytree(REPO / "data", tmp_path / "data", ignore=skipped)
     (tmp_path / "data" / "projects" / "teams.tf").write_text("locals {\n  teams = {}\n}\n")
     for file in (tmp_path / "data").glob("*/generated/*.json"):
         file.write_text('{"settings": {}, "secured_settings": [], "new_code_period": null}\n' if file.name == "settings.json" else "{}\n")

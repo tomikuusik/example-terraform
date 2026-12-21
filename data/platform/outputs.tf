@@ -14,7 +14,7 @@ output "quality_gates" {
 }
 
 output "quality_profiles" {
-  description = "Language => profile name => quality profile: parent, is_default, editors, activate, deactivate."
+  description = "Language => profile name => quality profile: parent, is_default, editors."
   value       = local.quality_profiles
 }
 

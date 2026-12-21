@@ -18,8 +18,9 @@ def dump(data: Any) -> str:
 
 
 def slug(key: str) -> str:
-    """A file name for a project key: at most 200 characters, so a 400-character key still fits a file system."""
-    return re.sub(r"[^A-Za-z0-9._-]", "_", key)[:200]
+    """A file name for a project key: lower case, so two keys never differ by case only on a file system that ignores
+    it, and at most 200 characters, so a 400-character key still fits."""
+    return re.sub(r"[^a-z0-9._-]", "_", key.lower())[:200]
 
 
 def check_team(team: str) -> str:
@@ -55,7 +56,7 @@ class Output:
         return {json.loads(file.read_text())["key"]: file for file in sorted(files)}
 
     def team_folders(self) -> list[str]:
-        return sorted(d.name for d in self.projects_dir.iterdir() if (d / "outputs.tf").is_file() and not d.name.startswith("_"))
+        return sorted(file.parent.name for file in self.projects_dir.glob("*/outputs.tf") if not file.parent.name.startswith("_"))
 
     def put(self, path: Path, data: Any, kind: str, count: int = 1) -> None:
         self.files[path] = data

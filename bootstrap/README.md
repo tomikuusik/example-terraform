@@ -188,7 +188,7 @@ while it reads leaves the files as they were.
 | `all` | Both, with the `projects` list rewritten |
 | A new team | `data/projects/TEAM/` as a copy of `data/projects/_template`, and `data/projects/teams.tf` rewritten from the folder names |
 
-In a project's file name, every character of the key outside `A-Za-z0-9._-` becomes `_`, cut at 200 characters;
+A project's file name is the key in lower case, with every character outside `a-z0-9._-` as `_`, cut at 200 characters;
 a second key with the same file name gets `-2`. Only the `generated/` folders are searched for a key: a project
 that a `custom.tf` holds is written again as a file, and the plan then reports the key twice. The shapes are in [Project file](../README.md#project-file),
 [Platform data files](../README.md#platform-data-files) and [Adopt files](../README.md#adopt-files). The adopt
@@ -202,8 +202,8 @@ longer has is never deleted.
 | Quality gates | Name, default flag, conditions | Built-in gates; gate editors |
 | Quality profiles | Language, name, parent, default flag, editor groups and users | Built-in profiles; the rules of a profile |
 | Permission templates | Name, description, key pattern, the default for projects, group grants | Grants to `Anyone`, to users and to the project creator; the defaults for applications and portfolios |
-| Global settings | Every setting that is set and whose key starts with `sonar.` or `provisioning.`; the keys of the secured settings; the new code definition | `sonar.core.id`, `sonar.core.startTime`, `sonar.core.serverBaseURL` (each environment sets its own); `sonar.multi-quality-mode.enabled` |
-| Portfolios, applications | All, on an edition that has them | Sub-portfolios; application branches |
+| Global settings | Every setting that is set and whose key starts with `sonar.` or `provisioning.`; the keys of the secured settings; the new code definition | `sonar.core.id`, `sonar.core.startTime`; `sonar.core.serverBaseURL` and every `sonar.auth.*` setting (they differ per environment: each root module sets its own); `sonar.multi-quality-mode.enabled` |
+| Portfolios, applications | All, on an edition that has them | The `team-<team>` portfolios of the team folders (`data/projects` derives them); sub-portfolios; application branches |
 | Projects | Key, name, visibility, tags (without the `team-<team>` tag of any team folder), gate, profiles, GitHub binding | Permissions, settings, links, branches, new code definition, webhooks |
 
 ### Left as is
@@ -216,6 +216,7 @@ longer has is never deleted.
 | `tag the data cannot hold` | A tag with a character outside lower-case letters, digits, `+` `#` `.` `-`. | The tags of a project are managed as one list, so the next apply removes this tag. To keep it, rename it in SonarQube and bootstrap the project again. |
 | `permission template grants` | A grant to `Anyone`, to a user or to the project creator. | Nothing, or move the grant to a group in SonarQube. |
 | `settings` | A setting that only API v2 can set, one without a value, or one whose key does not start with `sonar.` or `provisioning.`. | Nothing: it stays as it is. |
+| `settings of one environment` | A `sonar.auth.*` setting: sign-in endpoints and app IDs differ between test and prod, so they are not shared data. | It stays as it is. To manage it, add it to `settings` in `environments/<env>/platform/main.tf` of each environment ([Override a value in one environment](../environments/README.md#override-a-value-in-one-environment)). |
 | `sub-portfolios` | A portfolio inside a portfolio. | Manage it in the UI. |
 
 ### Troubleshooting

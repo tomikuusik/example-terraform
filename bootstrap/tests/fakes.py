@@ -85,7 +85,7 @@ def instance(portfolios: bool = False) -> FakeApi:
         "settings/values": lambda **p: {"setSecuredSettings": ["sonar.x.secured"]} if "keys" in p else {"settings": [
             {"key": "sonar.a", "value": "1"}, {"key": "sonar.b", "values": ["x"]}, {"key": "sonar.c", "fieldValues": [{"k": "v"}]},
             {"key": "sonar.d", "value": "2", "inherited": True}, {"key": "sonar.core.id", "value": "id"}, {"key": "other.e", "value": "3"},
-            {"key": "sonar.multi-quality-mode.enabled", "value": "true"}]},
+            {"key": "sonar.multi-quality-mode.enabled", "value": "true"}, {"key": "sonar.auth.saml.loginUrl", "value": "https://idp.example.com"}]},
         "settings/list_definitions": {"definitions": [{"key": "sonar.x.secured"}, {"key": "sonar.a"}]},
         "new_code_periods/show": {"type": "NUMBER_OF_DAYS", "value": "30"},
         "components/search": (lambda **p: {"components": [{"key": "pf" if p["qualifiers"] == "VW" else "app"}], "paging": {"total": 1}}) if portfolios else fail(400),
