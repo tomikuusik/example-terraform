@@ -51,6 +51,12 @@ def test_portfolios_and_applications(tmp_path: Path) -> None:
     assert platform.applications(api) == {"app": {"name": "A", "description": "", "visibility": "private", "tags": [], "projects": ["acme:billing"]}}
 
 
+def test_a_portfolio_whose_projects_are_plain_keys(tmp_path: Path) -> None:
+    api = instance(portfolios=True)
+    api.routes["views/show"] = {"name": "P", "selectionMode": "MANUAL", "selectedProjects": ["web", "acme:billing"]}
+    assert platform.portfolios(api, Output(tmp_path))["pf"]["projects"] == ["acme:billing", "web"]
+
+
 def test_adopt_lists_what_exists() -> None:
     found, apps = platform.adopt(instance(portfolios=True))
     assert found == {"quality_gates": ["Strict"], "quality_profiles": {"java/Team Java": "p-team"},

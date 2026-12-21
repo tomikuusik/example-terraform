@@ -107,7 +107,7 @@ def portfolios(api: Sonar, out: Output) -> Json:
                        "visibility": v.get("visibility", "private"), "selection_mode": v.get("selectionMode", "NONE")}
         subs = v.get("subViews") or []
         optional = {"regexp": v.get("regexp"), "tags": v.get("tags"),
-                    "projects": sorted(p.get("projectKey", p.get("key")) for p in v.get("selectedProjects") or []),
+                    "projects": sorted(p if isinstance(p, str) else p.get("projectKey", p.get("key")) for p in v.get("selectedProjects") or []),
                     "applications": sorted(s.get("originalKey") or s["key"] for s in subs if s.get("qualifier") == "APP")}
         entry |= {name: value for name, value in optional.items() if value}
         for s in subs:

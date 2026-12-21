@@ -35,6 +35,10 @@ variable "projects" {
     error_message = "alm and repo go together, both or neither: ${join(", ", [for key, project in var.projects : key if(project.alm == null) != (project.repo == null)])}."
   }
   validation {
+    condition     = alltrue([for project in values(var.projects) : project.summary_comment_enabled == null || project.alm != null])
+    error_message = "summary_comment_enabled belongs to a binding, so it needs alm and repo: ${join(", ", [for key, project in var.projects : key if project.summary_comment_enabled != null && project.alm == null])}."
+  }
+  validation {
     condition     = alltrue([for project in values(var.projects) : project.repo == null || can(regex("^[^/]+/[^/]+$", project.repo))])
     error_message = "repo is <organization>/<repository>: ${join(", ", [for key, project in var.projects : key if project.repo != null && !can(regex("^[^/]+/[^/]+$", project.repo))])}."
   }

@@ -64,3 +64,14 @@ run "rejects_a_slash_in_a_gate_name" {
 
   expect_failures = [var.projects]
 }
+
+run "rejects_a_summary_comment_without_a_binding" {
+  command = plan
+
+  variables {
+    projects = { web = { name = "Web", summary_comment_enabled = false } }
+    raw      = { web = { name = "Web", summary_comment_enabled = false } }
+  }
+
+  expect_failures = [var.projects]
+}
