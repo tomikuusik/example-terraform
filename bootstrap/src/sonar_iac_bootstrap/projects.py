@@ -1,5 +1,6 @@
 """The project files: one SonarQube project into the JSON of its file in a team folder."""
 
+import re
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
@@ -9,6 +10,8 @@ from sonar_iac_bootstrap.sonar import Json, Sonar
 
 Note = Callable[[str, str], None]
 WORKERS = 8
+TAG = re.compile(r"^[a-z0-9+#.-]+$")
+REPOSITORY = re.compile(r"^[^/]+/[^/]+$")
 
 
 def project_keys(api: Sonar) -> list[str]:
@@ -41,19 +44,23 @@ def read_projects(api: Sonar, keys: list[str]) -> dict[str, Json]:
     with ThreadPoolExecutor(WORKERS) as pool:
         raw = dict(zip(keys, pool.map(lambda key: read_project(api, key), keys), strict=True))
     if unreadable := [key for key, found in raw.items() if found is None]:
-        raise SystemExit(f"{len(unreadable)} project(s) the token cannot read, nothing written: " + ", ".join(unreadable))
+        raise SystemExit(f"{len(unreadable)} project(s) that do not exist or that the token cannot read, nothing written: " + ", ".join(unreadable))
     return {key: found for key, found in raw.items() if found is not None}
 
 
-def project_file(raw: Json, team: str, built_in_gates: set[str], note: Note) -> Json:
-    """The contract JSON of a project; what it cannot hold goes to `note`."""
+def project_file(raw: Json, teams: set[str], built_in_gates: set[str], note: Note) -> Json:
+    """The JSON of a project file, with only values that data/schema/projects accepts; what it cannot hold goes to `note`.
+    The tag team-<team> of every team folder is left out: data/projects adds the one of the project's folder."""
     component = raw["component"]
     key = component["key"]
     data: Json = {"key": key, "name": component["name"]}
     if component.get("visibility") == "public":
         data["visibility"] = "public"
-    if tags := sorted(set(component.get("tags", [])) - {f"team-{team}"}):
-        data["tags"] = tags
+    tags = set(component.get("tags", [])) - {f"team-{team}" for team in teams}
+    for tag in sorted(tag for tag in tags if not TAG.match(tag)):
+        note("tag the data cannot hold", f"{key}: {tag}")
+    if kept := sorted(tag for tag in tags if TAG.match(tag)):
+        data["tags"] = kept
     gate = raw["gate"]["name"]
     if not raw["gate"].get("default"):
         if "/" in gate:
@@ -72,10 +79,14 @@ def project_file(raw: Json, team: str, built_in_gates: set[str], note: Note) -> 
         else:
             data.setdefault("profiles", {})[profile["language"]] = profile["name"]
     if b := raw["binding"]:
-        if b.get("alm") == "github" and b.get("repository"):
+        if b.get("alm") != "github":
+            note("binding that is not GitHub", f"{key}: {b.get('alm')} {b.get('key')}")
+        elif not REPOSITORY.match(b.get("repository") or ""):
+            note("binding without <organization>/<repository>", f"{key}: {b.get('repository')}")
+        else:
             data["alm"], data["repo"] = b["key"], b["repository"]
             if b.get("monorepo"):
                 data["monorepo"] = True
-        else:
-            note("binding that is not GitHub", f"{key}: {b.get('alm')} {b.get('key')}")
+            if b.get("summaryCommentEnabled") is False:
+                data["summary_comment_enabled"] = False
     return data

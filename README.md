@@ -91,7 +91,7 @@ the same attributes, without `key`. An entry of `custom.tf` wins over a file wit
 ### Remove a project
 
 A project carries `prevent_destroy`, because deleting it deletes its analysis history. OpenTofu never deletes a
-project: a plan that would do so fails with `Instance cannot be destroyed`.
+project: a plan that would do so fails with `Resource instance cannot be destroyed`.
 
 1. Delete the project's file (or its `custom.tf` entry), and its key in `applications.json` and `portfolios.json`.
 2. In each environment, make OpenTofu forget the project. It stays in SonarQube.
@@ -107,7 +107,7 @@ project: a plan that would do so fails with `Instance cannot be destroyed`.
 ### Add a team folder
 
 1. Copy the template: `cp -R data/projects/_template data/projects/<team>`. A team name takes lower-case
-   letters, digits and `-`, and starts with a letter.
+   letters, digits and `-`, and starts with a letter. `generated` and `for` are not team names.
 2. Register it in `data/projects/teams.tf`: one `module` block, and one line in `local.teams`.
 
    ```hcl
@@ -122,9 +122,11 @@ project: a plan that would do so fails with `Instance cannot be destroyed`.
    }
    ```
 
+3. Run `tofu init` again in each root module before the next plan: a new team folder is a new module.
+
 The plan fails when a folder is not registered or a registered folder is missing. Every project of the team gets
-the tag `team-<team>`, and the team gets a portfolio `team-<team>` that selects by that tag.
-The bootstrap does both steps for a team folder it creates.
+the tag `team-<team>`, and the team gets a portfolio `team-<team>` that selects by that tag
+([Team portfolios](#team-portfolios)). The bootstrap does steps 1 and 2 for a team folder it creates.
 
 ### Change the platform data
 
@@ -139,6 +141,20 @@ pull request. The platform team applies `platform` on test, then on prod.
 - **A value for one environment only:** [Override a value in one environment](environments/README.md#override-a-value-in-one-environment).
 - **A secured setting:** add its key to `secured_settings` in `settings.json`, and its value to
   `TF_VAR_secured_settings` in every environment ([Environment variables](#environment-variables)).
+
+### Team portfolios
+
+Portfolios need Enterprise edition. `data/projects` offers one portfolio per team as its output
+`team_portfolios`, and `environments/<env>/platform/main.tf` decides whether the environment takes them:
+
+```hcl
+locals {
+  portfolios = merge(module.projects_data.team_portfolios, module.projects_data.portfolios)
+}
+```
+
+For an instance below Enterprise edition, write `portfolios = {}`. Without that change, the first apply of
+`platform` fails on the first portfolio.
 
 ### Manage a GitHub integration
 
@@ -172,7 +188,7 @@ bindings.
 | `No quality gate has been found for name X` | The gate was renamed in the UI. Gates are read by name. | Rename it back in the UI. |
 | `Project 'X' not found` | The project was deleted in the UI. | `tofu state rm 'module.project["X"]'`, and remove its file unless the plan should create it again. |
 | `Insufficient privileges` reading a project just created | The token's user has no *Browse* on it. | Grant it. The default permission template must grant *Browse* to a group of the token's user. |
-| `Instance cannot be destroyed` | A project's file is gone but the state still holds the project. | [Remove a project](#remove-a-project), step 2. |
+| `Resource instance cannot be destroyed` | A project's file is gone but the state still holds the project. | [Remove a project](#remove-a-project), step 2. |
 
 ## Reference
 
@@ -216,6 +232,7 @@ A root module also has `backend.tf`, `providers.tf`, `main.tf`, `imports.tf` and
 | `profiles` | No | Language key => name of a quality profile of `data/platform`. A language left out keeps its default profile. |
 | `alm`, `repo` | No, both or neither | Key of the GitHub integration, and the repository as `<organization>/<repository>`. |
 | `monorepo` | No | `true` when the bound repository is a monorepo. Default `false`. |
+| `summary_comment_enabled` | No | `false` when SonarQube writes no summary comment on pull requests of the bound repository. Absent: the default of SonarQube. |
 
 Another attribute, such as a misspelled one, fails the plan. A new optional attribute is added in
 `data/schema/projects/variables.tf` and `modules/project/variables.tf`, and passed in each
@@ -296,8 +313,10 @@ Code files carry no comments; the explanation is in these docs (`tests/test_no_c
   global permissions are not managed.
 - **Web API v2.** The provider uses API v1, so `sonar.multi-quality-mode.enabled` fails the plan and the
   permission `architectureadmin` is never granted.
-- **Portfolios across stacks.** A portfolio that lists project or application keys needs them to exist. For a
-  new project and its portfolio entry, apply `projects` before `platform`.
+- **Portfolios and applications.** They need Enterprise edition ([Team portfolios](#team-portfolios)). A
+  portfolio or application that lists project keys needs those projects to exist in SonarQube, in the data or
+  not: a misspelled key fails at apply, not at plan. For a new project and its portfolio entry, apply `projects`
+  before `platform`.
 - **Import blocks and the offline tests.** OpenTofu's mock provider cannot run an `import`, so `tofu test` does
   not cover `imports.tf`. A plan against a real instance does.
 - **State size.** Every project is one to four resources and one API read per resource at each plan. Split the
@@ -320,7 +339,8 @@ data/projects ───────────────────┴► en
 - A team folder loads its JSON files and `custom.tf`, and passes the result through the schema module. The schema
   takes the same value twice: once typed, and once untyped to reject attributes that the type would drop silently.
 - `data/projects` registers the team folders, adds `team` and the tag `team-<team>` to each project, refuses a
-  key in two folders, and refuses a gate or profile that `data/platform` does not have.
+  key in two folders, and refuses a gate or profile that `data/platform` does not have. Both stacks read it, so
+  a value that it refuses stops the plan of both.
 - A root module holds the backend, the provider, the values of its environment and the module calls. It has no
   resources of its own.
 - A resource address is a module call, a resource name and a `for_each` key:

@@ -13,7 +13,7 @@ run "fills_in_the_defaults" {
   command = plan
 
   assert {
-    condition     = jsonencode(output.projects["acme:billing"]) == jsonencode({ alm = null, gate = null, monorepo = false, name = "Billing", profiles = {}, repo = null, tags = [], visibility = "private" })
+    condition     = jsonencode(output.projects["acme:billing"]) == jsonencode({ alm = null, gate = null, monorepo = false, name = "Billing", profiles = {}, repo = null, summary_comment_enabled = null, tags = [], visibility = "private" })
     error_message = "the optional attributes get their defaults: ${jsonencode(output.projects["acme:billing"])}"
   }
   assert {

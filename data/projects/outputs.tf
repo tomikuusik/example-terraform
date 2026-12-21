@@ -4,8 +4,8 @@ output "applications" {
 }
 
 output "portfolios" {
-  description = "Portfolio key => portfolio: one per team, selected by the team tag, then the entries of portfolios.tf, which win."
-  value       = merge(local.team_portfolios, local.portfolios)
+  description = "Portfolio key => portfolio: the entries of generated/portfolios.json."
+  value       = local.portfolios
 }
 
 output "projects" {
@@ -28,6 +28,11 @@ output "projects" {
     condition     = length(local.unknown_profiles) == 0
     error_message = "profiles names quality profiles of data/platform/generated/quality_profiles.json: ${join("; ", local.unknown_profiles)}."
   }
+}
+
+output "team_portfolios" {
+  description = "Portfolio key team-<team> => one portfolio per team, selected by the team tag."
+  value       = local.team_portfolios
 }
 
 output "teams" {

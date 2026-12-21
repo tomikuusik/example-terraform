@@ -8,6 +8,8 @@ variable "projects" {
     alm        = optional(string)
     repo       = optional(string)
     monorepo   = optional(bool, false)
+
+    summary_comment_enabled = optional(bool)
   }))
   description = "Project key => project: the contract of a team folder's projects output."
   nullable    = false

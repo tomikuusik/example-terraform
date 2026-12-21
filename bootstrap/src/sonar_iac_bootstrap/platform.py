@@ -76,10 +76,12 @@ def settings(api: Sonar, out: Output) -> Json:
     result: Json = {}
     for s in api.get("settings/values")["settings"]:
         key = s["key"]
-        if s.get("inherited") or key in NOT_STORED or not key.startswith(("sonar.", "provisioning.")):
+        if s.get("inherited") or key in NOT_STORED:
             continue
         field = next((f for f in SETTING_FIELDS if f in s), None)
-        if key == API_V2_ONLY or field is None:
+        if not key.startswith(("sonar.", "provisioning.")):
+            out.note("settings", f"{key}: not a sonar. or provisioning. key")
+        elif key == API_V2_ONLY or field is None:
             out.note("settings", f"{key}: " + ("only settable through API v2" if field else "no value"))
         else:
             result[key] = {SETTING_FIELDS[field]: s[field]}

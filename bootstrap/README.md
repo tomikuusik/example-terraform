@@ -148,9 +148,12 @@ When you're done: `cd - && git worktree remove --force ../iac-live`.
 
 When every environment is adopted and new projects are added as files:
 
-1. Delete `bootstrap/`, the `bootstrap` task in `mise.toml`, and the `[project.scripts]` entry, the
-   `[tool.hatch.build.targets.wheel]` packages and the `bootstrap` paths in `pyproject.toml`.
-2. Run `uv lock`, `bin/check` and `bin/test`.
+1. Delete `bootstrap/` and the `bootstrap` task in `mise.toml`.
+2. In `pyproject.toml`, delete `[project.scripts]`, `[build-system]`, `[tool.hatch.build.targets.wheel]` and the
+   two runtime dependencies, set `package = false` under `[tool.uv]`, and take `bootstrap` out of the mypy,
+   pytest and ruff paths. In `bin/check`, take `bootstrap` out of the ruff and shellcheck lines.
+3. Remove the links to `bootstrap/README.md` from the other docs.
+4. Run `uv lock`, `bin/check` and `bin/test`.
 
 The `import` blocks and the adopt files can stay: an import of an object that the state holds does nothing.
 
@@ -170,11 +173,11 @@ Run it from the repository root, as `mise run bootstrap -- …` or `uv run sonar
 |---|---|
 | `SONAR_HOST`, `SONAR_TOKEN` | The instance to read, from the environment. |
 | `--env ENV` | The environment whose adopt files are written. `environments/ENV` must exist. |
-| `--team TEAM` | The team folder for a project that no team folder holds yet. Required when there is one. Lower-case letters, digits and `-`, starting with a letter; not `generated`. |
+| `--team TEAM` | The team folder for a project that no team folder holds yet. Required when there is one. Lower-case letters, digits and `-`, starting with a letter; not `generated` or `for`. Ignored for a project that a team folder holds. |
 | `--adopt-only` | Write the adopt files and no data file: for an environment that shares the data with the one already bootstrapped. |
 
-`all` is `platform`, then every project. Everything is read before anything is written, so a failed run leaves
-the files as they were.
+`all` is `platform`, then every project. Everything is read before anything is written, so a run that fails
+while it reads leaves the files as they were.
 
 ### Files it writes
 
@@ -185,8 +188,9 @@ the files as they were.
 | `all` | Both, with the `projects` list rewritten |
 | A new team | `data/projects/TEAM/` as a copy of `data/projects/_template`, and `data/projects/teams.tf` rewritten from the folder names |
 
-In a project's file name, every character of the key outside `A-Za-z0-9._-` becomes `_`; a second key with the
-same file name gets `-2`. The shapes are in [Project file](../README.md#project-file),
+In a project's file name, every character of the key outside `A-Za-z0-9._-` becomes `_`, cut at 200 characters;
+a second key with the same file name gets `-2`. Only the `generated/` folders are searched for a key: a project
+that a `custom.tf` holds is written again as a file, and the plan then reports the key twice. The shapes are in [Project file](../README.md#project-file),
 [Platform data files](../README.md#platform-data-files) and [Adopt files](../README.md#adopt-files). The adopt
 files list everything of the instance, whether the data holds it or not. A file of a project that the instance no
 longer has is never deleted.
@@ -197,10 +201,10 @@ longer has is never deleted.
 |---|---|---|
 | Quality gates | Name, default flag, conditions | Built-in gates; gate editors |
 | Quality profiles | Language, name, parent, default flag, editor groups and users | Built-in profiles; the rules of a profile |
-| Permission templates | Name, description, key pattern, the default for projects, group grants | Grants to `Anyone`, to users and to the project creator |
-| Global settings | Every setting that is set and starts with `sonar.` or `provisioning.`; the keys of the secured settings; the new code definition | `sonar.core.id`, `sonar.core.startTime`, `sonar.core.serverBaseURL` (each environment sets its own); `sonar.multi-quality-mode.enabled` |
+| Permission templates | Name, description, key pattern, the default for projects, group grants | Grants to `Anyone`, to users and to the project creator; the defaults for applications and portfolios |
+| Global settings | Every setting that is set and whose key starts with `sonar.` or `provisioning.`; the keys of the secured settings; the new code definition | `sonar.core.id`, `sonar.core.startTime`, `sonar.core.serverBaseURL` (each environment sets its own); `sonar.multi-quality-mode.enabled` |
 | Portfolios, applications | All, on an edition that has them | Sub-portfolios; application branches |
-| Projects | Key, name, visibility, tags, gate, profiles, GitHub binding | Permissions, settings, links, branches, new code definition, webhooks |
+| Projects | Key, name, visibility, tags (without the `team-<team>` tag of any team folder), gate, profiles, GitHub binding | Permissions, settings, links, branches, new code definition, webhooks |
 
 ### Left as is
 
@@ -208,9 +212,10 @@ longer has is never deleted.
 |---|---|---|
 | `gate with / in its name`, `profile with / in its name` | The project uses it, but the provider cannot assign such a name. | Nothing: the assignment stays. To manage it, rename the gate or profile in SonarQube and bootstrap the project again. |
 | `built-in gate assigned`, `built-in profile assigned` | The project uses a built-in one that is not the default. Built-in objects are not in the data. | Nothing: the assignment stays. |
-| `binding that is not GitHub` | Only GitHub bindings are built. | Nothing: the binding stays. |
+| `binding that is not GitHub`, `binding without <organization>/<repository>` | Only GitHub bindings to `<organization>/<repository>` are built. | Nothing: the binding stays. |
+| `tag the data cannot hold` | A tag with a character outside lower-case letters, digits, `+` `#` `.` `-`. | The tags of a project are managed as one list, so the next apply removes this tag. To keep it, rename it in SonarQube and bootstrap the project again. |
 | `permission template grants` | A grant to `Anyone`, to a user or to the project creator. | Nothing, or move the grant to a group in SonarQube. |
-| `settings` | A setting that only API v2 can set, or one without a value. | Set it in the UI. |
+| `settings` | A setting that only API v2 can set, one without a value, or one whose key does not start with `sonar.` or `provisioning.`. | Nothing: it stays as it is. |
 | `sub-portfolios` | A portfolio inside a portfolio. | Manage it in the UI. |
 
 ### Troubleshooting
@@ -218,7 +223,7 @@ longer has is never deleted.
 | Message | Cause | Fix |
 |---|---|---|
 | `SONAR_HOST and SONAR_TOKEN must be set` | The shell has no mise environment. | Run through `mise run` or `mise exec --`. |
-| `N project(s) the token cannot read, nothing written` | The token's user has no *Browse* on those projects. | Grant it through a group, and run again. |
-| `no team folder holds it; pass --team TEAM` | A project is new to the data. | Name its team. |
+| `N project(s) that do not exist or that the token cannot read, nothing written` | A misspelled key, or the token's user has no *Browse* on those projects. | Correct the key, or grant *Browse* through a group, and run again. |
+| `N project(s) that no team folder holds …: pass --team TEAM` | Projects are new to the data. | Name their team. |
 | `environments/ENV is missing` | The environment has no root modules yet, or you are not in the repository root. | [Initialise prod](../environments/README.md#initialise-prod), steps 1 and 2. |
 | The plan fails with `gate names a quality gate of …` | The project was bootstrapped before its gate or profile was in `data/platform`. | Run `platform`, then the project again. |

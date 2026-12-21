@@ -20,6 +20,8 @@ module "project" {
   alm        = each.value.alm
   repo       = each.value.repo
   monorepo   = each.value.monorepo
+
+  summary_comment_enabled = each.value.summary_comment_enabled
 }
 
 module "application" {
@@ -31,5 +33,7 @@ module "application" {
   description = each.value.description
   visibility  = each.value.visibility
   tags        = each.value.tags
-  projects    = [for key in each.value.projects : module.project[key].key]
+  projects    = each.value.projects
+
+  depends_on = [module.project]
 }

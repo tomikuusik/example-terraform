@@ -33,6 +33,8 @@ resource "sonarqube_github_binding" "this" {
   project     = sonarqube_project.this.project
   repository  = var.repo
   monorepo    = var.monorepo ? "true" : "false"
+
+  summary_comment_enabled = var.summary_comment_enabled == null ? null : tostring(var.summary_comment_enabled)
 }
 
 check "name_is_set_at_creation" {

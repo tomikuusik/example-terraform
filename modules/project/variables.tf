@@ -42,6 +42,12 @@ variable "repo" {
   default     = null
 }
 
+variable "summary_comment_enabled" {
+  type        = bool
+  description = "Whether SonarQube writes its summary comment on a pull request of the bound repository; null: the default of SonarQube."
+  default     = null
+}
+
 variable "tags" {
   type        = list(string)
   description = "Project tags."

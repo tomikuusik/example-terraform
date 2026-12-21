@@ -55,9 +55,10 @@ def test_projects_get_their_team_and_team_tag(projects: Path) -> None:
     merged = out["projects"]
     assert isinstance(merged, dict) and sorted(merged) == ["acme:billing", "api", "web"]
     assert merged["acme:billing"] == {"alm": None, "gate": "Strict", "monorepo": False, "name": "Billing", "profiles": {"java": "Team Java"},
-                                      "repo": None, "tags": ["java", "team-alpha"], "team": "alpha", "visibility": "private"}
+                                      "repo": None, "summary_comment_enabled": None, "tags": ["java", "team-alpha"], "team": "alpha", "visibility": "private"}
     assert merged["api"]["team"] == "beta" and merged["api"]["tags"] == ["team-beta"] and merged["api"]["visibility"] == "public"
-    assert out["portfolios"] == {f"team-{team}": {"description": f"The projects with the tag team-{team}.", "name": f"Team {team}",
+    assert out["portfolios"] == {}
+    assert out["team_portfolios"] == {f"team-{team}": {"description": f"The projects with the tag team-{team}.", "name": f"Team {team}",
                                                   "selection_mode": "TAGS", "tags": [f"team-{team}"]} for team in ("alpha", "beta")}
 
 

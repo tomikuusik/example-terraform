@@ -64,10 +64,12 @@ def test_adopt_only_writes_the_adopt_files_and_no_data(repo: Path, monkeypatch: 
     assert "components/show" not in api.requested and "rules/search" not in api.requested
 
 
-def test_a_new_project_without_a_team_writes_nothing(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    use(monkeypatch, instance())
+def test_a_new_project_without_a_team_stops_before_any_project_is_read(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    api = instance()
+    use(monkeypatch, api)
     with pytest.raises(SystemExit, match="--team"):
         cli.main(["all", "--env", "test"])
+    assert "components/show" not in api.requested
     assert not (repo / "environments/test/platform/adopt.auto.tfvars.json").exists()
     assert not list((repo / "data/projects").glob("*/generated/*.json"))
 
@@ -79,6 +81,7 @@ def test_an_unreadable_project_writes_nothing(repo: Path, monkeypatch: pytest.Mo
     with pytest.raises(SystemExit, match="cannot read"):
         cli.main(["all", "--env", "test", "--team", "alpha"])
     assert not (repo / "environments/test/platform/adopt.auto.tfvars.json").exists()
+    assert not (repo / "data/projects/alpha").exists() and not list((repo / "data/projects").glob("*/generated/*.json"))
 
 
 def test_a_missing_environment_stops(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:

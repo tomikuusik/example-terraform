@@ -37,8 +37,8 @@ sonar-iac-bootstrap all         --env ENV [--team TEAM] [--adopt-only]
 - `--team` is the folder for a project that no team folder holds yet. A project that a team folder holds is
   rewritten in place. `--team` is required when such a new project exists, unless `--adopt-only`.
 - `--adopt-only` writes the two adopt files and no data: for a second environment that shares `data/`.
-- Fail closed: read everything first, write last. A project the token cannot read stops the run with exit 1, the
-  keys listed, nothing written.
+- Fail closed: read everything first, write last. A project that does not exist or that the token cannot read stops
+  the run with exit 1, the keys listed, nothing written. A new project without `--team` stops it before any read.
 - At the end it prints what it wrote and, under `Left as is`, what the instance has that the data cannot hold.
 
 ## Files the bootstrap writes
@@ -105,8 +105,8 @@ reads each one; a portfolio leaves out what is empty.
 
 ### `data/projects/<team>/generated/<slug>.json`
 
-One file per project. `<slug>` is the key with every character outside `A-Za-z0-9._-` replaced by `_`; when that
-file holds another key, add `-2`, `-3`.
+One file per project. `<slug>` is the key with every character outside `A-Za-z0-9._-` replaced by `_`, cut at 200
+characters; when that file holds another key, add `-2`, `-3`.
 
 ```json
 {"key": "acme:billing", "name": "Billing", "visibility": "public", "tags": ["java"],
@@ -115,15 +115,16 @@ file holds another key, add `-2`, `-3`.
 ```
 
 - Required: `key`, `name`. The rest is optional.
-- `visibility` only when `public`. `monorepo` only when true. `tags` without `team-<team>`.
+- `visibility` only when `public`. `monorepo` only when true. `summary_comment_enabled` only when false. `tags`
+  without the `team-<team>` tag of any team folder, and only tags that match `^[a-z0-9+#.-]+$`.
 - `gate` only when the project's gate is not the default, is not built in and has no `/` in its name.
 - `profiles` only the profiles that are not the language's default, are not built in and have no `/`.
-- `alm` and `repo` only for a GitHub binding.
+- `alm` and `repo` only for a GitHub binding whose repository is `<organization>/<repository>`.
 - What is left out for these reasons goes under `Left as is`.
 
 ### The team folder and `data/projects/teams.tf`
 
-- A team name matches `^[a-z][a-z0-9-]*$` and is not `generated`.
+- A team name matches `^[a-z][a-z0-9-]*$` and is not `generated` or `for`.
 - A missing team folder is a copy of `data/projects/_template`.
 - After a folder is added, rewrite `data/projects/teams.tf` from the folder names (every folder of
   `data/projects` with an `outputs.tf`, except names that start with `_`), sorted, in `tofu fmt` style:

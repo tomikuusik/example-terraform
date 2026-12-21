@@ -28,7 +28,7 @@ def test_settings(tmp_path: Path) -> None:
     assert platform.settings(instance(), out) == {
         "settings": {"sonar.a": {"value": "1"}, "sonar.b": {"values": ["x"]}, "sonar.c": {"field_values": [{"k": "v"}]}},
         "secured_settings": ["sonar.x.secured"], "new_code_period": {"type": "NUMBER_OF_DAYS", "value": "30"}}
-    assert out.left["settings"] == ["sonar.multi-quality-mode.enabled: only settable through API v2"]
+    assert out.left["settings"] == ["other.e: not a sonar. or provisioning. key", "sonar.multi-quality-mode.enabled: only settable through API v2"]
 
 
 def test_no_new_code_period_is_null(tmp_path: Path) -> None:

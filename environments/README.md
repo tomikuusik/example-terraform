@@ -34,7 +34,7 @@ tofu -chdir=environments/test/projects plan -out=plan.tfplan
 tofu -chdir=environments/test/projects apply plan.tfplan
 ```
 
-Read the plan before you apply it. After a bootstrap, the first plan of a stack imports what the instance has and
+Run `init` again after a team folder was added: it is a new module. Read the plan before you apply it. After a bootstrap, the first plan of a stack imports what the instance has and
 re-applies settings, grants, rules, associations and bindings with the values the data holds
 ([what the first plan shows](../bootstrap/README.md#what-the-first-plan-shows)). It must show `0 to destroy`.
 
@@ -46,10 +46,12 @@ its projects and apply `projects`, then delete the gate and apply `platform`.
 Test is a clone of prod, so the data that the bootstrap wrote from test describes prod too. Prod gets its own two
 root modules and its own list of what to import. It gets no data of its own.
 
-1. Copy the test environment:
+1. Copy the tracked files of the test environment. A plain `cp -R` would also copy `.terraform/`, override
+   files and saved plans of test:
 
    ```bash
-   cp -R environments/test environments/prod
+   mkdir environments/prod
+   git archive HEAD environments/test | tar -x --strip-components=2 -C environments/prod
    ```
 
 2. In both `environments/prod/platform` and `environments/prod/projects`, edit:
@@ -58,7 +60,7 @@ root modules and its own list of what to import. It gets no data of its own.
    |---|---|
    | `backend.tf` | The workspace name: `sonarqube-prod-platform`, `sonarqube-prod-projects`. Two environments never share a state. |
    | `variables.tf` | The default of `sonar_host`: the URL of the production instance. |
-   | `main.tf` (`platform` only) | The values only prod has: `github_integrations` and the setting overrides. Delete the overrides that only test needs. |
+   | `main.tf` (`platform` only) | The values only prod has: `github_integrations`, the setting overrides, and `portfolios` ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
    | `adopt.auto.tfvars.json` | Nothing. The next step rewrites it. |
 
 3. List what exists on the production instance. `--adopt-only` writes the two `adopt.auto.tfvars.json` files of

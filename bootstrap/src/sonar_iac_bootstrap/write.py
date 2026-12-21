@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 TEAM = re.compile(r"^[a-z][a-z0-9-]*$")
+RESERVED = {"generated", "for"}
 EXAMPLES = 3
 
 
@@ -17,12 +18,13 @@ def dump(data: Any) -> str:
 
 
 def slug(key: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]", "_", key)
+    """A file name for a project key: at most 200 characters, so a 400-character key still fits a file system."""
+    return re.sub(r"[^A-Za-z0-9._-]", "_", key)[:200]
 
 
 def check_team(team: str) -> str:
-    if not TEAM.match(team) or team == "generated":
-        raise SystemExit(f"team {team!r}: a team name matches ^[a-z][a-z0-9-]*$ and is not 'generated'")
+    if not TEAM.match(team) or team in RESERVED:
+        raise SystemExit(f"team {team!r}: a team name matches ^[a-z][a-z0-9-]*$ and is not one of {', '.join(sorted(RESERVED))}")
     return team
 
 
@@ -71,10 +73,10 @@ class Output:
         self.files[path] = {"adopt": adopted}
         return adopted
 
-    def place(self, key: str, team: str | None) -> tuple[str, Path]:
-        """The team and the file of a project: where a team folder holds it, else a free file in the folder of `team`."""
+    def place(self, key: str, team: str | None) -> Path:
+        """The file of a project: the one of the team folder that holds it, else a free file in the folder of `team`."""
         if key in self.held:
-            return self.held[key].parent.parent.name, self.held[key]
+            return self.held[key]
         if team is None:
             raise SystemExit(f"{key}: no team folder holds it; pass --team TEAM")
         if not (self.projects_dir / team).is_dir():
@@ -83,7 +85,7 @@ class Output:
         while True:
             path = self.projects_dir / team / "generated" / f"{slug(key)}{'' if n == 1 else f'-{n}'}.json"
             if not path.exists() and path not in self.files:
-                return team, path
+                return path
             n += 1
 
     def flush(self) -> None:

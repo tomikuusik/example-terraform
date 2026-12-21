@@ -23,9 +23,9 @@ def test_slug_replaces_every_character_outside_the_set() -> None:
 def test_slug_collisions_get_a_number(tmp_path: Path) -> None:
     out = tree(tmp_path, ["alpha"])
     (tmp_path / "data/projects/alpha/generated/a_b.json").write_text('{"key": "other"}')
-    first = out.place("a:b", "alpha")[1]
+    first = out.place("a:b", "alpha")
     out.put(first, {}, "projects")
-    second = out.place("a b", "alpha")[1]
+    second = out.place("a b", "alpha")
     assert (first.name, second.name) == ("a_b-2.json", "a_b-3.json")
 
 
@@ -33,7 +33,11 @@ def test_a_held_project_is_rewritten_in_place_and_needs_no_team(tmp_path: Path) 
     out = tree(tmp_path, ["alpha"])
     held = tmp_path / "data/projects/alpha/generated/custom-name.json"
     held.write_text('{"key": "k"}')
-    assert out.place("k", None) == ("alpha", held)
+    assert out.place("k", None) == held
+
+
+def test_a_400_character_key_gets_a_file_name_that_fits() -> None:
+    assert len(slug("k" * 400)) == 200
 
 
 def test_a_new_project_needs_a_team(tmp_path: Path) -> None:
@@ -41,7 +45,7 @@ def test_a_new_project_needs_a_team(tmp_path: Path) -> None:
         tree(tmp_path, []).place("k", None)
 
 
-@pytest.mark.parametrize("name", ["Alpha", "1a", "a_b", "generated", "_x", ""])
+@pytest.mark.parametrize("name", ["Alpha", "1a", "a_b", "generated", "for", "_x", ""])
 def test_bad_team_names(name: str) -> None:
     with pytest.raises(SystemExit):
         check_team(name)
@@ -56,7 +60,7 @@ def test_teams_tf_is_in_tofu_fmt_style() -> None:
 
 def test_flush_copies_the_template_and_registers_the_team(tmp_path: Path) -> None:
     out = tree(tmp_path, ["alpha"])
-    path = out.place("k", "zeta")[1]
+    path = out.place("k", "zeta")
     out.put(path, {"key": "k"}, "projects")
     out.flush()
     assert json.loads(path.read_text()) == {"key": "k"}

@@ -15,7 +15,8 @@ override_module {
 override_module {
   target = module.projects_data
   outputs = {
-    portfolios = { team-alpha = { name = "Team alpha", selection_mode = "TAGS", tags = ["team-alpha"] } }
+    team_portfolios = { team-alpha = { name = "Team alpha", selection_mode = "TAGS", tags = ["team-alpha"] } }
+    portfolios      = { manual = { name = "Manual", selection_mode = "MANUAL", projects = ["web"] } }
   }
 }
 
@@ -29,6 +30,10 @@ run "the_data_reaches_the_platform_module" {
   assert {
     condition     = keys(module.platform.quality_profiles) == ["java/Team Java"] && keys(module.platform.permission_templates) == ["Default template"]
     error_message = "the profiles and permission templates of data/platform"
+  }
+  assert {
+    condition     = keys(local.portfolios) == ["manual", "team-alpha"]
+    error_message = "the team portfolios and the portfolios of data/projects: ${jsonencode(keys(local.portfolios))}"
   }
 }
 

@@ -10,7 +10,7 @@ locals {
   quality_gates        = module.platform_data.quality_gates
   quality_profiles     = module.platform_data.quality_profiles
   permission_templates = module.platform_data.permission_templates
-  portfolios           = module.projects_data.portfolios
+  portfolios           = merge(module.projects_data.team_portfolios, module.projects_data.portfolios)
 
   settings = merge(module.platform_data.settings, {
     "sonar.core.serverBaseURL" = { value = var.sonar_host }

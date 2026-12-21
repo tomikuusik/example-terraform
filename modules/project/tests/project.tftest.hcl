@@ -29,6 +29,8 @@ run "gate_profiles_and_binding" {
     alm        = "github"
     repo       = "acme/billing"
     monorepo   = true
+
+    summary_comment_enabled = false
   }
 
   assert {
@@ -40,7 +42,7 @@ run "gate_profiles_and_binding" {
     error_message = "one profile association per language"
   }
   assert {
-    condition     = sonarqube_github_binding.this[0].alm_setting == "github" && sonarqube_github_binding.this[0].repository == "acme/billing" && sonarqube_github_binding.this[0].monorepo == "true"
+    condition     = sonarqube_github_binding.this[0].alm_setting == "github" && sonarqube_github_binding.this[0].repository == "acme/billing" && sonarqube_github_binding.this[0].monorepo == "true" && sonarqube_github_binding.this[0].summary_comment_enabled == "false"
     error_message = "the GitHub binding"
   }
 }

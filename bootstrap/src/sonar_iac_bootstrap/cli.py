@@ -29,14 +29,16 @@ def write_projects(api: Sonar, out: Output, env_dir: Path, keys: list[str], sing
     out.adopt(path, projects=sorted(adopted | set(keys)))
     if adopt_only and not single:
         return
+    if not adopt_only and team is None and (new := [key for key in keys if key not in out.held]):
+        raise SystemExit(f"{len(new)} project(s) that no team folder holds, such as {new[0]}: pass --team TEAM")
     log(f"reading {len(keys)} project(s)")
     raw = projects.read_projects(api, keys)
     if adopt_only:
         return
     built_in = {g["name"] for g in api.get("qualitygates/list")["qualitygates"] if g.get("isBuiltIn")}
+    teams = set(out.team_folders()) | ({team} if team else set())
     for key, found in raw.items():
-        owner, file = out.place(key, team)
-        out.put(file, projects.project_file(found, owner, built_in, out.note), "projects")
+        out.put(out.place(key, team), projects.project_file(found, teams, built_in, out.note), "projects")
 
 
 def main(argv: list[str] | None = None) -> int:
