@@ -14,7 +14,13 @@ REPO = Path(__file__).resolve().parents[2]
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    shutil.copytree(REPO / "data", tmp_path / "data", ignore=shutil.ignore_patterns(".terraform*", "*.tfstate*"))
+    """The repository's data/ as it is before a bootstrap: no team folder, empty generated data; and an empty environment."""
+    projects = REPO / "data" / "projects"
+    teams = [d.name for d in projects.iterdir() if (d / "outputs.tf").is_file() and d.name != "_template"]
+    shutil.copytree(REPO / "data", tmp_path / "data", ignore=shutil.ignore_patterns(".terraform*", "*.tfstate*", *teams))
+    (tmp_path / "data" / "projects" / "teams.tf").write_text("locals {\n  teams = {}\n}\n")
+    for file in (tmp_path / "data").glob("*/generated/*.json"):
+        file.write_text('{"settings": {}, "secured_settings": [], "new_code_period": null}\n' if file.name == "settings.json" else "{}\n")
     for stack in ("platform", "projects"):
         (tmp_path / "environments" / "test" / stack).mkdir(parents=True)
     monkeypatch.chdir(tmp_path)
@@ -50,7 +56,7 @@ def test_one_project_keeps_the_rest_of_the_adopt_file(repo: Path, monkeypatch: p
     assert cli.main(["project", "acme:ledger", "--env", "test", "--team", "alpha"]) == 0
     assert adopt(repo, "projects") == {"projects": ["acme:ledger", "old"], "applications": ["app"]}
     assert [f.name for f in (repo / "data/projects/alpha/generated").glob("*.json")] == ["acme_ledger.json"]
-    assert (repo / "data/platform/generated/quality_gates.json").read_text() == (REPO / "data/platform/generated/quality_gates.json").read_text()
+    assert (repo / "data/platform/generated/quality_gates.json").read_text() == "{}\n"
 
 
 def test_adopt_only_writes_the_adopt_files_and_no_data(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -101,3 +107,12 @@ def test_the_output_satisfies_the_terraform_schema(repo: Path, monkeypatch: pyte
     planned = json.loads(shown)["output_changes"]["projects"]["after"]
     assert sorted(planned) == ["a:b", "a_b", "acme:billing", "acme:ledger"]
     assert planned["acme:billing"]["tags"] == ["java", "team-alpha"] and planned["acme:billing"]["gate"] == "Strict"
+
+
+def test_the_connection_of_one_environment_never_fills_another(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    api = instance()
+    use(monkeypatch, api)
+    monkeypatch.setenv("MISE_ENV", "prod")
+    with pytest.raises(SystemExit, match="MISE_ENV=prod"):
+        cli.main(["all", "--env", "test", "--adopt-only"])
+    assert api.requested == []

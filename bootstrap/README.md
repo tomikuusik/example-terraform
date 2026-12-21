@@ -171,7 +171,7 @@ Run it from the repository root, as `mise run bootstrap -- …` or `uv run sonar
 
 | Argument | Meaning |
 |---|---|
-| `SONAR_HOST`, `SONAR_TOKEN` | The instance to read, from the environment. |
+| `SONAR_HOST`, `SONAR_TOKEN` | The instance to read, from the environment. With one file per environment ([Environment variables](../README.md#environment-variables)), `MISE_ENV` must name the same environment as `--env`, or the run stops. |
 | `--env ENV` | The environment whose adopt files are written. `environments/ENV` must exist. |
 | `--team TEAM` | The team folder for a project that no team folder holds yet. Required when there is one. Lower-case letters, digits and `-`, starting with a letter; not `generated` or `for`. Ignored for a project that a team folder holds. |
 | `--adopt-only` | Write the adopt files and no data file: for an environment that shares the data with the one already bootstrapped. |

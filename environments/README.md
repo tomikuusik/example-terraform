@@ -22,7 +22,9 @@ root modules say: the URL, the backend, the setting overrides, the integrations 
 ## Plan and apply
 
 Run from the `main` branch, platform first, test before prod. `SONAR_TOKEN` is the admin token of that
-environment's instance; the URL is `sonar_host` in the root module's `variables.tf`.
+environment's instance; the URL is `sonar_host` in the root module's `variables.tf`. Once there is more than one
+environment, put `MISE_ENV=<env> mise exec --` before every `tofu` command
+([Environment variables](../README.md#environment-variables)).
 
 ```bash
 tofu -chdir=environments/test/platform init
@@ -34,10 +36,12 @@ tofu -chdir=environments/test/projects plan -out=plan.tfplan
 tofu -chdir=environments/test/projects apply plan.tfplan
 ```
 
-Run `init` again after a team folder was added: it is a new module. Plan every stack from time to time also without a change: the plan shows what someone changed in the UI. Read
-the plan before you apply it. After a bootstrap, the first plan of a stack imports what the instance has and
-re-applies settings, grants, rules, associations and bindings with the values the data holds
-([what the first plan shows](../bootstrap/README.md#what-the-first-plan-shows)). It must show `0 to destroy`.
+- Run `init` again after a team folder was added: it is a new module.
+- Read the plan before you apply it. It must show `0 to destroy`.
+- After a bootstrap, the first plan of a stack imports what the instance has and applies settings, grants,
+  associations and bindings again with the values the data holds
+  ([what the first plan shows](../bootstrap/README.md#what-the-first-plan-shows)).
+- Plan every stack from time to time also without a change: the plan shows what someone changed in the UI.
 
 A removal that crosses the stacks takes two changes in reverse order. To retire a quality gate, first take it off
 its projects and apply `projects`, then delete the gate and apply `platform`.
@@ -62,7 +66,7 @@ root modules and its own list of what to import. It gets no data of its own.
    | `backend.tf` | The workspace name: `sonarqube-prod-platform`, `sonarqube-prod-projects`. Two environments never share a state. |
    | `variables.tf` | The default of `sonar_host`: the URL of the production instance. |
    | `variables.tf` | Also the descriptions that say `test`. |
-| `main.tf` (`platform` only) | The values of prod in `locals`: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the setting overrides, and `portfolios` ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
+   | `main.tf` (`platform` only) | The values of prod in `locals`: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the setting overrides, and `portfolios` ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
    | `adopt.auto.tfvars.json` | Nothing. The next step rewrites it. |
 
 3. Create `.mise.prod.local.toml` with `SONAR_HOST`, `SONAR_TOKEN` and the secrets of prod, and move test's into
@@ -82,8 +86,8 @@ root modules and its own list of what to import. It gets no data of its own.
    has is left as it is: the plan does not show it.
 
 6. Run `bin/check` and `bin/test`, then commit `environments/prod`. `tests/test_environments.py` keeps
-   `imports.tf`, `providers.tf` and `terraform.tf` of the environments the same. The import blocks stay: an import of an object that is in the state already does
-   nothing.
+   `imports.tf`, `providers.tf` and `terraform.tf` of the environments the same. The import blocks stay: an
+   import of an object that is in the state already does nothing.
 
 If prod has objects that test lacks and you want them managed, bootstrap the data from prod instead: run step 4
 without `--adopt-only` (add `--team <team>` for projects that no team folder holds). That rewrites the shared
@@ -105,7 +109,7 @@ To onboard an instance team by team and not all at once, bootstrap one project a
 
 ```bash
 while read -r key; do
-  mise run bootstrap -- project "$key" --env test --team payments
+  MISE_ENV=test mise run bootstrap -- project "$key" --env test --team payments
 done < payments-keys.txt
 ```
 
@@ -143,7 +147,8 @@ Rules for the refresh:
   templates of the test state hold IDs that are gone. Make OpenTofu forget and import them again:
 
   ```bash
-  tofu -chdir=environments/test/platform state rm module.platform.sonarqube_qualityprofile.this module.platform.sonarqube_permission_template.this
+  MISE_ENV=test mise exec -- tofu -chdir=environments/test/platform state rm \
+    module.platform.sonarqube_qualityprofile.this module.platform.sonarqube_permission_template.this
   MISE_ENV=test mise run bootstrap -- all --env test --adopt-only
   ```
 

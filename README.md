@@ -87,9 +87,9 @@ the same attributes, without `key`. An entry of `custom.tf` wins over a file wit
 - **Change the key:** the state holds the old key as the project's ID, so the project is forgotten and adopted
   again under its new key:
   1. Rename the key in SonarQube (*Project Settings > Update Key*), in each environment.
-  2. Change `key` in the file.
+  2. Change `key` in the file, and the old key wherever `applications.json` and `portfolios.json` list it.
   3. In each environment: `tofu -chdir=environments/<env>/projects state rm 'module.project["<old key>"]'`,
-     then `uv run sonar-iac-bootstrap project <new key> --env <env> --adopt-only` against that instance.
+     then `mise run bootstrap -- project <new key> --env <env> --adopt-only` against that instance.
   4. The plan imports the project under the new key and applies its gate, profiles and binding again.
 
 ### Remove a project
@@ -141,14 +141,34 @@ pull request. The platform team applies `platform` on test, then on prod.
   `projects`.
 - **Retire a gate:** two changes in reverse order. First take it off every project and apply `projects`. Then
   delete it and apply `platform`.
-- **Retire or rename a quality profile:** a profile carries `prevent_destroy`, because its rules exist only in
-  SonarQube. Take it off every project first. Then delete it from the file, run
-  `tofu -chdir=environments/<env>/platform state rm 'module.platform.sonarqube_qualityprofile.this["<language>/<name>"]'`
-  in each environment, and delete or rename the profile in SonarQube. After a rename, add the profile under its
-  new name and run `uv run sonar-iac-bootstrap platform --env <env> --adopt-only`, so that the plan imports it.
+- **Retire or rename a quality profile:** [Retire or rename a quality profile](#retire-or-rename-a-quality-profile).
 - **A value for one environment only:** [Override a value in one environment](environments/README.md#override-a-value-in-one-environment).
 - **A secured setting:** add its key to `secured_settings` in `settings.json`, and its value to
   `TF_VAR_secured_setting_values` in every environment ([Environment variables](#environment-variables)).
+
+### Retire or rename a quality profile
+
+A profile carries `prevent_destroy`, because its rules exist only in SonarQube: an apply never deletes one, and a
+plan that would do so fails. SonarQube deletes a profile together with the profiles that inherit from it, so
+retire the children first. These steps were not run on an instance yet.
+
+To retire a profile:
+
+1. Take it off every project (`profiles` in the project files) and apply `projects` in each environment.
+2. Delete it from `quality_profiles.json`.
+3. In each environment, make OpenTofu forget the profile and its editor grants. List them with
+   `tofu -chdir=environments/<env>/platform state list | grep -F '"<language>/<name>'`, and run
+   `tofu -chdir=environments/<env>/platform state rm '<address>'` for each address.
+4. Plan `platform`: it must show `No changes`. Then delete the profile in SonarQube.
+
+To rename a profile:
+
+1. Rename it in SonarQube, in each environment. Its projects and its children stay with it.
+2. In one change, rename it in `quality_profiles.json`, in every `parent` that names it and in every project
+   file that names it.
+3. In each environment, forget the old addresses as in step 3 above, then run
+   `mise run bootstrap -- platform --env <env> --adopt-only`.
+4. Plan `platform`: it imports the profile under its new name. Apply it, then plan and apply `projects`.
 
 ### Team portfolios
 
@@ -198,7 +218,7 @@ bindings.
 | `No quality gate has been found for name X` | The gate was renamed in the UI. Gates are read by name. | Rename it back in the UI. |
 | The plan creates a project that the data has had for long | The project was deleted in the UI. The provider drops it from the state without an error. | To let it go: [Remove a project](#remove-a-project), step 1. To get an empty project back: apply. |
 | `Cannot import non-existent remote object` | A key of the adopt file is in the data but no longer on the instance. | Remove the key from `adopt.auto.tfvars.json` of that environment, or run the bootstrap with `--adopt-only` again. |
-| `Could not create Project with key: "X". A similar key already exists` | The project exists on the instance and its key is missing from the adopt file. | `uv run sonar-iac-bootstrap project X --env <env> --adopt-only` against that instance. |
+| `Could not create Project with key: "X". A similar key already exists` | The project exists on the instance and its key is missing from the adopt file. | `mise run bootstrap -- project X --env <env> --adopt-only` against that instance. |
 | `Insufficient privileges` reading a project just created | The token's user has no *Browse* on it. | Grant it. The default permission template must grant *Browse* to a group of the token's user. |
 | `Resource instance cannot be destroyed` | A project's file is gone but the state still holds the project. | [Remove a project](#remove-a-project), step 2. |
 
@@ -300,9 +320,11 @@ the data matches the instance.
 Keep them in `.mise.local.toml` (git-ignored). The checks need none of them.
 
 With more than one environment, give each its own file, `.mise.test.local.toml` and `.mise.prod.local.toml`
-(both git-ignored), and name the environment in every command: `MISE_ENV=prod mise exec -- tofu …`. A token or
-a secured value in the shared `.mise.local.toml` would reach every environment: the plan does not show a
-sensitive value, so prod would get test's secrets unseen.
+(both git-ignored), and put `MISE_ENV=<env>` before every `mise run` and `mise exec` of this repository:
+`MISE_ENV=prod mise exec -- tofu -chdir=environments/prod/platform plan`. Then delete these variables from the
+shared `.mise.local.toml`: mise loads it under every environment file, and with a misspelled `MISE_ENV` it is
+all that loads. A secured value there would reach prod unseen, because a plan does not show a sensitive value.
+The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
 
 ### Checks
 

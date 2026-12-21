@@ -1,6 +1,7 @@
 """sonar-iac-bootstrap: read an existing SonarQube instance (GET only) and write the data files OpenTofu applies."""
 
 import argparse
+import os
 from pathlib import Path
 
 from sonar_iac_bootstrap import platform, projects
@@ -48,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     for needed in (root / "data" / "projects" / "_template", env_dir):
         if not needed.is_dir():
             raise SystemExit(f"{needed.relative_to(root)} is missing: run in the repository root")
+    if os.environ.get("MISE_ENV", args.env) != args.env:
+        raise SystemExit(f"--env {args.env} but MISE_ENV={os.environ['MISE_ENV']}: the connection of one environment would fill the adopt files of another")
     team = check_team(args.team) if getattr(args, "team", None) else None
     api, out = Sonar.from_env(), Output(root)
     if args.command in ("platform", "all"):

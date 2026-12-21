@@ -12,7 +12,7 @@ override_module {
     permission_templates = { "Default template" = { default = true, groups = { sonar-users = ["user"] } } }
     settings             = { "sonar.a" = { value = "1" }, "sonar.core.serverBaseURL" = { value = "https://shared.example.com" } }
     secured_settings     = ["sonar.x.secured"]
-    new_code_period      = null
+    new_code_period      = { type = "NUMBER_OF_DAYS", value = "30" }
   }
 }
 
@@ -42,6 +42,10 @@ run "the_data_reaches_the_platform_module" {
   assert {
     condition     = module.platform.portfolios == ["manual", "team-alpha"]
     error_message = "the team portfolios and the portfolios of data/projects: ${jsonencode(module.platform.portfolios)}"
+  }
+  assert {
+    condition     = module.platform.new_code_period == "NUMBER_OF_DAYS" && module.platform.github_integrations == keys(local.github_integrations)
+    error_message = "the new code definition of data/platform and the GitHub integrations of this environment"
   }
   assert {
     condition     = module.platform.settings == ["sonar.a", "sonar.core.serverBaseURL", "sonar.x.secured"]

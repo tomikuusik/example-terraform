@@ -1,3 +1,13 @@
+output "github_integrations" {
+  description = "The keys of the managed GitHub integrations."
+  value       = keys(sonarqube_alm_github.this)
+}
+
+output "new_code_period" {
+  description = "The managed default new code definition; null: not managed."
+  value       = one(values(sonarqube_new_code_periods.this)[*].type)
+}
+
 output "permission_templates" {
   description = "Template name => template ID."
   value       = { for name, template in sonarqube_permission_template.this : name => template.id }
