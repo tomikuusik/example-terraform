@@ -18,7 +18,7 @@ resource "sonarqube_secured_setting" "this" {
   lifecycle {
     precondition {
       condition     = contains(keys(var.secured_setting_values), each.key)
-      error_message = "No value for the secured setting ${each.key}: set it in secured_settings (TF_VAR_secured_settings)."
+      error_message = "No value for the secured setting ${each.key}: set it in secured_setting_values (TF_VAR_secured_setting_values)."
     }
   }
 }

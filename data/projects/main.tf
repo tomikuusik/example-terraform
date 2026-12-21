@@ -14,7 +14,10 @@ locals {
     }
   ]...)
 
-  owners     = { for pair in flatten([for team, projects in local.teams : [for key in keys(projects) : { key = key, team = team }]]) : pair.key => pair.team... }
+  placements = flatten([
+    for team, projects in local.teams : [for key in keys(projects) : { key = key, team = team }]
+  ])
+  owners     = { for placement in local.placements : placement.key => placement.team... }
   duplicates = [for key, teams in local.owners : "${key} (${join(", ", teams)})" if length(teams) > 1]
 
   unknown_gates = [for key, project in local.projects : "${key}: ${project.gate}" if project.gate != null && !contains(keys(module.platform_data.quality_gates), coalesce(project.gate, "-"))]

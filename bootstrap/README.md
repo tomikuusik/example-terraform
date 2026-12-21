@@ -59,7 +59,7 @@ git commit -m "Bootstrap the data from the test instance"
 ### 3. Plan and apply the platform, then the projects
 
 Give the values of the secured settings that `data/platform/generated/settings.json` lists, in
-`TF_VAR_secured_settings` ([Environment variables](../README.md#environment-variables)). Then follow
+`TF_VAR_secured_setting_values` ([Environment variables](../README.md#environment-variables)). Then follow
 [Plan and apply](../environments/README.md#plan-and-apply).
 
 ### What the first plan shows
@@ -127,8 +127,8 @@ or reseed the instance while someone else uses it.
 
 3. Connect: `bootstrap/testbed.sh` (needs `curl` and `jq`; re-runnable; about 2 minutes). On the instance it
    creates a token and, through a group `iac-bootstrap`, gives `admin` *Browse* on every private project.
-   Locally it writes `SONAR_HOST` and `SONAR_TOKEN` to `.mise.local.toml`. Keep the example's fake
-   `TF_VAR_secured_settings`: the testbed's one secured setting is that key.
+   Locally it writes `SONAR_HOST`, `SONAR_TOKEN` and a fake `TF_VAR_secured_setting_values` for the testbed's one
+   secured setting to `.mise.local.toml`.
 4. Point both stacks at the testbed with two git-ignored override files per stack. The backend becomes a local
    file, and the platform stack drops the team portfolios, which Community edition does not have:
 

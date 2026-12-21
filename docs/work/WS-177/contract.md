@@ -94,8 +94,8 @@ Every permission template.
 
 ### `data/projects/generated/portfolios.json` and `applications.json`
 
-`{}` on an edition without them. An application always holds all five attributes, because the projects root
-reads each one; a portfolio leaves out what is empty.
+`{}` on an edition without them. The bootstrap writes all five attributes of an application; a portfolio leaves
+out what is empty.
 
 ```json
 {"pf": {"name": "P", "description": "", "visibility": "private", "selection_mode": "MANUAL",

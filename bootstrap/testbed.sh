@@ -21,7 +21,9 @@ done | xargs -P 8 -I{} curl "${A[@]}" -o /dev/null -X POST "$H/api/permissions/a
 token=$(curl "${A[@]}" -X POST "$H/api/user_tokens/generate" -d "name=iac-$(date +%s)" | jq -er .token)
 [[ -f $LOCAL ]] || cp .mise.local.toml.example "$LOCAL"
 chmod 600 "$LOCAL"
-sed -i -e "s|^SONAR_HOST = .*|SONAR_HOST = \"$H\"|" -e "s|^SONAR_TOKEN = .*|SONAR_TOKEN = \"$token\"|" "$LOCAL"
+sed -i -e "s|^SONAR_HOST = .*|SONAR_HOST = \"$H\"|" -e "s|^SONAR_TOKEN = .*|SONAR_TOKEN = \"$token\"|" \
+  -e "s|^TF_VAR_secured_setting_values = .*|TF_VAR_secured_setting_values = '{\"sonar.auth.github.clientSecret.secured\": \"fake-for-the-testbed\"}'|" "$LOCAL"
+grep -q '^TF_VAR_secured_setting_values = ' "$LOCAL" || echo "add TF_VAR_secured_setting_values to $LOCAL: see .mise.local.toml.example" >&2
 mise trust -q .
 
 echo "Connected to $H. Next: mise run bootstrap -- all --env test --team unassigned"

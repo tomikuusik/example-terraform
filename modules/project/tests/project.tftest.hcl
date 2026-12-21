@@ -1,15 +1,15 @@
 mock_provider "sonarqube" {}
 
 variables {
-  key  = "acme:billing"
-  name = "Billing"
+  key     = "acme:billing"
+  project = { name = "Billing" }
 }
 
 run "a_project_alone" {
   command = plan
 
   assert {
-    condition     = sonarqube_project.this.project == "acme:billing" && sonarqube_project.this.visibility == "private"
+    condition     = sonarqube_project.this.project == "acme:billing" && sonarqube_project.this.name == "Billing" && sonarqube_project.this.visibility == "private"
     error_message = "the project, private by default"
   }
   assert {
@@ -18,21 +18,29 @@ run "a_project_alone" {
   }
 }
 
-run "gate_profiles_and_binding" {
+run "every_attribute_reaches_its_resource" {
   command = plan
 
   variables {
-    visibility = "public"
-    tags       = ["java", "team-alpha"]
-    gate       = "Strict"
-    profiles   = { java = "Team Java", py = "Team" }
-    alm        = "github"
-    repo       = "acme/billing"
-    monorepo   = true
+    project = {
+      name       = "Billing"
+      team       = "alpha"
+      visibility = "public"
+      tags       = ["java", "team-alpha"]
+      gate       = "Strict"
+      profiles   = { java = "Team Java", py = "Team" }
+      alm        = "github"
+      repo       = "acme/billing"
+      monorepo   = true
 
-    summary_comment_enabled = false
+      summary_comment_enabled = false
+    }
   }
 
+  assert {
+    condition     = sonarqube_project.this.visibility == "public" && sonarqube_project.this.tags == tolist(["java", "team-alpha"])
+    error_message = "visibility and tags"
+  }
   assert {
     condition     = sonarqube_qualitygate_project_association.this[0].gatename == "Strict"
     error_message = "the gate association"

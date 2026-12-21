@@ -1,5 +1,9 @@
 mock_provider "sonarqube" {}
 
+variables {
+  adopt = {}
+}
+
 override_module {
   target = module.projects_data
   outputs = {
@@ -13,15 +17,15 @@ override_module {
   }
 }
 
-run "one_project_module_per_key" {
+run "one_module_per_key" {
   command = plan
 
   assert {
-    condition     = keys(module.project) == ["acme:billing", "web"]
-    error_message = "one module.project per project key: ${jsonencode(keys(module.project))}"
+    condition     = { for key, project in module.project : key => project.key } == { "acme:billing" = "acme:billing", web = "web" }
+    error_message = "one module.project per project key, with that key: ${jsonencode(keys(module.project))}"
   }
   assert {
-    condition     = keys(module.application) == ["shop"]
+    condition     = { for key, application in module.application : key => application.key } == { shop = "shop" }
     error_message = "one module.application per application key, also when it lists a project that the data does not hold"
   }
 }

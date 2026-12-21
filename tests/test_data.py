@@ -15,18 +15,30 @@ TEAMS = 'module "alpha" {\n  source = "./alpha"\n}\n\nmodule "beta" {\n  source 
 @pytest.fixture
 def projects(tmp_path: Path) -> Path:
     """data/ with the teams alpha (two project files) and beta (one custom entry), one gate and one profile."""
-    shutil.copytree(REPO / "data", tmp_path / "data", ignore=shutil.ignore_patterns(".terraform*"))
+    shutil.copytree(REPO / "data", tmp_path / "data", ignore=team_folders_and_caches)
     root = tmp_path / "data" / "projects"
     for team in ("alpha", "beta"):
         shutil.copytree(root / "_template", root / team)
     (root / "teams.tf").write_text(TEAMS)
+    for name in ("portfolios", "applications"):
+        (root / "generated" / f"{name}.json").write_text("{}")
     write(root / "alpha", {"key": "acme:billing", "name": "Billing", "tags": ["java"], "gate": "Strict", "profiles": {"java": "Team Java"}})
     write(root / "alpha", {"key": "web", "name": "Web"})
     (root / "beta" / "custom.tf").write_text('locals {\n  custom = {\n    api = { name = "API", visibility = "public" }\n  }\n}\n')
     platform = tmp_path / "data" / "platform" / "generated"
+    (platform / "permission_templates.json").write_text("{}")
+    (platform / "settings.json").write_text(json.dumps({"settings": {}, "secured_settings": [], "new_code_period": None}))
     (platform / "quality_gates.json").write_text(json.dumps({"Strict": {}}))
     (platform / "quality_profiles.json").write_text(json.dumps({"java": {"Team Java": {}}}))
     return root
+
+
+def team_folders_and_caches(folder: str, names: list[str]) -> set[str]:
+    """What the copy leaves out: OpenTofu's caches, and the team folders and generated data of a bootstrapped repository."""
+    skipped = {name for name in names if name.startswith(".terraform")}
+    if Path(folder) == REPO / "data" / "projects":
+        skipped |= {name for name in names if (REPO / "data" / "projects" / name / "outputs.tf").is_file() and name != "_template"}
+    return skipped
 
 
 def write(team: Path, project: dict[str, object], name: str = "") -> None:

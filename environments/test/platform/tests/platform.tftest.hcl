@@ -1,5 +1,9 @@
 mock_provider "sonarqube" {}
 
+variables {
+  adopt = {}
+}
+
 override_module {
   target = module.platform_data
   outputs = {
@@ -7,7 +11,7 @@ override_module {
     quality_profiles     = { java = { "Team Java" = { parent = "Sonar way" } } }
     permission_templates = { "Default template" = { default = true, groups = { sonar-users = ["user"] } } }
     settings             = { "sonar.a" = { value = "1" }, "sonar.core.serverBaseURL" = { value = "https://shared.example.com" } }
-    secured_settings     = []
+    secured_settings     = ["sonar.x.secured"]
     new_code_period      = null
   }
 }
@@ -23,6 +27,10 @@ override_module {
 run "the_data_reaches_the_platform_module" {
   command = plan
 
+  variables {
+    secured_setting_values = { "sonar.x.secured" = "s3cret" }
+  }
+
   assert {
     condition     = module.platform.quality_gates == ["Loose", "Strict"]
     error_message = "the gates of data/platform: ${jsonencode(module.platform.quality_gates)}"
@@ -32,8 +40,12 @@ run "the_data_reaches_the_platform_module" {
     error_message = "the profiles and permission templates of data/platform"
   }
   assert {
-    condition     = keys(local.portfolios) == ["manual", "team-alpha"]
-    error_message = "the team portfolios and the portfolios of data/projects: ${jsonencode(keys(local.portfolios))}"
+    condition     = module.platform.portfolios == ["manual", "team-alpha"]
+    error_message = "the team portfolios and the portfolios of data/projects: ${jsonencode(module.platform.portfolios)}"
+  }
+  assert {
+    condition     = module.platform.settings == ["sonar.a", "sonar.core.serverBaseURL", "sonar.x.secured"]
+    error_message = "the settings and the secured settings of data/platform: ${jsonencode(module.platform.settings)}"
   }
 }
 
@@ -41,7 +53,8 @@ run "the_environment_sets_its_own_base_url" {
   command = plan
 
   variables {
-    sonar_host = "https://sonarqube-test.example.com"
+    sonar_host             = "https://sonarqube-test.example.com"
+    secured_setting_values = { "sonar.x.secured" = "s3cret" }
   }
 
   assert {

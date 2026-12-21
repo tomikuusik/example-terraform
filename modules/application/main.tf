@@ -1,8 +1,8 @@
 resource "sonarqube_application" "this" {
   key         = var.key
-  name        = var.name
-  description = var.description
-  visibility  = var.visibility
-  tags        = var.tags
-  projects    = var.projects
+  name        = var.application.name
+  description = var.application.description
+  visibility  = var.application.visibility
+  tags        = var.application.tags
+  projects    = var.application.projects
 }

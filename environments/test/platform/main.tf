@@ -29,7 +29,7 @@ module "platform" {
 
   settings               = local.settings
   secured_settings       = module.platform_data.secured_settings
-  secured_setting_values = var.secured_settings
+  secured_setting_values = var.secured_setting_values
   new_code_period        = module.platform_data.new_code_period
 
   github_integrations = local.github_integrations

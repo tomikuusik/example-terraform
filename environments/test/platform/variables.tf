@@ -22,9 +22,9 @@ variable "github_secrets" {
   nullable    = false
 }
 
-variable "secured_settings" {
+variable "secured_setting_values" {
   type        = map(string)
-  description = "Secured setting key => value (TF_VAR_secured_settings)."
+  description = "Secured setting key => value, for the keys of secured_settings in the data (TF_VAR_secured_setting_values)."
   default     = {}
   sensitive   = true
   nullable    = false

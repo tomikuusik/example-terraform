@@ -34,7 +34,8 @@ tofu -chdir=environments/test/projects plan -out=plan.tfplan
 tofu -chdir=environments/test/projects apply plan.tfplan
 ```
 
-Run `init` again after a team folder was added: it is a new module. Read the plan before you apply it. After a bootstrap, the first plan of a stack imports what the instance has and
+Run `init` again after a team folder was added: it is a new module. Plan every stack from time to time also without a change: the plan shows what someone changed in the UI. Read
+the plan before you apply it. After a bootstrap, the first plan of a stack imports what the instance has and
 re-applies settings, grants, rules, associations and bindings with the values the data holds
 ([what the first plan shows](../bootstrap/README.md#what-the-first-plan-shows)). It must show `0 to destroy`.
 
@@ -60,30 +61,33 @@ root modules and its own list of what to import. It gets no data of its own.
    |---|---|
    | `backend.tf` | The workspace name: `sonarqube-prod-platform`, `sonarqube-prod-projects`. Two environments never share a state. |
    | `variables.tf` | The default of `sonar_host`: the URL of the production instance. |
-   | `main.tf` (`platform` only) | The values only prod has: `github_integrations`, the setting overrides, and `portfolios` ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
+   | `variables.tf` | Also the descriptions that say `test`. |
+| `main.tf` (`platform` only) | The values of prod in `locals`: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the setting overrides, and `portfolios` ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
    | `adopt.auto.tfvars.json` | Nothing. The next step rewrites it. |
 
-3. List what exists on the production instance. `--adopt-only` writes the two `adopt.auto.tfvars.json` files of
+3. Create `.mise.prod.local.toml` with `SONAR_HOST`, `SONAR_TOKEN` and the secrets of prod, and move test's into
+   `.mise.test.local.toml` ([Environment variables](../README.md#environment-variables)). From now on every
+   command names its environment with `MISE_ENV`.
+
+4. List what exists on the production instance. `--adopt-only` writes the two `adopt.auto.tfvars.json` files of
    `environments/prod` and no data file. The bootstrap sends GET requests only.
 
    ```bash
-   export SONAR_HOST=https://sonarqube.example.com SONAR_TOKEN=<admin token of prod>
-   uv run sonar-iac-bootstrap all --env prod --adopt-only
+   MISE_ENV=prod mise run bootstrap -- all --env prod --adopt-only
    ```
 
-4. Give prod its secrets as environment variables: `TF_VAR_secured_settings`, and `TF_VAR_github_secrets` when
-   `github_integrations` is not empty ([Environment variables](../README.md#environment-variables)).
-
-5. Plan and apply `platform`, then `projects`, as in [Plan and apply](#plan-and-apply) with `prod` in the paths.
+5. Plan and apply `platform`, then `projects`, as in [Plan and apply](#plan-and-apply) with `prod` in the paths
+   and `MISE_ENV=prod mise exec --` before each `tofu`.
    What the data holds and prod has is imported. What the data holds and prod lacks is created. What only prod
    has is left as it is: the plan does not show it.
 
-6. Commit `environments/prod`. The import blocks stay: an import of an object that is in the state already does
+6. Run `bin/check` and `bin/test`, then commit `environments/prod`. `tests/test_environments.py` keeps
+   `imports.tf`, `providers.tf` and `terraform.tf` of the environments the same. The import blocks stay: an import of an object that is in the state already does
    nothing.
 
-If prod has objects that test lacks and you want them managed, bootstrap the data from prod instead: run step 3
+If prod has objects that test lacks and you want them managed, bootstrap the data from prod instead: run step 4
 without `--adopt-only` (add `--team <team>` for projects that no team folder holds). That rewrites the shared
-data from prod. Then run `uv run sonar-iac-bootstrap all --env test --adopt-only` against the test instance.
+data from prod. Then run `MISE_ENV=test mise run bootstrap -- all --env test --adopt-only`.
 
 ## Propagate projects into prod
 
@@ -94,14 +98,14 @@ happens in prod depends on whether prod has the project already:
 |---|---|---|
 | A new project, added as a file | Merge the pull request. Apply test, then prod. | `module.project["<key>"]` created |
 | A project that the bootstrap wrote from test and prod has too | Nothing more: its key is in prod's `adopt.auto.tfvars.json` from [Initialise prod](#initialise-prod). | The project imported |
-| A project that someone created in prod's UI later | Against prod: `uv run sonar-iac-bootstrap project <key> --env prod --team <team>`. It writes the project file and adds the key to prod's adopt list. Commit both. Apply test (it creates the project there), then prod. | The project imported |
-| A project in the data that prod got after its adopt list was written | Against prod: `uv run sonar-iac-bootstrap project <key> --env prod --adopt-only`. Commit the adopt file. | The project imported |
+| A project that someone created in prod's UI later | `MISE_ENV=prod mise run bootstrap -- project <key> --env prod --team <team>`. It writes the project file and adds the key to prod's adopt list. Commit both. Apply test (it creates the project there), then prod. | The project imported |
+| A project in the data that prod got after its adopt list was written | `MISE_ENV=prod mise run bootstrap -- project <key> --env prod --adopt-only`. Commit the adopt file. | The project imported |
 
 To onboard an instance team by team and not all at once, bootstrap one project at a time into its team folder:
 
 ```bash
 while read -r key; do
-  uv run sonar-iac-bootstrap project "$key" --env test --team payments
+  mise run bootstrap -- project "$key" --env test --team payments
 done < payments-keys.txt
 ```
 
@@ -124,16 +128,26 @@ A database clone replaces what the test instance holds, but not the test state. 
    tofu -chdir=environments/test/platform state push -force platform.tfstate
    ```
 
-3. Plan and apply each test stack. The only changes are the values that test overrides.
-4. Delete the two state files you pulled. Reopen test.
+3. Plan and apply each test stack. The only changes are the values that test states: its settings, and the
+   details and secrets of its GitHub apps. A plan that destroys an integration means that test does not declare
+   a key that prod has: add it, do not apply.
+4. Delete the two state files you pulled.
+5. Apply the test licence again if the edition needs it, then reopen test.
 
 Rules for the refresh:
 
 - Run it from the `main` branch, and apply nothing to prod between the database dump and the state copy.
 - The copied state holds prod's secrets, and prod's user tokens work on test after the clone. Protect the test
   state and the test instance to the prod standard.
-- Before prod has a state, there is nothing to copy: after a clone, adopt the test instance again with
-  `uv run sonar-iac-bootstrap all --env test --adopt-only`, on an empty test state.
+- Before prod has a state, there is nothing to copy. After a clone, the quality profiles and permission
+  templates of the test state hold IDs that are gone. Make OpenTofu forget and import them again:
+
+  ```bash
+  tofu -chdir=environments/test/platform state rm module.platform.sonarqube_qualityprofile.this module.platform.sonarqube_permission_template.this
+  MISE_ENV=test mise run bootstrap -- all --env test --adopt-only
+  ```
+
+  Then plan and apply both test stacks.
 
 ## Override a value in one environment
 
@@ -149,5 +163,7 @@ locals {
 }
 ```
 
-A value replaces the shared one. `null` means that this environment does not manage the setting. A temporary
+A value replaces the shared one. `null` means that this environment does not manage the setting; when an earlier
+apply managed it here, the next apply resets it to the default of SonarQube. `sonar.core.serverBaseURL` is set
+from `sonar_host`: override it here when the public URL differs from the URL that OpenTofu calls. A temporary
 experiment is not an override: change the shared data on a branch and apply that branch to test only.

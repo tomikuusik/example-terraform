@@ -137,7 +137,7 @@ def mise_lock(text: str) -> list[int]:
 
 
 def lines(text: str) -> list[int]:
-    """Lines that start with `#`: .gitignore, .gitattributes, .shellcheckrc, .python-version, and the two YAML files."""
+    """Lines that start with `#`: .gitignore, .gitattributes, .shellcheckrc, .python-version, CODEOWNERS and the two YAML files."""
     return [n for n, line in enumerate(text.splitlines(), 1) if line.lstrip().startswith("#")]
 
 
@@ -160,7 +160,7 @@ def scanner(path: str, text: str) -> Callable[[str], list[int]] | None:
         ((".toml", ".lock", ".toml.example"), toml),
         ((".json",), none),
         ((".svg",), xml),
-        ((".gitignore", ".gitattributes", ".shellcheckrc", ".python-version", ".yml", ".yaml"), lines),
+        ((".gitignore", ".gitattributes", ".shellcheckrc", ".python-version", ".yml", ".yaml", "CODEOWNERS"), lines),
         ((".sh", ".env.example"), shell),
     ]
     for suffixes, scan in by_suffix:
