@@ -133,21 +133,20 @@ def applications(api: Sonar) -> Json:
     return result
 
 
-def adopt(api: Sonar) -> tuple[Json, list[str]]:
-    """What exists on the instance, as the platform adopt file and the applications of the projects adopt file."""
+def adopt(api: Sonar) -> tuple[Json, Json]:
+    """What exists on the instance: the platform adopt file, and the applications and portfolios of the projects adopt file."""
     profiles = api.get("qualityprofiles/search")["profiles"]
-    found: Json = {
+    platform: Json = {
         "quality_gates": sorted(g["name"] for g in api.get("qualitygates/list")["qualitygates"] if not g.get("isBuiltIn")),
         "quality_profiles": {f"{p['language']}/{p['name']}": p["key"] for p in profiles if not p["isBuiltIn"]},
         "permission_templates": {t["name"]: t["id"] for t in api.get("permissions/search_templates")["permissionTemplates"]},
-        "portfolios": view_keys(api, "VW"),
     }
-    return found, view_keys(api, "APP")
+    return platform, {"applications": view_keys(api, "APP"), "portfolios": view_keys(api, "VW")}
 
 
 def run(api: Sonar, out: Output, env_dir: Path, adopt_only: bool) -> None:
-    found, apps = adopt(api)
-    out.adopt(env_dir / "projects" / "adopt.auto.tfvars.json", applications=apps)
+    found, views_found = adopt(api)
+    out.adopt(env_dir / "projects" / "adopt.auto.tfvars.json", **views_found)
     out.put(env_dir / "platform" / "adopt.auto.tfvars.json", {"adopt": found}, "adopt files")
     if adopt_only:
         return

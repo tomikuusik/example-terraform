@@ -84,28 +84,28 @@ the same attributes, without `key`. An entry of `custom.tf` wins over a file wit
 - **Change:** edit the file. `name` is set at creation only ([Limits](#limits)).
 - **Move to another team:** `git mv` the file to the other team's `generated/` folder. A folder path is never
   part of a resource address, so nothing is replaced: the plan changes the tag `team-<team>` only.
-- **Change the key:** the state holds the old key as the project's ID, so the project is forgotten and adopted
-  again under its new key:
+- **Stop managing its gate, a profile or its binding:** remove the attribute. The plan forgets it, and SonarQube
+  keeps what it has ([What leaving the data means](#what-leaving-the-data-means)).
+- **Change the key:** the state holds the old key, and after the rename the provider can no longer read it, so
+  the project is forgotten by hand and adopted again under its new key:
   1. Rename the key in SonarQube (*Project Settings > Update Key*), in each environment.
   2. Change `key` in the file, and the old key wherever `applications.json` and `portfolios.json` list it.
-  3. In each environment: `tofu -chdir=environments/<env>/projects state rm 'module.project["<old key>"]'`,
-     then `mise run bootstrap -- project <new key> --env <env> --adopt-only` against that instance.
-  4. The plan imports the project under the new key and applies its gate, profiles and binding again.
+  3. Add the new key to `projects` in `environments/<env>/projects/adopt.auto.tfvars.json` of each environment.
+  4. In each environment: `tofu -chdir=environments/<env>/projects state rm 'module.project["<old key>"]'`.
+  5. The plan imports the project under the new key and applies its gate, profiles and binding again.
 
 ### Remove a project
 
-A project carries `prevent_destroy`, because deleting it deletes its analysis history. OpenTofu never deletes a
-project: a plan that would do so fails with `Resource instance cannot be destroyed`.
+OpenTofu never deletes a project, because that would delete its analysis history. A project that leaves the data
+is forgotten: it stays in SonarQube with its gate, profiles and binding.
 
 1. Delete the project's file (or its `custom.tf` entry), and its key in `applications.json` and `portfolios.json`.
-2. In each environment, make OpenTofu forget the project. It stays in SonarQube.
+2. Plan `projects` in each environment. The plan ends with a line such as
+   `Plan: 0 to add, 0 to change, 0 to destroy, 8 to forget`: the project and each of its associations. Apply it.
+3. Optional: delete the project in SonarQube.
 
-   ```bash
-   tofu -chdir=environments/test/projects state rm 'module.project["acme:billing"]'
-   ```
-
-3. Leave `environments/<env>/projects/adopt.auto.tfvars.json` as it is: a key without a file is ignored.
-4. Optional: delete the project in SonarQube.
+The key may stay in `adopt.auto.tfvars.json`: a key without a file is ignored. When the file comes back, the plan
+imports the project again.
 
 ### Add a team folder
 
@@ -139,8 +139,9 @@ pull request. The platform team applies `platform` on test, then on prod.
 
 - **Add a gate or profile, then use it:** one pull request is enough, because `platform` is applied before
   `projects`.
-- **Retire a gate:** two changes in reverse order. First take it off every project and apply `projects`. Then
-  delete it and apply `platform`.
+- **Retire a gate:** two changes in reverse order. First give its projects another gate and apply `projects`.
+  Then delete it and apply `platform`. Removing `gate` from a project is not enough: the project then stays on
+  the gate in SonarQube ([What leaving the data means](#what-leaving-the-data-means)).
 - **Retire or rename a quality profile:** [Retire or rename a quality profile](#retire-or-rename-a-quality-profile).
 - **A value for one environment only:** [Override a value in one environment](environments/README.md#override-a-value-in-one-environment).
 - **A secured setting:** add its key to `secured_settings` in `settings.json`, and its value to
@@ -148,32 +149,35 @@ pull request. The platform team applies `platform` on test, then on prod.
 
 ### Retire or rename a quality profile
 
-A profile carries `prevent_destroy`, because its rules exist only in SonarQube: an apply never deletes one, and a
-plan that would do so fails. SonarQube deletes a profile together with the profiles that inherit from it, so
-retire the children first. These steps were not run on an instance yet.
+The rules of a profile exist only in SonarQube, so an apply never deletes a profile: one that leaves the data is
+forgotten and stays in SonarQube.
 
 To retire a profile:
 
-1. Take it off every project (`profiles` in the project files) and apply `projects` in each environment.
-2. Delete it from `quality_profiles.json`.
-3. In each environment, make OpenTofu forget the profile and its editor grants. List them with
-   `tofu -chdir=environments/<env>/platform state list | grep -F '"<language>/<name>'`, and run
-   `tofu -chdir=environments/<env>/platform state rm '<address>'` for each address.
-4. Plan `platform`: it must show `No changes`. Then delete the profile in SonarQube.
+1. Give its projects another profile, or remove the language from their `profiles`, and apply `projects` in each
+   environment. A project whose attribute was only removed stays on the profile in SonarQube until step 3.
+2. Delete the profile from `quality_profiles.json` and apply `platform`. The plan forgets the profile and takes
+   away its editor grants.
+3. Delete the profile in SonarQube. SonarQube deletes the profiles that inherit from it too: retire those first.
 
-To rename a profile:
+To rename a profile (run on an instance for the `platform` stack; the `projects` step was not):
 
 1. Rename it in SonarQube, in each environment. Its projects and its children stay with it.
 2. In one change, rename it in `quality_profiles.json`, in every `parent` that names it and in every project
    file that names it.
-3. In each environment, forget the old addresses as in step 3 above, then run
-   `mise run bootstrap -- platform --env <env> --adopt-only`.
-4. Plan `platform`: it imports the profile under its new name. Apply it, then plan and apply `projects`.
+3. In `environments/<env>/platform/adopt.auto.tfvars.json`, add the new name with the key of the old entry:
+   `"<language>/<new name>": "<key>"`.
+4. If the profile has editors, forget their grants in each environment: the provider cannot read them under the
+   old name, and the plan fails until they are gone from the state. List them with
+   `tofu -chdir=environments/<env>/platform state list | grep -F '"<language>/<old name>/'`, and run
+   `tofu -chdir=environments/<env>/platform state rm '<address>'` for each.
+5. Plan `platform`: `1 to import, 1 to forget`, and one grant to add per editor. Apply it, then plan and apply
+   `projects`.
 
 ### Team portfolios
 
 Portfolios need Enterprise edition. `data/projects` offers one portfolio per team as its output
-`team_portfolios`, and `environments/<env>/platform/main.tf` decides whether the environment takes them:
+`team_portfolios`, and `environments/<env>/projects/main.tf` decides whether the environment takes them:
 
 ```hcl
 locals {
@@ -182,7 +186,7 @@ locals {
 ```
 
 For an instance below Enterprise edition, write `portfolios = {}`. Without that change, the first apply of
-`platform` fails on the first portfolio.
+`projects` fails on the first portfolio.
 
 ### Manage a GitHub integration
 
@@ -220,7 +224,8 @@ bindings.
 | `Cannot import non-existent remote object` | A key of the adopt file is in the data but no longer on the instance. | Remove the key from `adopt.auto.tfvars.json` of that environment, or run the bootstrap with `--adopt-only` again. |
 | `Could not create Project with key: "X". A similar key already exists` | The project exists on the instance and its key is missing from the adopt file. | `mise run bootstrap -- project X --env <env> --adopt-only` against that instance. |
 | `Insufficient privileges` reading a project just created | The token's user has no *Browse* on it. | Grant it. The default permission template must grant *Browse* to a group of the token's user. |
-| `Resource instance cannot be destroyed` | A project's file is gone but the state still holds the project. | [Remove a project](#remove-a-project), step 2. |
+| `Project 'X' not found` or `Quality Profile … does not exist`, reading an association or an editor grant | The project key or the profile was renamed in the UI. The provider cannot read what the state holds under the old name. | [Change the key](#change-or-move-a-project), or [Retire or rename a quality profile](#retire-or-rename-a-quality-profile). |
+| `Resource instance cannot be destroyed` | A change would make the provider replace a project or a quality profile. | Undo the change that the plan names; a project and a profile are never replaced. |
 
 ## Reference
 
@@ -233,13 +238,13 @@ bindings.
 | `data/projects/` | `teams.tf` (the team registry), `main.tf` (adds team and team tag, checks duplicates and references), `generated/portfolios.json`, `generated/applications.json`, and one folder per team. |
 | `data/projects/<team>/` | `generated/*.json` (one project each), `custom.tf` (hand-written entries, empty by default), `outputs.tf` (the loader). |
 | `data/projects/_template/` | The team folder to copy. |
-| `modules/platform/` | Gates, profiles, permission templates, settings, GitHub integrations, portfolios: one `.tf` file each. |
+| `modules/platform/` | Gates, profiles, permission templates, settings, GitHub integrations: one `.tf` file each. |
 | `modules/project/` | One project with its gate association, profile associations and GitHub binding. Called with `for_each`, with the project as one object. |
-| `modules/application/` | One application. Called with `for_each`. |
+| `modules/application/`, `modules/portfolio/` | One application, one portfolio. Called with `for_each`, after the projects. |
 | `environments/test/platform/`, `environments/test/projects/` | The two root modules of the test environment ([environments/README.md](environments/README.md)). |
 | `bootstrap/` | The one-time, read-only export from an existing instance ([bootstrap/README.md](bootstrap/README.md)). |
 | `bin/` | `check` and `test` ([Checks](#checks)). |
-| `tests/` | pytest: the data aggregator on a temporary copy, the docs' links, the `.tf` style, no comments in code. |
+| `tests/` | pytest: the data aggregator on a temporary copy, the docs' links, the `.tf` style, the two copies of the project type, the files the environments share. |
 | `docs/` | `BACKLOG.md`, `DECISIONS.md`, `badges/`, `work/`. |
 | `README.md`, `AGENTS.md`, `CLAUDE.md` | This file, and the rules for agents. |
 | `CODEOWNERS` | Who reviews what ([Ownership](#ownership)). |
@@ -254,7 +259,9 @@ A root module also has `backend.tf`, `providers.tf`, `main.tf`, `imports.tf` and
 ### Ownership
 
 `CODEOWNERS` gives everything to the platform team. Its handle is an example: replace it. Give each team its
-folder with one more line, `/data/projects/<team>/ @<organization>/<team>`, when you add the folder.
+project files with one more line, `/data/projects/<team>/generated/ @<organization>/<team>`, when you add the
+folder. The `.tf` files of a team folder stay with the platform team: they are code that every stack loads, and
+a changed `outputs.tf` could skip the schema check.
 
 ### Project file
 
@@ -300,8 +307,8 @@ data, and ignore the rest of the list. An object in the data only is created.
 
 | Stack | Lists |
 |---|---|
-| `platform` | `quality_gates` (names), `quality_profiles` (`<language>/<name>` => profile key), `permission_templates` (name => ID), `portfolios` (keys) |
-| `projects` | `projects` (keys), `applications` (keys) |
+| `platform` | `quality_gates` (names), `quality_profiles` (`<language>/<name>` => profile key), `permission_templates` (name => ID) |
+| `projects` | `projects` (keys), `applications` (keys), `portfolios` (keys) |
 
 Only objects whose create would fail or duplicate are imported. Settings, template grants, profile editors, gate
 and profile associations and bindings are applied again with the values of the data, which changes nothing when
@@ -340,8 +347,6 @@ The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
 | `bin/check` | ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate` of every root module, `tofu test` of every folder with `tests/` (mock provider), and `data`: a plan of `data/projects`, which needs no provider and checks the real project files against each other and against `data/platform`. `bin/check --list` names them; `bin/check data` runs one. |
 | `bin/test` | pytest: `tests/` and `bootstrap/tests/`. |
 
-Code files carry no comments; the explanation is in these docs (`tests/test_no_comments.py`).
-
 ### Limits
 
 - **DevOps platforms.** Only GitHub integrations and bindings are built. The provider cannot import an
@@ -368,8 +373,7 @@ Code files carry no comments; the explanation is in these docs (`tests/test_no_c
   permission `architectureadmin` is never granted.
 - **Portfolios and applications.** They need Enterprise edition ([Team portfolios](#team-portfolios)). A
   portfolio or application that lists project keys needs those projects to exist in SonarQube, in the data or
-  not: a misspelled key fails at apply, not at plan. For a new project and its portfolio entry, apply `projects`
-  before `platform`.
+  not: a misspelled key fails at apply, not at plan. Both are built in `projects`, after the projects.
 - **Import blocks and the offline tests.** OpenTofu's mock provider cannot run an `import`, so `tofu test` does
   not cover `imports.tf`. A plan against a real instance does.
 - **State size.** A project is one resource plus one per gate, per profile and per binding: 4.4 on average on an
@@ -384,19 +388,20 @@ Code files carry no comments; the explanation is in these docs (`tests/test_no_c
 
 ```
 data/platform ──────────────► environments/<env>/platform ──► modules/platform
-      │                          ▲
-      │ gate and profile names   │ portfolios
-      ▼                          │
-data/projects ───────────────────┴► environments/<env>/projects ──► modules/project
-   ▲                                                              └► modules/application
+      │
+      │ gate and profile names
+      ▼
+data/projects ──────────────► environments/<env>/projects ──► modules/project
+   ▲                                                        ├► modules/application
+   │                                                        └► modules/portfolio
    └ data/projects/<team> ◄─ data/schema/projects
 ```
 
 - A team folder loads its JSON files and `custom.tf`, and passes the result through the schema module. The schema
   takes the same value twice: once typed, and once untyped to reject attributes that the type would drop silently.
 - `data/projects` registers the team folders, adds `team` and the tag `team-<team>` to each project, refuses a
-  key in two folders, and refuses a gate or profile that `data/platform` does not have. Both stacks read it, so
-  a value that it refuses stops the plan of both.
+  key in two folders, and refuses a gate or profile that `data/platform` does not have. Only the `projects`
+  stack reads it: a bad project file never stops a `platform` plan.
 - A root module holds the backend, the provider, the values of its environment and the module calls. It has no
   resources of its own.
 - A resource address is a module call, a resource name and a `for_each` key:
@@ -406,8 +411,24 @@ data/projects ───────────────────┴► en
 ### Why two stacks
 
 The projects stack grows to thousands of resources and changes daily. The platform stack changes rarely. Apart,
-the platform plan stays fast and its blast radius small. Portfolios select by tag and need no project resource,
-so they are in `platform`. Applications list project keys, so they are in `projects`.
+the platform plan stays fast and its blast radius small. Applications and portfolios are in `projects`: they
+list project keys or select by a project tag, and there they are built after the projects they name. The
+`platform` stack reads `data/platform` only.
+
+### What leaving the data means
+
+Gates, permission templates, settings, editor grants, applications and portfolios are deleted or reset in
+SonarQube when they leave the data. Three kinds of object are not: they are forgotten (`destroy = false`), and
+the plan counts them as `to forget`.
+
+| What leaves the data | In SonarQube |
+|---|---|
+| A project file | The project stays, with its history, gate, profiles and binding. |
+| `gate`, a language of `profiles`, or `alm` and `repo` of a project | The project keeps the gate, the profile, the binding. To change one, name another; to drop a binding, use the UI. |
+| A quality profile | The profile stays, with its rules. |
+
+So nothing here is lost by a deleted file, and a plan is never refused for it. The price: taking an attribute
+away does not undo it in SonarQube.
 
 ### What is not managed, and why
 

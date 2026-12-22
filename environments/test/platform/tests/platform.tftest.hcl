@@ -1,7 +1,8 @@
 mock_provider "sonarqube" {}
 
 variables {
-  adopt = {}
+  adopt                  = {}
+  secured_setting_values = { "sonar.x.secured" = "s3cret" }
 }
 
 override_module {
@@ -16,20 +17,8 @@ override_module {
   }
 }
 
-override_module {
-  target = module.projects_data
-  outputs = {
-    team_portfolios = { team-alpha = { name = "Team alpha", selection_mode = "TAGS", tags = ["team-alpha"] } }
-    portfolios      = { manual = { name = "Manual", selection_mode = "MANUAL", projects = ["web"] } }
-  }
-}
-
 run "the_data_reaches_the_platform_module" {
   command = plan
-
-  variables {
-    secured_setting_values = { "sonar.x.secured" = "s3cret" }
-  }
 
   assert {
     condition     = module.platform.quality_gates == ["Loose", "Strict"]
@@ -38,10 +27,6 @@ run "the_data_reaches_the_platform_module" {
   assert {
     condition     = keys(module.platform.quality_profiles) == ["java/Team Java"] && keys(module.platform.permission_templates) == ["Default template"]
     error_message = "the profiles and permission templates of data/platform"
-  }
-  assert {
-    condition     = module.platform.portfolios == ["manual", "team-alpha"]
-    error_message = "the team portfolios and the portfolios of data/projects: ${jsonencode(module.platform.portfolios)}"
   }
   assert {
     condition     = module.platform.new_code_period == "NUMBER_OF_DAYS" && module.platform.github_integrations == keys(local.github_integrations)
@@ -57,8 +42,7 @@ run "the_environment_sets_its_own_base_url" {
   command = plan
 
   variables {
-    sonar_host             = "https://sonarqube-test.example.com"
-    secured_setting_values = { "sonar.x.secured" = "s3cret" }
+    sonar_host = "https://sonarqube-test.example.com"
   }
 
   assert {

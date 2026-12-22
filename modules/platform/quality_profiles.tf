@@ -22,8 +22,12 @@ resource "sonarqube_qualityprofile" "this" {
   is_default = each.value.is_default
 
   lifecycle {
+    # A profile that leaves the data is forgotten, not deleted: its rules exist only in SonarQube.
+    destroy         = false
     prevent_destroy = true
-    ignore_changes  = [parent, is_default]
+
+    # The provider replaces a profile when is_default changes and never reads parent back.
+    ignore_changes = [parent, is_default]
   }
 }
 

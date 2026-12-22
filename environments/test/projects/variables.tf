@@ -2,8 +2,9 @@ variable "adopt" {
   type = object({
     projects     = optional(set(string), [])
     applications = optional(set(string), [])
+    portfolios   = optional(set(string), [])
   })
-  description = "What exists on this instance and is imported when the data holds it: project keys and application keys. Written by the bootstrap (adopt.auto.tfvars.json)."
+  description = "What exists on this instance and is imported when the data holds it: project, application and portfolio keys. Written by the bootstrap (adopt.auto.tfvars.json)."
   default     = {}
   nullable    = false
 }

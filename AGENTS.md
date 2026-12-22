@@ -19,11 +19,13 @@
   the root modules. `data/` and `modules/` never refer to each other; stacks share names, never state
   ([How the pieces fit](README.md#how-the-pieces-fit)). Only `environments/test` exists.
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
-- Checks: `bin/check` (ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate`, `tofu test`) and `bin/test`
+- Checks: `bin/check` (ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate`, `tofu test`, a plan of `data/projects`) and `bin/test`
   (pytest, `tests/` and `bootstrap/tests/`). Both run without SonarQube.
 - Terraform style: the HashiCorp style guide (`tests/test_tf_style.py`); resource addresses come from `for_each`
-  keys, `count` only for an optional single resource; no comments in code files, the explanation goes in the docs
-  (`tests/test_no_comments.py`).
+  keys, `count` only for an optional single resource. A comment says why, in one line, where the code cannot:
+  a provider quirk, a lifecycle choice.
+- A project, its associations and a quality profile are forgotten, never destroyed (`destroy = false`): keep that
+  on every resource of `modules/project` ([What leaving the data means](README.md#what-leaving-the-data-means)).
 - Python: every function typed (`mypy`), short modules with one job, the tests of `bootstrap/src/sonar_iac_bootstrap/x.py`
   in `bootstrap/tests/test_x.py` (pytest, fake data only).
 - Every behaviour change gets a check: a pytest case, or a validation with its `tofu test` run.

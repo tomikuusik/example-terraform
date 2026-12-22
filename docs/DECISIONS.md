@@ -2,6 +2,19 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-22: after the ponytail audits and the design review (WS-177, owner)
+
+Three more independent reviews. The owner chose between the options of four findings.
+
+| Decision | Why |
+|---|---|
+| Owner: team folders stay Terraform modules, as the brief has them. Rejected: plain folders of JSON files found with `fileset`, which the reviewer prototyped with identical output. | The brief. Consequence: a team's `.tf` files are code that every stack loads, so `CODEOWNERS` gives a team only its `generated/` folder. |
+| Owner: portfolios are built in the `projects` stack, by `modules/portfolio`, after the projects and applications. The brief's table has them in `platform`. | In `platform` they made that stack load all project data, so one bad project file stopped platform plans, and a portfolio that lists projects needed the stacks applied in reverse. `platform` now reads `data/platform` only. |
+| Owner: a project, its gate and profile associations, its binding and a quality profile are forgotten when they leave the data (`lifecycle { destroy = false }`), not guarded by `prevent_destroy` alone. | Removing a project is a reviewed plan (`8 to forget`) and no `tofu state rm` per environment. Proven on the testbed: the project kept its gate and six profiles, and came back as an import. OpenTofu-only syntax; TFLint accepts it. |
+| A key rename and a profile rename still need one `tofu state rm`. | Proven on the testbed: after the rename the provider fails to read the old key's gate association (`Project … not found`) and the old name's editor grants, before any plan. |
+| Removing `gate`, a language of `profiles` or the binding from a project leaves it as it is in SonarQube. | The price of forgetting; it is the brief's "absent means not managed". The guides say to name another gate or profile to move a project. |
+| Owner: the rule "no comments in code files" and `tests/test_no_comments.py` are gone. A comment says why where the code cannot. | 204 lines of hand-written lexers that failed on every new file type, and the reason for a provider workaround was far from its line. |
+
 ## 2026-12-21: the layout of the architecture brief (WS-177, owner)
 
 The entries below this one describe the layout before WS-177: one root per environment, HCL project files, the

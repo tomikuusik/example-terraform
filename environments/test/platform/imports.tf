@@ -1,3 +1,6 @@
+# An object is imported when it is both in var.adopt (it exists on this instance) and in the data.
+# The rest of var.adopt is ignored; an object in the data only is created.
+
 locals {
   quality_profile_names = flatten([for language, profiles in local.quality_profiles : [for name in keys(profiles) : "${language}/${name}"]])
 }
@@ -21,11 +24,4 @@ import {
 
   to = module.platform.sonarqube_permission_template.this[each.key]
   id = each.value
-}
-
-import {
-  for_each = setintersection(var.adopt.portfolios, keys(local.portfolios))
-
-  to = module.platform.sonarqube_portfolio.this[each.key]
-  id = each.key
 }

@@ -3,9 +3,8 @@ variable "adopt" {
     quality_gates        = optional(set(string), [])
     quality_profiles     = optional(map(string), {})
     permission_templates = optional(map(string), {})
-    portfolios           = optional(set(string), [])
   })
-  description = "What exists on this instance and is imported when the data holds it: gate names, <language>/<name> => profile key, template name => template ID, portfolio keys. Written by the bootstrap (adopt.auto.tfvars.json)."
+  description = "What exists on this instance and is imported when the data holds it: gate names, <language>/<name> => profile key, template name => template ID. Written by the bootstrap (adopt.auto.tfvars.json)."
   default     = {}
   nullable    = false
 }

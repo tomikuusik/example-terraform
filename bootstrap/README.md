@@ -130,13 +130,13 @@ or reseed the instance while someone else uses it.
    Locally it writes `SONAR_HOST`, `SONAR_TOKEN` and a fake `TF_VAR_secured_setting_values` for the testbed's one
    secured setting to `.mise.local.toml`.
 4. Point both stacks at the testbed with two git-ignored override files per stack. The backend becomes a local
-   file, and the platform stack drops the team portfolios, which Community edition does not have:
+   file, and the projects stack drops the team portfolios, which Community edition does not have:
 
    ```bash
    for stack in platform projects; do
      printf 'terraform {\n  backend "local" {}\n}\n' > environments/test/$stack/backend_override.tf
    done
-   printf 'locals {\n  portfolios = {}\n}\n' > environments/test/platform/community_override.tf
+   printf 'locals {\n  portfolios = {}\n}\n' > environments/test/projects/community_override.tf
    export TF_VAR_sonar_host=http://localhost:9110
    ```
 
@@ -183,7 +183,7 @@ while it reads leaves the files as they were.
 
 | Command | Files |
 |---|---|
-| `platform` | `data/platform/generated/quality_gates.json`, `quality_profiles.json`, `permission_templates.json`, `settings.json`; `data/projects/generated/portfolios.json`, `applications.json`; `environments/ENV/platform/adopt.auto.tfvars.json`; the `applications` list of `environments/ENV/projects/adopt.auto.tfvars.json` |
+| `platform` | `data/platform/generated/quality_gates.json`, `quality_profiles.json`, `permission_templates.json`, `settings.json`; `data/projects/generated/portfolios.json`, `applications.json`; `environments/ENV/platform/adopt.auto.tfvars.json`; the `applications` and `portfolios` lists of `environments/ENV/projects/adopt.auto.tfvars.json` |
 | `project KEY` | `data/projects/TEAM/generated/<key>.json`; one more key in the `projects` list of `environments/ENV/projects/adopt.auto.tfvars.json` |
 | `all` | Both, with the `projects` list rewritten |
 | A new team | `data/projects/TEAM/` as a copy of `data/projects/_template`, and `data/projects/teams.tf` rewritten from the folder names |

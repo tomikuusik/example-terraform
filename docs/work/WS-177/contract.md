@@ -154,15 +154,15 @@ What exists on the instance, whether the data holds it or not. Built-in gates an
 
 ```json
 {"adopt": {"quality_gates": ["Strict"], "quality_profiles": {"java/Team Java": "<profile key>"},
-  "permission_templates": {"Default template": "<template id>"}, "portfolios": ["pf"]}}
+  "permission_templates": {"Default template": "<template id>"}}}
 ```
 
 ### `environments/<env>/projects/adopt.auto.tfvars.json`
 
 ```json
-{"adopt": {"projects": ["acme:billing"], "applications": ["app"]}}
+{"adopt": {"projects": ["acme:billing"], "applications": ["app"], "portfolios": ["pf"]}}
 ```
 
-- `platform` rewrites the platform file and the `applications` list.
+- `platform` rewrites the platform file and the `applications` and `portfolios` lists.
 - `project KEY` adds `KEY` to `projects` and keeps the rest.
 - `all` rewrites both files.

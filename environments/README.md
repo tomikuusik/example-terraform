@@ -5,8 +5,8 @@ always applied in this order:
 
 | Stack | Manages | Reads |
 |---|---|---|
-| `platform` | Quality gates, quality profiles, permission templates, global settings, the default new code definition, GitHub integrations, portfolios | `data/platform`, and the portfolios of `data/projects` |
-| `projects` | Projects with their gate, profiles and binding; applications | `data/projects` |
+| `platform` | Quality gates, quality profiles, permission templates, global settings, the default new code definition, GitHub integrations | `data/platform` |
+| `projects` | Projects with their gate, profiles and binding; applications; portfolios | `data/projects`, which checks gate and profile names against `data/platform` |
 
 Only `test` exists today. Every environment loads the same `data/`, so two environments differ only in what their
 root modules say: the URL, the backend, the setting overrides, the integrations and the secrets.
@@ -43,8 +43,11 @@ tofu -chdir=environments/test/projects apply plan.tfplan
   ([what the first plan shows](../bootstrap/README.md#what-the-first-plan-shows)).
 - Plan every stack from time to time also without a change: the plan shows what someone changed in the UI.
 
-A removal that crosses the stacks takes two changes in reverse order. To retire a quality gate, first take it off
-its projects and apply `projects`, then delete the gate and apply `platform`.
+A removal that crosses the stacks takes two changes in reverse order. To retire a quality gate, first give its
+projects another gate and apply `projects`, then delete the gate and apply `platform`.
+
+A plan line such as `8 to forget` is not a deletion: a project or a quality profile that left the data leaves the
+state and stays in SonarQube ([What leaving the data means](../README.md#what-leaving-the-data-means)).
 
 ## Initialise prod
 
@@ -66,7 +69,8 @@ root modules and its own list of what to import. It gets no data of its own.
    | `backend.tf` | The workspace name: `sonarqube-prod-platform`, `sonarqube-prod-projects`. Two environments never share a state. |
    | `variables.tf` | The default of `sonar_host`: the URL of the production instance. |
    | `variables.tf` | Also the descriptions that say `test`. |
-   | `main.tf` (`platform` only) | The values of prod in `locals`: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the setting overrides, and `portfolios` ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
+   | `main.tf` (`platform` only) | The values of prod in `locals`: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), and the setting overrides. Delete the overrides that only test needs. |
+   | `main.tf` (`projects` only) | `portfolios`, when prod's edition differs from test's ([Team portfolios](../README.md#team-portfolios)). |
    | `adopt.auto.tfvars.json` | Nothing. The next step rewrites it. |
 
 3. Create `.mise.prod.local.toml` with `SONAR_HOST`, `SONAR_TOKEN` and the secrets of prod, and move test's into

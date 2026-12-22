@@ -29,10 +29,6 @@ variables {
   new_code_period        = { type = "NUMBER_OF_DAYS", value = "30" }
   github_integrations    = { github = { url = "https://api.github.com", app_id = "1", client_id = "c" } }
   github_secrets         = { github = { client_secret = "s", private_key = "k" } }
-  portfolios = {
-    team-alpha = { name = "Team alpha", selection_mode = "TAGS", tags = ["team-alpha"] }
-    manual     = { name = "Manual", selection_mode = "MANUAL", projects = ["a", "b"], applications = ["app"] }
-  }
 }
 
 run "one_resource_per_key" {
@@ -62,10 +58,6 @@ run "one_resource_per_key" {
     condition     = keys(sonarqube_secured_setting.this) == ["sonar.x.secured"] && keys(sonarqube_new_code_periods.this) == ["instance"] && keys(sonarqube_alm_github.this) == ["github"]
     error_message = "the secured setting, the new code definition and the GitHub integration"
   }
-  assert {
-    condition     = length(sonarqube_portfolio.this["manual"].selected_projects) == 2 && sonarqube_portfolio.this["team-alpha"].tags == tolist(["team-alpha"])
-    error_message = "portfolios select by project or by tag"
-  }
 }
 
 run "nothing_by_default" {
@@ -81,7 +73,6 @@ run "nothing_by_default" {
     new_code_period        = null
     github_integrations    = {}
     github_secrets         = {}
-    portfolios             = {}
   }
 
   assert {
@@ -151,13 +142,12 @@ run "rejects_a_github_integration_without_secrets" {
   expect_failures = [sonarqube_alm_github.this["github"]]
 }
 
-run "rejects_an_unknown_gate_operator_and_selection_mode" {
+run "rejects_an_unknown_gate_operator" {
   command = plan
 
   variables {
     quality_gates = { Strict = { conditions = { coverage = { op = "EQ", threshold = "1" } } } }
-    portfolios    = { p = { name = "P", selection_mode = "ALL" } }
   }
 
-  expect_failures = [var.quality_gates, var.portfolios]
+  expect_failures = [var.quality_gates]
 }

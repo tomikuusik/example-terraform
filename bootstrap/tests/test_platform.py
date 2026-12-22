@@ -73,7 +73,7 @@ def test_a_portfolio_whose_projects_are_plain_keys(tmp_path: Path) -> None:
 
 
 def test_adopt_lists_what_exists() -> None:
-    found, apps = platform.adopt(instance(portfolios=True))
+    found, views = platform.adopt(instance(portfolios=True))
     assert found == {"quality_gates": ["Strict"], "quality_profiles": {"java/Team Java": "p-team"},
-                     "permission_templates": {"Default template": "t1", "Acme": "t2"}, "portfolios": ["pf"]}
-    assert apps == ["app"]
+                     "permission_templates": {"Default template": "t1", "Acme": "t2"}}
+    assert views == {"applications": ["app"], "portfolios": ["pf"]}

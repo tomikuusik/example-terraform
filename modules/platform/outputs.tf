@@ -13,11 +13,6 @@ output "permission_templates" {
   value       = { for name, template in sonarqube_permission_template.this : name => template.id }
 }
 
-output "portfolios" {
-  description = "The keys of the managed portfolios."
-  value       = keys(sonarqube_portfolio.this)
-}
-
 output "quality_gates" {
   description = "The names of the managed quality gates."
   value       = keys(sonarqube_qualitygate.this)

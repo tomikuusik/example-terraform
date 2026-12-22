@@ -47,7 +47,7 @@ def test_all_writes_everything(repo: Path, monkeypatch: pytest.MonkeyPatch, caps
     assert sorted(f.name for f in folder.glob("*.json")) == ["a_b-2.json", "a_b.json", "acme_billing.json", "acme_ledger.json"]
     assert json.loads((folder / "acme_billing.json").read_text())["tags"] == ["java"]
     assert json.loads((repo / "data/platform/generated/quality_gates.json").read_text()).keys() == {"Strict"}
-    assert adopt(repo, "projects") == {"applications": [], "projects": ["a:b", "a_b", "acme:billing", "acme:ledger"]}
+    assert adopt(repo, "projects") == {"applications": [], "portfolios": [], "projects": ["a:b", "a_b", "acme:billing", "acme:ledger"]}
     assert adopt(repo, "platform")["quality_profiles"] == {"java/Team Java": "p-team"}
     assert "alpha" in (repo / "data/projects/teams.tf").read_text()
     assert "Left as is" in capsys.readouterr().out

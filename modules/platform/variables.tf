@@ -51,27 +51,6 @@ variable "permission_templates" {
   }
 }
 
-variable "portfolios" {
-  type = map(object({
-    name           = string
-    description    = optional(string, "")
-    visibility     = optional(string, "private")
-    selection_mode = optional(string, "NONE")
-    regexp         = optional(string)
-    tags           = optional(list(string))
-    projects       = optional(set(string), [])
-    applications   = optional(set(string), [])
-  }))
-  description = "Portfolio key => portfolio. selection_mode: NONE, MANUAL (projects), REGEXP (regexp), TAGS (tags) or REST."
-  default     = {}
-  nullable    = false
-
-  validation {
-    condition     = alltrue([for portfolio in values(var.portfolios) : contains(["NONE", "MANUAL", "REGEXP", "TAGS", "REST"], portfolio.selection_mode)])
-    error_message = "selection_mode is NONE, MANUAL, REGEXP, TAGS or REST: ${join(", ", [for key, portfolio in var.portfolios : key if !contains(["NONE", "MANUAL", "REGEXP", "TAGS", "REST"], portfolio.selection_mode)])}."
-  }
-}
-
 variable "quality_gates" {
   type = map(object({
     is_default = optional(bool, false)
