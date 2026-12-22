@@ -42,6 +42,7 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| [SQ-213](#sq-213-a-project-folder-with-its-own-sonarqube_project-resource-can-delete-a-project-and-its-history) | A project folder with its own `sonarqube_project` resource can delete a project and its history | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-211](#sq-211-one-loader-for-all-teams-called-with-for_each-in-place-of-three-copied-files-per-team) | One loader for all teams, called with for_each, in place of three copied files per team | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | [SQ-212](#sq-212-the-guide-says-a-project-cannot-have-its-own-settings-but-the-provider-can-set-them) | The guide says a project cannot have its own settings, but the provider can set them | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
@@ -56,6 +57,17 @@ Rules:
 Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`: WS-179 (what only an Enterprise instance with a GitHub integration can show).
 
 ## Items
+
+### SQ-213 A project folder with its own `sonarqube_project` resource can delete a project and its history
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p1.svg" alt="P1"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | `teams/<team>/<project>/` may hold a raw `resource "sonarqube_project"` instead of a call of `modules/project`. It then has no `prevent_destroy`, no `destroy = false` and no `ignore_changes` for `name`. With a `moved` block and another `name`, the provider replaces the project: `projects/delete`, then create. Nothing warns; only the plan shows `1 to destroy`. |
+| **Why** | The analysis history is gone and no backup of the repository brings it back. The next plan is clean. |
+| **Notes** | Reproduced on 2026-12-22 with the code of `brief-layout`, the real provider 0.16.30 and a SonarQube in memory. A module that a team brings along has the same gap. In CI a push to `main` applies it (`docs/DECISIONS.md`, SQ-199). |
+| **Done when** | `teams/README.md` (A project that uses the modules directly) says to create a project only through `modules/project`, and a plan that deletes a `sonarqube_project` stops before the apply in `scripts/plan`, shown by a case in `tests/test_scripts.py`. |
+| **Created** | 2026-12-22 |
+| **Type** | bug |
 
 ### SQ-192 A rule taken out of `deactivate` is switched on when the parent does not have it
 
