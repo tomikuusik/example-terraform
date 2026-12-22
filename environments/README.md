@@ -76,7 +76,7 @@ root module and its own list of what to import. It gets no data of its own.
 
 4. List what exists on the production instance in `environments/prod/adopt.auto.tfvars.json`
    ([Adopt files](../README.md#adopt-files)). An object that the data and prod have and the list lacks makes the
-   apply fail, or creates a duplicate.
+   apply fail. Webhooks and links have no list: delete in prod those that the data holds for the teams in `managed`, or prod has them twice.
    The bootstrap writes the whole list, with GET requests only: `MISE_ENV=prod mise run bootstrap -- all --env prod --adopt-only`. <!-- dev-only -->
 
 5. Plan and apply by hand as in [Plan and apply](#plan-and-apply): `MISE_ENV=prod mise exec -- scripts/plan prod`, then the
@@ -155,7 +155,8 @@ A database clone replaces what the test instance holds, but not the test state. 
 
 1. Restore the prod database into test and start SonarQube. Keep test closed to users and scanners.
 2. Copy the state from prod to test, after a backup. Never copy in the other direction. Both root modules must be initialised on this
-   machine: run `scripts/plan` for each first.
+   machine: run `scripts/plan` for each first. The plan of test may fail, because its old state does not fit the restored database: only
+   its `tofu init` counts here.
 
    ```bash
    MISE_ENV=test mise exec -- tofu -chdir=environments/test state pull > ~/test-before.tfstate
@@ -164,8 +165,10 @@ A database clone replaces what the test instance holds, but not the test state. 
    ```
 
 3. Prod can manage less than test: a team that is not in its `managed`, or an integration that was made in its UI. The copied state lacks
-   these, but the restored database has them. Write the adopt file of test again ([Adopt files](../README.md#adopt-files)), and delete in
-   test's SonarQube each GitHub integration that test declares and prod does not.
+   these, but the restored database has them. Write the adopt file of test again ([Adopt files](../README.md#adopt-files)). It does not cover
+   integrations, webhooks and links, so delete in test's SonarQube each GitHub integration that test declares and prod does not, and the
+   webhooks and links of each project that test manages and prod does not. Else the apply fails on the integration, and the project has
+   the others twice.
    The bootstrap writes the file: `MISE_ENV=test mise run bootstrap -- all --env test --adopt-only`. <!-- dev-only -->
 4. Plan and apply test, twice. The first plan writes the settings of test, resets a setting that only prod has, and replaces each GitHub
    integration (`1 to add, 1 to destroy`). The second creates the bindings that SonarQube deleted with them. An integration that is
@@ -190,6 +193,8 @@ Rules for the refresh:
 
   Put their new IDs and keys in the adopt file of test ([Adopt files](../README.md#adopt-files)).
   The bootstrap does that: `MISE_ENV=test mise run bootstrap -- all --env test --adopt-only`. <!-- dev-only -->
+  Delete in test's SonarQube the webhooks and links that the data holds, or the projects have them twice.
+
   Then plan and apply test, twice as in step 4. The plan imports every permission template and profile and applies the rules and
   editor grants of the profiles again. When test is right, delete `~/test-before.tfstate`: it holds secrets.
 

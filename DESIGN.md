@@ -325,6 +325,7 @@ When the bootstrap does not read the attribute, add it to `BY_HAND` in `bootstra
 
 Use the variable in the resource of the module, and add the attribute to its table in the [README](README.md#platform-data-files). When the call in `main.tf` lacks it, the value of an application
 or portfolio is dropped without a message: plan once and look for it.
+A new run of the bootstrap writes these files without an attribute that it does not read. <!-- dev-only -->
 
 ### Update a version
 
@@ -334,7 +335,7 @@ or portfolio is dropped without a message: plan once and look for it.
 2. Write the version in `environments/<env>/terraform.tf` and run `tofu -chdir=environments/<env> init -backend=false -upgrade`, for every environment. Commit `.terraform.lock.hcl` too. The modules ask
    for a [minimum](https://opentofu.org/docs/language/providers/requirements/) and stay as they are, unless they need something new.
 3. Plan against test. It must show `No changes`. Until something is applied, the way back is the old version in both files.
-4. Change the version in the links of `README.md` and `DESIGN.md`.
+4. Change the version in the links of `README.md` and `DESIGN.md`, and in the first line of [Provider behaviour](#provider-behaviour).
 
 **A tool:** in `mise.toml` and in the `Dockerfile`.
 Then run `mise install`, and commit `mise.lock`. <!-- dev-only -->
@@ -344,16 +345,18 @@ Then run `mise install`, and commit `mise.lock`. <!-- dev-only -->
 For when one plan takes too long. The work is on the state: the modules are already apart, and an address does not change when the new root module uses the same module call.
 
 Do steps 2 to 5 in one go, and let nobody apply meanwhile: switch the workflow off, or merge nothing. An apply between them destroys the webhooks and links of every project, or creates
-everything a second time.
+everything a second time. With more than one environment, split all of them, and do steps 2 to 4 for each before the merge.
 
-1. On a branch, create the new root module `environments/<name>` with a backend of its own, and move the module calls and their `import` blocks into it. Both keep the calls that only
-   read data, `platform_data` and `projects_data`. Delete from `depends_on` what is no longer in the same root module.
-2. Save the state of the old root module, `tofu state pull > ~/before.tfstate`, and push the same file into the empty state of the new one, `tofu state push ~/before.tfstate`.
+1. On a branch, create the new root module `environments/<name>` with a backend and a `.mise.<name>.local.toml` of its own, and move the module calls that it takes over, with their `import`
+   blocks, into it. Both keep the calls that only read data, `platform_data` and `projects_data`. Delete from `depends_on` what is no longer in the same root module, and in both the locals
+   and variables that nothing uses any more. Add the folder to the matrix of CI. `scripts/check` must pass before you go on: CI runs it before it applies.
+2. Run `tofu init` in the new root module. Save the state of the old one, `tofu state pull > ~/before.tfstate`, and push the same file into the empty state of the new one,
+   `tofu state push ~/before.tfstate`.
 3. In each of the two, `tofu state rm` the modules that the other one has.
 4. Plan both from the branch: `No changes`. Nothing is imported, so webhooks, links and GitHub integrations move too.
-5. Merge, then delete `~/before.tfstate`: it holds secrets. The new folder needs its own `.mise.<name>.local.toml`, and a place in the matrix of CI.
+5. Merge, then delete `~/before.tfstate`: it holds secrets.
 
-`tests/test_environments.py` compares the folders of `environments/`, and has to learn about the second one. <!-- dev-only -->
+`tests/test_environments.py` and `tests/test_schema.py` compare the folders of `environments/`, and have to learn about the second one. <!-- dev-only -->
 Tried with the provider and a stand-in for SonarQube, not with a real one or a remote backend. Afterwards the order between the two root modules is the order in which you apply them.
 
 ## Provider behaviour
@@ -388,7 +391,7 @@ What the code and the guides rely on in `jdamata/sonarqube` 0.16.30, read in its
 | GitHub integration | An update expects status 200, SonarQube answers 204 | `alm_github.go`, `Update` | same |
 | GitHub integration | The secrets are not marked as sensitive | `alm_github.go`, schema | `sensitive = true` on the variables |
 | GitHub binding | Both flags are strings; `summary_comment_enabled` is `true` by default | `github_binding.go`, schema | `modules/project/main.tf` |
-| Permission template | `name`: new object, and the read searches by it; `default` is not read | `permissions_template.go` | `sonarqube_permission_template_default`; no rename guide |
+| Permission template | `name`: new object, and the read searches by it; `default` is not read | `permissions_template.go` | `sonarqube_permission_template_default`; [Rename or remove the default permission template](README.md#change-the-platform-data) |
 | Default template | Destroy makes `Default template` the default | `permission_template_default.go`, `Delete` | [What leaving the data means](README.md#what-leaving-the-data-means) |
 | Permissions | The create adds only, the read returns all; the read searches with the name of the group, which needs 3 characters | `permissions.go`, `Create`, `Read` | `permissions` of the project file |
 | Setting | One of `value`, `values`, `field_values`; API v1 | `setting.go`, schema | Validations in `modules/platform` |

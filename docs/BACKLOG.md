@@ -6,7 +6,6 @@ Open work only. IDs (`SQ-n`) are never reused. Legend and rules: the `backlog-fo
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| [SQ-220](#sq-220-write-down-why-the-repository-is-built-as-it-is-and-bring-every-doc-up-to-date) | Write down why the repository is built as it is, and bring every doc up to date | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![L](badges/size-l.svg) |
 | [SQ-126](#sq-126-state-encryption) | State encryption | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-98](#sq-98-integrate-the-branches-into-main-keep-the-testbed-on-experiment-retire-the-old-branches-history-kept) | Integrate the branches into main, keep the testbed on experiment, retire the old branches (history kept) | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | [SQ-221](#sq-221-a-group-name-of-two-characters-in-one-project-file-stops-every-plan) | A group name of two characters in one project file stops every plan | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
@@ -14,23 +13,6 @@ Open work only. IDs (`SQ-n`) are never reused. Legend and rules: the `backlog-fo
 Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`.
 
 ## Items
-
-### SQ-220 Write down why the repository is built as it is, and bring every doc up to date
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p1.svg" alt="P1"> <img src="badges/size-l.svg" alt="L"></div> |
-|---|---|
-| **What** | The reasons for the design are spread over `docs/DECISIONS.md` (956 lines, mostly about layouts that are gone), the section Explanation of `README.md` and comments. After SQ-201 to SQ-218 no one has compared the docs with the code as a whole. |
-| **Why** | The owner asked for one write-up of why each part is as it is, with a guide, and for docs that are complete, correct and lean. |
-| **Links** | `working: acda16cb, 2026-12-22T22:26Z` |
-| **Notes** | Owner, 2026-12-23: autonomous, with as many reasoning and verification subagents as needed, exact terminology and references, then commit and push. |
-| **Done when** | `DESIGN.md` gives the reason, the rejected option and the reference for each design choice and is checked against the code by an agent that did not write it; every guide was followed by one that did not know it; `scripts/check` and `scripts/test` pass. |
-| **Created** | 2026-12-23 |
-| **Type** | docs |
-
-#### Approach
-1. One agent per area compares the docs with the code and collects the reasons with their evidence; one checks the official references online.
-2. One writer, so that the text has one voice and one home per fact.
-3. Verification by agents that have only the files: facts, guides, terminology.
 
 ### SQ-126 State encryption
 

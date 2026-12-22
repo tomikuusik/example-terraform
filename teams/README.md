@@ -306,8 +306,10 @@ Remove the block after the apply: `scripts/check tofu-test` cannot run while it 
 
 **To remove the folder,** remove its call and its key in `environments/<env>/teams.tf` of every environment too. The project is forgotten and
 stays in SonarQube. Its own gate, links and webhooks are deleted, and the groups of its `sonarqube_permissions` lose every permission
-listed there, *Browse* included. To leave the permissions as they are, use `permissions` of `modules/project` instead: they are
-forgotten.
+listed there, *Browse* included. To leave the permissions as they are, first replace that resource by `permissions` in the call of
+`modules/project`, apply, and plan until it shows `No changes`: these are forgotten. A quality profile of its own stays and keeps the
+project, but its rules are switched back ([Retire or rename a quality profile](../README.md#retire-or-rename-a-quality-profile)): give the
+project another profile first.
 
 ### 7. Adopt what the instance already has
 
@@ -317,7 +319,7 @@ A gate, profile, template or project *of the data* that exists on the instance i
 What a project folder builds needs `import` blocks of its own, whatever the adopt file lists: the project as in
 [step 6](#6-a-project-in-a-project-folder), its gate with `to = module.payments_checkout.sonarqube_qualitygate.checkout` and
 `id = "Checkout"`. Delete its webhooks and links in SonarQube first, or the project has them twice.
-`mise run bootstrap -- all --env test --adopt-only` fills that file and writes no data. <!-- dev-only -->
+`mise run bootstrap -- all --env test --adopt-only` fills the adopt file and writes no data. <!-- dev-only -->
 
 ### 8. Check, plan and apply
 

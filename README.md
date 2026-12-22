@@ -101,8 +101,9 @@ A project that needs more than the attributes of a [project file](#project-file)
   `private`, its tags, webhooks and links are deleted, and the rest is forgotten and stays in SonarQube. Write into the file what must
   stay managed. An environment that does not manage the other team forgets the project and deletes its webhooks and
   links ([Bring teams to prod one at a time](environments/README.md#bring-teams-to-prod-one-at-a-time)).
-- **Stop managing its gate, a profile or its binding:** remove the attribute; when there is a team default for it, write `null`, for a
-  binding in both `alm` and `repo`. For one language, write `profiles` without it: a single language takes no `null`. The plan forgets it, and SonarQube keeps what it has ([What leaving the data means](#what-leaving-the-data-means)).
+- **Stop managing its gate, a profile or its binding:** remove the attribute. When there is a team default for it, write `null` instead; for a
+  binding, in both `alm` and `repo`. A single language takes no `null`: write `profiles` without it. The plan forgets it, and SonarQube
+  keeps what it has ([What leaving the data means](#what-leaving-the-data-means)).
 - **Change the key:** the provider renames it in SonarQube, and the project keeps its history. Do not rename it there yourself.
   The exception is an environment that does not manage the team yet ([`managed`](environments/README.md#bring-teams-to-prod-one-at-a-time)):
   the `moved` block below does nothing there, so rename the key in SonarQube (*Project Settings > Update Key*). Otherwise that
@@ -315,8 +316,9 @@ Edit the file, run `scripts/check`, and apply. What to expect:
 - **A rule taken out of `activate`** is switched off in that profile, also when the parent has it. To give it the severity and
   params of the parent again, write `{}` instead.
 - **A rule of `activate` that someone changes or switches off in the UI is not seen:** the plan shows `No changes`. Compare the profile in
-  SonarQube with the file. A rule of `deactivate` that is on again is seen, and the plan switches it off.
+  SonarQube with the file.
   A new run of the bootstrap shows the difference as a diff of the file ([Refresh the platform data](bootstrap/README.md#refresh-the-platform-data)). <!-- dev-only -->
+  A rule of `deactivate` that is on again is seen, and the plan switches it off.
 
 ### Retire or rename a quality profile
 
@@ -457,7 +459,7 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 ### Fix a plan that fails
 
 Run the `tofu` commands below with `-chdir=environments/<env>`, and save the state first: `tofu state pull > ~/before.tfstate`. Delete
-that file afterwards: it holds secrets.
+that file afterwards: it holds secrets. Write an address in single quotes: without them the shell removes its double quotes.
 
 | Error | Cause | Fix |
 |---|---|---|
@@ -678,10 +680,10 @@ Before you rely on CI:
 - **Limit who can push a branch:** the plan of a pull request runs the code of the branch with the admin token. A pull request from
   a fork gets no secrets of GitHub, so its plan fails.
 - **After a cancelled apply,** the state may be locked, and lack what was just created: GitHub ends the step after
-  10 seconds, which can be too short for `tofu` to finish. Make sure that no run is still applying. `scripts/plan <env>` then fails with
-  `workspace already locked (lock ID: "<organization>/<workspace>")`. Run
-  `tofu -chdir=environments/<env> force-unlock <organization>/<workspace>`, not with the `ID` under `Lock Info`, and read a
-  fresh plan before you apply. What it wants to create may exist already: see the next point.
+  10 seconds, which can be too short for `tofu` to finish. `scripts/plan <env>` then fails after five minutes with
+  `workspace already locked (lock ID: "<organization>/<workspace>")`. A run that is still applying gives the same message: make sure that
+  there is none. Then run `tofu -chdir=environments/<env> force-unlock <organization>/<workspace>`, not with the `ID` under
+  `Lock Info`, and read a fresh plan before you apply. What it wants to create may exist already: see the next point.
 - **When the backend refuses the state** at the end of an apply, OpenTofu leaves the state locked, and the last step of the run
   pushes the state once more. Unlock it as after a cancelled apply. When the push fails too, the next plan creates what exists
   already. Add it to the [adopt file](#adopt-files), and first delete the webhooks, links and GitHub integrations of that run in
@@ -708,8 +710,9 @@ A project with its gate, profiles, binding, permissions and new code definition,
 | A setting, a secured setting, the default new code definition | It is reset to SonarQube's default. |
 | A GitHub integration | It is deleted, and SonarQube deletes every binding to it. |
 
-What was forgotten and comes back to the data must be in the [adopt file](#adopt-files) first, also when OpenTofu created it: otherwise
-the apply fails.
+A project, an application, a portfolio or a quality profile that was forgotten and comes back to the data must be in the
+[adopt file](#adopt-files) first, also when OpenTofu created it: otherwise the apply fails. The gate, profiles, binding, permissions and
+new code definition of a project need no entry.
 
 ### What is not managed
 
@@ -751,8 +754,8 @@ the apply fails.
 - **Web API v2.** The provider uses API v1, which refuses four settings. `sonar.multi-quality-mode.enabled` fails the plan;
   `sonar.auth.github.apiUrl`, `sonar.auth.github.webUrl` and `sonar.auth.gitlab.url` fail the apply. Set them in SonarQube.
 - **Portfolios and applications.** Portfolios need Enterprise edition, applications Developer edition, or higher. One that lists
-  project keys needs those projects to exist in SonarQube, in the data or not.
-  Both are built after the projects of the data, but without an order to the project folders: apply a new project folder first.
+  project keys needs those projects to exist in SonarQube, in the data or not. Both are built after the projects of the data, but without
+  an order to the project folders: apply a new project folder first.
 - **Secrets in the state.** The state and a saved plan hold the secured settings and the GitHub secrets in plain text. Limit who can
   read the state backend.
 - **Secrets in logs.** The provider sends every value in the URL. When the connection breaks, or SonarQube or a proxy answers with a 5xx
