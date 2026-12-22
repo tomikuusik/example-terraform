@@ -1,7 +1,7 @@
 # bootstrap/
 
-`sonar-iac-bootstrap` reads an existing SonarQube instance and writes the data files that OpenTofu applies. It has
-three commands: one project, the platform, or all.
+`sonar-iac-bootstrap` reads an existing SonarQube instance and writes the data files that OpenTofu applies: everything,
+one kind, or the objects you name.
 
 - It sends GET requests only. Any other HTTP method is refused in code.
 - It reads GitHub only when you ask for it with `--github-org`.
@@ -12,7 +12,9 @@ three commands: one project, the platform, or all.
 | You want to | Read |
 |---|---|
 | Fill an empty repository from the test instance | [Tutorial: bootstrap the test instance](#tutorial-bootstrap-the-test-instance) |
-| Bring one project, or a team's projects, into the data | [Bootstrap one project](#bootstrap-one-project) |
+| Go in small steps, and try each in test before prod | [Go step by step](#go-step-by-step-platform-then-teams-test-before-prod) |
+| Bring one kind, or a few gates, profiles or projects into the data | [Bootstrap one kind or a few objects](#bootstrap-one-kind-or-a-few-objects) |
+| Take over what older code manages, with `moved` and `removed` blocks | [Take over the state of older code](#take-over-the-state-of-older-code) |
 | Let GitHub say which team owns a project | [Sort projects into teams with GitHub](#sort-projects-into-teams-with-github) |
 | Adopt a second environment that shares the data | [Initialise prod](../environments/README.md#initialise-prod) |
 | Try it on the throwaway testbed | [Bootstrap against the testbed](#bootstrap-against-the-testbed) |
@@ -95,24 +97,86 @@ Create the team folders ([Add a team folder](../README.md#add-a-team-folder)) an
 
 ## How-to guides
 
-### Bootstrap one project
+### Go step by step: platform, then teams, test before prod
+
+The tutorial does everything at once. To take smaller steps, bootstrap and apply a part, then the next. Do
+[Before you begin](#before-you-begin) first, and give the values of the secured settings in
+`TF_VAR_secured_setting_values`. Below Enterprise edition, write `portfolios = {}` in `main.tf` of each environment. After
+each step, plan and apply as in [Plan and apply](../environments/README.md#plan-and-apply), and commit.
+
+1. **The platform in test.** `mise run bootstrap -- platform --env test`, or one kind at a time:
+   `templates`, `gates`, `profiles`, `settings`.
+2. **The projects in test**, all with `projects --env test --team unowned`, sorted
+   [with GitHub](#sort-projects-into-teams-with-github), or a few at a time
+   ([Bootstrap one kind or a few objects](#bootstrap-one-kind-or-a-few-objects)).
+3. **Applications and portfolios in test**, when their projects are in: `applications`, `portfolios`. Skip this below the
+   editions that have them.
+4. **The platform in prod.** Follow [Initialise prod](../environments/README.md#initialise-prod) with `managed = []` in
+   `environments/prod/main.tf`: prod then has the platform and no project.
+5. **The teams in prod**, one or more at a time: add the team to `managed`
+   ([Bring teams to prod one at a time](../environments/README.md#bring-teams-to-prod-one-at-a-time)).
+
+A project needs its gate and profiles in `platform/`: `scripts/check teams` finds one that is missing. A profile needs its
+parent there: the bootstrap says so when you name a profile without it. Add the parent before you apply. Added later, it
+makes the plan apply the rules of the child again, which shows as `to destroy` and `to add`.
+
+### Bootstrap one kind or a few objects
+
+Every kind is a command: `gates`, `profiles`, `templates`, `settings`, `applications`, `portfolios`, `projects`. Without
+names it writes all of the kind and replaces its file. With names it adds or updates those and leaves the rest:
 
 ```bash
-mise run bootstrap -- project acme:billing --env test --team payments
+mise run bootstrap -- gates --env test
+mise run bootstrap -- gates "Strict" "Team gate" --env test
+mise run bootstrap -- profiles "java/Team Java" --env test
+mise run bootstrap -- projects acme:billing acme:shop --env test --team payments
 ```
 
-It writes the project's file into `teams/payments/data/generated/`, creates and registers the team folder when
-it is new, and adds the key to `environments/test/adopt.auto.tfvars.json`. A project that a team folder
-holds already is rewritten where it is; `--team` is then not needed. The gate and profiles it names must be in
-`platform/`: run `platform` first on an empty repository.
+A project's file goes into `teams/payments/data/generated/`, and its key into `environments/test/adopt.auto.tfvars.json`. A new
+team folder is created and registered. A project that a team folder holds already is rewritten where it is; `--team` is
+then not needed.
 
-To onboard an instance team by team and not all at once, loop over a list of keys:
+### Take over the state of older code
 
-```bash
-while read -r key; do
-  MISE_ENV=test mise run bootstrap -- project "$key" --env test --team payments
-done < payments-keys.txt
-```
+When older OpenTofu or Terraform code manages the instance already, its state has other addresses. A plan of this
+code would destroy the old resources. `moves` reads the plan and prints the blocks that prevent it:
+
+- `moved`, when this code builds the same object at another address;
+- `removed` with `destroy = false`, when it does not: OpenTofu forgets the object, and it stays in SonarQube.
+
+1. Stop the pipeline of the older code. Copy its state into the new, still empty backend, and keep the file as the backup.
+   It holds secrets: store it outside the repository.
+
+   ```bash
+   tofu state pull > ~/before.tfstate                                    # in the old root module
+   mise exec -- tofu -chdir=environments/test init
+   mise exec -- tofu -chdir=environments/test state push ~/before.tfstate
+   ```
+
+2. Bootstrap the data. Use the secrets of the old state for a GitHub integration: with other ones it is forgotten, and
+   the provider cannot import it. To go [step by step](#go-step-by-step-platform-then-teams-test-before-prod), do steps 3 to 5
+   for the first part. What the data does not have yet is forgotten then, and imported by a later part.
+3. Plan, but do not apply. The plan shows `to destroy`. Write the blocks from it:
+
+   ```bash
+   mise exec -- scripts/plan test
+   mise exec -- tofu -chdir=environments/test show -json plan.tfplan | mise run bootstrap -- moves >> environments/test/moves.tf
+   ```
+
+   The summary names each object that would still be destroyed. Either the code declares it and the data lacks it: add it to
+   the data, or accept the deletion. Or it is replaced, such as the rules of a profile whose parent was added.
+4. Plan again. It must show `0 to destroy`. Read also what it changes and forgets, then apply.
+5. Delete `moves.tf` and plan once more: `No changes`. Restore `.terraform.lock.hcl` if `git status` shows it. Remove the
+   old root module without a `destroy`.
+
+The plan counts objects and `moves` counts blocks, so one `removed` block can be several objects `to forget`. The rules of
+quality profiles are forgotten and applied again with the same values.
+
+Do the same for prod after test, with `prod` for `test` in every path and `MISE_ENV=prod` before every command. When the
+old code configured a provider that this code does not have, or an alias, keep that `provider` block until step 4 is applied.
+
+`moves` also helps when a project becomes [a folder of its own](../teams/README.md#6-a-project-that-uses-the-modules-directly),
+or when you rename a module call.
 
 ### Sort projects into teams with GitHub
 
@@ -193,6 +257,7 @@ or reseed the instance while someone else uses it.
    export TF_VAR_sonar_host=http://localhost:9110
    ```
 
+   A second environment, such as `environments/prod`, needs both files too.
 5. Follow the tutorial from step 1. Skip the commit.
 
 When you're done: `cd - && git worktree remove --force ../iac-live`.
@@ -215,9 +280,13 @@ The `import` blocks and the adopt file can stay: an import of an object that the
 ### Commands
 
 ```
-sonar-iac-bootstrap platform    --env ENV [--adopt-only]
-sonar-iac-bootstrap project KEY --env ENV [--team TEAM] [--github-org ORG]... [--adopt-only]
-sonar-iac-bootstrap all         --env ENV [--team TEAM] [--github-org ORG]... [--adopt-only]
+sonar-iac-bootstrap all                                --env ENV [--adopt-only] [--team TEAM] [--github-org ORG]...
+sonar-iac-bootstrap platform                           --env ENV [--adopt-only]
+sonar-iac-bootstrap gates|templates|... [NAME...]      --env ENV [--adopt-only]
+sonar-iac-bootstrap profiles [LANGUAGE/NAME...]        --env ENV [--adopt-only]
+sonar-iac-bootstrap settings                           --env ENV
+sonar-iac-bootstrap projects [KEY...]                  --env ENV [--adopt-only] [--team TEAM] [--github-org ORG]...
+sonar-iac-bootstrap moves < plan.json
 ```
 
 Run it from the repository root, as `mise run bootstrap -- …` or `uv run sonar-iac-bootstrap …`.
@@ -232,17 +301,19 @@ Run it from the repository root, as `mise run bootstrap -- …` or `uv run sonar
 | `GITHUB_API_URL` | Only for GitHub Enterprise Server: `https://<host>/api/v3`. Default `https://api.github.com`. It must be the URL that the GitHub integration in SonarQube has, or its bindings do not count. |
 | `--adopt-only` | Write the adopt file and no data file: for an environment that shares the data with the one already bootstrapped. |
 
-`all` is `platform`, then every project. Everything is read before anything is written, so a run that fails
+`all` is `platform` and `projects`; `platform` is every kind but the projects. `moves` reads the JSON of a plan and
+prints HCL: it needs no instance and writes no file. Everything is read before anything is written, so a run that fails
 while it reads leaves the files as they were.
 
 ### Files it writes
 
 | Command | Files |
 |---|---|
-| `platform` | `platform/generated/quality_gates.json`, `quality_profiles.json`, `permission_templates.json`, `settings.json`; `teams/generated/portfolios.json`, `applications.json`; every list of `environments/ENV/adopt.auto.tfvars.json` but `projects` |
-| `project KEY` | `teams/TEAM/data/generated/<key>.json`; one more key in the `projects` list of `environments/ENV/adopt.auto.tfvars.json` |
-| `all` | Both, with the `projects` list rewritten |
-| `project` and `all` with `--github-org` | `teams/generated/github.json`: `projects` (project key => `repository`, or `candidates`) and `repositories` (`<organization>/<repository>` => custom properties). Entries are added and updated; one goes when its project is bound to a repository that was not read. |
+| `gates`, `profiles`, `templates` | `platform/generated/quality_gates.json`, `quality_profiles.json`, `permission_templates.json`, and the list of the same name in `environments/ENV/adopt.auto.tfvars.json` |
+| `settings` | `platform/generated/settings.json` |
+| `applications`, `portfolios` | `teams/generated/applications.json`, `portfolios.json`, and their adopt lists |
+| `projects` | `teams/TEAM/data/generated/<key>.json` for each, and the adopt list `projects` |
+| `projects` and `all` with `--github-org` | `teams/generated/github.json`: `projects` (project key => `repository`, or `candidates`) and `repositories` (`<organization>/<repository>` => custom properties). Entries are added and updated; one goes when its project is bound to a repository that was not read. |
 | A new team | `teams/TEAM/data/` as a copy of `teams/_template/data`, and `teams/teams.tf` rewritten from the folder names |
 
 A project's file name is the key in lower case, with every character outside `a-z0-9._-` as `_`, cut at 200 characters;
@@ -250,7 +321,7 @@ a second key with the same file name gets `-2`. Only the `generated/` folders ar
 that a `custom.tf` holds is written again as a file. In the same team the `custom.tf` entry wins over it; in
 another team the plan refuses the key. The shapes are in [Project file](../README.md#project-file),
 [Platform data files](../README.md#platform-data-files) and [Adopt files](../README.md#adopt-files). The adopt
-files list everything of the instance, whether the data holds it or not. A file of a project that the instance no
+file lists everything of the instance, whether the data holds it or not; a command with names adds only those. A file of a project that the instance no
 longer has is never deleted.
 
 ### What it exports
@@ -278,6 +349,7 @@ longer has is never deleted.
 | `no GitHub repository` | With `--github-org`: no repository has the project's key, or the one it is bound to is not among the repositories read: another organization or integration, or renamed. | Add the organization with `--github-org`, or move the file to its team. |
 | `GitHub repository of the same name only` | The name fits, the organization does not. | Compare the properties of the `candidates` in `teams/generated/github.json`, then move the file. |
 | `GitHub repository without a usable service_id` | The property is missing or empty, has several values, or holds more than letters, digits and `-`. | Set it in GitHub and bootstrap the project again, or move the file. |
+| `quality profile whose parent must be in the data too` | A profile named without its parent. | Run `profiles` with the parent, before you apply. |
 | `sub-portfolios` | A portfolio inside a portfolio. | Manage it in the UI. |
 
 ### Troubleshooting
@@ -286,7 +358,9 @@ longer has is never deleted.
 |---|---|---|
 | `SONAR_HOST and SONAR_TOKEN must be set` | The shell has no mise environment. | Run through `mise run` or `mise exec --`. |
 | `N project(s) that do not exist or that the token cannot read, nothing written` | A misspelled key, or the token's user has no *Browse* on those projects. | Correct the key, or grant *Browse* through a group, and run again. |
+| `projects that the instance does not have, nothing written: …` | A misspelled key. | Correct it. |
+| `quality gates that the instance does not have, or that are built in, nothing written: …` | A misspelled name, or a built-in object, which is not in the data. | Correct the name. A profile is `<language>/<name>`. |
 | `N project(s) that no team folder holds …: pass --team TEAM` | Projects are new to the data. | Name their team. |
 | `GitHub answers 403` or `404 for the custom properties of ORG` | The name is misspelled, or the token cannot read the custom properties of that organization. | Correct the name, or give the token the organization permission *Custom properties* (read). |
 | `environments/ENV is missing` | The environment has no root modules yet, or you are not in the repository root. | [Initialise prod](../environments/README.md#initialise-prod), steps 1 and 2. |
-| The plan fails with `gate names a quality gate of …` | The project was bootstrapped before its gate or profile was in `platform/`. | Run `platform`, then the project again. |
+| The plan fails with `gate names a quality gate of …` | The project was bootstrapped before its gate or profile was in `platform/`. | Run `platform`, or `gates` and `profiles` with its name, then plan again. |

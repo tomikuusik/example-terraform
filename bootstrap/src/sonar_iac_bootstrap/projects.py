@@ -6,7 +6,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
-from sonar_iac_bootstrap.sonar import Json, Sonar
+from sonar_iac_bootstrap import github
+from sonar_iac_bootstrap.sonar import Json, Sonar, log
+from sonar_iac_bootstrap.write import Output
 
 Note = Callable[[str, str], None]
 WORKERS = 8
@@ -90,3 +92,23 @@ def project_file(raw: Json, teams: set[str], built_in_gates: set[str], note: Not
             if b.get("summaryCommentEnabled") is False:
                 data["summary_comment_enabled"] = False
     return data
+
+
+def run(api: Sonar, out: Output, keys: list[str], team: str | None, adopt_only: bool, repositories: dict[str, Json] | None) -> None:
+    """Without keys every project, and the adopt list is replaced; the named projects are added to it."""
+    listed = project_keys(api)
+    if missing := sorted(set(keys) - set(listed)):
+        raise SystemExit(f"projects that the instance does not have, nothing written: {', '.join(missing)}")
+    chosen = keys or listed
+    out.adopt("projects", sorted(chosen), add=bool(keys))
+    if adopt_only:
+        return
+    if team is None and (new := [key for key in chosen if key not in out.held]):
+        raise SystemExit(f"{len(new)} project(s) that no team folder holds, such as {new[0]}: pass --team TEAM")
+    log(f"reading {len(chosen)} project(s)")
+    raw = read_projects(api, chosen)
+    built_in = {g["name"] for g in api.get("qualitygates/list")["qualitygates"] if g.get("isBuiltIn")}
+    placed = github.place(out, {key: github.bound_to(found["binding"]) for key, found in raw.items()}, repositories) if repositories is not None else {}
+    teams = set(out.team_folders()) | set(placed.values()) | ({team} if team else set())
+    for key, found in raw.items():
+        out.put(out.place(key, placed.get(key, team)), project_file(found, teams, built_in, out.note), "projects")

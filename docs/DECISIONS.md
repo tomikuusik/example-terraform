@@ -2,6 +2,27 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-22: small steps, test before prod, blocks for an older state (SQ-204, owner)
+
+Asked for: generate each part on its own, bring it to test and then to prod, generate the `moved` and forget blocks, all
+leaner than on the branch `refactor`.
+
+| Decision | Why |
+|---|---|
+| Each kind is a command that takes names; `platform` and `all` are groups of them. `project KEY` became `projects [KEY...]`. | One grammar. Without names a file is replaced, with names it is added to. |
+| `settings` takes no names. | Its file is one object: settings, secured keys and the new code definition. |
+| An environment names the teams it manages (`managed` of `teams/`); `null` is every team. Rejected: the old `promote`, with team folders per environment, a catch-all of unmanaged projects and moved blocks. | One word in one file brings a team to prod. A project's address does not change, so nothing moves. |
+| The filter is in `teams/`, not in the root modules. It holds back an application or portfolio that lists a project of another team. | One rule for every environment. A list of all teams gives the same as `null`. |
+| An application and a portfolio are forgotten when they leave the data, no longer deleted. The visibility of a portfolio is set at creation only. | With `managed`, moving a listed project to another team deleted them in prod. The price: delete one in the UI. The provider replaces a portfolio to change its visibility, which fails while the old one is there. |
+| Test before prod for later changes is the run by hand of CI, not a second job. | It exists. The owner's matrix stays. |
+| `moves` is a filter, plan JSON in and HCL out. The old one had a rules file, markers in the target file, a report and import blocks. | The imports are there already (`imports.tf`), and a shell redirect writes the file. |
+| `moves` forgets by default what has no partner and is not declared. The old one stopped, unless `--forget-unmatched`. | Forgetting never deletes. What stays a deletion is listed. |
+| A project with settings of its own, a gate made with `copy_from` and an integration with other secrets are not moved but forgotten. | A move made the next apply reset every setting of the project, or replace the gate and the integration. Found by a review with the real provider and a fake API. |
+| The rules of quality profiles are not moved. | On the testbed a moved rule was replaced, because the `terraform_data` beside it is new: 12 to destroy. Forgotten and applied again: 0. |
+
+Tried on the testbed, 127 gates, 7 templates, 1 profile and 5 projects under other addresses, with a link and a gate that
+the code does not have: 151 to destroy without the blocks; with them 0 to destroy, 15 forgotten, and after the apply no changes.
+
 ## 2026-12-22: the bootstrap reads GitHub again (SQ-201, owner)
 
 This replaces one row of 2026-12-21 below: the match of projects to GitHub repositories went.

@@ -129,7 +129,7 @@ def test_only_a_binding_to_the_github_that_is_read_names_a_repository(binding: J
 
 
 def test_projects_without_a_team_are_listed_with_the_reason(tmp_path: Path) -> None:
-    out = Output(tmp_path)
+    out = Output(tmp_path, "test")
     held = tmp_path / "teams/alpha/data/generated/held.json"
     held.parent.mkdir(parents=True)
     held.write_text('{"key": "held"}')
@@ -144,7 +144,7 @@ def test_every_repository_is_kept_and_a_later_run_drops_only_what_a_new_binding_
     path = tmp_path / "teams/generated/github.json"
     path.parent.mkdir(parents=True)
     path.write_text('{"projects": {"old": {"repository": "a/b"}, "acme:billing": {"candidates": ["a/b"]}, "moved": {"repository": "a/b"}}, "repositories": {"a/b": {"x": "1"}, "other/pay": {"service_id": "6", "y": "2"}}}')
-    out = Output(tmp_path)
+    out = Output(tmp_path, "test")
     github.place(out, {"acme:billing": None, "old": None, "moved": "17 of gitlab"}, REPOSITORIES)
     assert out.files[path] == {"projects": {"acme:billing": {"repository": "Acme/Billing"}, "old": {"repository": "a/b"}},
                                "repositories": REPOSITORIES | {"a/b": {"x": "1"}}}

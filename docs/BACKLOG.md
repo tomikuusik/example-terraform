@@ -42,9 +42,15 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| [SQ-205](#sq-205-a-misspelled-attribute-in-the-platform-data-passes-every-check-and-a-gate-can-lose-its-conditions) | A misspelled attribute in the platform data passes every check, and a gate can lose its conditions | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-202](#sq-202-the-readme-does-not-say-what-the-example-ci-needs-before-it-is-safe-on-a-real-repository) | The README does not say what the example CI needs before it is safe on a real repository | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| [SQ-206](#sq-206-documented-edits-of-environmentstestmaintf-break-its-own-test) | Documented edits of environments/test/main.tf break its own test | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| [SQ-207](#sq-207-nothing-compares-the-module-calls-of-two-environments-nor-a-teams-loader-with-the-template) | Nothing compares the module calls of two environments, nor a team's loader with the template | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| [SQ-208](#sq-208-the-ci-summary-counts-a-harmless-forget-and-create-as-a-replacement) | The CI summary counts a harmless forget and create as a replacement | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| [SQ-209](#sq-209-the-export-drops-the-impacts-and-the-priority-of-a-rule-without-a-word) | The export drops the impacts and the priority of a rule without a word | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-203](#sq-203-scriptsplan-keeps-the-older-saved-plan-when-it-stops-before-opentofu-starts) | `scripts/plan` keeps the older saved plan when it stops before OpenTofu starts | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
+| [SQ-210](#sq-210-the-bootstrap-ends-in-a-traceback-for-a-wrong-token-or-a-broken-data-file) | The bootstrap ends in a traceback for a wrong token or a broken data file | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -56,6 +62,21 @@ Rules:
 Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`: WS-179 (what only an Enterprise instance with a GitHub integration can show).
 
 ## Items
+
+### SQ-205 A misspelled attribute in the platform data passes every check, and a gate can lose its conditions
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p1.svg" alt="P1"> <img src="badges/size-m.svg" alt="M"></div> |
+|---|---|
+| **What** | The data of `platform/`, `teams/generated/portfolios.json` and `applications.json` is typed only by the variables of `modules/`, which drop an unknown attribute without an error. With `condition` for `conditions`, `is_defualt`, `actvate` or a misspelled `parent`, `scripts/check` is ok and the plan builds a gate without conditions. |
+| **Why** | One gate serves many projects, so such a typo weakens all of them unseen. A project file is checked: `teams/_schema` compares the typed value with the raw one. Found on 2026-12-22 by an independent review, with a mock provider. |
+| **Notes** | `op = "EQ"` and an unknown permission are refused only by a plan of the root module, which needs the backend and a token. |
+| **Done when** | `scripts/check teams` refuses an unknown attribute of a gate, profile, template, portfolio and application, and a `parent` that the data lacks and no list of built-in profiles names, each with a case in `tests/test_data.py`. |
+| **Created** | 2026-12-22 |
+| **Type** | bug |
+
+#### Approach
+
+Give the platform data the check that `teams/_schema/variables.tf` has for projects (`raw` against the typed value), in the provider-free plan of `teams/`, which reads `platform/` already.
 
 ### SQ-192 A rule taken out of `deactivate` is switched on when the parent does not have it
 
@@ -83,6 +104,50 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 - 2026-12-22 agent: edited what
 - 2026-12-22 agent: edited done-when
 
+### SQ-206 Documented edits of environments/test/main.tf break its own test
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | `environments/test/tests/test.tftest.hcl` compares with the exact values of today. One more setting override (`environments/README.md`, Override a value in one environment) fails its list of settings, and a GitHub integration (`README.md`, Manage a GitHub integration) fails for want of `github_secrets`. |
+| **Why** | Whoever follows a guide gets a red `scripts/check`. The case of `portfolios = {}` was fixed with SQ-204. |
+| **Notes** | Found on 2026-12-22 by an independent review, which made the edits. |
+| **Done when** | With one more override and one integration in a copy of `environments/test/main.tf`, `scripts/check tofu-test` passes, shown by a test. |
+| **Created** | 2026-12-22 |
+| **Type** | bug |
+
+### SQ-207 Nothing compares the module calls of two environments, nor a team's loader with the template
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | `tests/test_environments.py` compares five files of each root module, not `main.tf`. In a copied `prod` without `depends_on` of `module.project`, every test passed. Likewise a `teams/<team>/data/outputs.tf` that skips the schema module passes every check. |
+| **Why** | Without the `depends_on`, a project can be applied before its gate exists. Without the schema, a team's data is not checked at all. |
+| **Notes** | A shared `modules/instance` for the wiring and one loader for all teams would remove the copies. Both change the layout of the architecture brief (WS-177) and the `custom.tf` way, so they need the owner; the tests do not. |
+| **Done when** | `tests/test_environments.py` fails when a module call of `main.tf` differs between environments apart from `managed`, and `tests/test_layout.py` or a new test fails when a team's `outputs.tf` differs from `teams/_template/data/outputs.tf`. |
+| **Created** | 2026-12-22 |
+| **Type** | bug |
+
+### SQ-208 The CI summary counts a harmless forget and create as a replacement
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-xs.svg" alt="XS"></div> |
+|---|---|
+| **What** | `.github/scripts/summary` calls every change with two actions `replace`. A changed gate, profile or binding of a project has the actions `forget` and `create`, because those resources have `destroy = false`. |
+| **Why** | People approve from that table. A new gate for 100 projects reads as 100 replacements, and a real one is lost among them. |
+| **Notes** | — |
+| **Done when** | `tests/test_scripts.py` shows `["forget", "create"]` as `forget` and `create`, and `["delete", "create"]` as `replace`. |
+| **Created** | 2026-12-22 |
+| **Type** | bug |
+
+### SQ-209 The export drops the impacts and the priority of a rule without a word
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | `rules/search` returns `impacts` and `prioritizedRule` for each activation (seen on 26.11), and `bootstrap/src/sonar_iac_bootstrap/profiles.py` reads only the severity and the params. `sonarqube_qualityprofile_activate_rule` 0.16.30 has no attribute for either. |
+| **Why** | In the multi-quality mode the impacts decide the severity of an issue. Where the profile overrides them, the data does not hold what SonarQube does, and an apply that activates the rule again may reset it. |
+| **Notes** | Found by an independent review on 2026-12-22 and seen on the testbed. Not measured: how many activations override the impacts while their severity is the default, and what an apply does to them. |
+| **Done when** | An activation whose impacts or priority the data cannot hold is listed under `Left as is`, with a case in `bootstrap/tests/test_profiles.py`. |
+| **Created** | 2026-12-22 |
+| **Type** | bug |
+
 ### SQ-203 `scripts/plan` keeps the older saved plan when it stops before OpenTofu starts
 
 | Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p3.svg" alt="P3"> <img src="badges/size-xs.svg" alt="XS"></div> |
@@ -91,6 +156,17 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Why** | `scripts/apply test` then goes on with the older plan (reproduced with a stub `tofu` on 2026-12-22). OpenTofu refuses it only when the state has changed since. |
 | **Notes** | — |
 | **Done when** | `test_plan_and_apply_refuse_before_tofu_runs` in `tests/test_scripts.py` also shows that `scripts/plan test` without a token leaves no `plan.tfplan`. |
+| **Created** | 2026-12-22 |
+| **Type** | bug |
+
+### SQ-210 The bootstrap ends in a traceback for a wrong token or a broken data file
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p3.svg" alt="P3"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | An HTTP error such as 401 leaves `cli.main` as a raw `requests.HTTPError`, and an invalid JSON file in `platform/generated/`, `teams/` or `github.json` as a `JSONDecodeError` that does not name the file. |
+| **Why** | A wrong or expired token is the likeliest first mistake, and the traceback hides the one line that matters. |
+| **Notes** | Nothing is written in either case. |
+| **Done when** | `bootstrap/tests/test_cli.py` shows one line with the status and the path for a 401, and the file name for invalid JSON, each with exit code 1. |
 | **Created** | 2026-12-22 |
 | **Type** | bug |
 

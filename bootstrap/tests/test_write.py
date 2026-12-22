@@ -13,7 +13,7 @@ def tree(root: Path, teams: list[str]) -> Output:
     for team in teams:
         (root / "teams" / team / "data" / "generated").mkdir(parents=True)
         (root / "teams" / team / "data" / "outputs.tf").write_text("")
-    return Output(root)
+    return Output(root, "test")
 
 
 def test_slug_replaces_every_character_outside_the_set() -> None:
@@ -60,8 +60,8 @@ def test_bad_team_names(name: str) -> None:
 
 def test_teams_tf_is_in_tofu_fmt_style() -> None:
     assert teams_tf(["alpha", "beta-team"]) == (
-        'module "alpha" {\n  source = "./alpha/data"\n}\n\nmodule "beta-team" {\n  source = "./beta-team/data"\n}\n\n'
-        "locals {\n  teams = {\n    alpha     = module.alpha.projects\n    beta-team = module.beta-team.projects\n  }\n}\n")
+        'module "alpha" {\n  source = "./alpha/data"\n}\n\nmodule "beta_team" {\n  source = "./beta-team/data"\n}\n\n'
+        "locals {\n  teams = {\n    alpha     = module.alpha.projects\n    beta-team = module.beta_team.projects\n  }\n}\n")
     assert teams_tf([]) == "locals {\n  teams = {}\n}\n"
 
 
@@ -75,10 +75,12 @@ def test_flush_copies_the_template_and_registers_the_team(tmp_path: Path) -> Non
     assert path.read_text().endswith("}\n")
 
 
-def test_adopt_keeps_what_the_file_and_the_run_already_hold(tmp_path: Path) -> None:
+def test_adopt_replaces_a_list_or_adds_to_it_and_keeps_the_others(tmp_path: Path) -> None:
     out = tree(tmp_path, [])
-    file = tmp_path / "adopt.json"
-    file.write_text('{"adopt": {"projects": ["a"], "applications": ["x"]}}')
-    assert out.adopt(file) == {"projects": ["a"], "applications": ["x"]}
-    out.adopt(file, applications=["y"])
-    assert out.adopt(file) == {"projects": ["a"], "applications": ["y"]}
+    out.adopt_file.parent.mkdir(parents=True)
+    out.adopt_file.write_text('{"adopt": {"projects": ["b"], "applications": ["x"], "quality_profiles": {"java/A": "1"}}}')
+    out.adopt("projects", ["a", "b"], add=True)
+    out.adopt("quality_profiles", {"java/B": "2"}, add=True)
+    out.adopt("quality_gates", ["G"], add=True)
+    out.adopt("applications", ["y"], add=False)
+    assert out.files[out.adopt_file] == {"adopt": {"projects": ["a", "b"], "applications": ["y"], "quality_profiles": {"java/A": "1", "java/B": "2"}, "quality_gates": ["G"]}}

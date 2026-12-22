@@ -1,6 +1,7 @@
 """The quality profiles with their rules, each relative to its parent."""
 
 from sonar_iac_bootstrap.sonar import Json, Sonar
+from sonar_iac_bootstrap.write import Output
 
 SEARCH_WINDOW = 10_000
 
@@ -64,15 +65,22 @@ def rule_changes(own: Json, parent: Json) -> Json:
     return changes
 
 
-def quality_profiles(api: Sonar) -> Json:
-    """Language => name => profile, for every profile that is not built in. The rules of a built-in parent are read
-    too: what a child deactivates shows only against its parent."""
-    profiles = api.get("qualityprofiles/search")["profiles"]
-    by_key = {p["key"]: p for p in profiles}
-    custom = [p for p in profiles if not p["isBuiltIn"]]
-    rules = {key: active_rules(api, by_key[key]) for key in {p["key"] for p in custom} | {p["parentKey"] for p in custom if p.get("parentKey")}}
+def find_quality_profiles(api: Sonar) -> Json:
+    """<language>/<name> => profile, with its parent as the instance lists it."""
+    listed = {p["key"]: p for p in api.get("qualityprofiles/search")["profiles"]}
+    return {f"{p['language']}/{p['name']}": p | {"parent": listed.get(p.get("parentKey", ""))} for p in listed.values() if not p["isBuiltIn"]}
+
+
+def quality_profiles(api: Sonar, out: Output, found: Json) -> Json:
+    """Language => name => profile. The rules of every parent are read too, built in or not: what a child deactivates
+    shows only against its parent."""
+    needed = {p["key"]: p for profile in found.values() for p in (profile, profile["parent"]) if p}
+    rules = {key: active_rules(api, p) for key, p in needed.items()}
     result: Json = {}
-    for p in custom:
+    for name, p in found.items():
+        parent = p["parent"]
+        if parent and not parent["isBuiltIn"] and f"{parent['language']}/{parent['name']}" not in found:
+            out.note("quality profile whose parent must be in the data too", f"{name}: {parent['language']}/{parent['name']}")
         entry: Json = {"is_default": bool(p["isDefault"])}
         if p.get("parentName"):
             entry["parent"] = p["parentName"]

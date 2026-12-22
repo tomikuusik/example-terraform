@@ -1,8 +1,5 @@
-"""The platform data: gates, permission templates, settings, portfolios and applications, and what the root module adopts."""
+"""The quality gates, permission templates and settings."""
 
-from pathlib import Path
-
-from sonar_iac_bootstrap.profiles import quality_profiles
 from sonar_iac_bootstrap.sonar import Json, Sonar
 from sonar_iac_bootstrap.write import Output
 
@@ -13,30 +10,36 @@ PER_ENVIRONMENT = "sonar.auth."
 SETTING_FIELDS = {"value": "value", "values": "values", "fieldValues": "field_values"}
 
 
-def quality_gates(api: Sonar) -> Json:
+def find_quality_gates(api: Sonar) -> Json:
+    return {g["name"]: g for g in api.get("qualitygates/list")["qualitygates"] if not g.get("isBuiltIn")}
+
+
+def quality_gates(api: Sonar, out: Output, found: Json) -> Json:
     gates: Json = {}
-    for gate in api.get("qualitygates/list")["qualitygates"]:
-        if gate.get("isBuiltIn"):
-            continue
+    for name, gate in found.items():
         entry: Json = {"is_default": bool(gate.get("isDefault"))}
-        conditions = api.get("qualitygates/show", name=gate["name"]).get("conditions", [])
+        conditions = api.get("qualitygates/show", name=name).get("conditions", [])
         if conditions:
             entry["conditions"] = {c["metric"]: {"op": c["op"], "threshold": c["error"]} for c in conditions}
-        gates[gate["name"]] = entry
+        gates[name] = entry
     return gates
 
 
-def permission_templates(api: Sonar, out: Output) -> Json:
-    found = api.get("permissions/search_templates")
-    default = next((d["templateId"] for d in found.get("defaultTemplates", []) if d["qualifier"] == "TRK"), None)
+def find_permission_templates(api: Sonar) -> Json:
+    listed = api.get("permissions/search_templates")
+    defaults = {d["templateId"] for d in listed.get("defaultTemplates", []) if d["qualifier"] == "TRK"}
+    return {t["name"]: t | {"default": t["id"] in defaults} for t in listed["permissionTemplates"]}
+
+
+def permission_templates(api: Sonar, out: Output, found: Json) -> Json:
     templates: Json = {}
-    for t in found["permissionTemplates"]:
+    for t in found.values():
         entry: Json = {}
         if t.get("description"):
             entry["description"] = t["description"]
         if t.get("projectKeyPattern"):
             entry["project_key_pattern"] = t["projectKeyPattern"]
-        if t["id"] == default:
+        if t["default"]:
             entry["default"] = True
         groups = {}
         for g in api.pages("permissions/template_groups", "groups", ps=100, templateId=t["id"]):
@@ -76,68 +79,3 @@ def settings(api: Sonar, out: Output) -> Json:
     period = api.get_or_none("new_code_periods/show")
     return {"settings": result, "secured_settings": sorted(secured),
             "new_code_period": {k: period[k] for k in ("type", "value") if period.get(k)} if period else None}
-
-
-def view_keys(api: Sonar, qualifier: str) -> list[str]:
-    """The keys of every portfolio (VW) or application (APP); none on an edition without them."""
-    if api.get_or_none("components/search", qualifiers=qualifier, ps=1) is None:
-        return []
-    return sorted(c["key"] for c in api.pages("components/search", "components", qualifiers=qualifier))
-
-
-def portfolios(api: Sonar, out: Output) -> Json:
-    """Every portfolio but the team-<team> ones: teams/ derives those from the team folders."""
-    derived = {f"team-{team}" for team in out.team_folders()}
-    result: Json = {}
-    for key in view_keys(api, "VW"):
-        if key in derived:
-            continue
-        v = api.get("views/show", key=key)
-        entry: Json = {"name": v["name"], "description": v.get("desc") or v.get("description") or "",
-                       "visibility": v.get("visibility", "private"), "selection_mode": v.get("selectionMode", "NONE")}
-        subs = v.get("subViews") or []
-        optional = {"regexp": v.get("regexp"), "tags": v.get("tags"),
-                    "projects": sorted(p if isinstance(p, str) else p.get("projectKey", p.get("key")) for p in v.get("selectedProjects") or []),
-                    "applications": sorted(s.get("originalKey") or s["key"] for s in subs if s.get("qualifier") == "APP")}
-        entry |= {name: value for name, value in optional.items() if value}
-        for s in subs:
-            if s.get("qualifier") != "APP":
-                out.note("sub-portfolios", f"{key}: {s.get('name') or s['key']}")
-        result[key] = entry
-    return result
-
-
-def applications(api: Sonar) -> Json:
-    result: Json = {}
-    for key in view_keys(api, "APP"):
-        a = api.get("applications/show", application=key)["application"]
-        result[key] = {"name": a["name"], "description": a.get("description", ""), "visibility": a.get("visibility", "private"),
-                       "tags": a.get("tags", []), "projects": sorted(p["key"] for p in a.get("projects", []))}
-    return result
-
-
-def adopt(api: Sonar) -> Json:
-    """What exists on the instance besides its projects, as the lists of the adopt file."""
-    found = api.get("qualityprofiles/search")["profiles"]
-    return {
-        "quality_gates": sorted(g["name"] for g in api.get("qualitygates/list")["qualitygates"] if not g.get("isBuiltIn")),
-        "permission_templates": {t["name"]: t["id"] for t in api.get("permissions/search_templates")["permissionTemplates"]},
-        "quality_profiles": {f"{p['language']}/{p['name']}": p["key"] for p in found if not p["isBuiltIn"]},
-        "applications": view_keys(api, "APP"),
-        "portfolios": view_keys(api, "VW"),
-    }
-
-
-def run(api: Sonar, out: Output, env_dir: Path, adopt_only: bool) -> None:
-    out.adopt(env_dir / "adopt.auto.tfvars.json", **adopt(api))
-    if adopt_only:
-        return
-    generated = out.root / "platform" / "generated"
-    gates, profiles, templates = quality_gates(api), quality_profiles(api), permission_templates(api, out)
-    values, views, apps_data = settings(api, out), portfolios(api, out), applications(api)
-    out.put(generated / "quality_gates.json", gates, "quality gates", len(gates))
-    out.put(generated / "quality_profiles.json", profiles, "quality profiles", sum(map(len, profiles.values())))
-    out.put(generated / "permission_templates.json", templates, "permission templates", len(templates))
-    out.put(generated / "settings.json", values, "settings", len(values["settings"]))
-    out.put(out.teams_dir / "generated" / "portfolios.json", views, "portfolios", len(views))
-    out.put(out.teams_dir / "generated" / "applications.json", apps_data, "applications", len(apps_data))

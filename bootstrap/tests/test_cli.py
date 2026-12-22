@@ -57,7 +57,7 @@ def test_one_project_keeps_the_rest_of_the_adopt_file(repo: Path, monkeypatch: p
     use(monkeypatch, instance())
     path = repo / "environments/test/adopt.auto.tfvars.json"
     path.write_text('{"adopt": {"projects": ["old"], "applications": ["app"]}}')
-    assert cli.main(["project", "acme:ledger", "--env", "test", "--team", "alpha"]) == 0
+    assert cli.main(["projects", "acme:ledger", "--env", "test", "--team", "alpha"]) == 0
     assert adopt(repo) == {"projects": ["acme:ledger", "old"], "applications": ["app"]}
     assert [f.name for f in (repo / "teams/alpha/data/generated").glob("*.json")] == ["acme_ledger.json"]
     assert (repo / "platform/generated/quality_gates.json").read_text() == "{}\n"
@@ -151,8 +151,8 @@ def test_a_held_project_keeps_a_tag_that_only_github_names(repo: Path, monkeypat
     use(monkeypatch, instance())
     monkeypatch.setitem(PROJECTS, "acme:ledger", PROJECTS["acme:ledger"] | {"tags": ["team-s7"]})
     monkeypatch.setattr(github, "read_repositories", lambda orgs: {"acme/ledger": {"service_id": "7"}})
-    assert cli.main(["project", "acme:ledger", "--env", "test", "--team", "alpha"]) == 0
-    assert cli.main(["project", "acme:ledger", "--env", "test", "--github-org", "acme"]) == 0
+    assert cli.main(["projects", "acme:ledger", "--env", "test", "--team", "alpha"]) == 0
+    assert cli.main(["projects", "acme:ledger", "--env", "test", "--github-org", "acme"]) == 0
     assert json.loads((repo / "teams/alpha/data/generated/acme_ledger.json").read_text())["tags"] == ["team-s7"]
 
 
@@ -169,6 +169,36 @@ def test_one_project_goes_to_the_team_that_github_names(repo: Path, monkeypatch:
     use(monkeypatch, instance())
     monkeypatch.setitem(PROJECTS, "acme:billing", PROJECTS["acme:billing"] | {"tags": ["java", "team-s42"]})
     monkeypatch.setattr(github, "read_repositories", lambda orgs: {"acme/billing": {"service_id": "42"}})
-    assert cli.main(["project", "acme:billing", "--env", "test", "--team", "unowned", "--github-org", "acme"]) == 0
+    assert cli.main(["projects", "acme:billing", "--env", "test", "--team", "unowned", "--github-org", "acme"]) == 0
     written = json.loads((repo / "teams/s42/data/generated/acme_billing.json").read_text())
     assert written["tags"] == ["java"], "teams/ adds the tag of the project's own folder"
+
+
+@pytest.mark.parametrize(("command", "files"), [
+    ("gates", {"platform/generated/quality_gates.json"}),
+    ("settings", {"platform/generated/settings.json"}),
+    ("platform", {f"platform/generated/{name}.json" for name in ("quality_gates", "quality_profiles", "permission_templates", "settings")}),
+])
+def test_a_command_writes_its_own_files_only(repo: Path, monkeypatch: pytest.MonkeyPatch, command: str, files: set[str]) -> None:
+    use(monkeypatch, instance())
+    assert cli.main([command, "--env", "test"]) == 0
+    assert {str(p.relative_to(repo)) for folder in ("platform", "teams") for p in (repo / folder).glob("generated/*.json") if p.read_text() != "{}\n"} == files
+
+
+def test_every_command_has_its_help(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    text = capsys.readouterr().out
+    assert all(f"    {name} " in text for name in ("all", "platform", "gates", "profiles", "templates", "applications", "portfolios", "settings", "projects", "moves"))
+
+
+def test_a_misspelled_project_is_named_before_a_team_is_asked_for(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use(monkeypatch, instance())
+    for option in ([], ["--adopt-only"]):
+        with pytest.raises(SystemExit, match="does not have, nothing written: acme:biling$"):
+            cli.main(["projects", "acme:biling", "--env", "test", *option])
+
+
+def test_settings_have_nothing_to_adopt(repo: Path) -> None:
+    with pytest.raises(SystemExit):
+        cli.main(["settings", "--env", "test", "--adopt-only"])

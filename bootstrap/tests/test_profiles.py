@@ -1,11 +1,19 @@
+from pathlib import Path
+
 import pytest
 
-from bootstrap.tests.fakes import instance
+from bootstrap.tests.fakes import FakeApi, instance
 from sonar_iac_bootstrap import profiles
+from sonar_iac_bootstrap.sonar import Json
+from sonar_iac_bootstrap.write import Output
+
+
+def read(api: FakeApi) -> Json:
+    return profiles.quality_profiles(api, Output(Path(), "test"), profiles.find_quality_profiles(api))
 
 
 def test_a_profile_holds_what_differs_from_its_parent() -> None:
-    assert profiles.quality_profiles(instance()) == {"java": {"Team Java": {
+    assert read(instance()) == {"java": {"Team Java": {
         "is_default": False, "parent": "Sonar way", "editors": {"groups": ["g"]},
         "activate": {"java:S100": {"severity": "MAJOR", "params": {"format": "x"}}},
         "deactivate": ["java:S101"]}}}
@@ -15,7 +23,7 @@ def test_a_rule_without_an_activation_stops_the_run() -> None:
     api = instance()
     api.routes["rules/show"] = {"actives": []}
     with pytest.raises(SystemExit, match="refusing to drop"):
-        profiles.quality_profiles(api)
+        read(api)
 
 
 def rule(severity: str, inherit: str = "NONE", default: str = "MINOR", **params: str) -> dict[str, object]:
@@ -33,3 +41,16 @@ def test_an_override_back_to_the_default_is_written_when_the_parent_differs() ->
     own = {"java:S1": rule("MINOR", "OVERRIDES", max="3")}
     parent = {"java:S1": rule("BLOCKER", max="9")}
     assert profiles.rule_changes(own, parent) == {"activate": {"java:S1": {"severity": "MINOR", "params": {"max": "3"}}}}
+
+
+def test_a_profile_without_its_parent_is_reported() -> None:
+    """Without the parent in the data, a later import of it applies the rules of the child again."""
+    api, out = instance(), Output(Path(), "test")
+    api.routes["qualityprofiles/search"] = {"profiles": [
+        {"key": "p-way", "name": "Base", "language": "java", "isBuiltIn": False, "isDefault": True},
+        {"key": "p-team", "name": "Team Java", "language": "java", "isBuiltIn": False, "isDefault": False, "parentKey": "p-way", "parentName": "Base"}]}
+    found = profiles.find_quality_profiles(api)
+    profiles.quality_profiles(api, out, found)
+    assert out.left == {}
+    profiles.quality_profiles(api, out, {"java/Team Java": found["java/Team Java"]})
+    assert out.left == {"quality profile whose parent must be in the data too": ["java/Team Java: java/Base"]}
