@@ -2,6 +2,23 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-22: a review against the reference of OpenTofu and the provider (SQ-218, owner)
+
+Three agents compared the code with the documentation; each proposal below was tried before the owner chose.
+
+| Decision | Why |
+|---|---|
+| A quality profile ignores a new name, and `prevent_destroy` is gone. | `destroy = false` turns a replacement into forget and create. Tried: a profile renamed in SonarQube was forgotten and a second one created. |
+| `moved` for a changed project key and a renamed profile. | Tried with the root module on the testbed: the project keeps its settings, no rule is applied again. The grants of editors still need `state rm`: the provider reads them by the old name. |
+| `enabled` in place of `count`. | OpenTofu's own form for an optional resource. It moves the state from `[0]` by itself, and forgets with `destroy = false`. |
+| `teams/` compares the attributes; the variable `raw` of `teams/_schema` is gone. | A variable of type `any` must not be read into, says the reference. It also let TFLint's check for unused declarations come back. |
+| CI pushes a state that the backend refused, and never writes the lock file. | Tried: OpenTofu leaves `errored.tfstate`, which went with the job. Without an entry in the lock file, it picked a version by itself. |
+| Rejected: `reset` on a rule written as `{}`. | Tried: a rule that is off stays off. |
+| Rejected: `moved` for a profile whose depth changes. | Tried: `Error: Cycle`. Without it, six changes of depth were right. |
+| Rejected: a `check` that reads the active rules. | It finds a rule that was switched off, but no plan is empty any more. |
+| Rejected: `data.sonarqube_project` for a misspelled key. | Tried: no error. |
+| Owner, not now: a daily plan, plans without a lock, import IDs from data sources. | The last one would also adopt what only has the same name. |
+
 ## 2026-12-22: gates of a project folder, and no more guardrails (SQ-215 to SQ-217, owner)
 
 | Decision | Why |
@@ -28,8 +45,8 @@ Four additions to the data, in place of code in a project folder: one webhook to
 
 | Decision | Why |
 |---|---|
-| Owner: `prevent_destroy` and `destroy = false` of `modules/project` are enough. Removed: a check in `scripts/apply` that refused a plan which deletes a project. | Less code of our own. What stays open: a team that builds a project without the module. The guide says not to. |
-| A project needs `prevent_destroy = true` and `destroy = false`, as in `modules/project`. | Tried: the first stops a replacement, but goes with the code: when the folder was removed, the project was deleted. With the second it is only forgotten. |
+| Owner: the lifecycle settings of `modules/project` are enough. Removed: a check in `scripts/apply` that refused a plan which deletes a project. | Less code of our own. What stays open: a team that builds a project without the module. The guide says not to. |
+| A project needs `destroy = false` and `ignore_changes = [name]`, as in `modules/project`. Corrected by SQ-218: `prevent_destroy` has no effect next to `destroy = false`. | Tried: with `prevent_destroy` alone, the project was deleted when its folder was removed. With `destroy = false` it is only forgotten. |
 | The settings of a project are not offered. | Taking one away resets every setting of the project. |
 
 ## 2026-12-22: lean fixes for the review findings (SQ-202, SQ-203, SQ-205 to SQ-210, owner)

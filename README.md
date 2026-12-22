@@ -580,7 +580,11 @@ Before you rely on CI:
 - **Protect `main`** with a ruleset that requires a reviewed pull request. CI applies every push to `main`, also a direct one.
 - **Limit who can push a branch:** the plan of a pull request uses the admin token ([Ownership](#ownership)).
 - **After a cancelled apply,** expect a locked state that can lack what was just created: GitHub ends the step after
-  10 seconds. Run `tofu force-unlock`, then read a fresh plan before you apply.
+  10 seconds. Make sure that no run is still applying. `scripts/plan <env>` then fails with the ID of the lock: run
+  `tofu -chdir=environments/<env> force-unlock <ID>`, and read a fresh plan before you apply.
+- **When the backend refuses the state** at the end of an apply, the last step of the run pushes it once more. When that fails
+  too, the next plan creates what exists already: add it to the [adopt file](#adopt-files).
+- **A new provider or version** needs its entry in `.terraform.lock.hcl` in the same change: CI does not write that file.
 
 ### Limits
 

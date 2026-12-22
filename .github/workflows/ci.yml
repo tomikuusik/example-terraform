@@ -28,6 +28,8 @@ jobs:
   tofu:
     name: ${{ matrix.environment }}
     runs-on: ubuntu-latest
+    env:
+      TF_CLI_ARGS_init: -lockfile=readonly # else tofu picks a version itself for a provider that .terraform.lock.hcl lacks
     strategy:
       fail-fast: false # a failure in one environment must not cancel an apply in another
       matrix:
@@ -70,3 +72,10 @@ jobs:
       - name: Apply
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.apply)
         run: exec .github/scripts/podman-run scripts/apply ${{ matrix.environment }}
+
+      # tofu writes the state to this file when the backend refuses it, and GitHub empties the folder after the job.
+      - name: Push the state that the apply could not save
+        if: failure() || cancelled()
+        run: |
+          [[ ! -f $RUNNER_TEMP/repo/environments/${{ matrix.environment }}/errored.tfstate ]] ||
+            .github/scripts/podman-run tofu -chdir=environments/${{ matrix.environment }} state push -lock-timeout=1m errored.tfstate
