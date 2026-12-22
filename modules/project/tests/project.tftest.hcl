@@ -13,7 +13,7 @@ run "a_project_alone" {
     error_message = "the project, private by default"
   }
   assert {
-    condition     = length(sonarqube_qualitygate_project_association.this) + length(sonarqube_qualityprofile_project_association.this) + length(sonarqube_github_binding.this) + length(sonarqube_webhook.this) + length(sonarqube_project_links.this) + length(sonarqube_permissions.this) + length(sonarqube_new_code_periods.this) == 0
+    condition     = (sonarqube_qualitygate_project_association.this == null ? 0 : 1) + length(sonarqube_qualityprofile_project_association.this) + (sonarqube_github_binding.this == null ? 0 : 1) + length(sonarqube_webhook.this) + length(sonarqube_project_links.this) + length(sonarqube_permissions.this) + (sonarqube_new_code_periods.this == null ? 0 : 1) == 0
     error_message = "nothing else is managed unless the data names it"
   }
 }
@@ -41,7 +41,7 @@ run "every_attribute_reaches_its_resource" {
     error_message = "a webhook and a link by name"
   }
   assert {
-    condition     = sonarqube_permissions.this["fraud-analysis"].permissions == toset(["user", "codeviewer"]) && sonarqube_new_code_periods.this[0].value == "30"
+    condition     = sonarqube_permissions.this["fraud-analysis"].permissions == toset(["user", "codeviewer"]) && sonarqube_new_code_periods.this.value == "30"
     error_message = "the access of a group and the new code definition"
   }
 
@@ -50,7 +50,7 @@ run "every_attribute_reaches_its_resource" {
     error_message = "visibility and tags"
   }
   assert {
-    condition     = sonarqube_qualitygate_project_association.this[0].gatename == "Strict"
+    condition     = sonarqube_qualitygate_project_association.this.gatename == "Strict"
     error_message = "the gate association"
   }
   assert {
@@ -58,7 +58,7 @@ run "every_attribute_reaches_its_resource" {
     error_message = "one profile association per language"
   }
   assert {
-    condition     = sonarqube_github_binding.this[0].alm_setting == "github" && sonarqube_github_binding.this[0].repository == "acme/billing" && sonarqube_github_binding.this[0].monorepo == "true" && sonarqube_github_binding.this[0].summary_comment_enabled == "false"
+    condition     = sonarqube_github_binding.this.alm_setting == "github" && sonarqube_github_binding.this.repository == "acme/billing" && sonarqube_github_binding.this.monorepo == "true" && sonarqube_github_binding.this.summary_comment_enabled == "false"
     error_message = "the GitHub binding"
   }
 }

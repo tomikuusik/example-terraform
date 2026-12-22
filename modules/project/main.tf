@@ -19,12 +19,11 @@ resource "sonarqube_project" "this" {
 }
 
 resource "sonarqube_qualitygate_project_association" "this" {
-  count = var.gate == null ? 0 : 1
-
   gatename   = var.gate
   projectkey = sonarqube_project.this.project
 
   lifecycle {
+    enabled = var.gate != null
     destroy = false
   }
 }
@@ -42,8 +41,6 @@ resource "sonarqube_qualityprofile_project_association" "this" {
 }
 
 resource "sonarqube_github_binding" "this" {
-  count = var.alm == null ? 0 : 1
-
   alm_setting = var.alm
   project     = sonarqube_project.this.project
   repository  = var.repo
@@ -53,6 +50,7 @@ resource "sonarqube_github_binding" "this" {
   summary_comment_enabled = var.summary_comment_enabled == null ? null : tostring(var.summary_comment_enabled)
 
   lifecycle {
+    enabled = var.alm != null
     destroy = false
   }
 }

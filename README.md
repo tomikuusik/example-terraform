@@ -639,7 +639,7 @@ teams ──────────────────────┘   on
   `module.quality_profiles`, because a project names its gate and profiles by name only.
 - A resource address is a module call, a resource name and a `for_each` key:
   `module.project["acme:billing"].sonarqube_project.this`. Keys hold nothing that changes; org structure is in
-  tags. An optional single resource of a project (its gate association, its binding) uses `count`.
+  tags. An optional single resource of a project (its gate association, its binding) uses `enabled`.
 
 ### One root module, one state
 

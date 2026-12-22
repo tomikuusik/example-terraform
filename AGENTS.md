@@ -26,7 +26,7 @@ bootstrapped once, read-only, from an existing instance. User docs: [README.md](
   holds the tools of CI only, in the versions of `mise.toml`; CI has no mise.
   `.github/workflows/ci.yml` is an example with a dummy secrets step: its plan cannot pass on GitHub as it is.
 - Terraform style: the HashiCorp style guide (`tests/test_tf_style.py`); resource addresses come from `for_each`
-  keys, `count` only for an optional single resource. A comment says why, in one line, where the code cannot:
+  keys, `enabled` for an optional single resource. A comment says why, in one line, where the code cannot:
   a provider quirk, a lifecycle choice.
 - A project, its associations, an application, a portfolio and a quality profile are forgotten, never destroyed
   (`destroy = false`): keep that on every resource of `modules/project`, `modules/application` and `modules/portfolio` but webhooks and links ([What leaving the data means](README.md#what-leaving-the-data-means)).

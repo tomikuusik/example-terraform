@@ -30,13 +30,12 @@ resource "sonarqube_permissions" "this" {
 }
 
 resource "sonarqube_new_code_periods" "this" {
-  count = var.new_code_days == null ? 0 : 1
-
   project = sonarqube_project.this.project
   type    = "NUMBER_OF_DAYS"
   value   = tostring(var.new_code_days)
 
   lifecycle {
+    enabled = var.new_code_days != null
     destroy = false
   }
 }
