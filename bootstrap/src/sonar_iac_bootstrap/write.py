@@ -69,7 +69,7 @@ class Output:
         """Set entries of an adopt file and keep the others it holds, written before or in this run; returns them all."""
         base = self.files.get(path) or (json.loads(path.read_text()) if path.is_file() else {})
         if path not in self.files:
-            self.kinds["adopt files"] += 1
+            self.kinds["adopt file"] += 1
         adopted: dict[str, Any] = {**base.get("adopt", {}), **lists}
         self.files[path] = {"adopt": adopted}
         return adopted

@@ -1,7 +1,7 @@
 # AGENTS.md
 
-`sonarqube-iac-example`: OpenTofu manages SonarQube from JSON data files, in three stacks per environment
-(`platform`, `profiles`, `projects`), bootstrapped once, read-only, from an existing instance. User docs: [README.md](README.md).
+`sonarqube-iac-example`: OpenTofu manages SonarQube from JSON data files, one root module and one state per environment,
+bootstrapped once, read-only, from an existing instance. User docs: [README.md](README.md).
 
 **Test repository**: no production instance or data. Agents may run anything, here and in
 [`../sonarqube-iac-testbed`](../sonarqube-iac-testbed) and against its instance: `tofu plan` / `apply` / `import` /
@@ -15,8 +15,8 @@
   testbed is made on `main` and then merged from `main` into `experiment`.
 - **Generated testbed data is never committed.** Run the bootstrap against the testbed in a throwaway worktree.
 
-- Layout: `data/` holds values only, `modules/` resources and variable types only, `environments/<env>/<stack>`
-  the root modules. `data/` and `modules/` never refer to each other; stacks share names, never state
+- Layout: `data/` holds values only, `modules/` resources and variable types only, `environments/<env>`
+  one root module with one state (owner, 2026-12-22). `data/` and `modules/` never refer to each other
   ([How the pieces fit](README.md#how-the-pieces-fit)). Only `environments/test` exists.
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
 - Checks: `bin/check` (ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate`, `tofu test`, a plan of `data/projects`) and `bin/test`

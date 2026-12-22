@@ -1,0 +1,89 @@
+mock_provider "sonarqube" {}
+
+variables {
+  adopt                  = {}
+  secured_setting_values = { "sonar.x.secured" = "s3cret" }
+}
+
+override_module {
+  target = module.platform_data
+  outputs = {
+    quality_gates        = { Strict = { is_default = true }, Loose = {} }
+    permission_templates = { "Default template" = { default = true, groups = { sonar-users = ["user"] } } }
+    settings             = { "sonar.a" = { value = "1" }, "sonar.core.serverBaseURL" = { value = "https://shared.example.com" } }
+    secured_settings     = ["sonar.x.secured"]
+    new_code_period      = { type = "NUMBER_OF_DAYS", value = "30" }
+    quality_profiles = {
+      java = {
+        Base = { parent = "Sonar way", activate = { "java:S100" = { severity = "MAJOR" } } }
+        Team = { parent = "Base", deactivate = ["java:S100"] }
+      }
+    }
+  }
+}
+
+override_module {
+  target = module.projects_data
+  outputs = {
+    projects = {
+      "acme:billing" = { name = "Billing", team = "alpha", visibility = "private", tags = ["team-alpha"], gate = "Strict", profiles = { java = "Team" }, alm = "github", repo = "acme/billing", monorepo = false, summary_comment_enabled = false }
+      web            = { name = "Web", team = "beta", visibility = "public", tags = ["team-beta"], gate = null, profiles = {}, alm = null, repo = null, monorepo = false, summary_comment_enabled = null }
+    }
+    applications = {
+      shop = { name = "Shop", description = "", visibility = "private", tags = [], projects = ["acme:billing", "web", "not-in-the-data"] }
+    }
+    team_portfolios = { team-alpha = { name = "Team alpha", selection_mode = "TAGS", tags = ["team-alpha"] } }
+    portfolios      = { manual = { name = "Manual", selection_mode = "MANUAL", projects = ["web"], applications = ["shop"] } }
+  }
+}
+
+run "the_platform_data_reaches_its_modules" {
+  command = plan
+
+  assert {
+    condition     = module.platform.quality_gates == ["Loose", "Strict"] && keys(module.platform.permission_templates) == ["Default template"]
+    error_message = "the gates and permission templates of data/platform"
+  }
+  assert {
+    condition     = module.platform.new_code_period == "NUMBER_OF_DAYS" && module.platform.github_integrations == keys(local.github_integrations)
+    error_message = "the new code definition of data/platform and the GitHub integrations of this environment"
+  }
+  assert {
+    condition     = module.platform.settings == ["sonar.a", "sonar.core.serverBaseURL", "sonar.x.secured"]
+    error_message = "the settings and the secured settings of data/platform: ${jsonencode(module.platform.settings)}"
+  }
+  assert {
+    condition     = module.quality_profiles.depths == { "java/Base" = 0, "java/Team" = 1 }
+    error_message = "the quality profiles of data/platform, with their rules by inheritance depth: ${jsonencode(module.quality_profiles.depths)}"
+  }
+}
+
+run "the_environment_sets_its_own_base_url" {
+  command = plan
+
+  variables {
+    sonar_host = "https://sonarqube-test.example.com"
+  }
+
+  assert {
+    condition     = local.settings["sonar.core.serverBaseURL"].value == "https://sonarqube-test.example.com" && local.settings["sonar.a"].value == "1"
+    error_message = "the environment's value wins over the shared one, the rest is shared: ${jsonencode(local.settings)}"
+  }
+}
+
+run "one_module_per_project_application_and_portfolio" {
+  command = plan
+
+  assert {
+    condition     = { for key, project in module.project : key => project.key } == { "acme:billing" = "acme:billing", web = "web" }
+    error_message = "one module.project per project key, with that key: ${jsonencode(keys(module.project))}"
+  }
+  assert {
+    condition     = { for key, application in module.application : key => application.key } == { shop = "shop" }
+    error_message = "one module.application per application key, also when it lists a project that the data does not hold"
+  }
+  assert {
+    condition     = { for key, portfolio in module.portfolio : key => portfolio.key } == { manual = "manual", team-alpha = "team-alpha" }
+    error_message = "one module.portfolio per team portfolio and per portfolio of data/projects: ${jsonencode(keys(module.portfolio))}"
+  }
+}
