@@ -73,25 +73,6 @@ variable "quality_gates" {
   }
 }
 
-variable "quality_profiles" {
-  type = map(map(object({
-    parent     = optional(string)
-    is_default = optional(bool, false)
-    editors = optional(object({
-      groups = optional(set(string), [])
-      users  = optional(set(string), [])
-    }), {})
-  })))
-  description = "Language => profile name => quality profile. parent and is_default are set at creation only: a later change of parent is ignored without a warning, because the provider does not read it back. The rules of a profile are not managed."
-  default     = {}
-  nullable    = false
-
-  validation {
-    condition     = alltrue([for profiles in values(var.quality_profiles) : length([for profile in values(profiles) : profile if profile.is_default]) <= 1])
-    error_message = "One quality profile at most is the default of a language: ${join(", ", [for language, profiles in var.quality_profiles : language if length([for profile in values(profiles) : profile if profile.is_default]) > 1])}."
-  }
-}
-
 variable "secured_setting_values" {
   type        = map(string)
   description = "Secured setting key => value, for the keys of secured_settings."

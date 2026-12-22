@@ -12,7 +12,7 @@ from sonar_iac_bootstrap.write import Output, check_team
 def parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--env", required=True, help="the environment: environments/ENV must exist")
-    common.add_argument("--adopt-only", action="store_true", help="write the two adopt files and no data: for a second environment on the same data")
+    common.add_argument("--adopt-only", action="store_true", help="write the adopt files and no data: for a second environment on the same data")
     team = argparse.ArgumentParser(add_help=False)
     team.add_argument("--team", help="the team folder of a project that no team folder holds yet")
     main = argparse.ArgumentParser(prog="sonar-iac-bootstrap", description=__doc__)

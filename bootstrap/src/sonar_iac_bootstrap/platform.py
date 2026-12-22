@@ -1,7 +1,8 @@
-"""The platform data: gates, profiles, permission templates, settings, portfolios and applications."""
+"""The platform data: gates, permission templates, settings, portfolios and applications, and what each stack adopts."""
 
 from pathlib import Path
 
+from sonar_iac_bootstrap.profiles import quality_profiles
 from sonar_iac_bootstrap.sonar import Json, Sonar
 from sonar_iac_bootstrap.write import Output
 
@@ -23,24 +24,6 @@ def quality_gates(api: Sonar) -> Json:
             entry["conditions"] = {c["metric"]: {"op": c["op"], "threshold": c["error"]} for c in conditions}
         gates[gate["name"]] = entry
     return gates
-
-
-def quality_profiles(api: Sonar) -> Json:
-    """Language => name => profile. The rules of a profile are not exported: they stay in SonarQube."""
-    result: Json = {}
-    for p in api.get("qualityprofiles/search")["profiles"]:
-        if p["isBuiltIn"]:
-            continue
-        entry: Json = {"is_default": bool(p["isDefault"])}
-        if p.get("parentName"):
-            entry["parent"] = p["parentName"]
-        who = {"qualityProfile": p["name"], "language": p["language"], "selected": "selected"}
-        names = {"groups": sorted(g["name"] for g in api.pages("qualityprofiles/search_groups", "groups", ps=100, **who)),
-                 "users": sorted(u["login"] for u in api.pages("qualityprofiles/search_users", "users", ps=100, **who))}
-        if editors := {kind: found for kind, found in names.items() if found}:
-            entry["editors"] = editors
-        result.setdefault(p["language"], {})[p["name"]] = entry
-    return result
 
 
 def permission_templates(api: Sonar, out: Output) -> Json:
@@ -133,21 +116,24 @@ def applications(api: Sonar) -> Json:
     return result
 
 
-def adopt(api: Sonar) -> tuple[Json, Json]:
-    """What exists on the instance: the platform adopt file, and the applications and portfolios of the projects adopt file."""
-    profiles = api.get("qualityprofiles/search")["profiles"]
-    platform: Json = {
-        "quality_gates": sorted(g["name"] for g in api.get("qualitygates/list")["qualitygates"] if not g.get("isBuiltIn")),
-        "quality_profiles": {f"{p['language']}/{p['name']}": p["key"] for p in profiles if not p["isBuiltIn"]},
-        "permission_templates": {t["name"]: t["id"] for t in api.get("permissions/search_templates")["permissionTemplates"]},
+def adopt(api: Sonar) -> dict[str, Json]:
+    """What exists on the instance, as the adopt file of each stack."""
+    found = api.get("qualityprofiles/search")["profiles"]
+    return {
+        "platform": {
+            "quality_gates": sorted(g["name"] for g in api.get("qualitygates/list")["qualitygates"] if not g.get("isBuiltIn")),
+            "permission_templates": {t["name"]: t["id"] for t in api.get("permissions/search_templates")["permissionTemplates"]},
+        },
+        "profiles": {"quality_profiles": {f"{p['language']}/{p['name']}": p["key"] for p in found if not p["isBuiltIn"]}},
+        "projects": {"applications": view_keys(api, "APP"), "portfolios": view_keys(api, "VW")},
     }
-    return platform, {"applications": view_keys(api, "APP"), "portfolios": view_keys(api, "VW")}
 
 
 def run(api: Sonar, out: Output, env_dir: Path, adopt_only: bool) -> None:
-    found, views_found = adopt(api)
-    out.adopt(env_dir / "projects" / "adopt.auto.tfvars.json", **views_found)
-    out.put(env_dir / "platform" / "adopt.auto.tfvars.json", {"adopt": found}, "adopt files")
+    found = adopt(api)
+    out.adopt(env_dir / "projects" / "adopt.auto.tfvars.json", **found.pop("projects"))
+    for stack, lists in found.items():
+        out.put(env_dir / stack / "adopt.auto.tfvars.json", {"adopt": lists}, "adopt files")
     if adopt_only:
         return
     generated = out.root / "data" / "platform" / "generated"

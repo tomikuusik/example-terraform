@@ -4,7 +4,6 @@ module "platform_data" {
 
 locals {
   quality_gates        = module.platform_data.quality_gates
-  quality_profiles     = module.platform_data.quality_profiles
   permission_templates = module.platform_data.permission_templates
 
   settings = merge(module.platform_data.settings, {
@@ -18,7 +17,6 @@ module "platform" {
   source = "../../../modules/platform"
 
   quality_gates        = local.quality_gates
-  quality_profiles     = local.quality_profiles
   permission_templates = local.permission_templates
 
   settings               = local.settings

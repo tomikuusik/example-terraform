@@ -1,11 +1,12 @@
 # environments/
 
-Each folder `environments/<env>/<stack>` is one root module with its own state. An environment has two stacks,
+Each folder `environments/<env>/<stack>` is one root module with its own state. An environment has three stacks,
 always applied in this order:
 
 | Stack | Manages | Reads |
 |---|---|---|
-| `platform` | Quality gates, quality profiles, permission templates, global settings, the default new code definition, GitHub integrations | `data/platform` |
+| `platform` | Quality gates, permission templates, global settings, the default new code definition, GitHub integrations | `data/platform` |
+| `profiles` | Quality profiles with their editors and their rules | `data/platform` (`quality_profiles.json`) |
 | `projects` | Projects with their gate, profiles and binding; applications; portfolios | `data/projects`, which checks gate and profile names against `data/platform` |
 
 Only `test` exists today. Every environment loads the same `data/`, so two environments differ only in what their
@@ -21,7 +22,8 @@ root modules say: the URL, the backend, the setting overrides, the integrations 
 
 ## Plan and apply
 
-Run from the `main` branch, platform first, test before prod. `SONAR_TOKEN` is the admin token of that
+Run from the `main` branch, in the order `platform`, `profiles`, `projects`, test before prod. `SONAR_TOKEN` is
+the admin token of that
 environment's instance; the URL is `sonar_host` in the root module's `variables.tf`. Once there is more than one
 environment, put `MISE_ENV=<env> mise exec --` before every `tofu` command
 ([Environment variables](../README.md#environment-variables)).
@@ -30,14 +32,16 @@ environment, put `MISE_ENV=<env> mise exec --` before every `tofu` command
 tofu -chdir=environments/test/platform init
 tofu -chdir=environments/test/platform plan -out=plan.tfplan
 tofu -chdir=environments/test/platform apply plan.tfplan
-
-tofu -chdir=environments/test/projects init
-tofu -chdir=environments/test/projects plan -out=plan.tfplan
-tofu -chdir=environments/test/projects apply plan.tfplan
 ```
 
+Then the same three commands with `profiles`, then with `projects`, in the path. A change that touches one stack
+needs only that stack.
+
 - Run `init` again after a team folder was added: it is a new module.
-- Read the plan before you apply it. It must show `0 to destroy`.
+- Read the plan before you apply it. `to destroy` is expected in two cases only: a gate, template, setting,
+  editor grant, application or portfolio that left the data, and profile rules that are applied again
+  ([Change the rules of a quality profile](../README.md#change-the-rules-of-a-quality-profile)). The first plan
+  after a bootstrap must show `0 to destroy`.
 - After a bootstrap, the first plan of a stack imports what the instance has and applies settings, grants,
   associations and bindings again with the values the data holds
   ([what the first plan shows](../bootstrap/README.md#what-the-first-plan-shows)).
@@ -51,7 +55,7 @@ state and stays in SonarQube ([What leaving the data means](../README.md#what-le
 
 ## Initialise prod
 
-Test is a clone of prod, so the data that the bootstrap wrote from test describes prod too. Prod gets its own two
+Test is a clone of prod, so the data that the bootstrap wrote from test describes prod too. Prod gets its own three
 root modules and its own list of what to import. It gets no data of its own.
 
 1. Copy the tracked files of the test environment. A plain `cp -R` would also copy `.terraform/`, override
@@ -62,11 +66,11 @@ root modules and its own list of what to import. It gets no data of its own.
    git archive HEAD environments/test | tar -x --strip-components=2 -C environments/prod
    ```
 
-2. In both `environments/prod/platform` and `environments/prod/projects`, edit:
+2. In each of `environments/prod/platform`, `environments/prod/profiles` and `environments/prod/projects`, edit:
 
    | File | Change |
    |---|---|
-   | `backend.tf` | The workspace name: `sonarqube-prod-platform`, `sonarqube-prod-projects`. Two environments never share a state. |
+   | `backend.tf` | The workspace name: `sonarqube-prod-platform`, `sonarqube-prod-profiles`, `sonarqube-prod-projects`. No two root modules share a state. |
    | `variables.tf` | The default of `sonar_host`: the URL of the production instance. |
    | `variables.tf` | Also the descriptions that say `test`. |
    | `main.tf` (`platform` only) | The values of prod in `locals`: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), and the setting overrides. Delete the overrides that only test needs. |
@@ -77,14 +81,14 @@ root modules and its own list of what to import. It gets no data of its own.
    `.mise.test.local.toml` ([Environment variables](../README.md#environment-variables)). From now on every
    command names its environment with `MISE_ENV`.
 
-4. List what exists on the production instance. `--adopt-only` writes the two `adopt.auto.tfvars.json` files of
+4. List what exists on the production instance. `--adopt-only` writes the three `adopt.auto.tfvars.json` files of
    `environments/prod` and no data file. The bootstrap sends GET requests only.
 
    ```bash
    MISE_ENV=prod mise run bootstrap -- all --env prod --adopt-only
    ```
 
-5. Plan and apply `platform`, then `projects`, as in [Plan and apply](#plan-and-apply) with `prod` in the paths
+5. Plan and apply `platform`, `profiles`, then `projects`, as in [Plan and apply](#plan-and-apply) with `prod` in the paths
    and `MISE_ENV=prod mise exec --` before each `tofu`.
    What the data holds and prod has is imported. What the data holds and prod lacks is created. What only prod
    has is left as it is: the plan does not show it.
@@ -129,7 +133,8 @@ A database clone replaces what the test instance holds, but not the test state. 
 (quality profiles, permission templates) then no longer match the state. Copy the state from prod as well:
 
 1. Restore the prod database into test and start SonarQube. Keep test closed to users and scanners.
-2. For each stack, platform first, copy the state from prod to test. Never copy in the other direction.
+2. For each stack, in the order `platform`, `profiles`, `projects`, copy the state from prod to test. Never copy
+   in the other direction.
 
    ```bash
    tofu -chdir=environments/prod/platform state pull > platform.tfstate
@@ -139,7 +144,7 @@ A database clone replaces what the test instance holds, but not the test state. 
 3. Plan and apply each test stack. The only changes are the values that test states: its settings, and the
    details and secrets of its GitHub apps. A plan that destroys an integration means that test does not declare
    a key that prod has: add it, do not apply.
-4. Delete the two state files you pulled.
+4. Delete the state files you pulled.
 5. Apply the test licence again if the edition needs it, then reopen test.
 
 Rules for the refresh:
@@ -152,11 +157,13 @@ Rules for the refresh:
 
   ```bash
   MISE_ENV=test mise exec -- tofu -chdir=environments/test/platform state rm \
-    module.platform.sonarqube_qualityprofile.this module.platform.sonarqube_permission_template.this
+    module.platform.sonarqube_permission_template.this
+  MISE_ENV=test mise exec -- tofu -chdir=environments/test/profiles state rm module.quality_profiles
   MISE_ENV=test mise run bootstrap -- all --env test --adopt-only
   ```
 
-  Then plan and apply both test stacks.
+  Then plan and apply the test stacks. The `profiles` plan imports every profile and applies its rules and editor
+  grants again.
 
 ## Override a value in one environment
 

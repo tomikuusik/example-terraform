@@ -119,7 +119,7 @@ Provider block: `provider "sonarqube" { host = "http://127.0.0.1:<port>" token =
 | **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | `sonarqube_qualityprofile.this` is one `for_each`, so a new profile whose `parent` is another new profile of the same apply may be created first and fail. |
 | **Why** | Every empty instance hits it; an adopted instance does not, because its profiles exist and are imported. |
-| **Notes** | Found in bootstrapped data planned against an empty 26.11 instance (not applied): 25 of 66 profiles inherit from a managed one, chains 3 profiles deep. Until fixed, re-running `apply` creates one level per run (README, Limits). |
+| **Notes** | Found in bootstrapped data planned against an empty 26.11 instance (not applied): 25 of 66 profiles inherit from a managed one, chains 3 profiles deep. Until fixed, re-running `apply` creates one level per run (README, Limits). The rules of a profile are applied by inheritance depth (`modules/quality_profiles/rules.tf`, WS-178); the profile itself is not, because a resource per depth would put the depth into its address. |
 | **Done when** | One apply on an empty instance creates every profile; covered by a `tofu test` case. |
 
 ### SQ-98: Integrate the branches into main, keep the testbed on experiment, retire the old branches (history kept)

@@ -9,12 +9,6 @@ def test_gates_skip_built_in_and_map_conditions() -> None:
     assert platform.quality_gates(instance()) == {"Strict": {"is_default": False, "conditions": {"new_coverage": {"op": "LT", "threshold": "80"}}}}
 
 
-def test_profiles_hold_parent_default_and_editors_but_no_rules() -> None:
-    api = instance()
-    assert platform.quality_profiles(api) == {"java": {"Team Java": {"is_default": False, "parent": "Sonar way", "editors": {"groups": ["g"]}}}}
-    assert not [path for path in api.requested if path.startswith("rules/")]
-
-
 def test_templates_keep_the_six_permissions_and_report_the_rest(tmp_path: Path) -> None:
     out = Output(tmp_path)
     assert platform.permission_templates(instance(), out) == {
@@ -73,7 +67,7 @@ def test_a_portfolio_whose_projects_are_plain_keys(tmp_path: Path) -> None:
 
 
 def test_adopt_lists_what_exists() -> None:
-    found, views = platform.adopt(instance(portfolios=True))
-    assert found == {"quality_gates": ["Strict"], "quality_profiles": {"java/Team Java": "p-team"},
-                     "permission_templates": {"Default template": "t1", "Acme": "t2"}}
-    assert views == {"applications": ["app"], "portfolios": ["pf"]}
+    assert platform.adopt(instance(portfolios=True)) == {
+        "platform": {"quality_gates": ["Strict"], "permission_templates": {"Default template": "t1", "Acme": "t2"}},
+        "profiles": {"quality_profiles": {"java/Team Java": "p-team"}},
+        "projects": {"applications": ["app"], "portfolios": ["pf"]}}

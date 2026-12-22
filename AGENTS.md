@@ -1,7 +1,7 @@
 # AGENTS.md
 
-`sonarqube-iac-example`: OpenTofu manages SonarQube from JSON data files, in two stacks per environment
-(`platform`, `projects`), bootstrapped once, read-only, from an existing instance. User docs: [README.md](README.md).
+`sonarqube-iac-example`: OpenTofu manages SonarQube from JSON data files, in three stacks per environment
+(`platform`, `profiles`, `projects`), bootstrapped once, read-only, from an existing instance. User docs: [README.md](README.md).
 
 **Test repository**: no production instance or data. Agents may run anything, here and in
 [`../sonarqube-iac-testbed`](../sonarqube-iac-testbed) and against its instance: `tofu plan` / `apply` / `import` /
@@ -26,6 +26,10 @@
   a provider quirk, a lifecycle choice.
 - A project, its associations and a quality profile are forgotten, never destroyed (`destroy = false`): keep that
   on every resource of `modules/project` ([What leaving the data means](README.md#what-leaving-the-data-means)).
+- Quality profile rules are applied by inheritance depth, parent first, and a profile's rules are applied again
+  when an ancestor's rules change (`modules/quality_profiles/rules.tf`). SonarQube copies a parent's rule change
+  to its children and the provider reads no rule back, so prove a change there on the testbed: export, apply,
+  export, compare ([Why profile rules are applied by depth](README.md#why-profile-rules-are-applied-by-depth)).
 - Python: every function typed (`mypy`), short modules with one job, the tests of `bootstrap/src/sonar_iac_bootstrap/x.py`
   in `bootstrap/tests/test_x.py` (pytest, fake data only).
 - Every behaviour change gets a check: a pytest case, or a validation with its `tofu test` run.

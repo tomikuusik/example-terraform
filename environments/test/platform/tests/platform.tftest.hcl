@@ -9,7 +9,6 @@ override_module {
   target = module.platform_data
   outputs = {
     quality_gates        = { Strict = { is_default = true }, Loose = {} }
-    quality_profiles     = { java = { "Team Java" = { parent = "Sonar way" } } }
     permission_templates = { "Default template" = { default = true, groups = { sonar-users = ["user"] } } }
     settings             = { "sonar.a" = { value = "1" }, "sonar.core.serverBaseURL" = { value = "https://shared.example.com" } }
     secured_settings     = ["sonar.x.secured"]
@@ -25,8 +24,8 @@ run "the_data_reaches_the_platform_module" {
     error_message = "the gates of data/platform: ${jsonencode(module.platform.quality_gates)}"
   }
   assert {
-    condition     = keys(module.platform.quality_profiles) == ["java/Team Java"] && keys(module.platform.permission_templates) == ["Default template"]
-    error_message = "the profiles and permission templates of data/platform"
+    condition     = keys(module.platform.permission_templates) == ["Default template"]
+    error_message = "the permission templates of data/platform"
   }
   assert {
     condition     = module.platform.new_code_period == "NUMBER_OF_DAYS" && module.platform.github_integrations == keys(local.github_integrations)

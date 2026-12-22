@@ -25,7 +25,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (tmp_path / "data" / "projects" / "teams.tf").write_text("locals {\n  teams = {}\n}\n")
     for file in (tmp_path / "data").glob("*/generated/*.json"):
         file.write_text('{"settings": {}, "secured_settings": [], "new_code_period": null}\n' if file.name == "settings.json" else "{}\n")
-    for stack in ("platform", "projects"):
+    for stack in ("platform", "profiles", "projects"):
         (tmp_path / "environments" / "test" / stack).mkdir(parents=True)
     monkeypatch.chdir(tmp_path)
     return tmp_path
@@ -48,7 +48,7 @@ def test_all_writes_everything(repo: Path, monkeypatch: pytest.MonkeyPatch, caps
     assert json.loads((folder / "acme_billing.json").read_text())["tags"] == ["java"]
     assert json.loads((repo / "data/platform/generated/quality_gates.json").read_text()).keys() == {"Strict"}
     assert adopt(repo, "projects") == {"applications": [], "portfolios": [], "projects": ["a:b", "a_b", "acme:billing", "acme:ledger"]}
-    assert adopt(repo, "platform")["quality_profiles"] == {"java/Team Java": "p-team"}
+    assert adopt(repo, "profiles") == {"quality_profiles": {"java/Team Java": "p-team"}}
     assert "alpha" in (repo / "data/projects/teams.tf").read_text()
     assert "Left as is" in capsys.readouterr().out
 

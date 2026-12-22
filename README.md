@@ -8,8 +8,9 @@ separate jobs:
 - `modules/` says **how it is built**: resources and variable types only, no values.
 - `environments/` says **where it goes**: root modules that read `data/` and pass it to `modules/`.
 
-`data/` and `modules/` never refer to each other. Each environment has two stacks, `platform` and `projects`,
-each with its own state. Stacks share names (gate names, profile names, project keys, tags), never state.
+`data/` and `modules/` never refer to each other. Each environment has three stacks, `platform`, `profiles` and
+`projects`, each with its own state. Stacks share names (gate names, profile names, project keys, tags), never
+state.
 
 A project is one JSON file. You create, change and remove a project by editing files in a pull request. After the
 merge, the platform team applies the change by hand, on test first.
@@ -41,13 +42,13 @@ If `data/projects/` has no team folder yet, do the
 4. Set the URL of the test instance as the default of `sonar_host` in
    `environments/test/platform/variables.tf` and `environments/test/projects/variables.tf`, and your state
    backend in the two `backend.tf` files.
-5. Plan the platform stack, then the projects stack:
+5. Plan the three stacks in their order:
 
    ```bash
-   tofu -chdir=environments/test/platform init
-   tofu -chdir=environments/test/platform plan
-   tofu -chdir=environments/test/projects init
-   tofu -chdir=environments/test/projects plan
+   for stack in platform profiles projects; do
+     tofu -chdir=environments/test/$stack init
+     tofu -chdir=environments/test/$stack plan
+   done
    ```
 
 Each plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 0 to destroy`. To apply, see
@@ -135,10 +136,12 @@ the tag `team-<team>`, and the team gets a portfolio `team-<team>` that selects 
 
 Quality gates, quality profiles, permission templates and global settings are JSON files in
 `data/platform/generated/` ([Platform data files](#platform-data-files)). Edit the file, run `bin/check`, open a
-pull request. The platform team applies `platform` on test, then on prod.
+pull request. The platform team applies the stack that owns the file, on test, then on prod: `profiles` for
+`quality_profiles.json`, `platform` for the others.
 
-- **Add a gate or profile, then use it:** one pull request is enough, because `platform` is applied before
-  `projects`.
+- **Add a gate or profile, then use it:** one pull request is enough, because `platform` and `profiles` are
+  applied before `projects`.
+- **Change the rules of a profile:** [Change the rules of a quality profile](#change-the-rules-of-a-quality-profile).
 - **Retire a gate:** two changes in reverse order. First give its projects another gate and apply `projects`.
   Then delete it and apply `platform`. Removing `gate` from a project is not enough: the project then stays on
   the gate in SonarQube ([What leaving the data means](#what-leaving-the-data-means)).
@@ -147,32 +150,74 @@ pull request. The platform team applies `platform` on test, then on prod.
 - **A secured setting:** add its key to `secured_settings` in `settings.json`, and its value to
   `TF_VAR_secured_setting_values` in every environment ([Environment variables](#environment-variables)).
 
+### Change the rules of a quality profile
+
+`quality_profiles.json` holds each profile relative to its parent:
+
+```json
+{
+  "java": {
+    "Team Java": {
+      "parent": "Sonar way",
+      "activate": {
+        "java:S100": { "severity": "MAJOR", "params": { "format": "^[a-z]+$" } },
+        "java:S1135": {}
+      },
+      "deactivate": ["java:S125"]
+    }
+  }
+}
+```
+
+- `activate`: the rules the profile switches on or changes. Write `severity` or a param only where it differs
+  from what the profile would get without it: the parent's value when the parent has the rule, else the rule's
+  default. `{}` means exactly that.
+- `deactivate`: rules of the parent that the profile switches off.
+
+Edit the file, run `bin/check`, and apply `profiles`. What to expect:
+
+- **A change in a profile that others inherit from applies their rules again.** SonarQube copies a rule change of
+  a parent to its children, so the plan replaces every rule of the children and grandchildren, parent first. On
+  one changed severity in a profile with a child and a grandchild, the plan was `26 to add, 2 to change, 26 to
+  destroy`. For a moment during the apply, a rule is off in such a profile.
+- **A rule taken out of `deactivate`** is inherited again.
+- **A rule taken out of `activate`** is switched off in that profile, also when the parent has it. To inherit it
+  again, use *Revert to Parent Definition* in SonarQube.
+- **A rule changed in the UI is not seen.** The provider reads no rule back: a plan shows `No changes`. Bootstrap
+  the platform again to see the difference as a diff of the file
+  ([Refresh the platform data](bootstrap/README.md#refresh-the-platform-data)).
+
 ### Retire or rename a quality profile
 
-The rules of a profile exist only in SonarQube, so an apply never deletes a profile: one that leaves the data is
-forgotten and stays in SonarQube.
+An apply never deletes a profile: one that leaves the data is forgotten and stays in SonarQube. Its rules and its
+editor grants are not forgotten: the plan switches the rules off and takes the grants away.
 
 To retire a profile:
 
 1. Give its projects another profile, or remove the language from their `profiles`, and apply `projects` in each
    environment. A project whose attribute was only removed stays on the profile in SonarQube until step 3.
-2. Delete the profile from `quality_profiles.json` and apply `platform`. The plan forgets the profile and takes
-   away its editor grants.
+2. Delete the profile from `quality_profiles.json` and apply `profiles`.
 3. Delete the profile in SonarQube. SonarQube deletes the profiles that inherit from it too: retire those first.
 
-To rename a profile (run on an instance for the `platform` stack; the `projects` step was not):
+To rename a profile (steps 1 to 5 were run on an instance; step 6 was not):
 
 1. Rename it in SonarQube, in each environment. Its projects and its children stay with it.
 2. In one change, rename it in `quality_profiles.json`, in every `parent` that names it and in every project
    file that names it.
-3. In `environments/<env>/platform/adopt.auto.tfvars.json`, add the new name with the key of the old entry:
+3. In `environments/<env>/profiles/adopt.auto.tfvars.json`, add the new name with the key of the old entry:
    `"<language>/<new name>": "<key>"`.
-4. If the profile has editors, forget their grants in each environment: the provider cannot read them under the
-   old name, and the plan fails until they are gone from the state. List them with
-   `tofu -chdir=environments/<env>/platform state list | grep -F '"<language>/<old name>/'`, and run
-   `tofu -chdir=environments/<env>/platform state rm '<address>'` for each.
-5. Plan `platform`: `1 to import, 1 to forget`, and one grant to add per editor. Apply it, then plan and apply
-   `projects`.
+4. In each environment, forget what the state holds under the old name. The provider cannot read it any more, and
+   an apply would switch the rules of the renamed profile off:
+
+   ```bash
+   cd environments/<env>/profiles
+   tofu state list | grep -F -e '"<language>/<old name>"]' -e '"<language>/<old name>/' > old-addresses.txt
+   xargs -d '\n' tofu state rm < old-addresses.txt
+   ```
+
+5. Plan `profiles`: `1 to import`, and every rule and editor grant of the profile to add again, `0 to destroy`.
+   Apply it; the next plan shows `No changes`.
+6. Plan and apply `projects`.
 
 ### Team portfolios
 
@@ -238,10 +283,11 @@ bindings.
 | `data/projects/` | `teams.tf` (the team registry), `main.tf` (adds team and team tag, checks duplicates and references), `generated/portfolios.json`, `generated/applications.json`, and one folder per team. |
 | `data/projects/<team>/` | `generated/*.json` (one project each), `custom.tf` (hand-written entries, empty by default), `outputs.tf` (the loader). |
 | `data/projects/_template/` | The team folder to copy. |
-| `modules/platform/` | Gates, profiles, permission templates, settings, GitHub integrations: one `.tf` file each. |
+| `modules/platform/` | Gates, permission templates, settings, GitHub integrations: one `.tf` file each. |
+| `modules/quality_profiles/` | The profiles and their editors (`main.tf`), and their rules by inheritance depth (`rules.tf`, with the nested module `modules/rules` for the rules of one profile). |
 | `modules/project/` | One project with its gate association, profile associations and GitHub binding. Called with `for_each`, with the project as one object. |
 | `modules/application/`, `modules/portfolio/` | One application, one portfolio. Called with `for_each`, after the projects. |
-| `environments/test/platform/`, `environments/test/projects/` | The two root modules of the test environment ([environments/README.md](environments/README.md)). |
+| `environments/test/platform/`, `environments/test/profiles/`, `environments/test/projects/` | The three root modules of the test environment ([environments/README.md](environments/README.md)). |
 | `bootstrap/` | The one-time, read-only export from an existing instance ([bootstrap/README.md](bootstrap/README.md)). |
 | `bin/` | `check` and `test` ([Checks](#checks)). |
 | `tests/` | pytest: the data aggregator on a temporary copy, the docs' links, the `.tf` style, the two copies of the project type, the files the environments share. |
@@ -290,7 +336,7 @@ All in `data/platform/generated/`. The types are the variables of `modules/platf
 | File | Shape |
 |---|---|
 | `quality_gates.json` | Gate name => `is_default`, `conditions` (metric key => `op` `GT` or `LT`, `threshold`). |
-| `quality_profiles.json` | Language => profile name => `parent`, `is_default`, `editors` (`groups`, `users`). The rules of a profile are not in the data. |
+| `quality_profiles.json` | Language => profile name => `parent`, `is_default`, `editors` (`groups`, `users`), `activate` (rule key => `severity`, `params`), `deactivate` (rule keys) ([Change the rules of a quality profile](#change-the-rules-of-a-quality-profile)). The `profiles` stack applies it. |
 | `permission_templates.json` | Template name => `description`, `project_key_pattern`, `default` (the template of new projects, one at most), `groups` (group => permissions). |
 | `settings.json` | `settings` (key => one of `value`, `values`, `field_values`), `secured_settings` (keys only), `new_code_period` (`type`, `value`, or `null`). |
 
@@ -307,7 +353,8 @@ data, and ignore the rest of the list. An object in the data only is created.
 
 | Stack | Lists |
 |---|---|
-| `platform` | `quality_gates` (names), `quality_profiles` (`<language>/<name>` => profile key), `permission_templates` (name => ID) |
+| `platform` | `quality_gates` (names), `permission_templates` (name => ID) |
+| `profiles` | `quality_profiles` (`<language>/<name>` => profile key) |
 | `projects` | `projects` (keys), `applications` (keys), `portfolios` (keys) |
 
 Only objects whose create would fail or duplicate are imported. Settings, template grants, profile editors, gate
@@ -327,7 +374,7 @@ it to the list of that environment: a gate name, a portfolio, project or applica
 | `SONAR_HOST` | The bootstrap | URL of the instance it reads. OpenTofu takes the URL from `sonar_host` of the root module. |
 | `TF_VAR_secured_setting_values` | `platform` | JSON `{"<key>.secured": "<value>"}`, one entry per key of `secured_settings` in `settings.json`. The API never returns these values. The plan fails while a key has no value. |
 | `TF_VAR_github_secrets` | `platform` | JSON `{"<integration key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
-| `TF_VAR_sonar_host` | Both stacks | Only to point a root module at another instance than its default, such as a throwaway one. |
+| `TF_VAR_sonar_host` | Every stack | Only to point a root module at another instance than its default, such as a throwaway one. |
 
 Keep them in `.mise.local.toml` (git-ignored). The checks need none of them.
 
@@ -358,9 +405,11 @@ The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
   `parent` is ignored without a warning: nothing in OpenTofu can see it, so change the parent in SonarQube. A new
   profile whose parent is a new profile of the same change may be created before its parent: apply again. A profile is never
   destroyed by an apply ([Change the platform data](#change-the-platform-data)).
-- **Quality profile rules.** Which rules a profile activates is not managed: edit rules in the UI. SonarQube
-  copies a rule change of a parent profile down to its children, so applying a parent's rules again undid what a
-  child had deactivated, and the provider did not see the loss ([Decisions](docs/DECISIONS.md), 2026-12-21; WS-178).
+- **Quality profile rules.** The provider reads no rule back, so a rule changed in the UI is not seen by a plan,
+  and a rule taken out of `activate` is switched off, not inherited again
+  ([Change the rules of a quality profile](#change-the-rules-of-a-quality-profile)). Rules are applied by
+  inheritance depth, five levels of managed profiles at most; a deeper chain fails the plan. A rule parameter
+  with `;` or `=` in its name or value fails the plan: the provider sends parameters as `name=value;name=value`.
 - **Gate and profile names with `/`.** The gate or profile is managed, but it cannot be assigned to a project:
   the provider splits the association ID on `/`.
 - **Built-in gates and profiles.** They are not in the data, so a project's `gate` and `profiles` cannot name
@@ -388,7 +437,7 @@ The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
 
 ```
 data/platform ──────────────► environments/<env>/platform ──► modules/platform
-      │
+      │        └────────────► environments/<env>/profiles ──► modules/quality_profiles
       │ gate and profile names
       ▼
 data/projects ──────────────► environments/<env>/projects ──► modules/project
@@ -408,24 +457,35 @@ data/projects ──────────────► environments/<env>/p
   `module.project["acme:billing"].sonarqube_project.this`. Keys hold nothing that changes; org structure is in
   tags. An optional single resource of a project (its gate association, its binding) uses `count`.
 
-### Why two stacks
+### Why three stacks
 
 The projects stack grows to thousands of resources and changes daily. The platform stack changes rarely. Apart,
 the platform plan stays fast and its blast radius small. Applications and portfolios are in `projects`: they
-list project keys or select by a project tag, and there they are built after the projects they name. The
-`platform` stack reads `data/platform` only.
+list project keys or select by a project tag, and there they are built after the projects they name.
+
+Quality profiles have their own stack because their rules are many resources (one per activated or deactivated
+rule) and a change of one profile applies the rules of its children again. `platform` and `profiles` read
+`data/platform` only; neither depends on the other, and both are applied before `projects`.
+
+### Why profile rules are applied by depth
+
+SonarQube copies a rule change of a profile to every profile that inherits from it, and the provider cannot read
+a rule back. Applied in any order, a parent's rule switched a rule back on that its child had switched off, and
+a child's deactivation removed a rule its own child had. So `modules/quality_profiles/rules.tf` gives every
+profile an inheritance depth and applies depth 0 first. Each profile also carries a hash of its ancestors' rules:
+when it changes, the rules of that profile are applied again.
 
 ### What leaving the data means
 
-Gates, permission templates, settings, editor grants, applications and portfolios are deleted or reset in
-SonarQube when they leave the data. Three kinds of object are not: they are forgotten (`destroy = false`), and
+Gates, permission templates, settings, profile rules, editor grants, applications and portfolios are deleted,
+switched off or reset in SonarQube when they leave the data. Three kinds of object are not: they are forgotten (`destroy = false`), and
 the plan counts them as `to forget`.
 
 | What leaves the data | In SonarQube |
 |---|---|
 | A project file | The project stays, with its history, gate, profiles and binding. |
 | `gate`, a language of `profiles`, or `alm` and `repo` of a project | The project keeps the gate, the profile, the binding. To change one, name another; to drop a binding, use the UI. |
-| A quality profile | The profile stays, with its rules. |
+| A quality profile | The profile stays; the rules the data held for it are switched off ([Retire or rename a quality profile](#retire-or-rename-a-quality-profile)). |
 
 So nothing here is lost by a deleted file, and a plan is never refused for it. The price: taking an attribute
 away does not undo it in SonarQube.
@@ -434,7 +494,7 @@ away does not undo it in SonarQube.
 
 - **Users, group membership, tokens.** They come from SSO. The data names groups only.
 - **The licence, plugins, the server installation.** They belong to the deployment.
-- **Profile rules and custom rules.** Managed in the UI ([Limits](#limits)).
+- **Custom rules.** Create them in the UI; a profile activates one by its key.
 - **Per-project permissions, settings, links, main branch and new code definition.** The first build prefers
   defaults: permission templates and the instance's new code definition. Each can become an optional project
   attribute later without a change to the layout.

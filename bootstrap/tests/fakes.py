@@ -64,8 +64,27 @@ def profiles(**params: Any) -> Json:
         {"key": "p-team", "name": "Team Java", "language": "java", "isBuiltIn": False, "isDefault": False, "parentKey": "p-way", "parentName": "Sonar way"}]}
 
 
+def active(profile: str, severity: str, inherit: str = "NONE", **params: str) -> Json:
+    return {"qProfile": profile, "severity": severity, "inherit": inherit, "params": [{"key": k, "value": v} for k, v in params.items()]}
+
+
+def rules_search(**params: Any) -> Json:
+    """Team Java (key p-team) activates S100 (overridden; its activation comes only from rules/show) and inherits S200
+    of Sonar way (key p-way), which also has S101."""
+    rule = {"java:S100": {"key": "java:S100", "severity": "MINOR", "params": [{"key": "format", "defaultValue": "a"}]},
+            "java:S101": {"key": "java:S101", "severity": "MINOR", "params": []},
+            "java:S200": {"key": "java:S200", "severity": "MINOR", "params": []}}
+    if params["qprofile"] == "p-way":
+        return {"rules": [rule["java:S101"], rule["java:S200"]], "paging": {"total": 2},
+                "actives": {"java:S101": [active("p-way", "MINOR")], "java:S200": [active("p-way", "MINOR")]}}
+    return {"rules": [rule["java:S100"], rule["java:S200"]], "paging": {"total": 2},
+            "actives": {"java:S200": [active("p-team", "MINOR", "INHERITED")]}}
+
+
 def instance(portfolios: bool = False) -> FakeApi:
     return FakeApi({
+        "rules/search": rules_search,
+        "rules/show": {"actives": [active("p-team", "MAJOR", format="x")]},
         "projects/search": {"components": [{"key": k} for k in PROJECTS], "paging": {"total": len(PROJECTS)}},
         "components/show": project_route("show"),
         "qualitygates/get_by_project": project_route("gate"),

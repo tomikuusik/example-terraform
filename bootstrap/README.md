@@ -18,12 +18,12 @@ three commands: one project, the platform, or all.
 
 ## Tutorial: bootstrap the test instance
 
-You export the test instance into `data/`, review the first plan of both stacks and apply it. After the apply,
+You export the test instance into `data/`, review the first plan of each stack and apply it. After the apply,
 OpenTofu manages what the data describes and has changed nothing that the data matched.
 
 ### Before you begin
 
-- `mise install` has run, and `environments/test/platform` and `environments/test/projects` name your state
+- `mise install` has run, and the three root modules of `environments/test` name your state
   backend and the URL of the test instance ([Tutorial: plan the test environment](../README.md#tutorial-plan-the-test-environment), steps 1 to 4).
 - `.mise.local.toml` holds `SONAR_HOST` and `SONAR_TOKEN`. The token's user needs *Administer System* and
   *Browse* on every project: the run stops, and writes nothing, when it cannot read one.
@@ -38,7 +38,7 @@ Every project goes into the team folder `unassigned`, because the instance does 
 project. On an instance with 2,245 projects this takes about 20 seconds. The command ends with a summary:
 
 ```
-Wrote 2 adopt files, 0 applications, 6 permission templates, 0 portfolios, 2245 projects, 124 quality gates, 66 quality profiles, 5 settings
+Wrote 3 adopt files, 0 applications, 6 permission templates, 0 portfolios, 2245 projects, 124 quality gates, 66 quality profiles, 5 settings
 New team folders: unassigned
 Left as is
   gate with / in its name: 60  e.g. ACME_batch-1525: Gate 55/C; ...
@@ -56,7 +56,7 @@ git add data environments
 git commit -m "Bootstrap the data from the test instance"
 ```
 
-### 3. Plan and apply the platform, then the projects
+### 3. Plan and apply the platform, the profiles, then the projects
 
 Give the values of the secured settings that `data/platform/generated/settings.json` lists, in
 `TF_VAR_secured_setting_values` ([Environment variables](../README.md#environment-variables)). Then follow
@@ -68,14 +68,16 @@ On the instance above, the first plans were:
 
 | Stack | Plan | Time |
 |---|---|---|
-| `platform` | `196 to import, 39 to add, 0 to change, 0 to destroy` | 10 seconds |
+| `platform` | `130 to import, 17 to add, 0 to change, 0 to destroy` | 10 seconds |
+| `profiles` | `66 to import, 681 to add, 0 to change, 0 to destroy` | 3 seconds; the apply 17 seconds |
 | `projects` | `2245 to import, 7620 to add, 2245 to change, 0 to destroy` | 3.5 minutes |
 
 - **Imported:** quality gates, quality profiles and permission templates; projects. A plan line `0 to change`
   for them means the data matches the instance.
 - **Added:** what the provider cannot import and what is safe to apply again: settings, the secured settings,
-  the new code definition, the default template, template grants, profile editors, gate and profile
-  associations, bindings. Each is written with the value the instance has already.
+  the new code definition, the default template, template grants, profile rules and editors, gate and profile
+  associations, bindings. Each is written with the value the instance has already. For the profile rules this
+  was checked: an export after the apply was identical to the one before it.
 - **Changed:** every project gets the tag `team-unassigned`. Nothing else may change.
 - **Not measured:** bindings. That instance has no GitHub integration, so a binding was never applied again.
 - **Destroyed:** always 0. Stop if it is not.
@@ -109,7 +111,7 @@ For many projects, loop over a list of keys
 mise run bootstrap -- platform --env test
 ```
 
-It rewrites the six files of the platform data from the instance, and the platform adopt file. Review the diff
+It rewrites the six files of the platform data from the instance, and the adopt files of `platform` and `profiles`. Review the diff
 before you commit: a hand-made change that was never applied is overwritten.
 
 ### Bootstrap against the testbed
@@ -129,11 +131,11 @@ or reseed the instance while someone else uses it.
    creates a token and, through a group `iac-bootstrap`, gives `admin` *Browse* on every private project.
    Locally it writes `SONAR_HOST`, `SONAR_TOKEN` and a fake `TF_VAR_secured_setting_values` for the testbed's one
    secured setting to `.mise.local.toml`.
-4. Point both stacks at the testbed with two git-ignored override files per stack. The backend becomes a local
+4. Point the stacks at the testbed with git-ignored override files. The backend of each becomes a local
    file, and the projects stack drops the team portfolios, which Community edition does not have:
 
    ```bash
-   for stack in platform projects; do
+   for stack in platform profiles projects; do
      printf 'terraform {\n  backend "local" {}\n}\n' > environments/test/$stack/backend_override.tf
    done
    printf 'locals {\n  portfolios = {}\n}\n' > environments/test/projects/community_override.tf
@@ -183,7 +185,7 @@ while it reads leaves the files as they were.
 
 | Command | Files |
 |---|---|
-| `platform` | `data/platform/generated/quality_gates.json`, `quality_profiles.json`, `permission_templates.json`, `settings.json`; `data/projects/generated/portfolios.json`, `applications.json`; `environments/ENV/platform/adopt.auto.tfvars.json`; the `applications` and `portfolios` lists of `environments/ENV/projects/adopt.auto.tfvars.json` |
+| `platform` | `data/platform/generated/quality_gates.json`, `quality_profiles.json`, `permission_templates.json`, `settings.json`; `data/projects/generated/portfolios.json`, `applications.json`; `environments/ENV/platform/adopt.auto.tfvars.json` and `environments/ENV/profiles/adopt.auto.tfvars.json`; the `applications` and `portfolios` lists of `environments/ENV/projects/adopt.auto.tfvars.json` |
 | `project KEY` | `data/projects/TEAM/generated/<key>.json`; one more key in the `projects` list of `environments/ENV/projects/adopt.auto.tfvars.json` |
 | `all` | Both, with the `projects` list rewritten |
 | A new team | `data/projects/TEAM/` as a copy of `data/projects/_template`, and `data/projects/teams.tf` rewritten from the folder names |
@@ -200,7 +202,7 @@ longer has is never deleted.
 | Object | Exported | Not exported |
 |---|---|---|
 | Quality gates | Name, default flag, conditions | Built-in gates; gate editors |
-| Quality profiles | Language, name, parent, default flag, editor groups and users | Built-in profiles; the rules of a profile |
+| Quality profiles | Language, name, parent, default flag, editor groups and users, and the rules: what the profile activates, with a severity or a param only where it differs from what the profile would inherit, and what it deactivates of its parent | Built-in profiles |
 | Permission templates | Name, description, key pattern, the default for projects, group grants | Grants to `Anyone`, to users and to the project creator; the defaults for applications and portfolios |
 | Global settings | Every setting that is set and whose key starts with `sonar.` or `provisioning.`; the keys of the secured settings; the new code definition | `sonar.core.id`, `sonar.core.startTime`; `sonar.core.serverBaseURL` and every `sonar.auth.*` setting (they differ per environment: each root module sets its own); `sonar.multi-quality-mode.enabled` |
 | Portfolios, applications | All, on an edition that has them | The `team-<team>` portfolios of the team folders (`data/projects` derives them); sub-portfolios; application branches |
