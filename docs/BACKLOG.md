@@ -44,8 +44,8 @@ Rules:
 |---|---|---|---|---|
 | [SQ-213](#sq-213-a-project-folder-with-its-own-sonarqube_project-resource-can-delete-a-project-and-its-history) | A project folder with its own `sonarqube_project` resource can delete a project and its history | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-211](#sq-211-one-loader-for-all-teams-called-with-for_each-in-place-of-three-copied-files-per-team) | One loader for all teams, called with for_each, in place of three copied files per team | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | [SQ-212](#sq-212-the-guide-says-a-project-cannot-have-its-own-settings-but-the-provider-can-set-them) | The guide says a project cannot have its own settings, but the provider can set them | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| [SQ-214](#sq-214-team-defaults-gates-like-another-gate-exceptions-with-an-end-date-and-webhooks-links-access-and-new-code-as-words) | Team defaults, gates like another gate, exceptions with an end date, and webhooks, links, access and new code as words | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -80,33 +80,6 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Created** | 2026-12-22 |
 | **Type** | bug |
 
-### SQ-211 One loader for all teams, called with for_each, in place of three copied files per team
-
-| Status | <div align="right"><img src="badges/decision.svg" alt="decision"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
-|---|---|
-| **What** | Each `teams/<team>/data/` holds a copy of `outputs.tf`, `terraform.tf` and `custom.tf`, and `teams/teams.tf` registers it by hand. One module `teams/_team` called with `for_each` over the folders replaces all of that: a team is then a folder with JSON files. |
-| **Why** | Every new team needs a copy, a registration and a new `tofu init`, and an adoption with 121 teams writes 363 copied files. The check of the project type no longer depends on the copies (SQ-207). |
-| **Notes** | Tried on 2026-12-22 in a copy: the outputs of `teams/` are identical, a new folder is a team without `tofu init`, and a typo is still refused. Resource addresses do not change. It changes the layout of the brief (WS-177) and the HCL way, so the owner decides. |
-| **Done when** | Answered; then What and Done when are restated for the chosen option. |
-| **Created** | 2026-12-22 |
-| **Type** | proposal |
-
-#### Approach
-
-- `teams/_team/`: the loader, with `folder` and `custom` as variables. `teams/_template/`, the copies and the registry checks go, and in the bootstrap `teams_tf` and the copying of the template.
-- Projects in HCL: one `teams/custom.tf` for all teams (team => projects) in place of a `custom.tf` in each folder. The branch `onboarding-example` has one to move.
-
-#### Decision: Do the team folders become plain data folders?
-- [ ] `for-each` Yes: one loader called with `for_each`, and one `teams/custom.tf` for projects in HCL. **Then:** open
-- [ ] `test` No, keep the copies, and compare them with the template in one test. **Then:** open
-- [ ] `no` No, leave it as it is: `CODEOWNERS` gives these files to the platform team. **Then:** closed
-- **Recommended:** `for-each` (agent, 2026-12-22): it removes the copies instead of guarding them, and a new team is one folder.
-- **Answer:** —
-
-#### Log
-- 2026-12-22 agent: edited what
-- 2026-12-22 agent: edited why
-
 ### SQ-212 The guide says a project cannot have its own settings, but the provider can set them
 
 | Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-xs.svg" alt="XS"></div> |
@@ -117,6 +90,37 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Done when** | The table of `teams/README.md` says how a project in a folder of its own sets a setting and what removing it does, and `scripts/test` passes. |
 | **Created** | 2026-12-22 |
 | **Type** | docs |
+
+### SQ-214 Team defaults, gates like another gate, exceptions with an end date, and webhooks, links, access and new code as words
+
+| Status | <div align="right"><img src="badges/decision.svg" alt="decision"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
+|---|---|
+| **What** | A project that needs one webhook, a link or an extra group needs a folder with OpenTofu code and a call in each environment. A gate of a team is a full copy that does not follow the company's. A team cannot say "all ours use gate X", and a weaker gate for a while has no end date. |
+| **Why** | In a comparison of 2026-12-22 one webhook took 3 files and 44 lines, and a mixed team 6 files and 54 lines. With the four additions it is 1 file and 2 lines, and 3 files and 6 lines. |
+| **Notes** | Prototype on a copy of `brief-layout`: `docs/work/SQ-214/prototype.patch`, 14 files, 116 lines, applied with the real provider to a SonarQube in memory. Not offered: a project's own settings, because taking the block away resets every setting of the project (SQ-204). |
+| **Done when** | Answered; then What and Done when are restated for the chosen options. |
+| **Created** | 2026-12-22 |
+| **Type** | feature |
+
+#### Approach
+
+- `like` in `quality_gates.json`: the conditions of another gate, then the gate's own; `null` leaves one out.
+- `platform/generated/gate_exceptions.json`: project, gate, until, why. After the day the project gets its own gate, or the default one by name.
+- `teams/<team>/data/defaults.json`: merged under each project of the team. The bootstrap leaves out the gate of a project that uses the default one; with a team default it must write `null`.
+- `webhooks`, `links`, `permissions` and `new_code_days` in the project file. A webhook with a secret stays code.
+
+#### Decision Q1: What happens in SonarQube when one of the new words leaves a project file?
+- [ ] `split` Webhooks and links are deleted; access and the new code definition stay, like a gate. **Then:** open
+- [ ] `delete` All four are deleted, also when the whole project leaves the repository. **Then:** open
+- [ ] `keep` All four stay, and are deleted in the UI. **Then:** open
+- **Recommended:** `split` (agent, 2026-12-22): a team must not lose access by a deleted line, and an old webhook must not go on sending.
+- **Answer:** —
+
+#### Decision Q2: What ends an exception on its day?
+- [ ] `nightly` A scheduled run of CI on `main` that plans and applies every night. **Then:** open
+- [ ] `next` The next apply, whenever it comes. **Then:** open
+- **Recommended:** `next` (agent, 2026-12-22): a nightly apply would also undo changes made in the UI unseen. Add the schedule when exceptions are in use.
+- **Answer:** —
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 
