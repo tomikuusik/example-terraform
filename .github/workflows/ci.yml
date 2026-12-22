@@ -74,8 +74,9 @@ jobs:
         run: exec .github/scripts/podman-run scripts/apply ${{ matrix.environment }}
 
       # tofu writes the state to this file when the backend refuses it, and GitHub empties the folder after the job.
+      # The backend stays locked by that apply, so the push cannot take the lock. README.md, CI, says how to unlock it.
       - name: Push the state that the apply could not save
         if: failure() || cancelled()
         run: |
           [[ ! -f $RUNNER_TEMP/repo/environments/${{ matrix.environment }}/errored.tfstate ]] ||
-            .github/scripts/podman-run tofu -chdir=environments/${{ matrix.environment }} state push -lock-timeout=1m errored.tfstate
+            .github/scripts/podman-run tofu -chdir=environments/${{ matrix.environment }} state push -lock=false errored.tfstate

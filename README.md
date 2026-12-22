@@ -582,11 +582,14 @@ Before you rely on CI:
 - **Protect `main`** with a ruleset that requires a reviewed pull request. CI applies every push to `main`, also a direct one.
 - **Limit who can push a branch:** the plan of a pull request uses the admin token ([Ownership](#ownership)).
 - **After a cancelled apply,** expect a locked state that can lack what was just created: GitHub ends the step after
-  10 seconds. Make sure that no run is still applying. `scripts/plan <env>` then fails with the ID of the lock: run
-  `tofu -chdir=environments/<env> force-unlock <ID>`, and read a fresh plan before you apply.
-- **When the backend refuses the state** at the end of an apply, the last step of the run pushes it once more. When that fails
-  too, the next plan creates what exists already. Add it to the [adopt file](#adopt-files), and first delete the webhooks,
-  links and GitHub integrations of that run in SonarQube: they cannot be adopted.
+  10 seconds. Make sure that no run is still applying. `scripts/plan <env>` then fails with
+  `workspace already locked (lock ID: "<organization>/<workspace>")`. Run
+  `tofu -chdir=environments/<env> force-unlock <organization>/<workspace>`, not with the `ID` under `Lock Info`, and read a
+  fresh plan before you apply.
+- **When the backend refuses the state** at the end of an apply, OpenTofu leaves the state locked, and the last step of the run
+  pushes the state once more. Unlock it as after a cancelled apply. When the push fails too, the next plan creates what exists
+  already. Add it to the [adopt file](#adopt-files), and first delete the webhooks, links and GitHub integrations of that run in
+  SonarQube: the adopt file does not cover them.
 - **A new provider or version** needs its entry in `.terraform.lock.hcl` in the same change: CI does not write that file.
 
 ### Limits
