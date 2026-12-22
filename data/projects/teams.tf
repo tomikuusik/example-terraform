@@ -1,3 +1,9 @@
+module "payments" {
+  source = "./payments"
+}
+
 locals {
-  teams = {}
+  teams = {
+    payments = module.payments.projects
+  }
 }

@@ -1,0 +1,8 @@
+{
+  "key": "payments:billing",
+  "name": "Billing",
+  "visibility": "public",
+  "tags": ["json"],
+  "gate": "Strict",
+  "profiles": { "java": "Team Java" }
+}

@@ -1,7 +1,10 @@
 locals {
-  instance = jsondecode(file("${path.module}/generated/settings.json"))
+  settings = {
+    "sonar.dbcleaner.daysBeforeDeletingClosedIssues" = { value = "45" }
+    "sonar.exclusions"                               = { values = ["**/gen/**", "**/vendor/**"] }
+  }
 
-  settings         = local.instance.settings
-  secured_settings = local.instance.secured_settings
-  new_code_period  = local.instance.new_code_period
+  secured_settings = []
+
+  new_code_period = { type = "NUMBER_OF_DAYS", value = "30" }
 }
