@@ -4,6 +4,7 @@
 three commands: one project, the platform, or all.
 
 - It sends GET requests only. Any other HTTP method is refused in code.
+- It reads GitHub only when you ask for it with `--github-org`.
 - It never runs OpenTofu and writes local files only ([Files it writes](#files-it-writes)).
 - Nothing else depends on it. When the instance is adopted, you can delete the folder
   ([Decommission the bootstrap](#decommission-the-bootstrap)).
@@ -12,6 +13,7 @@ three commands: one project, the platform, or all.
 |---|---|
 | Fill an empty repository from the test instance | [Tutorial: bootstrap the test instance](#tutorial-bootstrap-the-test-instance) |
 | Bring one project, or a team's projects, into the data | [Bootstrap one project](#bootstrap-one-project) |
+| Let GitHub say which team owns a project | [Sort projects into teams with GitHub](#sort-projects-into-teams-with-github) |
 | Adopt a second environment that shares the data | [Initialise prod](../environments/README.md#initialise-prod) |
 | Try it on the throwaway testbed | [Bootstrap against the testbed](#bootstrap-against-the-testbed) |
 | Look up a command, a file or a message | [Reference](#reference) |
@@ -35,7 +37,8 @@ mise run bootstrap -- all --env test --team unowned
 ```
 
 Every project goes into the team folder `unowned`, because the instance does not say which team owns a
-project. On an instance with 2,245 projects this takes about 20 seconds. The command ends with a summary:
+project. If your GitHub repositories do, add `--github-org`
+([Sort projects into teams with GitHub](#sort-projects-into-teams-with-github)). On an instance with 2,245 projects this takes about 20 seconds. The command ends with a summary:
 
 ```
 Wrote 1 adopt file, 0 applications, 6 permission templates, 0 portfolios, 2245 projects, 124 quality gates, 66 quality profiles, 5 settings
@@ -111,6 +114,47 @@ while read -r key; do
 done < payments-keys.txt
 ```
 
+### Sort projects into teams with GitHub
+
+When the custom property `service_id` of a repository names its owner, the bootstrap puts the project into the team
+folder `s<service_id>`: `42` becomes `s42`.
+
+1. Create a token that can read the organization's custom properties: a fine-grained token with the organization
+   permission *Custom properties* (read). Put it into `.mise.local.toml` as `GITHUB_TOKEN`.
+2. Run the bootstrap with the organization. Repeat `--github-org` for more than one:
+
+   ```bash
+   mise run bootstrap -- all --env test --team unowned --github-org acme
+   ```
+
+3. Read the summary. A project without an owner is in the folder of `--team`, and `Left as is` counts the reasons.
+   Where only the name of a repository fits, `teams/generated/github.json` lists the `candidates`. Compare their
+   properties in the same file, then move the project's file with `git mv`.
+
+The repository of a project is, in this order:
+
+1. The one it is bound to in SonarQube.
+2. The one whose organization and name are its key: `acme:billing` or `acme_billing` is `acme/billing`.
+
+A repository that shares only the name is never used, because it may be another team's. A `service_id` that a folder
+name cannot hold, such as `4.2` or `n/a`, is not used either: changed to fit, two owners could share a folder.
+
+`teams/generated/github.json` keeps every custom property of every repository of the organization, as GitHub returns
+it, and the repository of each project. A later run adds and updates entries. It drops one only when the project is
+now bound to a repository that was not read. To start afresh, delete the file. Nothing reads it yet. To use it in a
+`.tf` file of `teams/`:
+
+```hcl
+locals {
+  github     = jsondecode(file("${path.module}/generated/github.json"))
+  properties = { for key, project in local.github.projects : key => local.github.repositories[project.repository] if can(project.repository) }
+}
+```
+
+A project that a team folder holds stays there. To sort the projects that already lie in `unowned`, delete
+their files in `teams/unowned/data/generated/` and run the command again: it writes them anew from the instance, so a
+change made by hand in them is lost.
+
 ### Refresh the platform data
 
 ```bash
@@ -172,8 +216,8 @@ The `import` blocks and the adopt file can stay: an import of an object that the
 
 ```
 sonar-iac-bootstrap platform    --env ENV [--adopt-only]
-sonar-iac-bootstrap project KEY --env ENV [--team TEAM] [--adopt-only]
-sonar-iac-bootstrap all         --env ENV [--team TEAM] [--adopt-only]
+sonar-iac-bootstrap project KEY --env ENV [--team TEAM] [--github-org ORG]... [--adopt-only]
+sonar-iac-bootstrap all         --env ENV [--team TEAM] [--github-org ORG]... [--adopt-only]
 ```
 
 Run it from the repository root, as `mise run bootstrap -- …` or `uv run sonar-iac-bootstrap …`.
@@ -183,6 +227,9 @@ Run it from the repository root, as `mise run bootstrap -- …` or `uv run sonar
 | `SONAR_HOST`, `SONAR_TOKEN` | The instance to read, from the environment. With one file per environment ([Environment variables](../README.md#environment-variables)), `MISE_ENV` must name the same environment as `--env`, or the run stops. |
 | `--env ENV` | The environment whose adopt file is written. `environments/ENV` must exist. |
 | `--team TEAM` | The team folder for a project that no team folder holds yet. Required when there is one. Lower-case letters, digits and `-`, starting with a letter; not `generated` or `for`. Ignored for a project that a team folder holds. |
+| `--github-org ORG` | Read the custom properties of the organization's repositories and use `service_id` as the team; `--team` is then for the rest. Ignored with `--adopt-only`. |
+| `GITHUB_TOKEN` | Needed by `--github-org`. |
+| `GITHUB_API_URL` | Only for GitHub Enterprise Server: `https://<host>/api/v3`. Default `https://api.github.com`. It must be the URL that the GitHub integration in SonarQube has, or its bindings do not count. |
 | `--adopt-only` | Write the adopt file and no data file: for an environment that shares the data with the one already bootstrapped. |
 
 `all` is `platform`, then every project. Everything is read before anything is written, so a run that fails
@@ -195,6 +242,7 @@ while it reads leaves the files as they were.
 | `platform` | `platform/generated/quality_gates.json`, `quality_profiles.json`, `permission_templates.json`, `settings.json`; `teams/generated/portfolios.json`, `applications.json`; every list of `environments/ENV/adopt.auto.tfvars.json` but `projects` |
 | `project KEY` | `teams/TEAM/data/generated/<key>.json`; one more key in the `projects` list of `environments/ENV/adopt.auto.tfvars.json` |
 | `all` | Both, with the `projects` list rewritten |
+| `project` and `all` with `--github-org` | `teams/generated/github.json`: `projects` (project key => `repository`, or `candidates`) and `repositories` (`<organization>/<repository>` => custom properties). Entries are added and updated; one goes when its project is bound to a repository that was not read. |
 | A new team | `teams/TEAM/data/` as a copy of `teams/_template/data`, and `teams/teams.tf` rewritten from the folder names |
 
 A project's file name is the key in lower case, with every character outside `a-z0-9._-` as `_`, cut at 200 characters;
@@ -227,6 +275,9 @@ longer has is never deleted.
 | `permission template grants` | A grant to `Anyone`, to a user or to the project creator. | Nothing, or move the grant to a group in SonarQube. |
 | `settings` | A setting that only API v2 can set, one without a value, or one whose key does not start with `sonar.` or `provisioning.`. | Nothing: it stays as it is. |
 | `settings of one environment` | A `sonar.auth.*` setting: sign-in endpoints and app IDs differ between test and prod, so they are not shared data. | It stays as it is. To manage it, add it to `settings` in `environments/<env>/main.tf` of each environment ([Override a value in one environment](../environments/README.md#override-a-value-in-one-environment)). |
+| `no GitHub repository` | With `--github-org`: no repository has the project's key, or the one it is bound to is not among the repositories read: another organization or integration, or renamed. | Add the organization with `--github-org`, or move the file to its team. |
+| `GitHub repository of the same name only` | The name fits, the organization does not. | Compare the properties of the `candidates` in `teams/generated/github.json`, then move the file. |
+| `GitHub repository without a usable service_id` | The property is missing or empty, has several values, or holds more than letters, digits and `-`. | Set it in GitHub and bootstrap the project again, or move the file. |
 | `sub-portfolios` | A portfolio inside a portfolio. | Manage it in the UI. |
 
 ### Troubleshooting
@@ -236,5 +287,6 @@ longer has is never deleted.
 | `SONAR_HOST and SONAR_TOKEN must be set` | The shell has no mise environment. | Run through `mise run` or `mise exec --`. |
 | `N project(s) that do not exist or that the token cannot read, nothing written` | A misspelled key, or the token's user has no *Browse* on those projects. | Correct the key, or grant *Browse* through a group, and run again. |
 | `N project(s) that no team folder holds …: pass --team TEAM` | Projects are new to the data. | Name their team. |
+| `GitHub answers 403` or `404 for the custom properties of ORG` | The name is misspelled, or the token cannot read the custom properties of that organization. | Correct the name, or give the token the organization permission *Custom properties* (read). |
 | `environments/ENV is missing` | The environment has no root modules yet, or you are not in the repository root. | [Initialise prod](../environments/README.md#initialise-prod), steps 1 and 2. |
 | The plan fails with `gate names a quality gate of …` | The project was bootstrapped before its gate or profile was in `platform/`. | Run `platform`, then the project again. |

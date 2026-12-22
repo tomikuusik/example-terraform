@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-201](#sq-201-the-bootstrap-no-longer-reads-github-so-it-cannot-sort-projects-into-team-folders) | The bootstrap no longer reads GitHub, so it cannot sort projects into team folders | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | [SQ-202](#sq-202-the-readme-does-not-say-what-the-example-ci-needs-before-it-is-safe-on-a-real-repository) | The README does not say what the example CI needs before it is safe on a real repository | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-203](#sq-203-scriptsplan-keeps-the-older-saved-plan-when-it-stops-before-opentofu-starts) | `scripts/plan` keeps the older saved plan when it stops before OpenTofu starts | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
@@ -68,47 +67,6 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Done when** | A rule in `deactivate` that the managed parent does not activate is refused with a `tofu test` run in `modules/quality_profiles/tests/`, or `README.md` states why that cannot be checked for a built-in parent. |
 | **Created** | 2026-12-22 |
 | **Type** | bug |
-
-### SQ-201 The bootstrap no longer reads GitHub, so it cannot sort projects into team folders
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
-|---|---|
-| **What** | `sonar-iac-bootstrap` reads SonarQube only. Until 353369a (WS-177) it also read the custom properties of every repository (`fetch/github.py`), matched repositories to projects (`transform/match_projects.py`) and put each project into the folder of its `service_id`. Now `all --team TEAM` puts every new project into the one folder TEAM. |
-| **Why** | Someone moves each project to its team by hand with `git mv`. On the test data (SQ-82, 2,244 projects) the old match placed 709 projects into 121 team folders by itself. |
-| **Links** | `working: acda16cb, 2026-12-22T17:23Z` |
-| **Notes** | It went in WS-177 for "simpler" tools (`docs/DECISIONS.md`, 2026-12-21). It belongs in the bootstrap, not in CI: it runs once, and CI then needs no GitHub token. |
-| **Done when** | Answered; then What and Done when are restated for the chosen option. |
-| **Created** | 2026-12-22 |
-| **Type** | feature |
-
-#### Evidence
-
-The old code is on branch `refactor`, under `bootstrap/src/sonar_iac_bootstrap/`:
-
-- `fetch/github.py` (77 lines): `gh api --method GET --paginate orgs/<org>/properties/values` and `orgs/<org>/repos`, saved unchanged.
-- `transform/github_properties.py` (59 lines): `<org>:<repo>` to `sof_code` and `service_id`.
-- `transform/match_projects.py` (148 lines): the GitHub binding in SonarQube decides, else regexes on the project key (`<org>:<repo>`, `FOO:<repo>` or `FOO_<repo>`, `<repo>`). A key that matches repositories in two orgs, or a repository that several unbound keys match, is a conflict.
-- `generate/config/placement.py`: never analyzed or not for 180 days `_cleanup`, conflict `_conflict`, no repository or no `service_id` `_unowned`, else `s<service_id>`.
-
-Checked in the GitHub docs on 2026-12-22: `GET /orgs/{org}/properties/values` still exists, at most 100 per page. A fine-grained token needs the organization permission "Custom properties: read".
-
-#### Approach
-For `small`: one module next to `sonar.py` that uses `ReadOnlySession` (no `gh`, no settings file), with a bearer token and the `Link` header for pages. The match gives the team `s<service_id>`; `check_team` accepts lower-case letters, digits and `-` only. A conflict or a project without a match goes to `--team` and gets a line under `Left as is`.
-
-- Matching by binding alone is not enough: the test instance has no GitHub integration, so there only the keys match.
-- Do not copy the key patterns as they are. The second and third ignore the organization: with only `other/billing` on GitHub, the old `match()` gave `acme:billing` that repository and its `service_id`, without a conflict (run on 2026-12-22). A match by name alone is listed, not used.
-- The 709 placed projects prove the match only: the GitHub data was fake and the fetch was skipped (`NO_GITHUB=1`). No record shows the fetch against real GitHub.
-
-#### Decision: Does the bootstrap get its GitHub fetch back?
-- [x] `small` Yes, a small version: read the custom properties, match by binding and then by project key, use the result as the team folder. **Then:** open
-- [ ] `full` Yes, everything `refactor` had: also the `sof-` and `service-` tags, suggested bindings, the `_conflict` folder and the cleanup CSV with archived repositories. **Then:** open
-- [ ] `no` No: the team stays `--team`, and projects move with `git mv`. **Then:** closed
-- **Recommended:** `small` (agent, 2026-12-22): sorting projects into teams is the part that saves hand work; the rest served tools that are gone.
-- **Answer:** `small` (owner, 2026-12-22, session): Do the small version but it should keep all the GitHub repo properties
-
-#### Log
-- 2026-12-22 agent: edited section Approach
-- 2026-12-22 owner (session): answered Q1 `small`
 
 ### SQ-202 The README does not say what the example CI needs before it is safe on a real repository
 

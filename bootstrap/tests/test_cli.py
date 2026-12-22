@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from bootstrap.tests.fakes import FakeApi, instance
-from sonar_iac_bootstrap import cli
+from bootstrap.tests.fakes import PROJECTS, FakeApi, instance
+from sonar_iac_bootstrap import cli, github
 from sonar_iac_bootstrap.sonar import Sonar
 
 REPO = Path(__file__).resolve().parents[2]
@@ -120,3 +120,55 @@ def test_the_connection_of_one_environment_never_fills_another(repo: Path, monke
     with pytest.raises(SystemExit, match="MISE_ENV=prod"):
         cli.main(["all", "--env", "test", "--adopt-only"])
     assert api.requested == []
+
+
+def test_github_sorts_the_projects_into_teams(repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    use(monkeypatch, instance())
+    monkeypatch.setattr(github, "read_repositories", lambda orgs: {"acme/billing": {"service_id": "42", "languages": ["go", "java"]}, "acme/ledger": {"service_id": "7"}})
+    held = repo / "teams/alpha/data/generated/own-name.json"
+    held.parent.mkdir(parents=True)
+    held.write_text('{"key": "acme:ledger", "name": "Old"}')
+    shutil.copy(repo / "teams/_template/data/outputs.tf", held.parents[1])
+    assert cli.main(["all", "--env", "test", "--team", "unowned", "--github-org", "acme"]) == 0
+    assert (repo / "teams/s42/data/generated/acme_billing.json").is_file()
+    assert json.loads(held.read_text())["name"] == "Ledger", "a project that a team folder holds stays there"
+    assert not (repo / "teams/s7").exists()
+    assert sorted(f.name for f in (repo / "teams/unowned/data/generated").glob("*.json")) == ["a_b-2.json", "a_b.json"]
+    assert json.loads((repo / "teams/generated/github.json").read_text()) == {
+        "projects": {"acme:billing": {"repository": "acme/billing"}, "acme:ledger": {"repository": "acme/ledger"}},
+        "repositories": {"acme/billing": {"service_id": "42", "languages": ["go", "java"]}, "acme/ledger": {"service_id": "7"}}}
+    assert "no GitHub repository: 2" in capsys.readouterr().out
+
+
+def test_adopt_only_never_reads_github(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use(monkeypatch, instance())
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    assert cli.main(["all", "--env", "test", "--adopt-only", "--github-org", "acme"]) == 0
+
+
+def test_a_held_project_keeps_a_tag_that_only_github_names(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The tag team-s7 belongs to no team folder, so without it in the data an apply would remove it."""
+    use(monkeypatch, instance())
+    monkeypatch.setitem(PROJECTS, "acme:ledger", PROJECTS["acme:ledger"] | {"tags": ["team-s7"]})
+    monkeypatch.setattr(github, "read_repositories", lambda orgs: {"acme/ledger": {"service_id": "7"}})
+    assert cli.main(["project", "acme:ledger", "--env", "test", "--team", "alpha"]) == 0
+    assert cli.main(["project", "acme:ledger", "--env", "test", "--github-org", "acme"]) == 0
+    assert json.loads((repo / "teams/alpha/data/generated/acme_ledger.json").read_text())["tags"] == ["team-s7"]
+
+
+def test_nothing_is_read_or_written_when_github_fails(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    api = instance()
+    use(monkeypatch, api)
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    with pytest.raises(SystemExit, match="GITHUB_TOKEN"):
+        cli.main(["all", "--env", "test", "--team", "unowned", "--github-org", "acme"])
+    assert api.requested == [] and not (repo / "teams/unowned").exists() and not (repo / "teams/generated/github.json").exists()
+
+
+def test_one_project_goes_to_the_team_that_github_names(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use(monkeypatch, instance())
+    monkeypatch.setitem(PROJECTS, "acme:billing", PROJECTS["acme:billing"] | {"tags": ["java", "team-s42"]})
+    monkeypatch.setattr(github, "read_repositories", lambda orgs: {"acme/billing": {"service_id": "42"}})
+    assert cli.main(["project", "acme:billing", "--env", "test", "--team", "unowned", "--github-org", "acme"]) == 0
+    written = json.loads((repo / "teams/s42/data/generated/acme_billing.json").read_text())
+    assert written["tags"] == ["java"], "teams/ adds the tag of the project's own folder"

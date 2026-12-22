@@ -402,6 +402,8 @@ All in `platform/generated/`. The types are the variables of `modules/platform`.
 `selection_mode` (`NONE`, `MANUAL`, `REGEXP`, `TAGS`, `REST`), `regexp`, `tags`, `projects`, `applications`.
 `teams/generated/applications.json` holds application key => `name`, `description`, `visibility`,
 `tags`, `projects`, all five always.
+`teams/generated/github.json`, if there is one, holds `repositories` (`<organization>/<repository>` => its GitHub custom
+properties) and `projects` (project key => `repository`, or `candidates`). OpenTofu does not read it.
 
 ### Adopt files
 

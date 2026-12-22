@@ -2,6 +2,18 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-22: the bootstrap reads GitHub again (SQ-201, owner)
+
+This replaces one row of 2026-12-21 below: the match of projects to GitHub repositories went.
+
+| Decision | Why |
+|---|---|
+| Owner: a small version of the old fetch, which keeps every custom property of a repository. Rejected: all of the old one (tags, suggested bindings, `_conflict`, the cleanup CSV), and none. | The match sorts projects into teams without hand work. |
+| `teams/generated/github.json` holds every property of every repository read, as GitHub returns it, and the repository of each project. They are not an attribute of the project file. A later run drops only the entry of a project that is now bound elsewhere. | A value is a string, a list or null. The type of `teams/_schema` needs one type for all of them, and `modules/project` would need a variable that nothing uses. |
+| A key counts only when the organization fits too. A repository of the same name elsewhere is a candidate in the file. | The old patterns gave `acme:billing` the repository `other/billing` and its team, without a warning. |
+| A `service_id` that a folder name cannot hold is listed, not changed to fit. | The old rule put `4.2` and `4-2` into one folder. |
+| `requests` with the read-only session, no `gh`. The property `service_id` is a constant, the organizations are an option. | One client refuses every write. No settings file for one value. |
+
 ## 2026-12-22: Dockerfile, tofu scripts and an example CI (SQ-199, SQ-200, owner)
 
 This replaces two rows of 2026-12-21 below: no Dockerfile and workflows, and no `bin/tofu-*` wrappers.

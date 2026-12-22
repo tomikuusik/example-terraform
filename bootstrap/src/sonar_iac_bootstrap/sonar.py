@@ -19,7 +19,13 @@ def log(message: str) -> None:
 
 
 class ReadOnlySession(requests.Session):
-    """A session that refuses every method but GET and HEAD: the bootstrap never writes to SonarQube."""
+    """A session that refuses every method but GET and HEAD: the bootstrap never writes to SonarQube or GitHub."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        adapter = HTTPAdapter(max_retries=Retry(total=5, backoff_factor=1, status_forcelist=[429, 502, 503, 504]))
+        self.mount("http://", adapter)
+        self.mount("https://", adapter)
 
     def request(self, method: str | bytes, url: str | bytes, *args: Any, **kwargs: Any) -> requests.Response:
         if method.upper() not in ("GET", "HEAD"):
@@ -34,9 +40,6 @@ class Sonar:
         self.host = host.rstrip("/")
         self.timeout = timeout
         self.session = ReadOnlySession()
-        adapter = HTTPAdapter(max_retries=Retry(total=5, backoff_factor=1, status_forcelist=[429, 502, 503, 504]))
-        self.session.mount("http://", adapter)
-        self.session.mount("https://", adapter)
         self.session.auth = (token, "")
 
     @classmethod
