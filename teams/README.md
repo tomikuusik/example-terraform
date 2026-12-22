@@ -12,7 +12,8 @@ The result of these steps is the branch `onboarding-example`, which also has one
 | A project as JSON | Yes, the default | A file in the team's `generated/` ([step 4](#4-a-project-as-json)) |
 | A project in HCL | Yes | An entry in the team's `custom.tf` ([step 5](#5-a-project-in-hcl)) |
 | A project that uses the modules directly | Yes | A folder `teams/<team>/<project>/` next to the team's data ([step 6](#6-a-project-that-uses-the-modules-directly)) |
-| That project with its own gate, profiles or permission template | Yes | The same folder calls `modules/platform` or `modules/quality_profiles` too |
+| That project with its own gate or permission template | Yes | `sonarqube_qualitygate` or `sonarqube_permission_template` in the same folder |
+| That project with its own profiles | Yes | The same folder calls `modules/quality_profiles` too |
 | A project with its own webhooks, links, access or new code definition | Yes | `webhooks`, `links`, `permissions`, `new_code_days` in JSON or HCL ([Project file](../README.md#project-file)) |
 | The same with a loop, a secret or a computed value | Yes | HCL, or resources in the folder of the project |
 | That project with its own settings | No | The provider sets them only inside `sonarqube_project`, and taking one away resets every setting of the project. Exclusions belong in the scanner configuration next to the code |
@@ -195,16 +196,19 @@ locals {
   key = "payments:checkout"
 }
 
-module "platform" {
-  source = "../../../modules/platform"
+resource "sonarqube_qualitygate" "checkout" {
+  name = "Checkout"
 
-  quality_gates = {
-    Checkout = {
-      conditions = {
-        new_violations = { op = "GT", threshold = "0" }
-        new_coverage   = { op = "LT", threshold = "90" }
-      }
-    }
+  condition {
+    metric    = "new_violations"
+    op        = "GT"
+    threshold = "0"
+  }
+
+  condition {
+    metric    = "new_coverage"
+    op        = "LT"
+    threshold = "90"
   }
 }
 
@@ -214,10 +218,8 @@ module "project" {
   key      = local.key
   name     = "Checkout"
   tags     = ["module", "team-payments"]
-  gate     = "Checkout"
+  gate     = sonarqube_qualitygate.checkout.name
   profiles = { java = "Team Java" }
-
-  depends_on = [module.platform]
 }
 
 resource "sonarqube_permissions" "users" {
@@ -270,8 +272,8 @@ module "payments_checkout" {
 - **Create a project only through `modules/project`**, also in a module that a team brings. A `sonarqube_project` of your own
   has no protection: a new `name`, or the end of the folder, deletes the project with its history. The module has
   `prevent_destroy = true` against the first and `destroy = false` against the second. Read `to destroy` in the plan.
-- Pass `modules/platform` only what belongs to the project. Settings, the new code definition and the defaults of the
-  instance stay in `platform/`.
+- Do not call `modules/platform` here: it configures the whole instance. Leave `is_default` out of a gate of your own, although
+  the example of the provider has it: it makes the gate the default of every project.
 - A profile of its own goes in a call of `modules/quality_profiles`. Give it a built-in parent: when the parent is in
   `platform/`, a change of the parent's rules does not apply the child's rules again
   ([Why profile rules are applied by depth](../README.md#why-profile-rules-are-applied-by-depth)).

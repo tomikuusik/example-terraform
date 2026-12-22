@@ -2,6 +2,14 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-22: gates of a project folder, and no more guardrails (SQ-215 to SQ-217, owner)
+
+| Decision | Why |
+|---|---|
+| Owner: a project folder builds its own gate with `sonarqube_qualitygate`, not through `modules/platform`. No check for it. | The module configures the whole instance: a project's `is_default` and `settings` changed it for everyone. The platform team reads the code of a folder anyway. A reference to the gate also gives OpenTofu the order, so `depends_on` goes. |
+| Owner: a gate that leaves the data is deleted, as before. | Asked, with `destroy = false` as the other option. |
+| Owner: no checks for values that cannot be meant, such as a coverage of `0.85`. | Asked: who reads the plan sees them. |
+
 ## 2026-12-22: words, defaults, like and exceptions (SQ-214, owner)
 
 Four additions to the data, in place of code in a project folder: one webhook took 3 files and 44 lines, now 1 and 2.

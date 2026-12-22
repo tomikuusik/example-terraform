@@ -43,9 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-215](#sq-215-a-quality-gate-that-leaves-the-data-is-deleted-although-projects-still-use-it) | A quality gate that leaves the data is deleted although projects still use it | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-216](#sq-216-values-that-cannot-be-meant-pass-every-check) | Values that cannot be meant pass every check | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-217](#sq-217-a-project-folder-can-change-the-default-gate-and-the-settings-of-the-whole-instance) | A project folder can change the default gate and the settings of the whole instance | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -66,45 +63,6 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Why** | Seen on the testbed on 2026-12-22: `java:S1135` in `deactivate` of a child of `Sonar way core`, which does not have it; after its removal `rules/show` gave `inherit: NONE`. A plan shows `No changes`, because the provider reads no rule back. |
 | **Notes** | The bootstrap is not affected if it writes only rules that the parent has active; not checked. `README.md` (Change the rules of a quality profile) names the effect. |
 | **Done when** | A rule in `deactivate` that the managed parent does not activate is refused with a `tofu test` run in `modules/quality_profiles/tests/`, or `README.md` states why that cannot be checked for a built-in parent. |
-| **Created** | 2026-12-22 |
-| **Type** | bug |
-
-### SQ-215 A quality gate that leaves the data is deleted although projects still use it
-
-| Status | <div align="right"><img src="badges/decision.svg" alt="decision"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
-|---|---|
-| **What** | `sonarqube_qualitygate` in `modules/platform/quality_gates.tf` has no `destroy = false`, unlike projects, applications, portfolios and quality profiles. A gate that leaves the data, or gets another name, is deleted in SonarQube. |
-| **Why** | A project that left the repository, or that got the gate in the UI, falls back to the default gate without a word. A review of 2026-12-22 did it with `Critical`: the plan showed the deletion and named no project. |
-| **Notes** | `README.md` (What leaving the data means) says today that gates are deleted. |
-| **Done when** | Answered; then What and Done when are restated for the chosen option. |
-| **Created** | 2026-12-22 |
-| **Type** | feature |
-
-#### Decision: What happens to a gate that leaves the data?
-- [ ] `forget` It stays in SonarQube, like the other objects, and is deleted in the UI. **Then:** open
-- [ ] `delete` It is deleted, as today. **Then:** closed
-- **Recommended:** `forget` (agent, 2026-12-22): one `lifecycle` block, and no project loses its gate unseen. The price is a second step to retire a gate.
-- **Answer:** —
-
-### SQ-216 Values that cannot be meant pass every check
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
-|---|---|
-| **What** | Accepted without a word in a review of 2026-12-22: a coverage threshold of `0.85` instead of `85`; a default permission template with a `project_key_pattern`; a key ending in `.secured` in `settings`, so the secret is in git; the tag `team-<another team>` in a project file; `payments:API` beside `payments:api`; a JSON file in `teams/<team>/data/` outside `generated/`, which nobody reads. |
-| **Why** | The first one switches the coverage condition off for every team that uses the gate. |
-| **Notes** | Each is one `validation` or `precondition`. The bootstrap keeps a tag `team-x` when no folder `x` exists, so only tags of registered teams can be refused. |
-| **Done when** | Each of the six is refused with a message that names the object, with a case in `tests/test_data.py` or in the module's `tofu test`. |
-| **Created** | 2026-12-22 |
-| **Type** | bug |
-
-### SQ-217 A project folder can change the default gate and the settings of the whole instance
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
-|---|---|
-| **What** | `teams/<team>/<project>/` may call `modules/platform` for a gate of its own (`teams/README.md`). The module also takes `is_default`, `settings`, `new_code_period` and a default permission template, and checks "one default at most" per call only. |
-| **Why** | In a review of 2026-12-22 a project's weak gate became the default of every project, and the two calls then competed in every plan. |
-| **Notes** | `teams/README.md` only asks to pass what belongs to the project. A team's own resources can do the same: that code is reviewed by the platform team (`CODEOWNERS`). |
-| **Done when** | `modules/platform` refuses these values unless the root module says that it configures the instance, with a case in `modules/platform/tests/platform.tftest.hcl`. |
 | **Created** | 2026-12-22 |
 | **Type** | bug |
 
