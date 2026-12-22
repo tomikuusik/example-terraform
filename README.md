@@ -121,8 +121,8 @@ A project that needs more than the attributes of a [project file](#project-file)
      webhooks and links: only these are `to destroy`. From that apply on, the scanners must use the new key.
   3. Delete the block when every environment has applied it.
 
-  The apply may fail on an application or portfolio that lists the project, because SonarQube has put the new key there already. Plan
-  and apply again. (Not tried: it needs a commercial edition.)
+  The apply fails on an application that lists the project: the provider takes the old key out of it, which SonarQube no longer knows.
+  Plan and apply again. (Tried with a stand-in for SonarQube, not with a commercial edition.)
 
 ### Set defaults for a team
 
@@ -151,8 +151,8 @@ has `destroy = false`. A project that leaves the data is forgotten: it stays in 
    `to destroy`. Apply it.
 3. Optional: delete the project in SonarQube.
 
-The key may stay in the [adopt file](#adopt-files): a key without a project file is ignored. When the file comes back, the plan
-imports the project again.
+The key may stay in the [adopt file](#adopt-files): a key without a project file is ignored. When the file comes back, the plan imports
+the project again if the key is there; add it if it is not.
 
 ### Add a team folder
 
@@ -456,9 +456,12 @@ that file afterwards: it holds secrets.
 |---|---|---|
 | `No quality gate has been found for name X` | Gates are read by name. The gate was renamed or deleted in the UI, or the adopt file lists one that the instance lacks. | Renamed: rename it back. Deleted: take it off `quality_gates` in the adopt file, `tofu state rm 'module.platform.sonarqube_qualitygate.this["X"]'`, plan again. |
 | `Project 'X' not found` | The project was deleted in the UI, or its key was changed there. | Changed: change it back, then [change the key](#change-or-move-a-project) in the data. Deleted: `tofu state rm 'module.project["X"].sonarqube_qualitygate_project_association.this'`. The next plan creates an empty project; to let it go, delete its file first ([Remove a project](#remove-a-project)). |
-| No error, but the plan creates a project that the data has had for long | The project was deleted in the UI, and it names no `gate`. | Apply to get an empty project, or delete its file. |
+| No error, but the plan creates a project that the data has had for long | The project names no `gate`, and it was deleted in the UI or its key was changed there. | Look in SonarQube first. Key changed: change it back, do not apply. Deleted: apply to get an empty project, or delete its file. |
 | `Quality Profile … does not exist`, reading an editor grant | The profile was renamed in the UI. | Rename it back, or [rename it in the data too](#retire-or-rename-a-quality-profile). |
 | `Failed to call quality profile usergroup association api: <nil>` | An editor of a profile was taken away in the UI, or the profile has more than 25 editor groups or 25 editor users. | Taken away: `tofu state rm` the address that the error names, then plan. More than 25: use one group. |
+| `Failed to call api/views/show` for a portfolio | It was deleted in the UI, or the adopt file lists one that the instance lacks. | Take it off `portfolios` in the adopt file, `tofu state rm 'module.portfolio["X"].sonarqube_portfolio.this'`, plan again. |
+| An error of `resourceSonarqubeQualityProfileDeactivateRuleRead` | An upgrade of SonarQube removed a rule that `deactivate` names. | Take the rule out of `quality_profiles.json`, `tofu state rm` the address that the error names, plan again. |
+| `'q' length (2) is shorter than the minimum authorized (3)` | `permissions` of a project names a group with fewer than 3 characters. | Take it out of the file, `tofu state rm` the address that the error names, plan again. |
 | `Cannot import non-existent remote object` | A key of the adopt file is in the data but not on the instance. | Remove the key from `adopt.auto.tfvars.json` of that environment. |
 | `Could not create Project with key: "X". A similar key already exists` | The project exists on the instance and its key is missing from the adopt file. | Add the key to `projects` in `adopt.auto.tfvars.json` of that environment ([Adopt files](#adopt-files)). |
 | `Insufficient privileges` | The token's user lacks *Administer System*, or *Browse* on a project that exists. | Grant it through a group. |
@@ -527,7 +530,7 @@ they are code that every environment loads and that runs with the admin token. T
 | `visibility` | No | `private` (default) or `public`. |
 | `tags` | No | Tags: lower-case letters, digits, `+` `#` `.` `-`. The tag `team-<team>` is added. An apply removes a tag that someone added in SonarQube. |
 | `gate` | No | Name of a quality gate of `platform/`. Absent: not managed. A new project has the default gate; one that had a gate keeps it. |
-| `profiles` | No | Language key => name of a quality profile of `platform/`. A language left out keeps its default profile. |
+| `profiles` | No | Language key => name of a quality profile of `platform/`. A language left out is not managed: a new project has the default profile of the language, one that had another keeps it. |
 | `alm`, `repo` | No, both or neither | Key of the GitHub integration, and the repository as `<organization>/<repository>`. |
 | `monorepo` | No | `true` when the bound repository is a monorepo. Default `false`. |
 | `summary_comment_enabled` | No | `false` when SonarQube writes no summary comment on pull requests of the bound repository. Absent: `true`. |
@@ -582,7 +585,8 @@ data, and ignore the rest of the file. An object in the data only is created.
 | `projects` | Project keys | `api/projects/search`: `key` |
 | `applications`, `portfolios` | Keys | `api/components/search?qualifiers=APP` or `VW`: `key` |
 
-Only objects whose create would fail or duplicate are imported. Settings, template grants, profile editors, gate
+Imported are only objects whose create would fail or duplicate. Webhooks, links and GitHub integrations would too, but are not
+imported: delete them in SonarQube before you write them into the data. Settings, template grants, profile editors, gate
 and profile associations and bindings are applied again with the values of the data, which changes nothing when
 the data matches the instance.
 
@@ -677,25 +681,30 @@ Before you rely on CI:
 
 ### What leaving the data means
 
-A project, an application, a portfolio and a quality profile are *forgotten* (`destroy = false`): they leave the state and stay in
-SonarQube, and the plan counts them as `to forget` ([why](DESIGN.md#forget-not-delete)). Everything else is deleted or reset.
+A project with its gate, profiles, binding, permissions and new code definition, an application, a portfolio and a quality profile are
+*forgotten* (`destroy = false`): they leave the state and stay in SonarQube, and the plan counts them as `to forget`
+([why](DESIGN.md#forget-not-delete)). Everything else is deleted or reset.
 
 | What leaves the data | In SonarQube |
 |---|---|
 | A project file | The project stays, with its history, gate, profiles, binding, permissions and new code definition. Its webhooks and links are deleted. |
 | `gate`, a language of `profiles`, `alm` and `repo`, `permissions` or `new_code_days` of a project | They stay. To change one, name another; to drop one, use the UI. |
 | `webhooks` or `links` of a project | They are deleted. |
-| An application or a portfolio | It stays. Delete it in the UI. When it comes back to the data, its key must be in the adopt file. |
+| An application or a portfolio | It stays. Delete it in the UI. |
 | A quality profile | The profile stays. The rules of `activate` are switched off, those of `deactivate` on, and its editors lose their grants ([Retire or rename a quality profile](#retire-or-rename-a-quality-profile)). |
-| A quality gate | It is deleted. Its projects fall back to the default gate. |
+| A quality gate | It is deleted. Its projects fall back to the default gate. When it was the default gate itself, make another one the default in an earlier apply: in the same one, `Sonar way` can end up as the default. |
 | A permission template | It is deleted. Projects keep the permissions that they got from it. |
 | `is_default` of a gate, `default` of a template | `Sonar way` or `Default template` becomes the default, unless the data names another one. |
 | A setting, a secured setting, the default new code definition | It is reset to SonarQube's default. |
 | A GitHub integration | It is deleted, and SonarQube deletes every binding to it. |
 
+What was forgotten and comes back to the data must be in the [adopt file](#adopt-files) first, also when OpenTofu created it: otherwise
+the apply fails.
+
 ### What is not managed
 
-- **Users, group membership, tokens.** They come from SSO. The data names groups only.
+- **Users, group membership, tokens.** Users and groups come from SSO, tokens from the users. The data names groups, and users only as
+  `editors` of a quality profile.
 - **The licence, plugins, the server installation.** They belong to the deployment.
 - **Custom rules.** Create them in the UI; a profile activates one by its key.
 - **Editors of quality gates.** Only those of quality profiles are in the data.
@@ -736,9 +745,16 @@ SonarQube, and the plan counts them as `to forget` ([why](DESIGN.md#forget-not-d
   Both are built after the projects of the data, but without an order to the project folders: apply a new project folder first.
 - **Secrets in the state.** The state and a saved plan hold the secured settings and the GitHub secrets in plain text. Limit who can
   read the state backend.
-- **Secrets in logs.** The provider sends every value in the URL. When the connection breaks while it sends a secured setting or a
-  GitHub secret, OpenTofu prints that URL, unmasked. Keep the CI log as private as the secrets, and query strings out of the access log of a
-  proxy in front of SonarQube.
+- **Secrets in logs.** The provider sends every value in the URL. When the connection breaks, or SonarQube or a proxy answers with a 5xx
+  or 429, while it sends a secured setting or a GitHub secret, OpenTofu prints that URL, unmasked. With `TF_LOG=DEBUG` it prints every URL, and
+  the token with it. Keep the CI log as private as the secrets, never set `TF_LOG` in CI, and keep query strings out of the access log
+  of a proxy in front of SonarQube.
+- **A secret whose apply failed.** When an apply fails while it changes a secured setting, the next plan shows `No changes`, but SonarQube may
+  still have the old value. Send it again with
+  `scripts/plan <env> '-replace=module.platform.sonarqube_secured_setting.this["<key>"]'`, then `scripts/apply <env>`. After such a failure of a
+  `webhook_secret`, set it in SonarQube: `-replace` would delete the bindings. A secret that somebody changes in SonarQube is not seen either.
+- **Short and long names.** `permissions` of a project cannot name a group with fewer than 3 characters: the apply fails, and so does every
+  plan after it. A project whose key has more than 100 characters cannot have `profiles`.
 - **Import blocks and the offline tests.** OpenTofu 1.13 cannot run an `import` with a mock provider, so `tofu test` does <!-- dev-only -->
   not cover `imports.tf`. A plan against a real instance does. <!-- dev-only -->
 - **State size and plan time.** A project is one resource, plus one each for its gate, binding and new code definition, and one for each

@@ -96,7 +96,7 @@ A resource address is a module call, a resource name and a key: `module.project[
 | Project folder | A gate, a permission template or a secret of its own | It is code, with every resource of the provider. |
 
 - **The key is inside the file** and the file name is free: keys often hold `:`, which Windows does not allow in a file name.
-- **Not a JSON Schema for the editor:** a second copy of the types, and one more tool in CI. `scripts/check teams` finds the same mistakes.
+- **Not a JSON Schema for the editor:** a third copy of the types, and one more tool in CI. `scripts/check teams` finds the same mistakes.
 
 ### A folder and a module per team
 
@@ -188,8 +188,8 @@ The name of a project, the visibility of a portfolio, and the name, parent and d
 
 ### Rules by inheritance depth
 
-SonarQube reflects a rule change of a parent [in its children, whatever their own status](https://docs.sonarsource.com/sonarqube-server/quality-standards-administration/managing-quality-profiles/understanding-quality-profiles#quality-profile-inheritance).
-Applied in any order, 2 rules of 66 profiles failed and 3 were lost in grandchildren, and the next plan showed `No changes`.
+SonarQube reflects an activation or deactivation in a parent [in its children, whatever the status of the rule there](https://docs.sonarsource.com/sonarqube-server/quality-standards-administration/managing-quality-profiles/understanding-quality-profiles#quality-profile-inheritance),
+and a changed severity or parameter where the child does not override it. Applied in any order, 2 rules of 66 profiles failed and 3 were lost in grandchildren, and the next plan showed `No changes`.
 
 - **So** `modules/quality_profiles/rules.tf` gives every profile a depth and applies depth 0 first. Each profile also carries a hash of the rules of its ancestors. When
   it changes, [`replace_triggered_by`](https://opentofu.org/docs/language/resources/tf-data/#example-usage-data-for-replace_triggered_by) applies the rules of that profile again.
@@ -197,13 +197,13 @@ Applied in any order, 2 rules of 66 profiles failed and 3 were lost in grandchil
 - **Why a nested module:** one instance per profile lets all its rules name the same `terraform_data`.
 - **Not `reset`** for a rule written as `{}`: SonarQube ignores it for a rule that is off, so the rule stays off. **Not a `check`** that reads the active rules: no plan
   would be empty any more. Both were tried.
-- **Price:** for a moment during such an apply, a rule is off. The profiles themselves are not ordered: a depth in their address would replace a profile that
+- **Price:** for a moment during such an apply, a rule of `activate` is off and one of `deactivate` is on. The profiles themselves are not ordered: a depth in their address would replace a profile that
   changes its parent ([Limits](README.md#limits), Quality profiles).
 
 ### Addresses
 
 - **`for_each` with the key that SonarQube uses:** project key, gate name, `<language>/<profile>`. No team, folder or position is in it, so moving a file or
-  adding one changes no other address. The keys must be
+  adding one changes no other address. A profile rule is the exception: the depth of its profile is in the address, so a parent on another level destroys and creates its rules. The keys must be
   [known in the plan](https://opentofu.org/docs/language/meta-arguments/for_each/#limitations-on-values-used-in-for_each), which they are.
 - **[`enabled`](https://opentofu.org/docs/language/meta-arguments/enabled/)** for the gate association, the binding and the new code definition of a project: there is one
   or none. It needs OpenTofu 1.11 and replaces `count = … ? 1 : 0`.
@@ -232,7 +232,8 @@ no data source, so nothing is. A project folder refers to a gate of its own dire
 
 - **Why:** the list differs per instance, the blocks do not, and whoever writes the list needs no resource address. A block whose object is in the state
   [does nothing](https://opentofu.org/docs/language/import/#plan-and-apply-an-import), so it can stay.
-- **Only objects whose creation would fail or make a duplicate are imported.** Everything else is applied again with the same value.
+- **Imported are only objects whose creation would fail or make a duplicate.** Not webhooks, links and GitHub integrations: delete those in SonarQube first
+  ([Project file](README.md#project-file)). Everything else is applied again with the same value.
 - **Not IDs from data sources:** that would also adopt what only has the same name.
 
 ### Backend
@@ -240,7 +241,7 @@ no data source, so nothing is. A project folder refers to a gate of its own dire
 `backend "remote"`, one remote workspace per environment, named in full.
 
 - **Why `remote`:** JFrog [documents it](https://docs.jfrog.com/artifactory/docs/terraform-opentofu-and-terraform-backend-repositories) for Artifactory, with locking and state history. OpenTofu itself
-  recommends [`cloud`](https://opentofu.org/docs/language/settings/backends/remote/) for services that run plans too.
+  [recommends `cloud`](https://opentofu.org/docs/language/settings/backends/remote/) instead; JFrog documents only `remote`.
 - **Why the full name and no `prefix`:** with a prefix, somebody has to select a workspace, and a forgotten one is the state of another environment.
 - **The state is not encrypted by OpenTofu.** It holds secrets in plain text ([Limits](README.md#limits)).
   [State encryption](https://opentofu.org/docs/language/state/encryption/) would hide them. It is not used so far: a lost key is a lost state, and nobody has tried it
@@ -275,7 +276,7 @@ a saved plan would plan again. OpenTofu refuses a saved plan when the state has 
 | Checks before *Read secrets* | A typo fails before a secret is on the runner. It is no protection from a hostile branch: the plan runs the code of the branch with the token. |
 | Plan and apply in one job | The plan file is not passed on. The price: the plan that is applied is made after the merge, and can differ from the one in the pull request. |
 | Apply on every push to `main` | The merge is the approval. So `main` needs protection ([CI](README.md#ci)). |
-| Push the state that the apply could not save | The `remote` backend stays locked after a refused upload and OpenTofu writes `errored.tfstate`. Without this step it is gone with the job, and the next plan creates everything again. `-lock=false`, because the failed apply holds the lock. |
+| Push the state that the apply could not save | The `remote` backend stays locked after a refused upload and OpenTofu writes `errored.tfstate`. Without this step it is gone with the job, and the next plan creates again what that apply had created. `-lock=false`, because the failed apply holds the lock. |
 
 - **Options of a run by hand** go in as [`TF_CLI_ARGS_plan`](https://opentofu.org/docs/cli/config/environment-variables/), which OpenTofu reads itself: no shell parses them.
 - **`-lockfile=readonly`:** without an entry in the lock file, `tofu init` trusts whatever the registry delivers and writes its checksum down. That checksum is the only check of the
@@ -310,7 +311,8 @@ And `scripts/test`. <!-- dev-only -->
 4. Pass it in the call of `module "project"` in `environments/<env>/main.tf` of every environment.
 5. Add the row in [Project file](README.md#project-file), and say what happens when it leaves the data.
 
-`tests/test_schema.py` fails when step 2, 3 or 4 is missing. <!-- dev-only -->
+`tests/test_schema.py` fails when step 2, 3 or 4 is missing. Add the attribute to `teams/_schema/tests/schema.tftest.hcl`, <!-- dev-only -->
+`environments/<env>/tests/test.tftest.hcl` and `tests/test_data.py`, and test the resource in `modules/project/tests`. <!-- dev-only -->
 When the bootstrap does not read the attribute, add it to `BY_HAND` in `bootstrap/src/sonar_iac_bootstrap/projects.py`: else a new run drops it. <!-- dev-only -->
 
 ### Add an attribute to other data
@@ -320,6 +322,9 @@ When the bootstrap does not read the attribute, add it to `BY_HAND` in `bootstra
 | Gates, templates, settings | `modules/platform/variables.tf` | `platform/attributes.tf` |
 | Quality profiles | `modules/quality_profiles/variables.tf` | `platform/attributes.tf` |
 | Applications, portfolios | `modules/application` or `modules/portfolio`, and the call in `environments/<env>/main.tf` | `teams/main.tf` |
+
+Use the variable in the resource of the module, and add the attribute to its table in the [README](README.md#platform-data-files). When the call in `main.tf` lacks it, the value of an application
+or portfolio is dropped without a message: plan once and look for it.
 
 ### Update a version
 
@@ -332,17 +337,24 @@ When the bootstrap does not read the attribute, add it to `BY_HAND` in `bootstra
 4. Change the version in the links of `README.md` and `DESIGN.md`.
 
 **A tool:** in `mise.toml` and in the `Dockerfile`.
+Then run `mise install`, and commit `mise.lock`. <!-- dev-only -->
 
 ### Split the root module
 
 For when one plan takes too long. The work is on the state: the modules are already apart, and an address does not change when the new root module uses the same module call.
 
-1. Create the new root module with a backend of its own, and move the module calls and their `import` blocks into it.
-2. Copy the state: `tofu state pull` in the old root module, `tofu state push` into the empty state of the new one.
-3. In each of the two, `tofu state rm` the modules that the other one has.
-4. Plan both: `No changes`. Nothing is imported, so webhooks, links and GitHub integrations move too.
+Do steps 2 to 5 in one go, and let nobody apply meanwhile: switch the workflow off, or merge nothing. An apply between them destroys the webhooks and links of every project, or creates
+everything a second time.
 
-Tried with local states and stand-in resources, not with a SonarQube. Afterwards the order between the two root modules is the order in which you apply them.
+1. On a branch, create the new root module `environments/<name>` with a backend of its own, and move the module calls and their `import` blocks into it. Both keep the calls that only
+   read data, `platform_data` and `projects_data`. Delete from `depends_on` what is no longer in the same root module.
+2. Save the state of the old root module, `tofu state pull > ~/before.tfstate`, and push the same file into the empty state of the new one, `tofu state push ~/before.tfstate`.
+3. In each of the two, `tofu state rm` the modules that the other one has.
+4. Plan both from the branch: `No changes`. Nothing is imported, so webhooks, links and GitHub integrations move too.
+5. Merge, then delete `~/before.tfstate`: it holds secrets. The new folder needs its own `.mise.<name>.local.toml`, and a place in the matrix of CI.
+
+`tests/test_environments.py` compares the folders of `environments/`, and has to learn about the second one. <!-- dev-only -->
+Tried with the provider and a stand-in for SonarQube, not with a real one or a remote backend. Afterwards the order between the two root modules is the order in which you apply them.
 
 ## Provider behaviour
 
@@ -356,11 +368,11 @@ What the code and the guides rely on in `jdamata/sonarqube` 0.16.30, read in its
 | Project | A deleted project leaves the state without an error; another read error after the create marks it as tainted | `project.go`, `Read`, `Create` | [Fix a plan that fails](README.md#fix-a-plan-that-fails), `tofu untaint` |
 | Project | With one `setting` in the code, every other setting of the project is reset | `setting.go`, `synchronizeSettings` | Project settings are not offered |
 | Project | The import ID takes `?retrieve_badge_token=false`; the default is `true` | `project.go`, `Import` | `imports.tf`; no badge token in the state |
-| Project | `tags` is a list, compared by position | `project.go`, schema | `sort(distinct(…))` in `teams/main.tf` |
+| Project | `tags` is a list, compared by position, and read only when there is at least one | `project.go`, schema, `Read` | `sort(distinct(…))` in `teams/main.tf`. Known gap: when somebody removes all tags, no plan shows it |
 | Gate association | ID `<gate>/<project>`, split on `/` | `qualitygate_project_association.go`, `Read` | A name with `/` is refused in a project |
 | Gate association | A project that is gone is an error | same | [Fix a plan that fails](README.md#fix-a-plan-that-fails), `state rm` |
 | Gate association | A project without a gate of its own reads as the default gate | same | Known gap: a removed association is not seen when the data names the default gate |
-| Profile association | ID `<profile>/<project>/<language>`; a renamed profile leaves the state without an error | `qualityprofile_project_association.go`, `Read` | A name with `/` is refused; [Retire or rename a quality profile](README.md#retire-or-rename-a-quality-profile) |
+| Profile association | ID `<profile>/<project>/<language>`; a renamed profile leaves the state without an error; a project key of 100 characters at most | `qualityprofile_project_association.go`, `Read` | A name with `/` is refused; [Retire or rename a quality profile](README.md#retire-or-rename-a-quality-profile) |
 | Associations, binding, link, webhook, permissions, new code | The project key: new object | their schemas | [Change the key](README.md#change-or-move-a-project): forgotten or deleted, and created again |
 | Quality gate | Read by name; a missing one is an error; the import ID is the name | `qualitygate.go`, `readQualityGateFromApi` | [Fix a plan that fails](README.md#fix-a-plan-that-fails), `imports.tf` |
 | Quality gate | `name` is changed in place | `qualitygate.go`, `Update` | [Rename a gate](README.md#change-the-platform-data) |
@@ -371,17 +383,18 @@ What the code and the guides rely on in `jdamata/sonarqube` 0.16.30, read in its
 | Profile editor | Read by the name of the profile; a missing grant is an error; the first 25 only; no import | `qualityprofile_usergroup_association.go`, `Read` | [Retire or rename a quality profile](README.md#retire-or-rename-a-quality-profile), step 4; [Fix a plan that fails](README.md#fix-a-plan-that-fails) |
 | Rule, activated | The read only checks that the rule exists | `qualityprofile_activate_rule.go`, `Read` | The hash of the ancestors |
 | Rule, activated | Destroy switches it off; no impacts, no priority; `params` is `name=value;name=value` | same, `Delete`, `Create` | [Change the rules](README.md#change-the-rules-of-a-quality-profile), Limits, a validation |
-| Rule, deactivated | Destroy switches it on; the read sees when it is on again | `qualityprofile_deactivate_rule.go`, `Delete`, `Read` | [Change the rules](README.md#change-the-rules-of-a-quality-profile) |
+| Rule, deactivated | Destroy switches it on; the read sees when it is on again; a rule that SonarQube no longer has is an error | `qualityprofile_deactivate_rule.go`, `Delete`, `Read` | [Change the rules](README.md#change-the-rules-of-a-quality-profile) |
 | GitHub integration | No import; every attribute but `webhook_secret`: new object | `alm_github.go`, schema | [Manage a GitHub integration](README.md#manage-a-github-integration) |
 | GitHub integration | An update expects status 200, SonarQube answers 204 | `alm_github.go`, `Update` | same |
 | GitHub integration | The secrets are not marked as sensitive | `alm_github.go`, schema | `sensitive = true` on the variables |
 | GitHub binding | Both flags are strings; `summary_comment_enabled` is `true` by default | `github_binding.go`, schema | `modules/project/main.tf` |
 | Permission template | `name`: new object, and the read searches by it; `default` is not read | `permissions_template.go` | `sonarqube_permission_template_default`; no rename guide |
 | Default template | Destroy makes `Default template` the default | `permission_template_default.go`, `Delete` | [What leaving the data means](README.md#what-leaving-the-data-means) |
-| Permissions | The create adds only, the read returns all; the name of the group is taken as SonarQube writes it | `permissions.go`, `Create`, `Read` | `permissions` of the project file |
+| Permissions | The create adds only, the read returns all; the read searches with the name of the group, which needs 3 characters | `permissions.go`, `Create`, `Read` | `permissions` of the project file |
 | Setting | One of `value`, `values`, `field_values`; API v1 | `setting.go`, schema | Validations in `modules/platform` |
-| Secured setting | Never read back | `secured_setting.go`, `Read` | A value changed in the UI is not seen |
+| Secured setting | Never read back; a failed update is stored as done | `secured_setting.go`, `Read`, `Update` | Limits, A secret whose apply failed |
 | Link | `name` and `url`: new object | `project_links.go`, schema | Limits, Links |
-| Portfolio | `visibility`: new object; refused below Enterprise edition | `portfolio.go`, schema, `checkPortfolioSupport` | `ignore_changes`, `check`; `portfolios = {}` |
-| Application | A project that is in it cannot be added again | `application.go`, `Update` | [Change the key](README.md#change-or-move-a-project) |
-| Every resource | The values are in the URL; an error prints it, except `token`, `password` and `secret` | `httpHelpers.go`, `sanitizeSensitiveURLs` | Limits, Secrets in logs |
+| Portfolio | `visibility`: new object; refused below Enterprise edition; a missing one is an error; `tags`, `regexp` and projects are read only when not empty | `portfolio.go`, schema, `checkPortfolioSupport`, `readPortfolioFromApi` | `ignore_changes`, `check`; `portfolios = {}` |
+| Application | An update takes out every project that only the state has; a key that SonarQube no longer knows is an error | `application.go`, `Update` | [Change the key](README.md#change-or-move-a-project) |
+| Every resource | The values are in the URL. The error after a broken connection, a 5xx or a 429 prints it, except `token`, `password` and `secret` | `httpHelpers.go`, `httpRequestHelper`, `sanitizeSensitiveURLs` | Limits, Secrets in logs |
+| Provider | Reads `api/system/info` first | `provider.go`, `configureProvider` | The token needs *Administer System* |
