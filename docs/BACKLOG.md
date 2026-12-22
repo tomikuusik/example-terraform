@@ -42,6 +42,7 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| [SQ-191](#sq-191-no-guide-for-onboarding-by-hand-and-an-hcl-platform-breaks-teststest_datapy) | No guide for onboarding by hand, and an HCL platform breaks `tests/test_data.py` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -53,6 +54,20 @@ Rules:
 Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`: WS-179 (what only an Enterprise instance with a GitHub integration can show).
 
 ## Items
+
+### SQ-191 No guide for onboarding by hand, and an HCL platform breaks `tests/test_data.py`
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
+|---|---|
+| **What** | Every guide starts from JSON or the bootstrap. Nothing shows how to write `data/platform` in HCL, or a project as JSON, as HCL in `custom.tf` and as a module of its own. The fixture of `tests/test_data.py` writes platform JSON, so it fails when `data/platform/*.tf` holds the values. |
+| **Why** | The owner asked on 2026-12-22 for a worked example in `../iac-live` and a step-by-step guide. |
+| **Notes** | The example data goes on its own branch, checked out in `../iac-live`; the guide and the fixes go on `brief-layout`. |
+| **Done when** | `data/README.md` holds the guide, `bin/check` and `bin/test` pass with the platform in HCL, and `tofu -chdir=environments/test plan` in `../iac-live` shows `No changes` after an apply of the example. |
+| **Created** | 2026-12-22 |
+| **Type** | docs |
+
+#### Approach
+Build the example first, apply it on the testbed, then write the guide from the commands that worked.
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 
