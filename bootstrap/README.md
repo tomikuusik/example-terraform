@@ -13,7 +13,6 @@ three commands: one project, the platform, or all.
 | Fill an empty repository from the test instance | [Tutorial: bootstrap the test instance](#tutorial-bootstrap-the-test-instance) |
 | Bring one project, or a team's projects, into the data | [Bootstrap one project](#bootstrap-one-project) |
 | Adopt a second environment that shares the data | [Initialise prod](../environments/README.md#initialise-prod) |
-| Try it on the throwaway testbed | [Bootstrap against the testbed](#bootstrap-against-the-testbed) |
 | Look up a command, a file or a message | [Reference](#reference) |
 
 ## Tutorial: bootstrap the test instance
@@ -113,38 +112,6 @@ mise run bootstrap -- platform --env test
 
 It rewrites the six files of the platform data from the instance, and the adopt files of `platform` and `profiles`. Review the diff
 before you commit: a hand-made change that was never applied is overwritten.
-
-### Bootstrap against the testbed
-
-`../sonarqube-iac-testbed` runs a throwaway SonarQube with messy fake data on `http://localhost:9110` (login
-`admin` / `admin`, Community edition). This repository uses only its instance and its credentials. Don't reset
-or reseed the instance while someone else uses it.
-
-1. Start it when it is down: `(cd ../sonarqube-iac-testbed && mise run up)`.
-2. Create a throwaway worktree, so that the 2,000 generated project files and the state never reach a commit:
-
-   ```bash
-   git worktree add --detach ../iac-live && cd ../iac-live
-   ```
-
-3. Connect: `bootstrap/testbed.sh` (needs `curl` and `jq`; re-runnable; about 2 minutes). On the instance it
-   creates a token and, through a group `iac-bootstrap`, gives `admin` *Browse* on every private project.
-   Locally it writes `SONAR_HOST`, `SONAR_TOKEN` and a fake `TF_VAR_secured_setting_values` for the testbed's one
-   secured setting to `.mise.local.toml`.
-4. Point the stacks at the testbed with git-ignored override files. The backend of each becomes a local
-   file, and the projects stack drops the team portfolios, which Community edition does not have:
-
-   ```bash
-   for stack in platform profiles projects; do
-     printf 'terraform {\n  backend "local" {}\n}\n' > environments/test/$stack/backend_override.tf
-   done
-   printf 'locals {\n  portfolios = {}\n}\n' > environments/test/projects/community_override.tf
-   export TF_VAR_sonar_host=http://localhost:9110
-   ```
-
-5. Follow the tutorial from step 1. Skip the commit.
-
-When you're done: `cd - && git worktree remove --force ../iac-live`.
 
 ### Decommission the bootstrap
 

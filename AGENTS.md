@@ -3,17 +3,7 @@
 `sonarqube-iac-example`: OpenTofu manages SonarQube from JSON data files, in three stacks per environment
 (`platform`, `profiles`, `projects`), bootstrapped once, read-only, from an existing instance. User docs: [README.md](README.md).
 
-**Test repository**: no production instance or data. Agents may run anything, here and in
-[`../sonarqube-iac-testbed`](../sonarqube-iac-testbed) and against its instance: `tofu plan` / `apply` / `import` /
-`state`, the bootstrap, the testbed's own tasks. Branch `experiment` (and branches off it) uses the testbed;
-`main` never refers to it. How: [Bootstrap against the testbed](bootstrap/README.md#bootstrap-against-the-testbed).
-
-- **Blind to the testbed.** Use only its instance (through the API, as a real admin would), its credentials and
-  the commands in that guide. Never read its code, docs or other files: what the data looks like is learned from
-  the instance, as with a real one.
-- **Nothing testbed-specific reaches `main`.** Never merge `experiment` into `main`. A fix that is not about the
-  testbed is made on `main` and then merged from `main` into `experiment`.
-- **Generated testbed data is never committed.** Run the bootstrap against the testbed in a throwaway worktree.
+**Test repository**: no production instance or data.
 
 - Layout: `data/` holds values only, `modules/` resources and variable types only, `environments/<env>/<stack>`
   the root modules. `data/` and `modules/` never refer to each other; stacks share names, never state
@@ -28,7 +18,7 @@
   on every resource of `modules/project` ([What leaving the data means](README.md#what-leaving-the-data-means)).
 - Quality profile rules are applied by inheritance depth, parent first, and a profile's rules are applied again
   when an ancestor's rules change (`modules/quality_profiles/rules.tf`). SonarQube copies a parent's rule change
-  to its children and the provider reads no rule back, so prove a change there on the testbed: export, apply,
+  to its children and the provider reads no rule back, so prove a change there on a throwaway instance: export, apply,
   export, compare ([Why profile rules are applied by depth](README.md#why-profile-rules-are-applied-by-depth)).
 - Python: every function typed (`mypy`), short modules with one job, the tests of `bootstrap/src/sonar_iac_bootstrap/x.py`
   in `bootstrap/tests/test_x.py` (pytest, fake data only).
@@ -40,7 +30,7 @@
     [its reference](bootstrap/README.md#files-it-writes). Nothing else depends on it: it is deletable as one folder.
   - A project file's attributes are the type in `data/schema/projects/variables.tf`; the same attribute is a
     variable of `modules/project`.
-- Secrets: reading and using the testbed's credentials is fine; never commit a value (`.mise.local.toml`, `.env*`,
+- Secrets: never commit a value (`.mise.local.toml`, `.env*`,
   `*.tfstate*`, `*.tfplan`, `*_override.tf` stay git-ignored). Tests use fake data only.
   A committed value: stop, say what and where, recommend rotation.
 - Writing (code, docs, replies): brief, precise, correct terminology. Correct mistakes when you find them, including the user's.
@@ -57,7 +47,7 @@
 More detail, read as needed:
 - [README.md](README.md): how-to guides for projects, teams and platform data; layout, project file, limits
 - [environments/README.md](environments/README.md): plan and apply, initialise prod, propagate projects, refresh test
-- [bootstrap/README.md](bootstrap/README.md): the three bootstrap commands, the testbed
+- [bootstrap/README.md](bootstrap/README.md): the three bootstrap commands
 - Docs live next to the code; content has one home, and `tests/test_layout.py` checks every relative link and anchor
 - [docs/BACKLOG.md](docs/BACKLOG.md): open work. Check it first, file what you find
 - [docs/DECISIONS.md](docs/DECISIONS.md): decisions agents made without asking; add yours when working autonomously

@@ -10,14 +10,14 @@ Three more independent reviews. The owner chose between the options of four find
 |---|---|
 | Owner: team folders stay Terraform modules, as the brief has them. Rejected: plain folders of JSON files found with `fileset`, which the reviewer prototyped with identical output. | The brief. Consequence: a team's `.tf` files are code that every stack loads, so `CODEOWNERS` gives a team only its `generated/` folder. |
 | Owner: portfolios are built in the `projects` stack, by `modules/portfolio`, after the projects and applications. The brief's table has them in `platform`. | In `platform` they made that stack load all project data, so one bad project file stopped platform plans, and a portfolio that lists projects needed the stacks applied in reverse. `platform` now reads `data/platform` only. |
-| Owner: a project, its gate and profile associations, its binding and a quality profile are forgotten when they leave the data (`lifecycle { destroy = false }`), not guarded by `prevent_destroy` alone. | Removing a project is a reviewed plan (`8 to forget`) and no `tofu state rm` per environment. Proven on the testbed: the project kept its gate and six profiles, and came back as an import. OpenTofu-only syntax; TFLint accepts it. |
-| A key rename and a profile rename still need one `tofu state rm`. | Proven on the testbed: after the rename the provider fails to read the old key's gate association (`Project … not found`) and the old name's editor grants, before any plan. |
+| Owner: a project, its gate and profile associations, its binding and a quality profile are forgotten when they leave the data (`lifecycle { destroy = false }`), not guarded by `prevent_destroy` alone. | Removing a project is a reviewed plan (`8 to forget`) and no `tofu state rm` per environment. Proven on the throwaway instance: the project kept its gate and six profiles, and came back as an import. OpenTofu-only syntax; TFLint accepts it. |
+| A key rename and a profile rename still need one `tofu state rm`. | Proven on the throwaway instance: after the rename the provider fails to read the old key's gate association (`Project … not found`) and the old name's editor grants, before any plan. |
 | Removing `gate`, a language of `profiles` or the binding from a project leaves it as it is in SonarQube. | The price of forgetting; it is the brief's "absent means not managed". The guides say to name another gate or profile to move a project. |
 | Owner (WS-178): OpenTofu manages which rules a quality profile activates and deactivates, by inheritance depth, in a third stack `profiles`. This replaces "the rules of a quality profile are not managed" below. | The owner chose it over leaving rules in the UI. |
 | `profiles` owns the profiles, their editors and their rules; `platform` keeps gates, templates, settings and integrations. | Rules need the profile's server key; in one stack that is a reference, across stacks it would be a lookup per profile. And a rule change re-applies whole chains, which should not sit in the stack meant to stay small. |
 | Depths 0 to 4 are written out in `modules/quality_profiles/rules.tf`, one nested module `modules/rules` per profile; a deeper chain or a loop fails the plan. | OpenTofu has no recursion. One module instance per profile lets every rule of the profile name the same `terraform_data` in `replace_triggered_by`, which takes no `each.value`. |
-| A profile's rules are replaced when the hash of its ancestors' rules changes. | Proven on the testbed: without it, a severity change in a depth-0 profile left its child and grandchild as SonarQube's cascade made them. With it the export equalled the data. The price is a moment without the rule in the child during the apply. |
-| The bootstrap writes a severity or a param where it differs from what the profile would inherit (the parent's value, else the rule's default), not where it differs from the rule's default. | Found by the same test: SonarQube activates a rule without a severity at the parent's severity, so `{}` for "back to the default" silently became the parent's value on the next re-apply (4 rules on the testbed). 17 of 562 activations gained an explicit value. |
+| A profile's rules are replaced when the hash of its ancestors' rules changes. | Proven on the throwaway instance: without it, a severity change in a depth-0 profile left its child and grandchild as SonarQube's cascade made them. With it the export equalled the data. The price is a moment without the rule in the child during the apply. |
+| The bootstrap writes a severity or a param where it differs from what the profile would inherit (the parent's value, else the rule's default), not where it differs from the rule's default. | Found by the same test: SonarQube activates a rule without a severity at the parent's severity, so `{}` for "back to the default" silently became the parent's value on the next re-apply (4 rules on the throwaway instance). 17 of 562 activations gained an explicit value. |
 | Rule resources are destroyed normally, not forgotten. | A rule that leaves `activate` must be switched off. Consequence: retiring a profile switches its rules off, and a rename needs the old addresses forgotten by hand first (proven, 21 addresses). |
 | Owner: the rule "no comments in code files" and `tests/test_no_comments.py` are gone. A comment says why where the code cannot. | 204 lines of hand-written lexers that failed on every new file type, and the reason for a provider workaround was far from its line. |
 
@@ -41,7 +41,7 @@ The entries below this one describe the layout before WS-177: one root per envir
 | `alm` and `repo` are optional, both or neither. The brief marks them required. | An instance has projects without a binding. |
 | Imports are static `import` blocks with `for_each` over `var.adopt`, the per-environment list of what exists (`adopt.auto.tfvars.json`). No generated `imports.tf`. | The bootstrap needs no knowledge of resource addresses, and prod and test import from the same blocks. |
 | Only gates, profiles, permission templates, portfolios, projects and applications are imported. | The rest is re-applied with the same values; fewer import ID formats to keep right. |
-| The rules of a quality profile are not managed; the stacks manage the profile itself, its parent, default flag and editors. Before, `activate` and `deactivate` were data. | Found on the testbed, 2,245 projects, 66 profiles: SonarQube copies a parent profile's rule change down to its children. The first apply, which applies every rule again, failed on 2 deactivations in a random order, and with deactivations ordered after activations it removed 3 activations in 2 grandchild profiles (`DOCKER profile 52`, `TERRAFORM profile 42`). The second plan showed `No changes`: the provider does not read a lost activation back. A correct apply needs one resource tier per inheritance depth, and a parent's later change would still undo its children unseen. The owner decides whether to build that (WS-178). |
+| The rules of a quality profile are not managed; the stacks manage the profile itself, its parent, default flag and editors. Before, `activate` and `deactivate` were data. | Found on the throwaway instance, 2,245 projects, 66 profiles: SonarQube copies a parent profile's rule change down to its children. The first apply, which applies every rule again, failed on 2 deactivations in a random order, and with deactivations ordered after activations it removed 3 activations in 2 grandchild profiles (`DOCKER profile 52`, `TERRAFORM profile 42`). The second plan showed `No changes`: the provider does not read a lost activation back. A correct apply needs one resource tier per inheritance depth, and a parent's later change would still undo its children unseen. The owner decides whether to build that (WS-178). |
 | `count` for the optional gate association and binding of a project. The brief says never `count`. | Its reason is unstable list indexes; an optional single resource has only `[0]`. It is the Terraform idiom. |
 | Projects and quality profiles carry `prevent_destroy`. The brief names projects only. | A profile's rules exist only in SonarQube (WS-178), so a destroyed profile cannot be built again from the data. Found by the independent audit. |
 | `modules/project` and `modules/application` take the project or application as one object (`project = each.value`). | The audit showed that a dropped or crossed attribute in a root module passed every check. With one object a root has nothing to wire, a new attribute touches the schema and the module only, and the module's test covers every attribute. |
@@ -165,7 +165,7 @@ The entries below this one describe the layout before WS-177: one root per envir
 | `folders --check` reports the map and `moved_unmanaged.tf` as stale instead of failing with its own message; the plan's `unmanaged_checked` message now says `mise run folders`. | The files are generated output like the others. |
 | A move in `moved_unmanaged.tf` from a key that is in the map again is dropped by `folders`; `generate-unmanaged` runs `folders` after it writes the map. | OpenTofu 1.13 refuses a `moved` block from an instance the configuration declares ("Moved object still exists"; checked offline with `terraform_data`), e.g. a project deleted from the code and taken back into the catch-all. |
 | `generate-imports` leaves out every address a `moved` block of the root's `moved_unmanaged.tf` moves to; the project's other objects are still imported. | Those objects are in the state through the move; the other resources of the project (links, settings, profile associations, other grants) are not. |
-| Not checked with the real provider here (no API stub in the repository); the move itself is the one SQ-157 checked. Left to the testbed run (SQ-162). | No stub to reuse; SQ-163 would add one. |
+| Not checked with the real provider here (no API stub in the repository); the move itself is the one SQ-157 checked. Left to the throwaway instance run (SQ-162). | No stub to reuse; SQ-163 would add one. |
 ## 2026-12-09: migrate an existing state into phase 1 (SQ-172)
 
 | Decision | Why |
@@ -284,9 +284,9 @@ The owner chose these in the session; the rest of SQ-156 follows `docs/work/SQ-1
 - The `# noqa: E731` went without a code change: ruff selects no `E` rule, so they did nothing.
 - `DL3008` is off for the whole Dockerfile in `.hadolint.yaml`: hadolint's config can't name one instruction.
 
-## 2026-12-08: the refactor on the testbed (SQ-93, branch `refactor`)
+## 2026-12-08: the refactor on the throwaway instance (SQ-93, branch `refactor`)
 
-A throwaway worktree of `refactor`, a local backend override, the testbed's restored backup (2244 projects), a
+A throwaway worktree of `refactor`, a local backend override, the throwaway instance's restored backup (2244 projects), a
 fresh fetch. Every plan matched what `generate` printed, with 0 to destroy, and `bin/project-guard` passed each.
 
 | Run | `generate` printed | Plan |
@@ -317,11 +317,11 @@ but for the first line of the generated files (SQ-86).
 
 | Decision | Why |
 |---|---|
-| The checks before this one used no live plan: old against new code offline on a raw snapshot (`bootstrap/try.sh`, and the stages with `generate-config` / `generate-imports`), fake snapshots in the tests. | The owner, 2026-12-08: no long testbed waits while working. A generator that writes the same bytes plans the same. |
-| Here, staged onboarding keeps the live plans small: the platform, then a chosen set of 168 projects that covers every folder kind and the oddities (links, settings, public, user grants, other main branch, own new code period, keys without `:` and with upper case). One plan of everything at the end. | The instance stays the big backup, which the final verification needs. The testbed's tasks offer no smaller dataset and one snapshot file, so a medium instance made by deleting projects would have cost a restore before and after. The key list and its script stayed in the scratchpad. |
+| The checks before this one used no live plan: old against new code offline on a raw snapshot (`bootstrap/try.sh`, and the stages with `generate-config` / `generate-imports`), fake snapshots in the tests. | The owner, 2026-12-08: no long throwaway instance waits while working. A generator that writes the same bytes plans the same. |
+| Here, staged onboarding keeps the live plans small: the platform, then a chosen set of 168 projects that covers every folder kind and the oddities (links, settings, public, user grants, other main branch, own new code period, keys without `:` and with upper case). One plan of everything at the end. | The instance stays the big backup, which the final verification needs. The throwaway instance's tasks offer no smaller dataset and one snapshot file, so a medium instance made by deleting projects would have cost a restore before and after. The key list and its script stayed in the scratchpad. |
 | The full plan was not applied. | The item asks that each plan matches; the medium set was applied and planned again. |
 
-Found on the way, neither from the refactor: the apply of a project created by an issue failed on the testbed
+Found on the way, neither from the refactor: the apply of a project created by an issue failed on the throwaway instance
 (`Insufficient privileges` when the provider read it back), because the token's user gets *Browse* there through a
 group granted per project, not through the default template (README, `SONAR_TOKEN`); after that grant and a
 `tofu untaint`, it applied. And a move planned while `imports.tf` was still there fails on the old address: delete
@@ -386,7 +386,7 @@ The owner's decision is above (2026-12-08, environments `main` and `test`). How 
 | Commands on the shared data (`folders`, `issue`, `rename`, `cleanup`, `candidates`, `issue-form`) take no environment. | There is one `data/`. They already act for every environment: key patterns, `moved` blocks and `state rm` per root. |
 | The bootstrap's steps take the environment as an argument (`mise run bootstrap -- all test`), the parts as `--env`. For an environment other than `main`: `fetch` reads only SonarQube, `transform` does nothing, `generate` runs only `generate-imports`. | `data/` comes from `main`'s instance; GitHub's properties only place projects in `data/`. |
 | `generate-imports --env <env>` takes the addresses from `main`'s model, the lookups from the environment's raw data, the platform data from the base with the environment's file over it, and ignores `written.json`. | The environment has its own, empty state, so it adopts everything the data describes, not only `main`'s last stage. Limit: it needs `main`'s model (SQ-96). |
-| `.bootstrap/<env>/` per environment (`raw/`, `derived/`, `reports/`); `.bootstrap/settings.yaml` of the testbed guide stays outside. `.reports/<env>/` was per environment already. | Each environment is another instance. Existing `.bootstrap/raw` folders must move to `.bootstrap/main/raw`. |
+| `.bootstrap/<env>/` per environment (`raw/`, `derived/`, `reports/`); `.bootstrap/settings.yaml` of the throwaway instance guide stays outside. `.reports/<env>/` was per environment already. | Each environment is another instance. Existing `.bootstrap/raw` folders must move to `.bootstrap/main/raw`. |
 | Connection per environment: `SONAR_HOST_<ENV>` / `SONAR_TOKEN_<ENV>` win over the plain variables, in `bin/tofu-*`, `bin/sonar-usage` and the fetch. | CI needs nothing new (a GitHub Environment sets the plain ones); one `.mise.local.toml` holds both instances. The secrets OpenTofu writes stay per environment in `secrets.enc.json` or the GitHub Environment. |
 | `environments/test` is committed with `main`'s `main.tf`, its own backend workspace and URL, and a `tofu test` of its merge. | `bin/check` validates and tests it; CI's matrix picks it up (`bin/environments`). |
 
@@ -426,7 +426,7 @@ The layout and the rule of each folder: README, [Repository layout](../README.md
 | Kinds of one resource type (three `sonarqube_setting`, three `sonarqube_permissions`, two `sonarqube_new_code_periods`) are made by one function each. | They share the lookup and the ID; `classify` finds both by type. |
 | The model's schema names (`emit(path, data, "project")`) are dropped. | Nothing read them since the data became HCL. |
 
-Byte-for-byte comparison on the testbed's snapshot (2244 projects), the commit before this one against this one:
+Byte-for-byte comparison on the throwaway instance's snapshot (2244 projects), the commit before this one against this one:
 
 | Run | Result |
 |---|---|
@@ -465,7 +465,7 @@ Byte-for-byte comparison on the testbed's snapshot (2244 projects), the commit b
 | `tools/README.md` is now `docs/TOOLS.md`. | There is no `tools/` folder to hold it. |
 | The generated files' first line names `sonar-iac folders` instead of `tools/folders.py`; the BEGIN / END markers of `moved` keep the old path. | The header names the generator. A marker is matched in files written earlier, so it must not change. |
 
-Checked on the testbed's snapshot (2244 projects, `bootstrap/try.sh`), `hcl-data` against this commit: every generated
+Checked on the throwaway instance's snapshot (2244 projects, `bootstrap/try.sh`), `hcl-data` against this commit: every generated
 file the same but that first line (255 files) and one line of `config.md`; `imports.tf` byte for byte the same (13987
 import, 4062 idempotent).
 
@@ -524,10 +524,10 @@ Testbed (restored backup, fresh fetch, new worktree):
 | `ONBOARD=s1` (the rest of `s1` joins the folder on disk) | 51 import, 15 add, 4 change (3 `setting`, 1 `tags`), 0 destroy, as printed. |
 | `FORCE=1 ONBOARD=none` (rewrites the 20 onboarded projects, factors `s1`) | No changes: OpenTofu skips the 329 imports of resources in the state. |
 
-## 2026-12-08: the HCL layout on the testbed (SQ-72, branch `hcl-data`)
+## 2026-12-08: the HCL layout on the throwaway instance (SQ-72, branch `hcl-data`)
 
 Checked in a throwaway worktree at `hcl-data` (which contains `experiment`), with a local backend override, against a
-freshly seeded testbed (2222 projects):
+freshly seeded throwaway instance (2222 projects):
 
 | Step | Result |
 |---|---|
@@ -538,7 +538,7 @@ freshly seeded testbed (2222 projects):
 
 Not exercised: views (the instance has no applications or portfolios) and other environments.
 
-Second run (SQ-82), on the testbed's restored backup (2244 projects, 1772 analyzed), to check the team folders:
+Second run (SQ-82), on the throwaway instance's restored backup (2244 projects, 1772 analyzed), to check the team folders:
 
 | Step | Result |
 |---|---|
@@ -743,7 +743,7 @@ and every data check on a `modules/data` output.
 | The checks of the platform data are validations of `modules/platform`'s required `var.conventions`, `var.instance` and `var.alm`, which get the merged values. | Validations run before any resource uses the value; with the merge in `modules/defaults`, they check one variable each. |
 | `modules/data` outputs only what the files set (layers merged, gate and profile slugs as names) and checks the files. `modules/stack` takes `conventions` and `alm` from `module.defaults` and applies them in `projects.tf`: standard groups as the lowest layer minus excluded ones, standard tags, permission sets into permissions (minus what SonarQube never lists); the checks that need them (key pattern, set and standard group names, `binding.alm`) are validations of `var.projects`. `projects_resolved` is `module.stack.projects_resolved`. | Asked for: the defaults applied at the stack level, the data only the values that differ. Supersedes the resolution in `modules/data`. The definition stays in `modules/defaults`, since `modules/platform` needs it too and the stack waits for the platform. Ordering still comes from `depends_on`, not from looking names up through resources. |
 | The data files live in one folder, `data/`: `quality_gates/`, `quality_profiles/`, `applications/`, `portfolios/`, `projects/` (was `config/<kind>/` and `projects/` at the root). Environment-only projects stay in `environments/<env>/projects/`. | Asked for: one place for the data, flat (no `data/config/`). |
-| `environments/example`, committed, shows every environment option once (overlay incl. conventions, extra projects, an override, custom resources with `after` and module outputs); `bin/check` validates it. | Asked for, in place of a testbed-only `environments/test`. Generic (no instance, no data keys from `data/`): the override names its own extra project. |
+| `environments/example`, committed, shows every environment option once (overlay incl. conventions, extra projects, an override, custom resources with `after` and module outputs); `bin/check` validates it. | Asked for, in place of a throwaway instance-only `environments/test`. Generic (no instance, no data keys from `data/`): the override names its own extra project. |
 
 ## 2026-11-24: linear modules/stack (branch `linear`)
 
