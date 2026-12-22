@@ -43,6 +43,7 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| [SQ-195](#sq-195-teams-has-no-place-for-projects-without-an-owner-and-for-projects-to-delete) | `teams/` has no place for projects without an owner and for projects to delete | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -65,6 +66,17 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Done when** | A rule in `deactivate` that the managed parent does not activate is refused with a `tofu test` run in `modules/quality_profiles/tests/`, or `README.md` states why that cannot be checked for a built-in parent. |
 | **Created** | 2026-12-22 |
 | **Type** | bug |
+
+### SQ-195 `teams/` has no place for projects without an owner and for projects to delete
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | `teams/` holds `_template` only. The older layout had `_unowned` and `_cleanup`; now the bootstrap guide puts every project into `unassigned`, and nothing marks a project as a candidate for deletion. |
+| **Why** | Owner, 2026-12-22 (session), asked for both. Without them such projects sit in a real team or outside the data. |
+| **Notes** | Ordinary team folders `unowned` and `cleanup`, no code: a name with `_` is skipped by `data/projects`. The bootstrap does not sort projects into them. |
+| **Done when** | `teams/unowned/data` and `teams/cleanup/data` are registered in `data/projects/teams.tf`, `README.md` says how to use them, `bin/check` and `bin/test` pass, and `../iac-live` shows `No changes` after an apply with one project in each. |
+| **Created** | 2026-12-22 |
+| **Type** | feature |
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 
