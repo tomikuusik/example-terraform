@@ -99,7 +99,7 @@ mise run bootstrap -- project acme:billing --env test --team payments
 ```
 
 It writes the project's file into `data/projects/payments/generated/`, creates and registers the team folder when
-it is new, and adds the key to `environments/test/projects/adopt.auto.tfvars.json`. A project that a team folder
+it is new, and adds the key to `environments/test/adopt.auto.tfvars.json`. A project that a team folder
 holds already is rewritten where it is; `--team` is then not needed. The gate and profiles it names must be in
 `data/platform`: run `platform` first on an empty repository.
 

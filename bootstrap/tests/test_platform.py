@@ -48,7 +48,7 @@ def test_portfolios_and_applications(tmp_path: Path) -> None:
 def test_a_setting_that_differs_per_environment_stays_out_of_the_shared_data(tmp_path: Path) -> None:
     out = Output(tmp_path)
     assert "sonar.auth.saml.loginUrl" not in platform.settings(instance(), out)["settings"]
-    assert out.left["settings of one environment"] == ["sonar.auth.saml.loginUrl: set it in environments/<env>/platform/main.tf"]
+    assert out.left["settings of one environment"] == ["sonar.auth.saml.loginUrl: set it in environments/<env>/main.tf"]
 
 
 def test_a_team_portfolio_is_not_exported(tmp_path: Path) -> None:

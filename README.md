@@ -376,7 +376,7 @@ Keep them in `.mise.local.toml` (git-ignored). The checks need none of them.
 
 With more than one environment, give each its own file, `.mise.test.local.toml` and `.mise.prod.local.toml`
 (both git-ignored), and put `MISE_ENV=<env>` before every `mise run` and `mise exec` of this repository:
-`MISE_ENV=prod mise exec -- tofu -chdir=environments/prod/platform plan`. Then delete these variables from the
+`MISE_ENV=prod mise exec -- tofu -chdir=environments/prod plan`. Then delete these variables from the
 shared `.mise.local.toml`: mise loads it under every environment file, and with a misspelled `MISE_ENV` it is
 all that loads. A secured value there would reach prod unseen, because a plan does not show a sensitive value.
 The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
