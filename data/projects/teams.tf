@@ -1,5 +1,5 @@
 module "payments" {
-  source = "./payments"
+  source = "../../teams/payments/data"
 }
 
 locals {
