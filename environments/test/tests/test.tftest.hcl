@@ -42,19 +42,19 @@ run "the_platform_data_reaches_its_modules" {
 
   assert {
     condition     = module.platform.quality_gates == ["Loose", "Strict"] && keys(module.platform.permission_templates) == ["Default template"]
-    error_message = "the gates and permission templates of data/platform"
+    error_message = "the gates and permission templates of platform/"
   }
   assert {
     condition     = module.platform.new_code_period == "NUMBER_OF_DAYS" && module.platform.github_integrations == keys(local.github_integrations)
-    error_message = "the new code definition of data/platform and the GitHub integrations of this environment"
+    error_message = "the new code definition of platform/ and the GitHub integrations of this environment"
   }
   assert {
     condition     = module.platform.settings == ["sonar.a", "sonar.core.serverBaseURL", "sonar.x.secured"]
-    error_message = "the settings and the secured settings of data/platform: ${jsonencode(module.platform.settings)}"
+    error_message = "the settings and the secured settings of platform/: ${jsonencode(module.platform.settings)}"
   }
   assert {
     condition     = module.quality_profiles.depths == { "java/Base" = 0, "java/Team" = 1 }
-    error_message = "the quality profiles of data/platform, with their rules by inheritance depth: ${jsonencode(module.quality_profiles.depths)}"
+    error_message = "the quality profiles of platform/, with their rules by inheritance depth: ${jsonencode(module.quality_profiles.depths)}"
   }
 }
 
@@ -84,6 +84,6 @@ run "one_module_per_project_application_and_portfolio" {
   }
   assert {
     condition     = { for key, portfolio in module.portfolio : key => portfolio.key } == { manual = "manual", team-alpha = "team-alpha" }
-    error_message = "one module.portfolio per team portfolio and per portfolio of data/projects: ${jsonencode(keys(module.portfolio))}"
+    error_message = "one module.portfolio per team portfolio and per portfolio of teams/: ${jsonencode(keys(module.portfolio))}"
   }
 }

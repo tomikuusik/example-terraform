@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 TEAM = re.compile(r"^[a-z][a-z0-9-]*$")
-RESERVED = {"for"}
+RESERVED = {"generated", "for"}
 EXAMPLES = 3
 
 
@@ -32,7 +32,7 @@ def check_team(team: str) -> str:
 def teams_tf(teams: list[str]) -> str:
     if not teams:
         return "locals {\n  teams = {}\n}\n"
-    modules = "".join(f'module "{t}" {{\n  source = "../../teams/{t}/data"\n}}\n\n' for t in teams)
+    modules = "".join(f'module "{t}" {{\n  source = "./{t}/data"\n}}\n\n' for t in teams)
     width = max(map(len, teams))
     entries = "".join(f"    {t:<{width}} = module.{t}.projects\n" for t in teams)
     return f"{modules}locals {{\n  teams = {{\n{entries}  }}\n}}\n"
@@ -43,7 +43,6 @@ class Output:
 
     def __init__(self, root: Path) -> None:
         self.root = root
-        self.projects_dir = root / "data" / "projects"
         self.teams_dir = root / "teams"
         self.files: dict[Path, Any] = {}
         self.kinds: Counter[str] = Counter()
@@ -97,7 +96,7 @@ class Output:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(data if isinstance(data, str) else dump(data))
         if self.new_teams:
-            (self.projects_dir / "teams.tf").write_text(teams_tf(self.team_folders()))
+            (self.teams_dir / "teams.tf").write_text(teams_tf(self.team_folders()))
 
     def report(self) -> str:
         lines = ["Wrote " + (", ".join(f"{n} {kind}" for kind, n in sorted(self.kinds.items())) or "nothing")]

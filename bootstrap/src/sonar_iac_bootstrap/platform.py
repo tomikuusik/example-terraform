@@ -86,7 +86,7 @@ def view_keys(api: Sonar, qualifier: str) -> list[str]:
 
 
 def portfolios(api: Sonar, out: Output) -> Json:
-    """Every portfolio but the team-<team> ones: data/projects derives those from the team folders."""
+    """Every portfolio but the team-<team> ones: teams/ derives those from the team folders."""
     derived = {f"team-{team}" for team in out.team_folders()}
     result: Json = {}
     for key in view_keys(api, "VW"):
@@ -132,12 +132,12 @@ def run(api: Sonar, out: Output, env_dir: Path, adopt_only: bool) -> None:
     out.adopt(env_dir / "adopt.auto.tfvars.json", **adopt(api))
     if adopt_only:
         return
-    generated = out.root / "data" / "platform" / "generated"
+    generated = out.root / "platform" / "generated"
     gates, profiles, templates = quality_gates(api), quality_profiles(api), permission_templates(api, out)
     values, views, apps_data = settings(api, out), portfolios(api, out), applications(api)
     out.put(generated / "quality_gates.json", gates, "quality gates", len(gates))
     out.put(generated / "quality_profiles.json", profiles, "quality profiles", sum(map(len, profiles.values())))
     out.put(generated / "permission_templates.json", templates, "permission templates", len(templates))
     out.put(generated / "settings.json", values, "settings", len(values["settings"]))
-    out.put(out.projects_dir / "generated" / "portfolios.json", views, "portfolios", len(views))
-    out.put(out.projects_dir / "generated" / "applications.json", apps_data, "applications", len(apps_data))
+    out.put(out.teams_dir / "generated" / "portfolios.json", views, "portfolios", len(views))
+    out.put(out.teams_dir / "generated" / "applications.json", apps_data, "applications", len(apps_data))

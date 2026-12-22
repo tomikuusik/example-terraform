@@ -2,6 +2,16 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-22: no `data/` folder (SQ-196, owner)
+
+The entries below this one name the old paths.
+
+| Decision | Why |
+|---|---|
+| Owner: `data/` is gone. `data/platform` is `platform/`, `data/projects` is `teams/` itself, `data/schema/projects` is `teams/_schema/`, `data/README.md` is `teams/README.md`. | Once the teams had their own folder, `data/` was one more level without a job. |
+| Owner: `platform/` stays shared by every environment. Rejected: the platform values in each root module. | Test and prod would hold two copies that drift apart, and `bin/check teams` could not look up a gate or profile name. |
+| `platform/` keeps the JSON loaders; HCL is written in their place. | The bootstrap writes JSON only. |
+
 ## 2026-12-22: one folder per team (SQ-194, owner)
 
 | Decision | Why |

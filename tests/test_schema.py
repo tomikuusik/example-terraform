@@ -1,4 +1,4 @@
-"""The attributes of a project are written twice, as the brief's layout asks: as the object type of data/schema/projects,
+"""The attributes of a project are written twice, as the brief's layout asks: as the object type of teams/_schema,
 which checks the data, and as the variables of modules/project, which builds it. The two must stay the same. A root
 module passes each value on by name, so every module call must name every variable of its module."""
 
@@ -13,8 +13,8 @@ ROOTS = sorted((REPO / "environments").glob("*/main.tf"))
 
 def schema_attributes() -> dict[str, str]:
     """Attribute => type of the first object({...}) in the schema."""
-    body = re.search(r"object\(\{\n(.*?)\n\s*\}\)", (REPO / "data/schema/projects/variables.tf").read_text(), re.S)
-    assert body, "data/schema/projects/variables.tf: no object type"
+    body = re.search(r"object\(\{\n(.*?)\n\s*\}\)", (REPO / "teams/_schema/variables.tf").read_text(), re.S)
+    assert body, "teams/_schema/variables.tf: no object type"
     return dict(re.findall(r"^\s*(\w+)\s*= (.+)$", body[1], re.M))
 
 

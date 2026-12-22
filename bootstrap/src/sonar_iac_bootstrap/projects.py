@@ -49,8 +49,8 @@ def read_projects(api: Sonar, keys: list[str]) -> dict[str, Json]:
 
 
 def project_file(raw: Json, teams: set[str], built_in_gates: set[str], note: Note) -> Json:
-    """The JSON of a project file, with only values that data/schema/projects accepts; what it cannot hold goes to `note`.
-    The tag team-<team> of every team folder is left out: data/projects adds the one of the project's folder."""
+    """The JSON of a project file, with only values that teams/_schema accepts; what it cannot hold goes to `note`.
+    The tag team-<team> of every team folder is left out: teams/ adds the one of the project's folder."""
     component = raw["component"]
     key = component["key"]
     data: Json = {"key": key, "name": component["name"]}

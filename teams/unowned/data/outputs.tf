@@ -8,7 +8,7 @@ locals {
 }
 
 module "schema" {
-  source = "../../../data/schema/projects"
+  source = "../../_schema"
 
   projects = local.projects
   raw      = local.projects

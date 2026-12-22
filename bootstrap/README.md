@@ -18,7 +18,7 @@ three commands: one project, the platform, or all.
 
 ## Tutorial: bootstrap the test instance
 
-You export the test instance into `data/`, review the first plan and apply it. After the apply,
+You export the test instance into `platform/` and `teams/`, review the first plan and apply it. After the apply,
 OpenTofu manages what the data describes and has changed nothing that the data matched.
 
 ### Before you begin
@@ -51,13 +51,13 @@ things stay as they are in SonarQube.
 ```bash
 bin/check
 bin/test
-git add data environments
+git add platform teams environments
 git commit -m "Bootstrap the data from the test instance"
 ```
 
 ### 3. Plan and apply
 
-Give the values of the secured settings that `data/platform/generated/settings.json` lists, in
+Give the values of the secured settings that `platform/generated/settings.json` lists, in
 `TF_VAR_secured_setting_values` ([Environment variables](../README.md#environment-variables)). Then follow
 [Plan and apply](../environments/README.md#plan-and-apply).
 
@@ -101,7 +101,7 @@ mise run bootstrap -- project acme:billing --env test --team payments
 It writes the project's file into `teams/payments/data/generated/`, creates and registers the team folder when
 it is new, and adds the key to `environments/test/adopt.auto.tfvars.json`. A project that a team folder
 holds already is rewritten where it is; `--team` is then not needed. The gate and profiles it names must be in
-`data/platform`: run `platform` first on an empty repository.
+`platform/`: run `platform` first on an empty repository.
 
 For many projects, loop over a list of keys
 ([Propagate projects into prod](../environments/README.md#propagate-projects-into-prod)).
@@ -115,8 +115,8 @@ mise run bootstrap -- platform --env test
 It rewrites the six files of the platform data from the instance, and every list of the adopt file but `projects`. Review the diff
 before you commit: a hand-made change that was never applied is overwritten.
 
-Where `data/platform/*.tf` holds the values in HCL, nothing reads the JSON files it writes. Use `--adopt-only` there
-([Limits of onboarding by hand](../data/README.md#limits)).
+Where `platform/*.tf` holds the values in HCL, nothing reads the JSON files it writes. Use `--adopt-only` there
+([Limits of onboarding by hand](../teams/README.md#limits)).
 
 ### Bootstrap against the testbed
 
@@ -177,7 +177,7 @@ Run it from the repository root, as `mise run bootstrap -- …` or `uv run sonar
 |---|---|
 | `SONAR_HOST`, `SONAR_TOKEN` | The instance to read, from the environment. With one file per environment ([Environment variables](../README.md#environment-variables)), `MISE_ENV` must name the same environment as `--env`, or the run stops. |
 | `--env ENV` | The environment whose adopt file is written. `environments/ENV` must exist. |
-| `--team TEAM` | The team folder for a project that no team folder holds yet. Required when there is one. Lower-case letters, digits and `-`, starting with a letter; not `for`. Ignored for a project that a team folder holds. |
+| `--team TEAM` | The team folder for a project that no team folder holds yet. Required when there is one. Lower-case letters, digits and `-`, starting with a letter; not `generated` or `for`. Ignored for a project that a team folder holds. |
 | `--adopt-only` | Write the adopt file and no data file: for an environment that shares the data with the one already bootstrapped. |
 
 `all` is `platform`, then every project. Everything is read before anything is written, so a run that fails
@@ -187,10 +187,10 @@ while it reads leaves the files as they were.
 
 | Command | Files |
 |---|---|
-| `platform` | `data/platform/generated/quality_gates.json`, `quality_profiles.json`, `permission_templates.json`, `settings.json`; `data/projects/generated/portfolios.json`, `applications.json`; every list of `environments/ENV/adopt.auto.tfvars.json` but `projects` |
+| `platform` | `platform/generated/quality_gates.json`, `quality_profiles.json`, `permission_templates.json`, `settings.json`; `teams/generated/portfolios.json`, `applications.json`; every list of `environments/ENV/adopt.auto.tfvars.json` but `projects` |
 | `project KEY` | `teams/TEAM/data/generated/<key>.json`; one more key in the `projects` list of `environments/ENV/adopt.auto.tfvars.json` |
 | `all` | Both, with the `projects` list rewritten |
-| A new team | `teams/TEAM/data/` as a copy of `teams/_template/data`, and `data/projects/teams.tf` rewritten from the folder names |
+| A new team | `teams/TEAM/data/` as a copy of `teams/_template/data`, and `teams/teams.tf` rewritten from the folder names |
 
 A project's file name is the key in lower case, with every character outside `a-z0-9._-` as `_`, cut at 200 characters;
 a second key with the same file name gets `-2`. Only the `generated/` folders are searched for a key: a project
@@ -208,7 +208,7 @@ longer has is never deleted.
 | Quality profiles | Language, name, parent, default flag, editor groups and users, and the rules: what the profile activates, with a severity or a param only where it differs from what the profile would inherit, and what it deactivates of its parent | Built-in profiles |
 | Permission templates | Name, description, key pattern, the default for projects, group grants | Grants to `Anyone`, to users and to the project creator; the defaults for applications and portfolios |
 | Global settings | Every setting that is set and whose key starts with `sonar.` or `provisioning.`; the keys of the secured settings; the new code definition | `sonar.core.id`, `sonar.core.startTime`; `sonar.core.serverBaseURL` and every `sonar.auth.*` setting (they differ per environment: each root module sets its own); `sonar.multi-quality-mode.enabled` |
-| Portfolios, applications | All, on an edition that has them | The `team-<team>` portfolios of the team folders (`data/projects` derives them); sub-portfolios; application branches |
+| Portfolios, applications | All, on an edition that has them | The `team-<team>` portfolios of the team folders (`teams/` derives them); sub-portfolios; application branches |
 | Projects | Key, name, visibility, tags (without the `team-<team>` tag of any team folder), gate, profiles, GitHub binding | Permissions, settings, links, branches, new code definition, webhooks |
 
 ### Left as is
@@ -232,4 +232,4 @@ longer has is never deleted.
 | `N project(s) that do not exist or that the token cannot read, nothing written` | A misspelled key, or the token's user has no *Browse* on those projects. | Correct the key, or grant *Browse* through a group, and run again. |
 | `N project(s) that no team folder holds …: pass --team TEAM` | Projects are new to the data. | Name their team. |
 | `environments/ENV is missing` | The environment has no root modules yet, or you are not in the repository root. | [Initialise prod](../environments/README.md#initialise-prod), steps 1 and 2. |
-| The plan fails with `gate names a quality gate of …` | The project was bootstrapped before its gate or profile was in `data/platform`. | Run `platform`, then the project again. |
+| The plan fails with `gate names a quality gate of …` | The project was bootstrapped before its gate or profile was in `platform/`. | Run `platform`, then the project again. |

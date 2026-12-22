@@ -15,12 +15,12 @@ bootstrapped once, read-only, from an existing instance. User docs: [README.md](
   testbed is made on `main` and then merged from `main` into `experiment`.
 - **Generated testbed data is never committed.** Run the bootstrap against the testbed in a throwaway worktree.
 
-- Layout: `data/` and `teams/<team>/data/` hold values only, `teams/<team>/<project>/` the code of one project,
+- Layout: `platform/` and `teams/<team>/data/` hold values only, `teams/<team>/<project>/` the code of one project,
   `modules/` resources and variable types only, `environments/<env>` one root module with one state (owner,
-  2026-12-22). `data/` and `modules/` never refer to each other
+  2026-12-22). Values and `modules/` never refer to each other
   ([How the pieces fit](README.md#how-the-pieces-fit)). Only `environments/test` exists.
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
-- Checks: `bin/check` (ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate`, `tofu test`, a plan of `data/projects`, which reads `teams/*/data`) and `bin/test`
+- Checks: `bin/check` (ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate`, `tofu test`, a plan of `teams/`) and `bin/test`
   (pytest, `tests/` and `bootstrap/tests/`). Both run without SonarQube.
 - Terraform style: the HashiCorp style guide (`tests/test_tf_style.py`); resource addresses come from `for_each`
   keys, `count` only for an optional single resource. A comment says why, in one line, where the code cannot:
@@ -35,12 +35,12 @@ bootstrapped once, read-only, from an existing instance. User docs: [README.md](
   in `bootstrap/tests/test_x.py` (pytest, fake data only).
 - Every behaviour change gets a check: a pytest case, or a validation with its `tofu test` run.
 - Never break (properties of the code, not agent limits):
-  - `data/` and `teams/*/data/` have no `resource`, `data`, `provider` or backend block; `modules/` has no values,
+  - `platform/`, `teams/*.tf` and `teams/*/data/` have no `resource`, `data`, `provider` or backend block; `modules/` has no values,
     provider configuration or backend; a root module has no resource of its own. `teams/<team>/<project>/` may have
-    values and resources of its project, but no provider configuration or backend, and never reads `data/`.
+    values and resources of its project, but no provider configuration or backend, and never reads `platform/`.
   - `bootstrap/` sends GET requests only (enforced), never runs OpenTofu, and writes only the files of
     [its reference](bootstrap/README.md#files-it-writes). Nothing else depends on it: it is deletable as one folder.
-  - A project file's attributes are the type in `data/schema/projects/variables.tf`; the same attribute is a
+  - A project file's attributes are the type in `teams/_schema/variables.tf`; the same attribute is a
     variable of `modules/project`.
 - Secrets: reading and using the testbed's credentials is fine; never commit a value (`.mise.local.toml`, `.env*`,
   `*.tfstate*`, `*.tfplan`, `*_override.tf` stay git-ignored). Tests use fake data only.

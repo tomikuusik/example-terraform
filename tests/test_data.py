@@ -1,4 +1,4 @@
-"""data/projects on a temporary copy with two team folders: what the aggregator outputs and what it refuses.
+"""teams/ on a temporary copy with two team folders: what the aggregator outputs and what it refuses.
 No provider and no SonarQube: `tofu plan` of a data-only module evaluates values."""
 
 import json
@@ -9,30 +9,33 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).parents[1]
-TEAMS = 'module "alpha" {\n  source = "../../teams/alpha/data"\n}\n\nmodule "beta" {\n  source = "../../teams/beta/data"\n}\n\nlocals {\n  teams = {\n    alpha = module.alpha.projects\n    beta  = module.beta.projects\n  }\n}\n'
+TEAMS = 'module "alpha" {\n  source = "./alpha/data"\n}\n\nmodule "beta" {\n  source = "./beta/data"\n}\n\nlocals {\n  teams = {\n    alpha = module.alpha.projects\n    beta  = module.beta.projects\n  }\n}\n'
 
 
 @pytest.fixture
 def projects(tmp_path: Path) -> Path:
-    """data/ and teams/ with the teams alpha (two project files) and beta (one custom entry), one gate and one profile."""
-    shutil.copytree(REPO / "data", tmp_path / "data", ignore=shutil.ignore_patterns(".terraform*"))
-    root, teams = tmp_path / "data" / "projects", tmp_path / "teams"
+    """platform/ and teams/ with the teams alpha (two project files) and beta (one custom entry), one gate and one profile."""
+    root, platform = tmp_path / "teams", tmp_path / "platform"
+    shutil.copytree(REPO / "platform", platform, ignore=shutil.ignore_patterns(".terraform*"))
+    shutil.copytree(REPO / "teams" / "_schema", root / "_schema", ignore=shutil.ignore_patterns(".terraform*"))
     for team in ("_template", "alpha", "beta"):
-        shutil.copytree(REPO / "teams" / "_template", teams / team)
+        shutil.copytree(REPO / "teams" / "_template", root / team)
+    for file in (REPO / "teams").glob("*.tf"):
+        shutil.copy(file, root)
+    (root / "generated").mkdir()
     (root / "teams.tf").write_text(TEAMS)
     for name in ("portfolios", "applications"):
         (root / "generated" / f"{name}.json").write_text("{}")
     write(root, "alpha", {"key": "acme:billing", "name": "Billing", "tags": ["java"], "gate": "Strict", "profiles": {"java": "Team Java"}})
     write(root, "alpha", {"key": "web", "name": "Web"})
-    (teams / "beta" / "data" / "custom.tf").write_text('locals {\n  custom = {\n    api = { name = "API", visibility = "public" }\n  }\n}\n')
-    platform = tmp_path / "data" / "platform"
+    (root / "beta" / "data" / "custom.tf").write_text('locals {\n  custom = {\n    api = { name = "API", visibility = "public" }\n  }\n}\n')
     (platform / "quality_gates.tf").write_text("locals {\n  quality_gates = { Strict = {} }\n}\n")
     (platform / "quality_profiles.tf").write_text('locals {\n  quality_profiles = { java = { "Team Java" = {} } }\n}\n')
     return root
 
 
 def write(root: Path, team: str, project: dict[str, object], name: str = "") -> None:
-    (root / "../../teams" / team / "data" / "generated" / f"{name or str(project['key']).replace(':', '_')}.json").write_text(json.dumps(project))
+    (root / team / "data" / "generated" / f"{name or str(project['key']).replace(':', '_')}.json").write_text(json.dumps(project))
 
 
 def plan(root: Path) -> subprocess.CompletedProcess[str]:
@@ -85,7 +88,7 @@ def test_a_key_in_two_files_of_one_team_is_refused(projects: Path) -> None:
 
 
 def test_an_unregistered_team_folder_is_refused(projects: Path) -> None:
-    shutil.copytree(REPO / "teams" / "_template", projects / "../../teams/gamma")
+    shutil.copytree(REPO / "teams" / "_template", projects / "gamma")
     result = plan(projects)
     assert result.returncode != 0 and "Not registered: gamma." in message(result)
 
@@ -94,8 +97,8 @@ def test_an_unknown_gate_and_profile_are_refused(projects: Path) -> None:
     write(projects, "alpha", {"key": "web", "name": "Web", "gate": "Strcit", "profiles": {"java": "Nope", "py": "Team"}})
     result = plan(projects)
     assert result.returncode != 0
-    assert "a quality gate of data/platform: web: Strcit." in message(result)
-    assert "quality profiles of data/platform: web: java/Nope; web: py/Team." in message(result)
+    assert "a quality gate of platform/: web: Strcit." in message(result)
+    assert "quality profiles of platform/: web: java/Nope; web: py/Team." in message(result)
 
 
 def test_a_misspelled_attribute_is_refused(projects: Path) -> None:

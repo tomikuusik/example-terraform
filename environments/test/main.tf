@@ -1,9 +1,9 @@
 module "platform_data" {
-  source = "../../data/platform"
+  source = "../../platform"
 }
 
 module "projects_data" {
-  source = "../../data/projects"
+  source = "../../teams"
 }
 
 locals {

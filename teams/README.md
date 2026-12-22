@@ -1,6 +1,6 @@
 # Onboard by hand
 
-How to fill `data/` and `teams/` yourself, without the [bootstrap](../bootstrap/README.md): the platform in HCL, then three
+How to fill `platform/` and `teams/` yourself, without the [bootstrap](../bootstrap/README.md): the platform in HCL, then three
 projects, each written in another way. The steps were run on an instance. The result is the branch
 `onboarding-example`, which also has one project each in `teams/unowned` and `teams/cleanup`.
 
@@ -8,7 +8,7 @@ projects, each written in another way. The steps were run on an instance. The re
 
 | You want | Possible | How |
 |---|---|---|
-| The platform in HCL, not JSON | Yes | Write the values in `data/platform/*.tf`; the `.json` loaders go ([step 2](#2-write-the-platform-in-hcl)) |
+| The platform in HCL, not JSON | Yes | Write the values in `platform/*.tf`; the `.json` loaders go ([step 2](#2-write-the-platform-in-hcl)) |
 | A project as JSON | Yes, the default | A file in the team's `generated/` ([step 4](#4-a-project-as-json)) |
 | A project in HCL | Yes | An entry in the team's `custom.tf` ([step 5](#5-a-project-in-hcl)) |
 | A project that uses the modules directly | Yes | A folder `teams/<team>/<project>/` next to the team's data ([step 6](#6-a-project-that-uses-the-modules-directly)) |
@@ -40,7 +40,7 @@ Enterprise edition, also set `portfolios = {}` ([Team portfolios](../README.md#t
 
 ### 2. Write the platform in HCL
 
-Each file of `data/platform/` sets locals of a fixed name, and `outputs.tf` passes them on. Replace each
+Each file of `platform/` sets locals of a fixed name, and `outputs.tf` passes them on. Replace each
 `jsondecode(…)` with the value. The shapes are those of the JSON files
 ([Platform data files](../README.md#platform-data-files)).
 
@@ -119,7 +119,7 @@ locals {
 Then delete the four files that nothing reads any more:
 
 ```bash
-git rm data/platform/generated/*.json
+git rm platform/generated/*.json
 ```
 
 You can do this for one file and keep the others as JSON. `is_default = true` on a gate or profile, and
@@ -131,11 +131,11 @@ You can do this for one file and keep the others as JSON. `is_default = true` on
 cp -R teams/_template teams/payments
 ```
 
-Register it in `data/projects/teams.tf`, next to `cleanup` and `unowned`:
+Register it in `teams/teams.tf`, next to `cleanup` and `unowned`:
 
 ```hcl
 module "payments" {
-  source = "../../teams/payments/data"
+  source = "./payments/data"
 }
 
 locals {
@@ -267,9 +267,9 @@ module "payments_checkout" {
 - `team_projects` is what the duplicate check reads: a key that is in the data too fails the plan. `bin/test` fails
   when a call is not listed.
 - Pass `modules/platform` only what belongs to the project. Settings, the new code definition and the defaults of the
-  instance stay in `data/platform`.
+  instance stay in `platform/`.
 - A profile of its own goes in a call of `modules/quality_profiles`. Give it a built-in parent: when the parent is in
-  `data/platform`, a change of the parent's rules does not apply the child's rules again
+  `platform/`, a change of the parent's rules does not apply the child's rules again
   ([Why profile rules are applied by depth](../README.md#why-profile-rules-are-applied-by-depth)).
 - For a value that differs per environment, give the folder a `variables.tf` and set the variable in the call.
 
@@ -327,7 +327,7 @@ apply fails or creates a duplicate.
 ## Limits
 
 - **The bootstrap writes JSON only.** After step 2, nothing reads what its `platform` and `all` commands write to
-  `data/platform/generated/`. Use them with `--adopt-only`.
+  `platform/generated/`. Use them with `--adopt-only`.
 - **`custom.tf` wins over a file** of the same team with the same key, without a message. When you move a project
   from JSON to HCL, delete the file.
 - **A project folder separates no access.** It is in the same state and is applied with the same admin token as the
