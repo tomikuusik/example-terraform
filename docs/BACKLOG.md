@@ -149,7 +149,7 @@ Provider block: `provider "sonarqube" { host = "http://127.0.0.1:<port>" token =
 | | |
 |---|---|
 | **Status** | ![open](badges/open.svg) ![P3](badges/p3.svg) ![S](badges/size-s.svg) |
-| **What** | No Dependabot or Renovate config updates the tool versions in `mise.toml`, the Python dependencies in `uv.lock`, or the provider pin `= 0.16.30` in the `terraform.tf` of each root module (with its `.terraform.lock.hcl`). |
+| **What** | No Dependabot or Renovate config updates the tool versions in `mise.toml` and the `Dockerfile` (always the same), the action pinned in `.github/workflows/ci.yml`, the Python dependencies in `uv.lock`, or the provider pin `= 0.16.30` in the `terraform.tf` of each root module (with its `.terraform.lock.hcl`). |
 | **Why** | Pins age silently, and the provider is a community one without vendor support. |
 | **Notes** | From the maintainability review of 2026-12-08 (L5). The workflow half of this item went with the GitHub workflows (WS-177). A provider update needs a plan against an instance: its import IDs and replace rules are what the modules work around. |
 | **Done when** | An update config exists, and an update of `uv.lock` passes `bin/check` and `bin/test`. |
