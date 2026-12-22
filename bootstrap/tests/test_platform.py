@@ -16,7 +16,8 @@ def test_templates_keep_the_six_permissions_and_report_the_rest(tmp_path: Path) 
     assert platform.permission_templates(api, out, platform.find_permission_templates(api)) == {
         "Default template": {"description": "d", "default": True, "groups": {"sonar-users": ["codeviewer", "user"]}},
         "Acme": {"project_key_pattern": "acme:.*"}}
-    assert sorted(out.left["permission template grants"]) == ["Default template: group Anyone", "Default template: project creator gets admin", "Default template: user bob"]
+    assert sorted(out.left["permission template grants"]) == [
+        "Default template: group Anyone", "Default template: group sonar-users gets architectureadmin", "Default template: project creator gets admin", "Default template: user bob"]
 
 
 def test_settings(tmp_path: Path) -> None:

@@ -64,7 +64,7 @@ variable "repo" {
 
 variable "summary_comment_enabled" {
   type        = bool
-  description = "Whether SonarQube writes a summary comment on pull requests of the bound repository; null: the default of SonarQube."
+  description = "Whether SonarQube writes a summary comment on pull requests of the bound repository; null: true, the default of the provider."
   default     = null
 }
 

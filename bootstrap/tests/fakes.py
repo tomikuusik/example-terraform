@@ -98,7 +98,7 @@ def instance(portfolios: bool = False) -> FakeApi:
         "permissions/search_templates": {"defaultTemplates": [{"templateId": "t1", "qualifier": "TRK"}],
                                          "permissionTemplates": [{"id": "t1", "name": "Default template", "description": "d", "permissions": [{"key": "admin", "withProjectCreator": True}]},
                                                                  {"id": "t2", "name": "Acme", "projectKeyPattern": "acme:.*", "permissions": []}]},
-        "permissions/template_groups": lambda **p: {"groups": [{"name": "sonar-users", "permissions": ["user", "codeviewer"]}, {"name": "Anyone", "permissions": ["user"]}]
+        "permissions/template_groups": lambda **p: {"groups": [{"name": "sonar-users", "permissions": ["user", "codeviewer", "architectureadmin"]}, {"name": "Anyone", "permissions": ["user"]}]
                                                     if p["templateId"] == "t1" else [], "paging": {"total": 2}},
         "permissions/template_users": lambda **p: {"users": [{"login": "bob", "permissions": ["scan"]}] if p["templateId"] == "t1" else [], "paging": {"total": 1}},
         "settings/values": lambda **p: {"setSecuredSettings": ["sonar.x.secured"]} if "keys" in p else {"settings": [

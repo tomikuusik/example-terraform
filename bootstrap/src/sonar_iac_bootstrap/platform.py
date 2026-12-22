@@ -45,7 +45,11 @@ def permission_templates(api: Sonar, out: Output, found: Json) -> Json:
         for g in api.pages("permissions/template_groups", "groups", ps=100, templateId=t["id"]):
             if g["name"] == "Anyone" and g.get("permissions"):
                 out.note("permission template grants", f"{t['name']}: group Anyone")
-            elif kept := sorted(set(g.get("permissions", [])) & PERMISSIONS):
+                continue
+            granted = set(g.get("permissions", []))
+            for other in sorted(granted - PERMISSIONS):
+                out.note("permission template grants", f"{t['name']}: group {g['name']} gets {other}")
+            if kept := sorted(granted & PERMISSIONS):
                 groups[g["name"]] = kept
         if groups:
             entry["groups"] = groups

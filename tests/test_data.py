@@ -30,6 +30,7 @@ def projects(tmp_path: Path) -> Path:
     write(root, "alpha", {"key": "acme:billing", "name": "Billing", "tags": ["java"], "gate": "Strict", "profiles": {"java": "Team Java"}})
     write(root, "alpha", {"key": "web", "name": "Web"})
     (root / "beta" / "data" / "custom.tf").write_text('locals {\n  custom = {\n    api = { name = "API", visibility = "public" }\n  }\n}\n')
+    (platform / "gate_exceptions.json").write_text("[]")
     (platform / "quality_gates.tf").write_text("locals {\n  quality_gates = { Strict = {} }\n}\n")
     (platform / "quality_profiles.tf").write_text('locals {\n  quality_profiles = { java = { "Team Java" = {} } }\n}\n')
     return root
@@ -37,6 +38,12 @@ def projects(tmp_path: Path) -> Path:
 
 def write(root: Path, team: str, project: dict[str, object], name: str = "") -> None:
     (root / team / "data" / "generated" / f"{name or str(project['key']).replace(':', '_')}.json").write_text(json.dumps(project))
+
+
+def write_platform(folder: Path, file: str, data: dict[str, object]) -> None:
+    """The locals of platform/<file>.tf, whether the repository holds them as JSON or in HCL. A JSON object is an HCL expression."""
+    values = data if file == "settings" else {file: data}
+    (folder / f"{file}.tf").write_text("".join(f"locals {{\n  {name} = {json.dumps(value)}\n}}\n" for name, value in values.items()))
 
 
 def plan(root: Path, *options: str) -> subprocess.CompletedProcess[str]:
@@ -129,7 +136,7 @@ def test_an_environment_gets_its_managed_teams_and_nothing_that_lists_a_project_
 
 
 def test_a_managed_team_without_a_folder_is_refused(projects: Path) -> None:
-    assert "managed names teams of teams.tf: gamma." in message(plan(projects, '-var=managed=["alpha", "gamma"]'))
+    assert "managed names teams of teams/teams.tf: gamma." in message(plan(projects, '-var=managed=["alpha", "gamma"]'))
 
 
 @pytest.mark.parametrize(("file", "data", "error"), [
@@ -143,11 +150,10 @@ def test_a_managed_team_without_a_folder_is_refused(projects: Path) -> None:
     ("portfolios", {"all": {"name": "All", "selction_mode": "NONE"}}, "portfolio all: selction_mode"),
 ])
 def test_a_misspelled_attribute_outside_the_project_files_is_refused(projects: Path, file: str, data: dict[str, object], error: str) -> None:
-    folder = projects if file in ("applications", "portfolios") else projects.parent / "platform"
-    (folder / "generated").mkdir(exist_ok=True)
-    (folder / "generated" / f"{file}.json").write_text(json.dumps(data))
-    if folder != projects:
-        shutil.copy(REPO / "platform" / f"{file}.tf", folder)
+    if file in ("applications", "portfolios"):
+        (projects / "generated" / f"{file}.json").write_text(json.dumps(data))
+    else:
+        write_platform(projects.parent / "platform", file, data)
     assert f": {error}." in message(plan(projects))
 
 
@@ -172,18 +178,16 @@ def test_a_parent_is_in_the_data_or_built_in(projects: Path) -> None:
 
 def test_a_gate_follows_the_gate_it_is_like(projects: Path) -> None:
     platform = projects.parent / "platform"
-    shutil.copy(REPO / "platform/quality_gates.tf", platform)
     standard = {"new_coverage": {"op": "LT", "threshold": "80"}, "new_violations": {"op": "GT", "threshold": "0"}}
     gates: dict[str, object] = {"Strict": {"is_default": True, "conditions": standard}, "Own": {"like": "Strict", "conditions": {"new_coverage": {"op": "LT", "threshold": "90"}}},
                                 "No coverage": {"like": "Strict", "conditions": {"new_coverage": None}}, "Same": {"like": "Strict"}}
-    file = platform / "generated/quality_gates.json"
-    file.write_text(json.dumps(gates | {"Strict": {"is_default": True, "conditions": standard, "like": None}}))
+    write_platform(platform, "quality_gates", gates | {"Strict": {"is_default": True, "conditions": standard, "like": None}})
     (platform / "show.tf").write_text('output "show" {\n  value = local.gates\n}\n')
     assert plan(platform).returncode == 0
     found = outputs(platform)["show"]
     assert found == {"Strict": gates["Strict"], "Same": {"conditions": standard}, "No coverage": {"conditions": {"new_violations": standard["new_violations"]}},
                      "Own": {"conditions": standard | {"new_coverage": {"op": "LT", "threshold": "90"}}}}
-    file.write_text(json.dumps(gates | {"A": {"like": "Strct"}, "B": {"like": "Own"}}))
+    write_platform(platform, "quality_gates", gates | {"A": {"like": "Strct"}, "B": {"like": "Own"}})
     assert "that has all its conditions itself: A: Strct, B: Own." in message(plan(projects))
 
 

@@ -16,7 +16,7 @@ variable "projects" {
     permissions   = optional(map(set(string)), {})
     new_code_days = optional(number)
   }))
-  description = "Project key => project: the contract of a team folder's projects output."
+  description = "Project key => project: the projects of one team, with its team defaults."
   nullable    = false
 
   validation {

@@ -19,7 +19,7 @@ output "projects" {
 
   precondition {
     condition     = local.folders == toset(keys(local.teams))
-    error_message = "teams.tf must register every team folder and nothing else. Not registered: ${join(", ", setsubtract(local.folders, keys(local.teams)))}. Without a folder: ${join(", ", setsubtract(keys(local.teams), local.folders))}."
+    error_message = "teams/teams.tf must register every team folder and nothing else. Not registered: ${join(", ", setsubtract(local.folders, keys(local.teams)))}. Without a folder: ${join(", ", setsubtract(keys(local.teams), local.folders))}."
   }
   precondition {
     condition     = length(local.duplicates) == 0
@@ -43,7 +43,7 @@ output "projects" {
   }
   precondition {
     condition     = length(setsubtract(local.managed, keys(local.teams))) == 0
-    error_message = "managed names teams of teams.tf: ${join(", ", setsubtract(local.managed, keys(local.teams)))}."
+    error_message = "managed names teams of teams/teams.tf: ${join(", ", setsubtract(local.managed, keys(local.teams)))}."
   }
 }
 
@@ -53,6 +53,6 @@ output "team_portfolios" {
 }
 
 output "teams" {
-  description = "The team names: the folders teams.tf registers."
+  description = "The team names: the folders that teams/teams.tf registers."
   value       = keys(local.teams)
 }

@@ -1,4 +1,4 @@
-"""The attributes of a project are written twice, as the brief's layout asks: as the object type of teams/_schema,
+"""The attributes of a project are written twice, because the values and modules/ never refer to each other: as the object type of teams/_schema,
 which checks the data, and as the variables of modules/project, which builds it. The two must stay the same. A root
 module passes each value on by name, so every module call must name every variable of its module."""
 
