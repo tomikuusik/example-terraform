@@ -42,10 +42,8 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| [SQ-213](#sq-213-a-project-folder-with-its-own-sonarqube_project-resource-can-delete-a-project-and-its-history) | A project folder with its own `sonarqube_project` resource can delete a project and its history | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![S](badges/size-s.svg) |
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-212](#sq-212-the-guide-says-a-project-cannot-have-its-own-settings-but-the-provider-can-set-them) | The guide says a project cannot have its own settings, but the provider can set them | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
-| [SQ-214](#sq-214-team-defaults-gates-like-another-gate-exceptions-with-an-end-date-and-webhooks-links-access-and-new-code-as-words) | Team defaults, gates like another gate, exceptions with an end date, and webhooks, links, access and new code as words | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| [SQ-214](#sq-214-team-defaults-gates-like-another-gate-exceptions-with-an-end-date-and-webhooks-links-access-and-new-code-as-words) | Team defaults, gates like another gate, exceptions with an end date, and webhooks, links, access and new code as words | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -58,17 +56,6 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 
 ## Items
 
-### SQ-213 A project folder with its own `sonarqube_project` resource can delete a project and its history
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p1.svg" alt="P1"> <img src="badges/size-s.svg" alt="S"></div> |
-|---|---|
-| **What** | `teams/<team>/<project>/` may hold a raw `resource "sonarqube_project"` instead of a call of `modules/project`. It then has no `prevent_destroy`, no `destroy = false` and no `ignore_changes` for `name`. With a `moved` block and another `name`, the provider replaces the project: `projects/delete`, then create. Nothing warns; only the plan shows `1 to destroy`. |
-| **Why** | The analysis history is gone and no backup of the repository brings it back. The next plan is clean. |
-| **Notes** | Reproduced on 2026-12-22 with the code of `brief-layout`, the real provider 0.16.30 and a SonarQube in memory. A module that a team brings along has the same gap. In CI a push to `main` applies it (`docs/DECISIONS.md`, SQ-199). |
-| **Done when** | `teams/README.md` (A project that uses the modules directly) says to create a project only through `modules/project`, and a plan that deletes a `sonarqube_project` stops before the apply in `scripts/plan`, shown by a case in `tests/test_scripts.py`. |
-| **Created** | 2026-12-22 |
-| **Type** | bug |
-
 ### SQ-192 A rule taken out of `deactivate` is switched on when the parent does not have it
 
 | Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
@@ -80,20 +67,9 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Created** | 2026-12-22 |
 | **Type** | bug |
 
-### SQ-212 The guide says a project cannot have its own settings, but the provider can set them
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-xs.svg" alt="XS"></div> |
-|---|---|
-| **What** | `teams/README.md` (What works out of the box) says of a project's own settings "No: the provider has global settings only". `sonarqube_project` 0.16.30 has a `setting` block (`key`, `value`, `values`, `field_values`). |
-| **Why** | A team that needs `sonar.exclusions` for one project is told that it cannot have it. |
-| **Notes** | Tried on the testbed on 2026-12-22: a project with a `setting` block got `sonar.exclusions`. `modules/project` has no attribute for it. Taking the block away resets every setting of the project (SQ-204), so a guide must say that. |
-| **Done when** | The table of `teams/README.md` says how a project in a folder of its own sets a setting and what removing it does, and `scripts/test` passes. |
-| **Created** | 2026-12-22 |
-| **Type** | docs |
-
 ### SQ-214 Team defaults, gates like another gate, exceptions with an end date, and webhooks, links, access and new code as words
 
-| Status | <div align="right"><img src="badges/decision.svg" alt="decision"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
 |---|---|
 | **What** | A project that needs one webhook, a link or an extra group needs a folder with OpenTofu code and a call in each environment. A gate of a team is a full copy that does not follow the company's. A team cannot say "all ours use gate X", and a weaker gate for a while has no end date. |
 | **Why** | In a comparison of 2026-12-22 one webhook took 3 files and 44 lines, and a mixed team 6 files and 54 lines. With the four additions it is 1 file and 2 lines, and 3 files and 6 lines. |
@@ -110,17 +86,20 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 - `webhooks`, `links`, `permissions` and `new_code_days` in the project file. A webhook with a secret stays code.
 
 #### Decision Q1: What happens in SonarQube when one of the new words leaves a project file?
-- [ ] `split` Webhooks and links are deleted; access and the new code definition stay, like a gate. **Then:** open
+- [x] `split` Webhooks and links are deleted; access and the new code definition stay, like a gate. **Then:** open
 - [ ] `delete` All four are deleted, also when the whole project leaves the repository. **Then:** open
 - [ ] `keep` All four stay, and are deleted in the UI. **Then:** open
 - **Recommended:** `split` (agent, 2026-12-22): a team must not lose access by a deleted line, and an old webhook must not go on sending.
-- **Answer:** —
+- **Answer:** `split` (owner, 2026-12-22, session): Yes go ahead
 
 #### Decision Q2: What ends an exception on its day?
 - [ ] `nightly` A scheduled run of CI on `main` that plans and applies every night. **Then:** open
-- [ ] `next` The next apply, whenever it comes. **Then:** open
+- [x] `next` The next apply, whenever it comes. **Then:** open
 - **Recommended:** `next` (agent, 2026-12-22): a nightly apply would also undo changes made in the UI unseen. Add the schedule when exceptions are in use.
-- **Answer:** —
+- **Answer:** `next` (owner, 2026-12-22, session): Yes go ahead
+
+#### Log
+- 2026-12-22 owner (session): answered Q1 `split`, Q2 `next`
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 

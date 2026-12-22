@@ -14,7 +14,7 @@ The result of these steps is the branch `onboarding-example`, which also has one
 | A project that uses the modules directly | Yes | A folder `teams/<team>/<project>/` next to the team's data ([step 6](#6-a-project-that-uses-the-modules-directly)) |
 | That project with its own gate, profiles or permission template | Yes | The same folder calls `modules/platform` or `modules/quality_profiles` too |
 | That project with its own permissions, links or webhooks | Yes | Resources in the same folder |
-| That project with its own settings | No | The provider has global settings only |
+| That project with its own settings | No | The provider sets them only inside `sonarqube_project`, and taking one away resets every setting of the project. Exclusions belong in the scanner configuration next to the code |
 
 **Which way to use:**
 
@@ -266,6 +266,9 @@ module "payments_checkout" {
   order. Here the profile `Team Java` comes from the platform data.
 - `team_projects` is what the duplicate check reads: a key that is in the data too fails the plan.
   `scripts/test` fails when a call is not listed. <!-- dev-only -->
+- **Create a project only through `modules/project`**, also in a module that a team brings. A `sonarqube_project` of your own
+  has no protection: a new `name`, or the end of the folder, deletes the project with its history. `prevent_destroy` in
+  your own code goes when the code goes. `scripts/apply` refuses such a plan.
 - Pass `modules/platform` only what belongs to the project. Settings, the new code definition and the defaults of the
   instance stay in `platform/`.
 - A profile of its own goes in a call of `modules/quality_profiles`. Give it a built-in parent: when the parent is in

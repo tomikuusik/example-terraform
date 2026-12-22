@@ -2,6 +2,15 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-22: no plan deletes a project (SQ-213, SQ-212, owner)
+
+| Decision | Why |
+|---|---|
+| `scripts/apply` refuses a plan that deletes a `sonarqube_project`. There is no override. | It also covers code that a team writes or brings. Whoever wants to delete a project does it in SonarQube. |
+| `prevent_destroy` alone is not enough. | Tried: it stops a project that would be replaced, but when its folder is removed, the protection is gone too and the project was deleted. |
+| The check is in `apply`, not in `plan`. | Both end in `exec`, so that a cancelled run reaches OpenTofu. The plan and the summary of CI show the deletion first. |
+| The settings of a project are not offered. | Taking one away resets every setting of the project. |
+
 ## 2026-12-22: lean fixes for the review findings (SQ-202, SQ-203, SQ-205 to SQ-210, owner)
 
 Asked for: native OpenTofu features, little code, few tests of our own; close what has no simple fix.

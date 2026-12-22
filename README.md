@@ -101,8 +101,8 @@ A project that needs its own gate, permissions or webhooks gets a folder `teams/
 
 ### Remove a project
 
-OpenTofu never deletes a project, because that would delete its analysis history. A project that leaves the data
-is forgotten: it stays in SonarQube with its gate, profiles and binding.
+OpenTofu never deletes a project, because that would delete its analysis history: `modules/project` protects it, and
+`scripts/apply` refuses a plan that would. A project that leaves the data is forgotten: it stays in SonarQube with its gate, profiles and binding.
 
 1. Delete the project's file (or its `custom.tf` entry), and its key in `applications.json` and `portfolios.json`.
 2. Plan each environment. The plan ends with a line such as
@@ -470,7 +470,7 @@ The same goes for `scripts/test`. <!-- dev-only -->
 | Command | What it does |
 |---|---|
 | `scripts/plan <env> [<option>...]` | `tofu init`, then `tofu plan` with the options, such as `-lock=false`. Saves the plan as `environments/<env>/plan.tfplan`, which holds secrets and is git-ignored. |
-| `scripts/apply <env> [<option>...]` | `tofu apply` of the saved plan with the options, without asking. |
+| `scripts/apply <env> [<option>...]` | `tofu apply` of the saved plan with the options, without asking. It refuses a plan that deletes a project: its analysis history cannot be brought back. Delete a project in SonarQube. |
 | `scripts/docker-run <command>` | Builds the image of CI with Docker and runs a command in it, on this checkout: `scripts/docker-run scripts/plan test`. The machine needs no other tool. The command gets `MISE_ENV` and the variables that start with `SONAR_`, `TF_VAR_` or `TF_TOKEN_`. |
 
 The image has the tools for `scripts/plan`, `scripts/apply` and `scripts/check tflint tofu-fmt tofu-validate teams`.
