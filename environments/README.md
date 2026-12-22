@@ -64,7 +64,7 @@ root module and its own list of what to import. It gets no data of its own.
    |---|---|
    | `backend.tf` | The workspace name: `sonarqube-prod`. Two environments never share a state. |
    | `variables.tf` | The default of `sonar_host`: the URL of the production instance. |
-   | `main.tf` | `managed`: the teams prod starts with, `[]` for the platform only ([Bring teams to prod one at a time](#bring-teams-to-prod-one-at-a-time)). The values of prod in `locals`: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the setting overrides, and `portfolios` when prod's edition differs from test's ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
+   | `locals.tf` | `managed`: the teams prod starts with, `[]` for the platform only ([Bring teams to prod one at a time](#bring-teams-to-prod-one-at-a-time)). The values of prod: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the setting overrides, and `portfolios` when prod's edition differs from test's ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
    | `teams.tf` | The project folders `teams/<team>/<project>/` that prod gets: one module call and one key each. |
    | `adopt.auto.tfvars.json` | Nothing. Step 4 fills it. |
 
@@ -87,8 +87,8 @@ root module and its own list of what to import. It gets no data of its own.
    - After test: leave the list as it is. A merge then applies to test only. When test is right, start the workflow by
      hand on `main` for `prod`, with *Apply*. A pull request then shows the plan of test only.
 
-   Run `scripts/check`, then commit both. Keep `imports.tf`, `outputs.tf`, `providers.tf` and `terraform.tf` the same in
-   every environment, and give each its own instance and its own backend. The import blocks stay: an import of an object that is in the state already does nothing.
+   Run `scripts/check`, then commit both. Keep `imports.tf`, `main.tf`, `outputs.tf`, `providers.tf` and `terraform.tf` the
+   same in every environment, and give each its own instance and its own backend. The import blocks stay: an import of an object that is in the state already does nothing.
    `scripts/test` checks both rules. <!-- dev-only -->
 
 If prod has objects that test lacks and you want them managed, add them to `platform/` or to a team folder, and to
@@ -102,12 +102,10 @@ projects that no team folder holds). That rewrites the shared data. Then run
 
 ## Bring teams to prod one at a time
 
-A root module says in `main.tf` which teams of `teams/` it manages:
+A root module says in `locals.tf` which teams of `teams/` it manages:
 
 ```hcl
-module "projects_data" {
-  source = "../../teams"
-
+locals {
   managed = ["payments", "search"]
 }
 ```
@@ -115,7 +113,7 @@ module "projects_data" {
 `null` means every team, `[]` none. The platform is always managed. To bring a team to prod:
 
 1. Get its projects right in test, with `managed = null` there or the team in the list.
-2. Add the team to `managed` in `environments/prod/main.tf`. The plan of prod imports its projects, adds the tag
+2. Add the team to `managed` in `environments/prod/locals.tf`. The plan of prod imports its projects, adds the tag
    `team-<team>` to them and creates the team's portfolio. A project that is on the instance but not in the adopt list must be added there first
    ([Propagate projects into prod](#propagate-projects-into-prod)).
 3. When every team is in, write `managed = null`, so that a new team reaches prod without this step.
@@ -187,7 +185,7 @@ Rules for the refresh:
 
 ## Override a value in one environment
 
-Shared values live in `platform/`. A root module states only what differs, in the `locals` of its `main.tf`:
+Shared values live in `platform/`. A root module states only what differs, in its `locals.tf`:
 
 ```hcl
 locals {

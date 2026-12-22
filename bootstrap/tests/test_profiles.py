@@ -14,7 +14,7 @@ def read(api: FakeApi) -> Json:
 
 def test_a_profile_holds_what_differs_from_its_parent() -> None:
     assert read(instance()) == {"java": {"Team Java": {
-        "is_default": False, "parent": "Sonar way", "editors": {"groups": ["g"]},
+        "is_default": False, "built_in_parent": "Sonar way", "editors": {"groups": ["g"]},
         "activate": {"java:S100": {"severity": "MAJOR", "params": {"format": "x"}}},
         "deactivate": ["java:S101"]}}}
 
@@ -54,3 +54,11 @@ def test_a_profile_without_its_parent_is_reported() -> None:
     assert out.left == {}
     profiles.quality_profiles(api, out, {"java/Team Java": found["java/Team Java"]})
     assert out.left == {"quality profile whose parent must be in the data too": ["java/Team Java: java/Base"]}
+
+
+def test_a_prioritized_rule_is_reported() -> None:
+    """The provider cannot set the priority, and SonarQube drops it when the rule is activated again."""
+    api, out = instance(), Output(Path(), "test")
+    api.routes["rules/show"]["actives"][0]["prioritizedRule"] = True
+    profiles.quality_profiles(api, out, profiles.find_quality_profiles(api))
+    assert out.left == {"rule whose priority the first apply removes": ["java/Team Java: java:S100"]}

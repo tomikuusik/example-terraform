@@ -1,5 +1,5 @@
 """Every environment has the same root module: only the backend, the defaults of the variables, the values in
-main.tf (managed and the locals), the project folders in teams.tf and the adopt lists differ. With one environment the comparisons pass trivially."""
+locals.tf, the project folders in teams.tf and the adopt lists differ. With one environment the comparisons pass trivially."""
 
 import re
 import shutil
@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).parents[1]
-SAME = ("imports.tf", "outputs.tf", "providers.tf", "terraform.tf", ".terraform.lock.hcl")
+SAME = ("imports.tf", "main.tf", "outputs.tf", "providers.tf", "terraform.tf", ".terraform.lock.hcl")
 ENVIRONMENTS = sorted(d.name for d in (REPO / "environments").iterdir() if (d / "main.tf").is_file())
 
 

@@ -5,7 +5,7 @@
 locals {
   parent = { for key, profile in local.quality_profiles : key => try("${profile.language}/${profile.parent}", "") }
 
-  # "" when the parent is built in, not in the data, or absent.
+  # "" for a built-in parent or none.
   managed_parent = { for key, parent in local.parent : key => contains(keys(local.quality_profiles), parent) ? parent : "" }
 
   depth_0 = [for key, parent in local.managed_parent : key if parent == ""]

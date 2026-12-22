@@ -4,10 +4,10 @@ variables {
   quality_profiles = {
     java = {
       Base = {
-        parent     = "Sonar way"
-        editors    = { groups = ["leads"], users = ["alice"] }
-        activate   = { "java:S100" = { severity = "MAJOR", params = { format = "x", max = "3" } }, "java:S101" = {} }
-        deactivate = ["java:S200"]
+        built_in_parent = "Sonar way"
+        editors         = { groups = ["leads"], users = ["alice"] }
+        activate        = { "java:S100" = { severity = "MAJOR", params = { format = "x", max = "3" } }, "java:S101" = {} }
+        deactivate      = ["java:S200"]
       }
       Team = {
         parent     = "Base"

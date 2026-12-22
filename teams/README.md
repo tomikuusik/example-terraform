@@ -74,7 +74,7 @@ locals {
   quality_profiles = {
     java = {
       "Team Java" = {
-        parent = "Sonar way core"
+        built_in_parent = "Sonar way core"
         activate = {
           "java:S100" = { severity = "MAJOR", params = { format = "^[a-z]+$" } }
         }
@@ -293,6 +293,8 @@ import {
 }
 ```
 
+Remove the block after the apply: `scripts/check tofu-test` cannot run while it is there. <!-- dev-only -->
+
 When the folder goes, the project is forgotten and stays in SonarQube. Its own gate, permissions, links and webhooks
 are deleted.
 
@@ -331,8 +333,8 @@ Without the entry, the apply fails or creates a duplicate.
   from JSON to HCL, delete the file.
 - **A project folder separates no access.** It is in the same state and is applied with the same admin token as the
   rest. A `CODEOWNERS` line can say who reviews it. A team that needs its own token needs its own root module and state.
-- **A misspelled attribute** fails the plan for a project, in all three ways. In the platform data it is ignored, in
-  HCL as in JSON.
+- **A misspelled attribute** fails the plan, in JSON as in HCL, of a project and of the platform data. In a call of
+  `modules/` in a project folder, OpenTofu only warns: `Object attribute is ignored`.
 - **A new private project needs a permission template that lets the token's user in.** Else the apply fails with
   `Insufficient privileges` ([Fix a plan that fails](../README.md#fix-a-plan-that-fails-after-a-change-in-the-ui)).
   SonarQube prefers a template whose key pattern matches over the default one.

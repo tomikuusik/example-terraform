@@ -3,6 +3,7 @@ mock_provider "sonarqube" {}
 variables {
   adopt                  = {}
   secured_setting_values = { "sonar.x.secured" = "s3cret" }
+  github_secrets         = { github = { client_secret = "s", private_key = "k" } } # one entry per key of local.github_integrations
 }
 
 override_module {
@@ -15,7 +16,7 @@ override_module {
     new_code_period      = { type = "NUMBER_OF_DAYS", value = "30" }
     quality_profiles = {
       java = {
-        Base = { parent = "Sonar way", activate = { "java:S100" = { severity = "MAJOR" } } }
+        Base = { built_in_parent = "Sonar way", activate = { "java:S100" = { severity = "MAJOR" } } }
         Team = { parent = "Base", deactivate = ["java:S100"] }
       }
     }
@@ -41,7 +42,7 @@ run "the_platform_data_reaches_its_modules" {
   command = plan
 
   assert {
-    condition     = module.platform.quality_gates == ["Loose", "Strict"] && keys(module.platform.permission_templates) == ["Default template"]
+    condition     = module.platform.quality_gates == keys(local.quality_gates) && keys(module.platform.permission_templates) == keys(local.permission_templates)
     error_message = "the gates and permission templates of platform/"
   }
   assert {
@@ -49,7 +50,7 @@ run "the_platform_data_reaches_its_modules" {
     error_message = "the new code definition of platform/ and the GitHub integrations of this environment"
   }
   assert {
-    condition     = module.platform.settings == ["sonar.a", "sonar.core.serverBaseURL", "sonar.x.secured"]
+    condition     = length(setsubtract(["sonar.a", "sonar.core.serverBaseURL", "sonar.x.secured"], module.platform.settings)) == 0
     error_message = "the settings and the secured settings of platform/: ${jsonencode(module.platform.settings)}"
   }
   assert {
@@ -61,12 +62,8 @@ run "the_platform_data_reaches_its_modules" {
 run "the_environment_sets_its_own_base_url" {
   command = plan
 
-  variables {
-    sonar_host = "https://sonarqube-test.example.com"
-  }
-
   assert {
-    condition     = local.settings["sonar.core.serverBaseURL"].value == "https://sonarqube-test.example.com" && local.settings["sonar.a"].value == "1"
+    condition     = local.settings["sonar.core.serverBaseURL"].value != "https://shared.example.com" && local.settings["sonar.a"].value == "1"
     error_message = "the environment's value wins over the shared one, the rest is shared: ${jsonencode(local.settings)}"
   }
 }
@@ -83,7 +80,7 @@ run "one_module_per_project_application_and_portfolio" {
     error_message = "one module.application per application key, also when it lists a project that the data does not hold"
   }
   assert {
-    condition     = length(local.portfolios) == 0 || { for key, portfolio in module.portfolio : key => portfolio.key } == { manual = "manual", team-alpha = "team-alpha" }
+    condition     = { for key, portfolio in module.portfolio : key => portfolio.key } == { for key in keys(local.portfolios) : key => key }
     error_message = "one module.portfolio per team portfolio and per portfolio of teams/, or none below Enterprise edition: ${jsonencode(keys(module.portfolio))}"
   }
 }

@@ -128,3 +128,41 @@ def test_an_environment_gets_its_managed_teams_and_nothing_that_lists_a_project_
 
 def test_a_managed_team_without_a_folder_is_refused(projects: Path) -> None:
     assert "managed names teams of teams.tf: gamma." in message(plan(projects, '-var=managed=["alpha", "gamma"]'))
+
+
+@pytest.mark.parametrize(("file", "data", "error"), [
+    ("quality_gates", {"Strict": {"condition": {}}}, "quality gate Strict: condition"),
+    ("permission_templates", {"T": {"group": {}}}, "permission template T: group"),
+    ("quality_profiles", {"java": {"Team Java": {"actvate": {}, "editors": {"user": []}, "activate": {"java:S1": {"severty": "MAJOR"}}}}},
+     "editors of java/Team Java: user; quality profile java/Team Java: actvate; rule java:S1 of java/Team Java: severty"),
+    ("settings", {"settings": {"sonar.a": {"vale": "1"}}, "secured_settings": [], "new_code_period": None}, "setting sonar.a: vale"),
+    ("settings", {"settings": {}, "secured_settings": [], "new_code_period": {"type": "NUMBER_OF_DAYS", "vale": "30"}}, "new_code_period: vale"),
+    ("applications", {"shop": {"name": "Shop", "project": []}}, "application shop: project"),
+    ("portfolios", {"all": {"name": "All", "selction_mode": "NONE"}}, "portfolio all: selction_mode"),
+])
+def test_a_misspelled_attribute_outside_the_project_files_is_refused(projects: Path, file: str, data: dict[str, object], error: str) -> None:
+    folder = projects if file in ("applications", "portfolios") else projects.parent / "platform"
+    (folder / "generated").mkdir(exist_ok=True)
+    (folder / "generated" / f"{file}.json").write_text(json.dumps(data))
+    if folder != projects:
+        shutil.copy(REPO / "platform" / f"{file}.tf", folder)
+    assert f": {error}." in message(plan(projects))
+
+
+def test_a_loader_that_was_changed_cannot_skip_the_schema(projects: Path) -> None:
+    (projects / "beta/data/outputs.tf").write_text('output "projects" {\n  value = { api = { name = "API", nmae = "x" } }\n}\n')
+    assert "Unknown project attributes: api: nmae." in message(plan(projects))
+
+
+def test_a_parent_is_in_the_data_or_built_in(projects: Path) -> None:
+    (projects.parent / "platform/quality_profiles.tf").write_text("""locals {
+  quality_profiles = { java = {
+    "Team Java" = { built_in_parent = "Sonar way", activate = null, editors = null }
+    Child       = { parent = "Team Java", built_in_parent = null }
+    Alone       = { parent = null }
+    Misspelled  = { parent = "Taem Java" }
+    Mixed-up    = { built_in_parent = "Team Java" }
+  } }
+}
+""")
+    assert "and built_in_parent one that is built in: java/Misspelled, java/Mixed-up." in message(plan(projects))

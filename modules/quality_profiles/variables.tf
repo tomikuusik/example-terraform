@@ -1,7 +1,8 @@
 variable "quality_profiles" {
   type = map(map(object({
-    parent     = optional(string)
-    is_default = optional(bool, false)
+    parent          = optional(string)
+    built_in_parent = optional(string)
+    is_default      = optional(bool, false)
     editors = optional(object({
       groups = optional(set(string), [])
       users  = optional(set(string), [])
@@ -12,7 +13,7 @@ variable "quality_profiles" {
     })), {})
     deactivate = optional(set(string), [])
   })))
-  description = "Language => profile name => quality profile. parent and is_default are set at creation only: a later change of parent is ignored without a warning, because the provider does not read it back. activate: rule key => severity and params, where they differ from the rule's default. deactivate: rules of the parent."
+  description = "Language => profile name => quality profile. parent: one of these profiles; built_in_parent: one that is built in. Both and is_default are set at creation only: a later change of parent is ignored without a warning, because the provider does not read it back. activate: rule key => severity and params, where they differ from the rule's default. deactivate: rules of the parent."
   default     = {}
   nullable    = false
 
@@ -27,5 +28,9 @@ variable "quality_profiles" {
   validation {
     condition     = alltrue(flatten([for profiles in values(var.quality_profiles) : [for profile in values(profiles) : length(setintersection(keys(profile.activate), profile.deactivate)) == 0]]))
     error_message = "A rule is in activate or in deactivate of a profile, not in both."
+  }
+  validation {
+    condition     = alltrue(flatten([for profiles in values(var.quality_profiles) : [for profile in values(profiles) : profile.parent == null || profile.built_in_parent == null]]))
+    error_message = "A quality profile has parent or built_in_parent, not both."
   }
 }

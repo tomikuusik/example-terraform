@@ -1,6 +1,11 @@
 output "applications" {
   description = "Application key => application: name, description, visibility, tags, projects (project keys)."
   value       = { for key, application in local.applications : key => application if !contains(local.other_applications, key) }
+
+  precondition {
+    condition     = alltrue([for names in values(local.unknown_attributes) : length(names) == 0])
+    error_message = "Unknown attributes in teams/generated/: ${join("; ", [for object, names in local.unknown_attributes : "${object}: ${join(", ", names)}" if length(names) > 0])}."
+  }
 }
 
 output "portfolios" {

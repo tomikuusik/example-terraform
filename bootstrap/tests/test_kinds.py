@@ -59,7 +59,7 @@ def test_a_named_profile_keeps_the_others_of_every_language(tmp_path: Path) -> N
     path.parent.mkdir(parents=True)
     path.write_text('{"java": {"Other": {}, "Team Java": {}}, "py": {"Team Py": {}}}')
     data, _ = written(tmp_path, "profiles", instance(), "java/Team Java")
-    assert data["java"].keys() == {"Other", "Team Java"} and data["java"]["Team Java"]["parent"] == "Sonar way" and data["py"] == {"Team Py": {}}
+    assert data["java"].keys() == {"Other", "Team Java"} and data["java"]["Team Java"]["built_in_parent"] == "Sonar way" and data["py"] == {"Team Py": {}}
 
 
 @pytest.mark.parametrize("missing", ["Nope", "Sonar way"])

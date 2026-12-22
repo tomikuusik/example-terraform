@@ -69,7 +69,7 @@ def settings(api: Sonar, out: Output) -> Json:
         if not key.startswith(("sonar.", "provisioning.")):
             out.note("settings", f"{key}: not a sonar. or provisioning. key")
         elif key.startswith(PER_ENVIRONMENT):
-            out.note("settings of one environment", f"{key}: set it in environments/<env>/main.tf")
+            out.note("settings of one environment", f"{key}: set it in environments/<env>/locals.tf")
         elif key == API_V2_ONLY or field is None:
             out.note("settings", f"{key}: " + ("only settable through API v2" if field else "no value"))
         else:

@@ -33,6 +33,7 @@ def active_rules(api: Sonar, profile: Json) -> Json:
                 "severity": found.get("severity"),
                 "params": {p["key"]: p["value"] for p in found.get("params", [])},
                 "inherit": found.get("inherit", "NONE"),
+                "prioritized": found.get("prioritizedRule", False),
                 "default_severity": rule.get("severity"),
                 "default_params": {p["key"]: p.get("defaultValue") for p in rule.get("params", [])},
             }
@@ -81,9 +82,12 @@ def quality_profiles(api: Sonar, out: Output, found: Json) -> Json:
         parent = p["parent"]
         if parent and not parent["isBuiltIn"] and f"{parent['language']}/{parent['name']}" not in found:
             out.note("quality profile whose parent must be in the data too", f"{name}: {parent['language']}/{parent['name']}")
+        for rule, active in rules[p["key"]].items():
+            if active["prioritized"] and active["inherit"] != "INHERITED":
+                out.note("rule whose priority the first apply removes", f"{name}: {rule}")
         entry: Json = {"is_default": bool(p["isDefault"])}
         if p.get("parentName"):
-            entry["parent"] = p["parentName"]
+            entry["built_in_parent" if parent and parent["isBuiltIn"] else "parent"] = p["parentName"]
         who = {"qualityProfile": p["name"], "language": p["language"], "selected": "selected"}
         names = {"groups": sorted(g["name"] for g in api.pages("qualityprofiles/search_groups", "groups", ps=100, **who)),
                  "users": sorted(u["login"] for u in api.pages("qualityprofiles/search_users", "users", ps=100, **who))}

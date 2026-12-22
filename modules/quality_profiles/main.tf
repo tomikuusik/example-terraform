@@ -18,7 +18,7 @@ resource "sonarqube_qualityprofile" "this" {
 
   name       = each.value.name
   language   = each.value.language
-  parent     = each.value.parent
+  parent     = each.value.built_in_parent == null ? each.value.parent : each.value.built_in_parent
   is_default = each.value.is_default
 
   lifecycle {

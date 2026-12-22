@@ -36,4 +36,4 @@ def test_no_new_code_period_is_null(tmp_path: Path) -> None:
 def test_a_setting_that_differs_per_environment_stays_out_of_the_shared_data(tmp_path: Path) -> None:
     out = Output(tmp_path, "test")
     assert "sonar.auth.saml.loginUrl" not in platform.settings(instance(), out)["settings"]
-    assert out.left["settings of one environment"] == ["sonar.auth.saml.loginUrl: set it in environments/<env>/main.tf"]
+    assert out.left["settings of one environment"] == ["sonar.auth.saml.loginUrl: set it in environments/<env>/locals.tf"]

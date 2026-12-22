@@ -2,12 +2,21 @@ module "platform_data" {
   source = "../platform"
 }
 
+# Here, not in the team folders, so that no team folder can skip it.
+module "schema" {
+  source   = "./_schema"
+  for_each = local.teams
+
+  projects = each.value
+  raw      = each.value
+}
+
 locals {
   folders = toset([for file in fileset(path.module, "*/data/outputs.tf") : split("/", file)[0] if !startswith(file, "_")])
 
   projects = merge([
-    for team, projects in local.teams : {
-      for key, project in projects : key => merge(project, {
+    for team, checked in module.schema : {
+      for key, project in checked.projects : key => merge(project, {
         team = team
         tags = sort(distinct(concat(project.tags, ["team-${team}"])))
       })
@@ -31,11 +40,17 @@ locals {
 
   # Held back: the projects of the other teams, and the applications and portfolios that list something held back.
   other_projects     = [for key, project in local.projects : key if !contains(local.managed, project.team)]
-  other_applications = [for key, application in local.applications : key if length(setintersection(application.projects, local.other_projects)) > 0]
+  other_applications = [for key, application in local.applications : key if length(setintersection(lookup(application, "projects", []), local.other_projects)) > 0]
   other_portfolios = [
     for key, portfolio in local.portfolios : key
     if length(setintersection(concat(lookup(portfolio, "projects", []), lookup(portfolio, "applications", [])), concat(local.other_projects, local.other_applications))) > 0
   ]
+
+  # As in platform/attributes.tf.
+  unknown_attributes = merge(
+    { for key, application in local.applications : "application ${key}" => setsubtract(keys(application), ["description", "name", "projects", "tags", "visibility"]) },
+    { for key, portfolio in local.portfolios : "portfolio ${key}" => setsubtract(keys(portfolio), ["applications", "description", "name", "projects", "regexp", "selection_mode", "tags", "visibility"]) },
+  )
 
   team_portfolios = {
     for team in local.managed : "team-${team}" => {

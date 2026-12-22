@@ -11,11 +11,21 @@ output "permission_templates" {
 output "quality_gates" {
   description = "Gate name => quality gate: is_default, conditions (metric => op, threshold)."
   value       = local.quality_gates
+
+  precondition {
+    condition     = alltrue([for names in values(local.unknown_attributes) : length(names) == 0])
+    error_message = "Unknown attributes in platform/: ${join("; ", [for object, names in local.unknown_attributes : "${object}: ${join(", ", names)}" if length(names) > 0])}."
+  }
 }
 
 output "quality_profiles" {
-  description = "Language => profile name => quality profile: parent, is_default, editors."
+  description = "Language => profile name => quality profile: parent or built_in_parent, is_default, editors, activate, deactivate."
   value       = local.quality_profiles
+
+  precondition {
+    condition     = length(local.wrong_parents) == 0
+    error_message = "parent names a profile of the data, and built_in_parent one that is built in: ${join(", ", local.wrong_parents)}."
+  }
 }
 
 output "secured_settings" {
