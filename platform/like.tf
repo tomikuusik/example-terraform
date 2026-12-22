@@ -9,6 +9,6 @@ locals {
 
   wrong_likes = [
     for name, gate in local.quality_gates : "${name}: ${gate.like}"
-    if try(gate.like, null) != null && (!can(local.quality_gates[gate.like].conditions) || can(local.quality_gates[gate.like].like))
+    if try(gate.like, null) != null && (try(local.quality_gates[gate.like].conditions, null) == null || try(local.quality_gates[gate.like].like, null) != null)
   ]
 }

@@ -135,7 +135,7 @@ def test_a_managed_team_without_a_folder_is_refused(projects: Path) -> None:
 @pytest.mark.parametrize(("file", "data", "error"), [
     ("quality_gates", {"Strict": {"condition": {}}}, "quality gate Strict: condition"),
     ("permission_templates", {"T": {"group": {}}}, "permission template T: group"),
-    ("quality_profiles", {"java": {"Team Java": {"actvate": {}, "editors": {"user": []}, "activate": {"java:S1": {"severty": "MAJOR"}}}}},
+    ("quality_profiles", {"java": {"Team Java": {"actvate": {}, "editors": {"user": []}, "activate": {"java:S1": {"severty": "MAJOR"}, "java:S2": None}}}},
      "editors of java/Team Java: user; quality profile java/Team Java: actvate; rule java:S1 of java/Team Java: severty"),
     ("settings", {"settings": {"sonar.a": {"vale": "1"}}, "secured_settings": [], "new_code_period": None}, "setting sonar.a: vale"),
     ("settings", {"settings": {}, "secured_settings": [], "new_code_period": {"type": "NUMBER_OF_DAYS", "vale": "30"}}, "new_code_period: vale"),
@@ -177,7 +177,7 @@ def test_a_gate_follows_the_gate_it_is_like(projects: Path) -> None:
     gates: dict[str, object] = {"Strict": {"is_default": True, "conditions": standard}, "Own": {"like": "Strict", "conditions": {"new_coverage": {"op": "LT", "threshold": "90"}}},
                                 "No coverage": {"like": "Strict", "conditions": {"new_coverage": None}}, "Same": {"like": "Strict"}}
     file = platform / "generated/quality_gates.json"
-    file.write_text(json.dumps(gates))
+    file.write_text(json.dumps(gates | {"Strict": {"is_default": True, "conditions": standard, "like": None}}))
     (platform / "show.tf").write_text('output "show" {\n  value = local.gates\n}\n')
     assert plan(platform).returncode == 0
     found = outputs(platform)["show"]

@@ -638,8 +638,8 @@ teams ──────────────────────┘   on
 ```
 
 - The `data/` folder of a team loads its JSON files and `custom.tf`. `teams/` passes the result through the schema module, which
-  takes the same value twice: once typed, and once untyped to reject attributes that the type would drop silently.
-- `teams/` registers the team folders, adds `team` and the tag `team-<team>` to each project, refuses a
+  gives the attributes their types and defaults.
+- `teams/` compares what went into the schema module with what came out, because a type drops an unknown attribute silently. It registers the team folders, adds `team` and the tag `team-<team>` to each project, refuses a
   key in two folders, and refuses a gate or profile that `platform/` does not have. A value that it refuses
   stops the plan of every environment.
 - A project folder `teams/<team>/<project>/` is code: it calls `modules/` and may hold resources of its project. It has

@@ -8,14 +8,13 @@ module "schema" {
   for_each = local.with_defaults
 
   projects = each.value
-  raw      = each.value
 }
 
 locals {
   folders = toset([for file in fileset(path.module, "*/data/outputs.tf") : split("/", file)[0] if !startswith(file, "_")])
 
   # Here too, so that no team folder needs code for it.
-  defaults      = { for team in keys(local.teams) : team => merge([for file in fileset(path.module, "${team}/data/defaults.json") : jsondecode(file("${path.module}/${file}"))]...) }
+  defaults      = { for team in keys(local.teams) : team => jsondecode(fileexists("${path.module}/${team}/data/defaults.json") ? file("${path.module}/${team}/data/defaults.json") : "{}") }
   with_defaults = { for team, projects in local.teams : team => { for key, project in projects : key => merge(local.defaults[team], project) } }
 
   projects = merge([
@@ -35,13 +34,18 @@ locals {
     timecmp(plantimestamp(), timeadd("${exception.until}T00:00:00Z", "24h")) < 0 ? exception.gate : try(coalesce(local.own_gates[exception.project], local.default_gate), null)
   }
 
-  placements = flatten([
-    for team, projects in local.teams : [for key in keys(projects) : { key = key, team = team }]
-  ])
-  owners     = { for placement in local.placements : placement.key => placement.team... }
+  owners     = transpose({ for team, projects in local.teams : team => keys(projects) })
   duplicates = [for key, teams in local.owners : "${key} (${join(", ", teams)})" if length(teams) > 1]
 
-  unknown_gates = [for key, project in local.projects : "${key}: ${project.gate}" if project.gate != null && !contains(keys(module.platform_data.quality_gates), coalesce(project.gate, "-"))]
+  # The type of _schema drops an attribute that it does not have, so compare what went in with what came out.
+  unknown_project_attributes = flatten([
+    for team, projects in local.with_defaults : [
+      for key, project in projects : "${key}: ${join(", ", setsubtract(keys(project), keys(module.schema[team].projects[key])))}"
+      if length(setsubtract(keys(project), keys(module.schema[team].projects[key]))) > 0
+    ]
+  ])
+
+  unknown_gates = [for key, project in local.projects : "${key}: ${project.gate}" if project.gate != null && !contains(keys(module.platform_data.quality_gates), project.gate)]
   unknown_profiles = flatten([
     for key, project in local.projects : [
       for language, name in project.profiles : "${key}: ${language}/${name}" if !contains(keys(lookup(module.platform_data.quality_profiles, language, {})), name)

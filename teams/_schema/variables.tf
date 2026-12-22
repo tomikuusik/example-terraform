@@ -56,14 +56,3 @@ variable "projects" {
     error_message = "permissions gives a group codeviewer, issueadmin, scan, securityhotspotadmin or user; admin comes from a permission template only: ${join(", ", [for key, project in var.projects : key if length(setsubtract(flatten(values(project.permissions)), ["codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"])) > 0])}."
   }
 }
-
-variable "raw" {
-  type        = any
-  description = "The same value as projects, before the type drops attributes it does not have."
-  nullable    = false
-
-  validation {
-    condition     = alltrue([for key, project in var.raw : length(setsubtract(keys(project), keys(var.projects[key]))) == 0])
-    error_message = "Unknown project attributes: ${join("; ", [for key, project in var.raw : "${key}: ${join(", ", setsubtract(keys(project), keys(var.projects[key])))}" if length(setsubtract(keys(project), keys(var.projects[key]))) > 0])}."
-  }
-}

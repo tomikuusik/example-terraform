@@ -26,6 +26,10 @@ output "projects" {
     error_message = "A project key belongs to one team folder: ${join("; ", local.duplicates)}."
   }
   precondition {
+    condition     = length(local.unknown_project_attributes) == 0
+    error_message = "Unknown project attributes: ${join("; ", local.unknown_project_attributes)}."
+  }
+  precondition {
     condition     = length(local.unknown_gates) == 0
     error_message = "gate names a quality gate of platform/: ${join("; ", local.unknown_gates)}."
   }
