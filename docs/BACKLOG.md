@@ -44,7 +44,7 @@ Rules:
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| SQ-126 | State encryption | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-98 | Integrate the branches into main, keep the testbed on experiment, retire the old branches (history kept) | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-151 | Nothing keeps the tool, provider and Python dependency versions current | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
@@ -117,10 +117,10 @@ Provider block: `provider "sonarqube" { host = "http://127.0.0.1:<port>" token =
 
 | | |
 |---|---|
-| **Status** | ![decision](badges/decision.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
+| **Status** | ![deferred](badges/deferred.svg) ![P2](badges/p2.svg) ![S](badges/size-s.svg) |
 | **What** | The backend state holds the secured settings and the GitHub integration secrets in plain text. OpenTofu's `encryption` block can encrypt state. Options: (a, recommended) encrypt state with the same key provider, keeping a documented recovery path for the key; (b) keep plaintext and rely on backend access control. |
 | **Why** | Anyone with read access to the backend reads every secret. |
-| **Notes** | Sceptical review 2026-12-08 (#10). Owner decides: a lost key makes the state unreadable. |
+| **Notes** | Owner, 2026-12-23: no encryption for now. Sceptical review 2026-12-08 (#10): a lost key makes the state unreadable. Tried 2026-12-22: `show` and `apply` work with an encrypted plan file; whether Artifactory takes an encrypted state is not tried. |
 | **Done when** | The owner picks; with (a) a test plans against an encrypted local state. |
 
 ### SQ-53: Create a new quality profile after the new profile it inherits from
