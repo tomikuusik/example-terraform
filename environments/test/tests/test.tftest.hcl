@@ -83,7 +83,7 @@ run "one_module_per_project_application_and_portfolio" {
     error_message = "one module.application per application key, also when it lists a project that the data does not hold"
   }
   assert {
-    condition     = { for key, portfolio in module.portfolio : key => portfolio.key } == { manual = "manual", team-alpha = "team-alpha" }
-    error_message = "one module.portfolio per team portfolio and per portfolio of teams/: ${jsonencode(keys(module.portfolio))}"
+    condition     = length(local.portfolios) == 0 || { for key, portfolio in module.portfolio : key => portfolio.key } == { manual = "manual", team-alpha = "team-alpha" }
+    error_message = "one module.portfolio per team portfolio and per portfolio of teams/, or none below Enterprise edition: ${jsonencode(keys(module.portfolio))}"
   }
 }

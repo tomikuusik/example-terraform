@@ -4,6 +4,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).parents[1]
 ORDER = ["type", "description", "default", "sensitive", "nullable", "validation"]
 BLOCK = re.compile(r'^(\w+)(?: "([^"]+)")*? \{\n(.*?)^\}', re.M | re.S)
@@ -41,3 +43,11 @@ def test_problems_names_each_departure() -> None:
     assert problems("main.tf", 'output "o" {\n  value = 1\n}\n\nmodule "m" {\n  source     = "./m"\n  depends_on = [module.x]\n  a          = 1\n}\n') == [
         "output o: belongs in outputs.tf", "module m: depends_on is not last"]
     assert problems("main.tf", 'resource "t" "n" {\n  name     = "x"\n  for_each = var.x\n}\n') == ["resource n: count / for_each is not first"]
+
+
+@pytest.mark.parametrize("module", ["project", "application", "portfolio"])
+def test_what_leaves_an_environment_is_forgotten(module: str) -> None:
+    """An environment may stop managing a team at any time, so nothing of these modules may be destroyed."""
+    text = (REPO / "modules" / module / "main.tf").read_text()
+    resources = re.findall(r'^resource "(\w+)" "\w+" \{\n(.*?)^\}', text, re.M | re.S)
+    assert resources and [kind for kind, body in resources if not re.search(r"^    destroy += false$", body, re.M)] == []

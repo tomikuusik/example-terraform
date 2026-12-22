@@ -4,6 +4,8 @@ module "platform_data" {
 
 module "projects_data" {
   source = "../../teams"
+
+  managed = null # every team; or the teams that this environment has so far, such as ["payments"]
 }
 
 locals {

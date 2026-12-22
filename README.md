@@ -87,7 +87,8 @@ A project that needs its own gate, permissions or webhooks gets a folder `teams/
 
 - **Change:** edit the file. `name` is set at creation only ([Limits](#limits)).
 - **Move to another team:** `git mv` the file to the other team's `generated/` folder. A folder path is never
-  part of a resource address, so nothing is replaced: the plan changes the tag `team-<team>` only.
+  part of a resource address, so nothing is replaced: the plan changes the tag `team-<team>` only. An environment that
+  does not manage the other team forgets the project ([Bring teams to prod one at a time](environments/README.md#bring-teams-to-prod-one-at-a-time)).
 - **Stop managing its gate, a profile or its binding:** remove the attribute. The plan forgets it, and SonarQube
   keeps what it has ([What leaving the data means](#what-leaving-the-data-means)).
 - **Change the key:** the state holds the old key, and after the rename the provider can no longer read it, so
@@ -115,7 +116,8 @@ imports the project again.
 
 1. Copy the template: `cp -R teams/_template teams/<team>`. A team name takes lower-case letters, digits and `-`,
    and starts with a letter. `generated` and `for` are not team names.
-2. Register it in `teams/teams.tf`: one `module` block, and one line in `local.teams`.
+2. Register it in `teams/teams.tf`: one `module` block, and one line in `local.teams`. Write `-` as `_` in the module
+   name: `module "team_a"` for `teams/team-a`.
 
    ```hcl
    module "payments" {
@@ -316,7 +318,7 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 | `Project 'X' not found` or `Quality Profile … does not exist`, reading an association or an editor grant | The project key or the profile was renamed in the UI. The provider cannot read what the state holds under the old name. | [Change the key](#change-or-move-a-project), or [Retire or rename a quality profile](#retire-or-rename-a-quality-profile). |
 | `Resource instance cannot be destroyed` | A change would make the provider replace a project or a quality profile. | Undo the change that the plan names; a project and a profile are never replaced. |
 
-`mise run bootstrap -- project X --env <env> --adopt-only` adds a missing key too, and `all` in place of `project X` writes the whole adopt file again. <!-- dev-only -->
+`mise run bootstrap -- projects X --env <env> --adopt-only` adds a missing key too, and `all` in place of `projects X` writes the whole adopt file again. <!-- dev-only -->
 
 ## Reference
 
@@ -567,8 +569,8 @@ took about 4 minutes ([Limits](#limits), State size), also for a change of one s
 Splitting later needs no state surgery. The modules are already apart (`modules/platform`,
 `modules/quality_profiles`, `modules/project`), nothing shares state, and an object that leaves a root module can
 be adopted by another through its adopt list. For projects and quality profiles that is a plan with `to forget`
-in the old root module and `to import` in the new one. A gate, a permission template, an application or a
-portfolio has no `destroy = false`: move those with `tofu state rm` in the old root module before the new one
+in the old root module and `to import` in the new one. A gate or a permission template has no
+`destroy = false`: move those with `tofu state rm` in the old root module before the new one
 imports them.
 
 ### Why profile rules are applied by depth
@@ -581,14 +583,15 @@ when it changes, the rules of that profile are applied again.
 
 ### What leaving the data means
 
-Gates, permission templates, settings, profile rules, editor grants, applications and portfolios are deleted,
-switched off or reset in SonarQube when they leave the data. Three kinds of object are not: they are forgotten (`destroy = false`), and
-the plan counts them as `to forget`.
+Gates, permission templates, settings, profile rules and editor grants are deleted, switched off or reset in
+SonarQube when they leave the data. Projects, applications, portfolios and quality profiles are not: they are
+forgotten (`destroy = false`), and the plan counts them as `to forget`.
 
 | What leaves the data | In SonarQube |
 |---|---|
 | A project file | The project stays, with its history, gate, profiles and binding. |
 | `gate`, a language of `profiles`, or `alm` and `repo` of a project | The project keeps the gate, the profile, the binding. To change one, name another; to drop a binding, use the UI. |
+| An application or a portfolio | It stays. Delete it in the UI. When it comes back to the data, its key must be in the adopt file. |
 | A quality profile | The profile stays; the rules the data held for it are switched off ([Retire or rename a quality profile](#retire-or-rename-a-quality-profile)). |
 
 So nothing here is lost by a deleted file, and a plan is never refused for it. The price: taking an attribute

@@ -6,12 +6,13 @@ integrations (`module.platform`), quality profiles with their editors and rules 
 projects with their gate, profiles and binding (`module.project`), applications and portfolios.
 
 Only `test` exists today. Every environment loads the same `platform/` and `teams/`, so two environments differ only in what their
-root module says: the URL, the backend, the setting overrides, the integrations and the secrets.
+root module says: the URL, the backend, the teams it manages, the setting overrides, the integrations and the secrets.
 
 | You want to | Read |
 |---|---|
 | Plan and apply | [Plan and apply](#plan-and-apply) |
 | Create `environments/prod` and adopt the production instance | [Initialise prod](#initialise-prod) |
+| Let prod take over one team after the other | [Bring teams to prod one at a time](#bring-teams-to-prod-one-at-a-time) |
 | Bring a project from test to prod, or from prod's UI into the data | [Propagate projects into prod](#propagate-projects-into-prod) |
 | Reset test after its database was cloned from prod | [Refresh test from prod](#refresh-test-from-prod) |
 | Give one environment another value | [Override a value in one environment](#override-a-value-in-one-environment) |
@@ -31,11 +32,11 @@ scripts/apply test
 
 - `scripts/apply` applies exactly the plan that `scripts/plan` saved. Both take options of `tofu`
   ([Scripts](../README.md#scripts)).
-- Read the plan before you apply it. `to destroy` is expected in two cases only: a gate, template, setting,
-  editor grant, application or portfolio that left the data, and profile rules that are applied again
+- Read the plan before you apply it. `to destroy` is expected in two cases only: a gate, template, setting or
+  editor grant that left the data, and profile rules that are applied again
   ([Change the rules of a quality profile](../README.md#change-the-rules-of-a-quality-profile)). The first plan
   must show `0 to destroy`.
-- `to forget` is not a deletion: a project or a quality profile that left the data leaves the state and stays in
+- `to forget` is not a deletion: a project, application, portfolio or quality profile that left the data leaves the state and stays in
   SonarQube ([What leaving the data means](../README.md#what-leaving-the-data-means)).
 - The first plan imports what the adopt file lists, and applies settings, grants, rules, associations and bindings
   again with the values the data holds.
@@ -63,7 +64,7 @@ root module and its own list of what to import. It gets no data of its own.
    |---|---|
    | `backend.tf` | The workspace name: `sonarqube-prod`. Two environments never share a state. |
    | `variables.tf` | The default of `sonar_host`: the URL of the production instance. |
-   | `main.tf` | The values of prod in `locals`: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the setting overrides, and `portfolios` when prod's edition differs from test's ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
+   | `main.tf` | `managed`: the teams prod starts with, `[]` for the platform only ([Bring teams to prod one at a time](#bring-teams-to-prod-one-at-a-time)). The values of prod in `locals`: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the setting overrides, and `portfolios` when prod's edition differs from test's ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
    | `teams.tf` | The project folders `teams/<team>/<project>/` that prod gets: one module call and one key each. |
    | `adopt.auto.tfvars.json` | Nothing. Step 4 fills it. |
 
@@ -81,10 +82,13 @@ root module and its own list of what to import. It gets no data of its own.
    same with `scripts/apply`. What the data holds and prod has is imported. What the data
    holds and prod lacks is created. What only prod has is left as it is: the plan does not show it.
 
-6. In `.github/workflows/ci.yml`, add `prod` to the last list of the matrix and let *Read secrets* read prod's secrets. Run
-   `scripts/check`, then commit both. Keep `imports.tf`, `outputs.tf`, `providers.tf` and
-   `terraform.tf` the same in every environment, and give each its own instance and its own backend. The import
-   blocks stay: an import of an object that is in the state already does nothing.
+6. In `.github/workflows/ci.yml`, let *Read secrets* read prod's secrets and choose how a change reaches prod:
+   - At the same time as test: add `prod` to the last list of the matrix.
+   - After test: leave the list as it is. A merge then applies to test only. When test is right, start the workflow by
+     hand on `main` for `prod`, with *Apply*. A pull request then shows the plan of test only.
+
+   Run `scripts/check`, then commit both. Keep `imports.tf`, `outputs.tf`, `providers.tf` and `terraform.tf` the same in
+   every environment, and give each its own instance and its own backend. The import blocks stay: an import of an object that is in the state already does nothing.
    `scripts/test` checks both rules. <!-- dev-only -->
 
 If prod has objects that test lacks and you want them managed, add them to `platform/` or to a team folder, and to
@@ -96,9 +100,33 @@ projects that no team folder holds). That rewrites the shared data. Then run
 `MISE_ENV=test mise run bootstrap -- all --env test --adopt-only`.
 <!-- dev-only:end -->
 
+## Bring teams to prod one at a time
+
+A root module says in `main.tf` which teams of `teams/` it manages:
+
+```hcl
+module "projects_data" {
+  source = "../../teams"
+
+  managed = ["payments", "search"]
+}
+```
+
+`null` means every team, `[]` none. The platform is always managed. To bring a team to prod:
+
+1. Get its projects right in test, with `managed = null` there or the team in the list.
+2. Add the team to `managed` in `environments/prod/main.tf`. The plan of prod imports its projects, adds the tag
+   `team-<team>` to them and creates the team's portfolio. A project that is on the instance but not in the adopt list must be added there first
+   ([Propagate projects into prod](#propagate-projects-into-prod)).
+3. When every team is in, write `managed = null`, so that a new team reaches prod without this step.
+
+An application or a portfolio that lists a project of another team waits until that team is managed too. This holds for
+later changes as well: when a listed project moves to a team that prod does not manage, prod forgets the application. What
+an environment stops managing stays in SonarQube, and must be in the adopt file before it is managed again.
+
 ## Propagate projects into prod
 
-A project is managed in every environment as soon as its file is in `teams/<team>/data/generated/`. What
+A project is managed as soon as its file is in `teams/<team>/data/generated/`, in every environment that manages the team. What
 happens in prod depends on whether prod has the project already:
 
 | Case | Do this | The prod plan shows |
@@ -109,7 +137,7 @@ happens in prod depends on whether prod has the project already:
 | A project in the data that prod got after its adopt list was written | Add the key to `projects` in prod's `adopt.auto.tfvars.json`. Commit the adopt file. | The project imported |
 
 <!-- dev-only:start -->
-The bootstrap does the last two: `MISE_ENV=prod mise run bootstrap -- project <key> --env prod --team <team>` writes the
+The bootstrap does the last two: `MISE_ENV=prod mise run bootstrap -- projects <key> --env prod --team <team>` writes the
 project file and adds the key; with `--adopt-only` it adds the key only.
 
 <!-- dev-only:end -->

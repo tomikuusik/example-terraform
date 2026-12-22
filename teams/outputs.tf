@@ -1,16 +1,16 @@
 output "applications" {
   description = "Application key => application: name, description, visibility, tags, projects (project keys)."
-  value       = local.applications
+  value       = { for key, application in local.applications : key => application if !contains(local.other_applications, key) }
 }
 
 output "portfolios" {
   description = "Portfolio key => portfolio: the entries of generated/portfolios.json."
-  value       = local.portfolios
+  value       = { for key, portfolio in local.portfolios : key => portfolio if !contains(local.other_portfolios, key) }
 }
 
 output "projects" {
-  description = "Project key => project of every team, with its team and the tag team-<team>."
-  value       = local.projects
+  description = "Project key => project of every managed team, with its team and the tag team-<team>."
+  value       = { for key, project in local.projects : key => project if !contains(local.other_projects, key) }
 
   precondition {
     condition     = local.folders == toset(keys(local.teams))
@@ -27,6 +27,10 @@ output "projects" {
   precondition {
     condition     = length(local.unknown_profiles) == 0
     error_message = "profiles names quality profiles of platform/: ${join("; ", local.unknown_profiles)}."
+  }
+  precondition {
+    condition     = length(setsubtract(local.managed, keys(local.teams))) == 0
+    error_message = "managed names teams of teams.tf: ${join(", ", setsubtract(local.managed, keys(local.teams)))}."
   }
 }
 

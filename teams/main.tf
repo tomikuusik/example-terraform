@@ -27,8 +27,18 @@ locals {
     ]
   ])
 
+  managed = var.managed == null ? toset(keys(local.teams)) : var.managed
+
+  # Held back: the projects of the other teams, and the applications and portfolios that list something held back.
+  other_projects     = [for key, project in local.projects : key if !contains(local.managed, project.team)]
+  other_applications = [for key, application in local.applications : key if length(setintersection(application.projects, local.other_projects)) > 0]
+  other_portfolios = [
+    for key, portfolio in local.portfolios : key
+    if length(setintersection(concat(lookup(portfolio, "projects", []), lookup(portfolio, "applications", [])), concat(local.other_projects, local.other_applications))) > 0
+  ]
+
   team_portfolios = {
-    for team in keys(local.teams) : "team-${team}" => {
+    for team in local.managed : "team-${team}" => {
       name           = "Team ${team}"
       description    = "The projects with the tag team-${team}."
       selection_mode = "TAGS"

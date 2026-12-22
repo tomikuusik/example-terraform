@@ -5,4 +5,8 @@ resource "sonarqube_application" "this" {
   visibility  = var.visibility
   tags        = var.tags
   projects    = var.projects
+
+  lifecycle {
+    destroy = false
+  }
 }

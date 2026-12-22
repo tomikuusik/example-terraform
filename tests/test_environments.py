@@ -1,5 +1,5 @@
-"""Every environment has the same root module: only the backend, the defaults of the variables, the values in the
-locals of main.tf, the project folders in teams.tf and the adopt lists differ. With one environment the comparisons pass trivially."""
+"""Every environment has the same root module: only the backend, the defaults of the variables, the values in
+main.tf (managed and the locals), the project folders in teams.tf and the adopt lists differ. With one environment the comparisons pass trivially."""
 
 import re
 import shutil

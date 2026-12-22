@@ -38,9 +38,9 @@ def write(root: Path, team: str, project: dict[str, object], name: str = "") -> 
     (root / team / "data" / "generated" / f"{name or str(project['key']).replace(':', '_')}.json").write_text(json.dumps(project))
 
 
-def plan(root: Path) -> subprocess.CompletedProcess[str]:
+def plan(root: Path, *options: str) -> subprocess.CompletedProcess[str]:
     subprocess.run(["tofu", f"-chdir={root}", "init", "-input=false"], check=True, capture_output=True)
-    return subprocess.run(["tofu", f"-chdir={root}", "plan", "-no-color", "-input=false", "-out=plan.tfplan"], capture_output=True, text=True)
+    return subprocess.run(["tofu", f"-chdir={root}", "plan", "-no-color", "-input=false", "-out=plan.tfplan", *options], capture_output=True, text=True)
 
 
 def outputs(root: Path) -> dict[str, object]:
@@ -105,3 +105,26 @@ def test_a_misspelled_attribute_is_refused(projects: Path) -> None:
     write(projects, "alpha", {"key": "web", "nmae": "Web", "name": "Web"})
     result = plan(projects)
     assert result.returncode != 0 and "Unknown project attributes: web: nmae." in message(result)
+
+
+@pytest.mark.parametrize(("managed", "projects_of", "views", "team_portfolios"), [
+    ("null", ["acme:billing", "api", "web"], ["all", "alpha", "elsewhere", "tagged"], ["team-alpha", "team-beta"]),
+    ('["alpha", "beta"]', ["acme:billing", "api", "web"], ["all", "alpha", "elsewhere", "tagged"], ["team-alpha", "team-beta"]),
+    ('["alpha"]', ["acme:billing", "web"], ["alpha", "elsewhere", "tagged"], ["team-alpha"]),
+    ("[]", [], ["tagged"], []),
+])
+def test_an_environment_gets_its_managed_teams_and_nothing_that_lists_a_project_of_another(
+        projects: Path, managed: str, projects_of: list[str], views: list[str], team_portfolios: list[str]) -> None:
+    members = {"all": ["web", "api"], "alpha": ["web"], "elsewhere": ["web", "not-in-the-data"]}
+    (projects / "generated/applications.json").write_text(json.dumps({key: {"name": key, "projects": keys} for key, keys in members.items()}))
+    (projects / "generated/portfolios.json").write_text(json.dumps(
+        {key: {"name": key, "applications": [key]} for key in ("all", "elsewhere")} | {"alpha": {"name": "alpha", "projects": ["web"], "applications": ["alpha"]}, "tagged": {"name": "tagged", "tags": ["x"]}}))
+    result = plan(projects, f"-var=managed={managed}")
+    assert result.returncode == 0, result.stderr
+    out = {name: sorted(value) for name, value in outputs(projects).items() if isinstance(value, dict)}
+    assert out["projects"] == projects_of and out["portfolios"] == views and out["applications"] == [key for key in views if key != "tagged"]
+    assert out["team_portfolios"] == team_portfolios
+
+
+def test_a_managed_team_without_a_folder_is_refused(projects: Path) -> None:
+    assert "managed names teams of teams.tf: gamma." in message(plan(projects, '-var=managed=["alpha", "gamma"]'))

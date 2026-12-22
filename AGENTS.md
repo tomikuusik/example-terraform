@@ -28,8 +28,8 @@ bootstrapped once, read-only, from an existing instance. User docs: [README.md](
 - Terraform style: the HashiCorp style guide (`tests/test_tf_style.py`); resource addresses come from `for_each`
   keys, `count` only for an optional single resource. A comment says why, in one line, where the code cannot:
   a provider quirk, a lifecycle choice.
-- A project, its associations and a quality profile are forgotten, never destroyed (`destroy = false`): keep that
-  on every resource of `modules/project` ([What leaving the data means](README.md#what-leaving-the-data-means)).
+- A project, its associations, an application, a portfolio and a quality profile are forgotten, never destroyed
+  (`destroy = false`): keep that on every resource of `modules/project`, `modules/application` and `modules/portfolio` ([What leaving the data means](README.md#what-leaving-the-data-means)).
 - Quality profile rules are applied by inheritance depth, parent first, and a profile's rules are applied again
   when an ancestor's rules change (`modules/quality_profiles/rules.tf`). SonarQube copies a parent's rule change
   to its children and the provider reads no rule back, so prove a change there on the testbed: export, apply,
@@ -64,7 +64,7 @@ bootstrapped once, read-only, from an existing instance. User docs: [README.md](
 More detail, read as needed:
 - [README.md](README.md): how-to guides for projects, teams and platform data; layout, project file, limits
 - [environments/README.md](environments/README.md): plan and apply, initialise prod, propagate projects, refresh test
-- [bootstrap/README.md](bootstrap/README.md): the three bootstrap commands, the testbed
+- [bootstrap/README.md](bootstrap/README.md): the bootstrap commands and guides, the testbed
 - Docs live next to the code; content has one home, and `tests/test_layout.py` checks every relative link and anchor
 - [docs/BACKLOG.md](docs/BACKLOG.md): open work. Check it first, file what you find
 - [docs/DECISIONS.md](docs/DECISIONS.md): decisions agents made without asking; add yours when working autonomously
