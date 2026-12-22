@@ -43,6 +43,7 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| [SQ-200](#sq-200-split-the-container-scripts-run-ci-on-a-temporary-copy-and-start-ci-by-hand-with-options) | Split the container scripts, run CI on a temporary copy, and start CI by hand with options | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -65,6 +66,17 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Done when** | A rule in `deactivate` that the managed parent does not activate is refused with a `tofu test` run in `modules/quality_profiles/tests/`, or `README.md` states why that cannot be checked for a built-in parent. |
 | **Created** | 2026-12-22 |
 | **Type** | bug |
+
+### SQ-200 Split the container scripts, run CI on a temporary copy, and start CI by hand with options
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | After the owner's review of SQ-199: `scripts/container` serves Docker and podman through `CONTAINER_ENGINE`, `scripts/summary` is used by the workflow only, the `Dockerfile` holds development tools, a saved plan stays in the checkout of a self-hosted runner, a missing plan or token gives a cryptic error, and neither the scripts nor the workflow take extra `tofu` options. |
+| **Why** | One script with two jobs is harder to read, and a saved plan holds the secrets in plain text. |
+| **Notes** | Owner, 2026-12-22: `scripts/lib.sh` becomes `scripts/functions.sh`; no container engine setting; scripts that only the workflow uses go to `.github/scripts/`; no development tools in the image, which is for CI; `workflow_dispatch` with a choice of environment, options for `tofu plan`, and an apply checkbox that works on `main` only. |
+| **Done when** | `scripts/plan test -lock=false` passes the option to tofu, `.github/scripts/podman-run` runs on `$RUNNER_TEMP/repo`, `actionlint` passes on `.github/workflows/ci.yml`, and `scripts/check` and `scripts/test` pass. |
+| **Created** | 2026-12-22 |
+| **Type** | feature |
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 
