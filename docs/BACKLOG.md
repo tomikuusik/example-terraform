@@ -56,6 +56,7 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 |---|---|
 | **What** | The reasons for the design are spread over `docs/DECISIONS.md` (956 lines, mostly about layouts that are gone), the section Explanation of `README.md` and comments. After SQ-201 to SQ-218 no one has compared the docs with the code as a whole. |
 | **Why** | The owner asked for one write-up of why each part is as it is, with a guide, and for docs that are complete, correct and lean. |
+| **Links** | `working: acda16cb, 2026-12-22T22:26Z` |
 | **Notes** | Owner, 2026-12-23: autonomous, with as many reasoning and verification subagents as needed, exact terminology and references, then commit and push. |
 | **Done when** | `DESIGN.md` gives the reason, the rejected option and the reference for each design choice and is checked against the code by an agent that did not write it; every guide was followed by one that did not know it; `scripts/check` and `scripts/test` pass. |
 | **Created** | 2026-12-23 |
