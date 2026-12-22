@@ -21,6 +21,7 @@ merge, the platform team applies the change by hand, on test first.
 |---|---|
 | Add, change, move or remove a project | [Add a project](#add-a-project), [Change or move a project](#change-or-move-a-project), [Remove a project](#remove-a-project) |
 | Add a team | [Add a team folder](#add-a-team-folder) |
+| Handle a project without an owner, or one to delete | [Sort out unowned and cleanup projects](#sort-out-unowned-and-cleanup-projects) |
 | Change a gate, profile, permission template or setting | [Change the platform data](#change-the-platform-data) |
 | Manage a GitHub integration | [Manage a GitHub integration](#manage-a-github-integration) |
 | Start by hand, or write the platform or a project in HCL | [data/README.md](data/README.md) |
@@ -34,7 +35,7 @@ merge, the platform team applies the change by hand, on test first.
 You connect the repository to the test instance and read what OpenTofu would change. Nothing changes in
 SonarQube: you stop before `apply`.
 
-If `teams/` has no team folder yet, do the
+If `teams/` holds no project yet, do the
 [bootstrap tutorial](bootstrap/README.md#tutorial-bootstrap-the-test-instance) or
 [onboard by hand](data/README.md) first. Both end with this plan.
 
@@ -124,7 +125,9 @@ imports the project again.
 
    locals {
      teams = {
+       cleanup  = module.cleanup.projects
        payments = module.payments.projects
+       unowned  = module.unowned.projects
      }
    }
    ```
@@ -134,6 +137,25 @@ imports the project again.
 The plan fails when a folder is not registered or a registered folder is missing. Every project of the team gets
 the tag `team-<team>`, and the team gets a portfolio `team-<team>` that selects by that tag
 ([Team portfolios](#team-portfolios)). The bootstrap does steps 1 and 2 for a team folder it creates.
+
+### Sort out unowned and cleanup projects
+
+Two team folders are not teams. They work like any other: their projects are managed, and get the tag `team-unowned`
+or `team-cleanup` and that team's portfolio, so SonarQube can list them.
+
+| Folder | For |
+|---|---|
+| `teams/unowned/` | Projects that no team claims yet. The bootstrap puts projects there with `--team unowned`. |
+| `teams/cleanup/` | Projects that are to be deleted, until somebody confirms it. |
+
+- **A team claims a project:** `git mv teams/unowned/data/generated/<name>.json teams/<team>/data/generated/`.
+- **Propose a project for deletion:** `git mv` its file to `teams/cleanup/data/generated/`. The plan changes its team
+  tag only.
+- **Keep it after all:** move the file back.
+- **Delete it:** [Remove a project](#remove-a-project), in that order. While its file exists, the next apply creates a
+  project again that was deleted in SonarQube.
+
+Nothing sorts projects into these folders, and nothing in `cleanup` is deleted by itself.
 
 ### Change the platform data
 
@@ -287,6 +309,7 @@ bindings.
 | `data/projects/` | Gathers the projects of every team: `teams.tf` (the team registry), `main.tf` (adds team and team tag, checks duplicates and references), `generated/portfolios.json`, `generated/applications.json`. |
 | `teams/<team>/data/` | `generated/*.json` (one project each), `custom.tf` (hand-written entries, empty by default), `outputs.tf` (the loader). |
 | `teams/<team>/<project>/` | Optional: one project as code, with calls of `modules/` and resources of its own. Called from `teams.tf` of each root module. |
+| `teams/unowned/`, `teams/cleanup/` | Projects without an owner, and projects to delete ([Sort out unowned and cleanup projects](#sort-out-unowned-and-cleanup-projects)). |
 | `teams/_template/` | The team folder to copy. |
 | `modules/platform/` | Gates, permission templates, settings, GitHub integrations: one `.tf` file each. |
 | `modules/quality_profiles/` | The profiles and their editors (`main.tf`), and their rules by inheritance depth (`rules.tf`, with the nested module `modules/rules` for the rules of one profile). |
