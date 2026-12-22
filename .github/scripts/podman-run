@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Runs a command in the image that buildah built, on the copy of the checkout: .github/scripts/podman-run scripts/plan test
+source "$(dirname "$0")/../../scripts/functions.sh"
+
+# Podman looks up the variables itself, so no value is on the command line, where every process can read it.
+exec podman run --rm --pull=never --volume "$RUNNER_TEMP/repo:/repo" --env 'SONAR_*' --env 'TF_*' localhost/sonarqube-iac "$@"

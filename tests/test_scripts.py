@@ -1,10 +1,10 @@
-"""The scripts around tofu, with stub programs on PATH: no plan, no container and no SonarQube."""
+"""The scripts around tofu and the container, in a copy with stub programs on PATH: no plan, no container and no SonarQube."""
 
 import json
 import os
 import re
+import shutil
 import subprocess
-import tomllib
 from pathlib import Path
 
 import pytest
@@ -12,31 +12,41 @@ import pytest
 REPO = Path(__file__).parents[1]
 
 
-def run(script: str, *args: str, path: Path | None = None, **env: str) -> subprocess.CompletedProcess[str]:
-    clean = {name: value for name, value in os.environ.items() if name not in ("MISE_ENV", "CONTAINER_ENGINE")}
-    return subprocess.run([REPO / "scripts" / script, *args], capture_output=True, text=True,
-                          env=clean | {"PATH": f"{path or ''}:{os.environ['PATH']}"} | env)
+@pytest.fixture
+def root(tmp_path: Path) -> Path:
+    """A repository with the scripts and an environment test."""
+    for folder in ("scripts", ".github/scripts"):
+        shutil.copytree(REPO / folder, tmp_path / folder)
+    for folder in ("environments/test", "bin"):
+        (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / "environments/test/main.tf").touch()
+    return tmp_path
 
 
-def stub(folder: Path, program: str, body: str) -> Path:
-    (folder / program).write_text(f"#!/bin/sh\n{body}\n")
-    (folder / program).chmod(0o755)
-    return folder
+def stub(root: Path, program: str, body: str) -> None:
+    (root / "bin" / program).write_text(f"#!/bin/sh\n{body}\n")
+    (root / "bin" / program).chmod(0o755)
 
 
-def summary(tmp_path: Path, *changes: tuple[str, list[str], bool]) -> str:
-    """scripts/summary of a plan with these changes: address, actions, imported."""
+def run(root: Path, script: str, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
+    """Runs a script with these variables only."""
+    return subprocess.run([root / script, *args], capture_output=True, text=True, env={"PATH": f"{root}/bin:{os.environ['PATH']}"} | env)
+
+
+def summary(root: Path, *changes: tuple[str, list[str], bool]) -> str:
+    """The summary of a plan with these changes: address, actions, imported."""
     plan = {"resource_changes": [{"address": address, "type": address.split(".")[-2],
                                   "change": {"actions": actions, "after": {"token": "s3cret"}} | ({"importing": {"id": "x"}} if imported else {})}
                                  for address, actions, imported in changes]}
-    (tmp_path / "plan.json").write_text(json.dumps(plan))
-    result = run("summary", "test", path=stub(tmp_path, "tofu", f"cat '{tmp_path}/plan.json'"))
+    (root / "plan.json").write_text(json.dumps(plan))
+    stub(root, "tofu", f"cat '{root}/plan.json'")
+    result = run(root, ".github/scripts/summary", "test")
     assert result.returncode == 0, result.stderr
     return result.stdout
 
 
-def test_the_summary_counts_per_type_and_lists_every_address(tmp_path: Path) -> None:
-    text = summary(tmp_path, ("module.a.project.new", ["create"], False), ("module.a.project.same", ["no-op"], False), ("module.b.project.adopted", ["update"], True),
+def test_the_summary_counts_per_type_and_lists_every_address(root: Path) -> None:
+    text = summary(root, ("module.a.project.new", ["create"], False), ("module.a.project.same", ["no-op"], False), ("module.b.project.adopted", ["update"], True),
                    ("gate.old", ["delete"], False), ("gate.swapped", ["delete", "create"], False), ("gate.left", ["forget"], False))
     assert "| Resource type | destroy | replace | forget | update | create | import |" in text
     assert "| `gate` | 1 | 1 | 1 | 0 | 0 | 0 |\n| `project` | 0 | 0 | 0 | 1 | 1 | 1 |\n| **Total** | 1 | 1 | 1 | 1 | 1 | 1 |" in text
@@ -46,43 +56,56 @@ def test_the_summary_counts_per_type_and_lists_every_address(tmp_path: Path) -> 
     assert "same" not in text and "s3cret" not in text
 
 
-def test_the_summary_of_a_plan_without_changes(tmp_path: Path) -> None:
-    assert summary(tmp_path, ("gate.same", ["no-op"], False)) == "## Plan of test\n\nNo resource changes.\n"
+def test_the_summary_of_a_plan_without_changes(root: Path) -> None:
+    assert summary(root, ("gate.same", ["no-op"], False)) == "## Plan of test\n\nNo resource changes.\n"
 
 
-def test_a_failed_plan_has_no_summary(tmp_path: Path) -> None:
+def test_a_failed_plan_has_no_summary(root: Path) -> None:
     """tofu saves the part it planned before the error."""
-    result = run("summary", "test", path=stub(tmp_path, "tofu", """echo '{"errored": true, "resource_changes": []}'"""))
+    stub(root, "tofu", """echo '{"errored": true, "resource_changes": []}'""")
+    result = run(root, ".github/scripts/summary", "test")
     assert result.returncode != 0 and "the plan failed" in result.stderr and result.stdout == ""
 
 
-def test_a_huge_summary_fits_the_limit_of_github_and_says_what_it_leaves_out(tmp_path: Path) -> None:
-    text = summary(tmp_path, *((f'module.project["{i:0100}"].project.this', ["create"], False) for i in range(12000)), ("gate.old", ["delete"], False))
+def test_a_huge_summary_fits_the_limit_of_github_and_says_what_it_leaves_out(root: Path) -> None:
+    text = summary(root, *((f'module.project["{i:0100}"].project.this', ["create"], False) for i in range(12000)), ("gate.old", ["delete"], False))
     assert len(text.encode()) < 2**20
     left_out = re.search(r"\.\.\. and (\d+) more", text)
     assert left_out and text.count("module.project[") + int(left_out[1]) == 12000
     assert "\ngate.old\n" in text, "what is destroyed comes first"
 
 
-@pytest.mark.parametrize("script", ["plan", "apply", "summary"])
+@pytest.mark.parametrize("script", ["scripts/plan", "scripts/apply"])
 @pytest.mark.parametrize(("args", "env", "error"), [
-    ([], {}, "usage: "), (["nowhere"], {}, "usage: "), (["test"], {"MISE_ENV": "prod"}, "MISE_ENV=prod"),
+    ([], {}, "usage: "), (["nowhere"], {}, "'nowhere' is not a folder"), (["test"], {"MISE_ENV": "prod"}, "MISE_ENV=prod"), (["test"], {}, "SONAR_TOKEN is not set"),
 ])
-def test_a_wrong_environment_is_refused_before_tofu_runs(script: str, args: list[str], env: dict[str, str], error: str, tmp_path: Path) -> None:
-    result = run(script, *args, path=stub(tmp_path, "tofu", "echo tofu ran"), **env)
+def test_plan_and_apply_refuse_before_tofu_runs(root: Path, script: str, args: list[str], env: dict[str, str], error: str) -> None:
+    stub(root, "tofu", "echo tofu ran")
+    result = run(root, script, *args, **env)
     assert (result.returncode, result.stdout) == (2, "") and error in result.stderr
 
 
-def test_the_container_gets_secrets_by_name_only(tmp_path: Path) -> None:
-    result = run("container", "scripts/plan", "test", path=stub(tmp_path, "docker", 'echo "$@"'), SONAR_TOKEN="s3cret", TF_VAR_github_secrets="s3cret", OTHER="x")
-    assert result.returncode == 0, result.stderr
-    assert "--env=SONAR_TOKEN" in result.stdout and "--env=TF_VAR_github_secrets" in result.stdout
-    assert result.stdout.endswith(" localhost/sonarqube-iac scripts/plan test\n")
-    assert "s3cret" not in result.stdout and "OTHER" not in result.stdout
+def test_plan_and_apply_pass_options_to_tofu(root: Path) -> None:
+    stub(root, "tofu", 'echo "$@"')
+    assert "no saved plan" in run(root, "scripts/apply", "test", SONAR_TOKEN="x").stderr
+    assert run(root, "scripts/plan", "test", "-lock=false", "-target=a b", SONAR_TOKEN="x").stdout.endswith("-out=plan.tfplan -lock=false -target=a b\n")
+    (root / "environments/test/plan.tfplan").touch()
+    assert run(root, "scripts/apply", "test", "-lock=false", SONAR_TOKEN="x").stdout.endswith("-lock=false plan.tfplan\n")
 
 
-def test_the_image_has_the_tool_versions_of_mise_toml() -> None:
-    """Python is not in the image: uv installs it from .python-version."""
-    image = dict(re.findall(r"^COPY --from=\S+/([\w-]+):v?([\d.]+)", (REPO / "Dockerfile").read_text(), re.M))
-    mise = tomllib.loads((REPO / "mise.toml").read_text())["tools"]
-    assert image == {tool: version for tool, version in mise.items() if tool != "python"}
+def test_a_failed_init_leaves_no_older_plan(root: Path) -> None:
+    (root / "environments/test/plan.tfplan").touch()
+    stub(root, "tofu", "exit 1")
+    assert run(root, "scripts/plan", "test", SONAR_TOKEN="x").returncode == 1
+    assert not (root / "environments/test/plan.tfplan").exists()
+
+
+@pytest.mark.parametrize(("script", "program", "folder", "variable"), [
+    ("scripts/docker-run", "docker", "", "SONAR_TOKEN"), (".github/scripts/podman-run", "podman", "/temp/repo", "SONAR_*"),
+])
+def test_a_container_gets_the_secrets_by_name_only(root: Path, script: str, program: str, folder: str, variable: str) -> None:
+    stub(root, program, 'for a; do case $a in /dev/fd/*) cat "$a";; *) echo "$a";; esac; done')
+    result = run(root, script, "scripts/plan", "test", SONAR_TOKEN="s3cret", RUNNER_TEMP=f"{root}/temp")
+    lines = result.stdout.splitlines()
+    assert result.returncode == 0 and lines[-2:] == ["scripts/plan", "test"], result.stderr
+    assert variable in lines and f"{root}{folder}:/repo" in lines and "s3cret" not in result.stdout

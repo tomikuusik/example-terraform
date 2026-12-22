@@ -51,8 +51,8 @@ def test_the_copy_has_the_expected_files_only(copy: Path) -> None:
     assert {name.split("/")[0] for name in files(copy)} == KEPT
     assert not [name for name in files(copy) if "tests" in name.split("/")]
     scripts = {path.name for path in (copy / "scripts").iterdir()}
-    assert scripts == {"apply", "check", "container", "lib.sh", "plan", "summary"}
-    assert all(os.access(copy / "scripts" / name, os.X_OK) for name in scripts - {"lib.sh"})
+    assert scripts == {"apply", "check", "docker-run", "functions.sh", "plan"}
+    assert all(os.access(copy / "scripts" / name, os.X_OK) for name in scripts - {"functions.sh"})
 
 
 def test_the_copy_names_nothing_it_lacks(copy: Path) -> None:
@@ -77,9 +77,9 @@ def test_every_marked_block_is_closed() -> None:
         assert marks == ["start", "end"] * (len(marks) // 2), name
 
 
-def test_the_copy_has_every_tool_of_its_image(copy: Path) -> None:
-    image = set(re.findall(r"^COPY --from=\S+/([\w-]+):", (copy / "Dockerfile").read_text(), re.M))
-    assert image == set(tomllib.loads((copy / "mise.toml").read_text())["tools"])
+def test_the_image_has_the_tools_of_the_copy_in_the_same_versions(copy: Path) -> None:
+    image = dict(re.findall(r"^COPY --from=\S+/([\w-]+):v?([\d.]+)", (copy / "Dockerfile").read_text(), re.M))
+    assert image == tomllib.loads((copy / "mise.toml").read_text())["tools"]
 
 
 def test_the_checks_of_the_copy_pass_without_a_token(copy: Path) -> None:

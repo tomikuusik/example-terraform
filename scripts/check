@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-source "$(dirname "$0")/lib.sh"
+source "$(dirname "$0")/functions.sh"
 shopt -s nullglob
 
 CHECKS=(
   "ruff:unused names, import order" # dev-only
   "mypy:every function typed" # dev-only
-  "shellcheck:scripts/, bootstrap/*.sh, export" # dev-only
+  "shellcheck:scripts/, .github/scripts/, bootstrap/*.sh, export" # dev-only
   "tflint:every folder of .tf files, the rules of .tflint.hcl"
   "tofu-fmt:tofu fmt -check -recursive"
   "tofu-validate:tofu validate of every root module environments/<env> (no backend, no SonarQube, no token)"
@@ -15,7 +15,7 @@ CHECKS=(
 
 check_ruff() { uv run ruff check bootstrap tests; } # dev-only
 check_mypy() { uv run mypy; } # dev-only
-check_shellcheck() { shellcheck scripts/* bootstrap/*.sh export; } # dev-only
+check_shellcheck() { shellcheck scripts/* .github/scripts/* bootstrap/*.sh export; } # dev-only
 check_tflint() { tflint --recursive --format compact --config "$PWD/.tflint.hcl"; }
 check_tofu_fmt() { tofu fmt -check -recursive; }
 

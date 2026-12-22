@@ -29,8 +29,8 @@ scripts/plan test
 scripts/apply test
 ```
 
-- `scripts/apply` applies exactly the plan that `scripts/plan` saved. `scripts/summary test` shows a long one by
-  resource type ([Scripts](../README.md#scripts)).
+- `scripts/apply` applies exactly the plan that `scripts/plan` saved. Both take options of `tofu`
+  ([Scripts](../README.md#scripts)).
 - Read the plan before you apply it. `to destroy` is expected in two cases only: a gate, template, setting,
   editor grant, application or portfolio that left the data, and profile rules that are applied again
   ([Change the rules of a quality profile](../README.md#change-the-rules-of-a-quality-profile)). The first plan
@@ -81,7 +81,7 @@ root module and its own list of what to import. It gets no data of its own.
    same with `scripts/apply`. What the data holds and prod has is imported. What the data
    holds and prod lacks is created. What only prod has is left as it is: the plan does not show it.
 
-6. In `.github/workflows/ci.yml`, remove the `exclude` of `prod` and let *Read secrets* read prod's secrets. Run
+6. In `.github/workflows/ci.yml`, add `prod` to the last list of the matrix and let *Read secrets* read prod's secrets. Run
    `scripts/check`, then commit both. Keep `imports.tf`, `outputs.tf`, `providers.tf` and
    `terraform.tf` the same in every environment, and give each its own instance and its own backend. The import
    blocks stay: an import of an object that is in the state already does nothing.

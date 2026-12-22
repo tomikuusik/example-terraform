@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Applies the plan that scripts/plan saved, without asking: scripts/apply test
-source "$(dirname "$0")/lib.sh"
+# Applies the plan that scripts/plan saved, without asking. Takes options of tofu apply: scripts/apply test -parallelism=5
+source "$(dirname "$0")/functions.sh"
 dir=$(environment_dir "$@")
+require_token
+[[ -f $dir/plan.tfplan ]] || die "no saved plan: run scripts/plan $1 first"
 
-exec tofu -chdir="$dir" apply -lock-timeout=5m plan.tfplan
+exec tofu -chdir="$dir" apply -lock-timeout=5m "${@:2}" plan.tfplan

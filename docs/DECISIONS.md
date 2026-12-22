@@ -2,7 +2,7 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
-## 2026-12-22: Dockerfile, tofu scripts and an example CI (SQ-199, owner)
+## 2026-12-22: Dockerfile, tofu scripts and an example CI (SQ-199, SQ-200, owner)
 
 This replaces two rows of 2026-12-21 below: no Dockerfile and workflows, and no `bin/tofu-*` wrappers.
 
@@ -11,9 +11,12 @@ This replaces two rows of 2026-12-21 below: no Dockerfile and workflows, and no 
 | Owner: a push to `main` applies the plan of the same job. | Chosen over plan only. No plan artifact is needed; the price is that the merge is the approval. |
 | Owner: test and prod run in parallel, in one matrix, with `fail-fast: false`. Rejected: a reusable workflow called twice with `needs`. | "They can run in parallel because the data is different so keep matrix." Each has its own instance and state, but both load the same `platform/` and `teams/`: a mistake there reaches both at once. GitHub does not guarantee the order of matrix jobs, so a matrix cannot put test first. |
 | Owner: the summary counts per resource type and lists every address. | Chosen over short lists. GitHub drops a step summary over 1 MiB, so the list stops at 1 MB and says how many it leaves out; destroys come first. |
-| `prod` is in the matrix and under `exclude`. | A job that skips every step would show a green prod that was never planned. |
-| podman runs the image in CI, Docker on a machine, through the same `scripts/container`. | Docker does not see what buildah built; podman shares its store. Both are on GitHub's Ubuntu runners. |
-| The `Dockerfile` copies each tool from its official image. | One line per tool, no download or checksum code, and every architecture. |
+| `prod` can be chosen for a run by hand, and joins the list of all environments once `environments/prod` exists. | Until then it fails with a clear message. A job that skips every step would show a green prod that was never planned. |
+| Owner: `scripts/docker-run` for a machine and `.github/scripts/podman-run` for CI, instead of one script with a container engine setting. Scripts that only the workflow uses are in `.github/scripts/`. | Each does one job. CI needs podman because Docker does not see what buildah built; podman shares its store. |
+| Owner: the image has no development tools, so CI runs the four checks that need none of them, and not `scripts/test`. | It is for CI. Agents run both checks before every commit. |
+| CI works on a copy of the checkout in `$RUNNER_TEMP`. | A saved plan holds secrets in plain text. GitHub empties that folder after the job; the checkout of a self-hosted runner stays until the next one. |
+| Owner: a run by hand chooses the environment and the options of `tofu plan`, and applies only on `main` with a checkbox. The options go in as `TF_CLI_ARGS_plan`. | OpenTofu reads that variable itself, so the text never reaches a shell. |
+| The `Dockerfile` copies each tool from its official image onto Alpine. | The recipe of the OpenTofu docs: one line per tool, no download or checksum code, and every architecture. |
 | No `scripts/init`: `scripts/plan` runs it every time. | Forgetting it after a new team folder was the one trap of the hand-typed commands. |
 
 ## 2026-12-22: no `data/` folder (SQ-196, owner)

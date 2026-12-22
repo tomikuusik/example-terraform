@@ -337,7 +337,7 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 | `modules/application/`, `modules/portfolio/` | One application, one portfolio. Called with `for_each`, after the projects, with one variable per attribute. |
 | `environments/test/` | The root module of the test environment: one state ([environments/README.md](environments/README.md)). |
 | `bootstrap/` | The one-time, read-only export from an existing instance ([bootstrap/README.md](bootstrap/README.md)). | <!-- dev-only -->
-| `scripts/` | `check` ([Checks](#checks)), `plan`, `apply`, `summary` and `container` ([Scripts](#scripts)), and `lib.sh`, which all of them source. |
+| `scripts/` | `check` ([Checks](#checks)), `plan`, `apply` and `docker-run` ([Scripts](#scripts)), and `functions.sh`, which every script sources. |
 | `scripts/test` | pytest ([Checks](#checks)). | <!-- dev-only -->
 | `export` | Writes a clean copy for use elsewhere ([Export a clean copy](#export-a-clean-copy)). | <!-- dev-only -->
 | `tests/` | pytest: the data aggregator on a temporary copy, the docs' links, the `.tf` style, the two copies of the project attributes and that the root modules pass each one on, the files the environments share. | <!-- dev-only -->
@@ -345,8 +345,8 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 | `README.md` | This file. |
 | `AGENTS.md`, `CLAUDE.md` | The rules for agents. | <!-- dev-only -->
 | `CODEOWNERS` | Who reviews what ([Ownership](#ownership)). |
-| `Dockerfile` | The image with the tools, for CI and `scripts/container`. |
-| `.github/` | The example workflow ([CI](#ci)). |
+| `Dockerfile` | The image with the tools of CI. |
+| `.github/` | The example workflow, and the scripts that only it uses ([CI](#ci)). |
 | `mise.toml` | Tool versions, the same as in the `Dockerfile`. |
 | `mise.lock`, `pyproject.toml`, `uv.lock`, `.python-version` | Checksums of the tools, and the Python dependencies. | <!-- dev-only -->
 | `.mise.local.toml.example` | Template for the git-ignored file with the connection details. |
@@ -460,19 +460,30 @@ The same goes for `scripts/test`. <!-- dev-only -->
 
 | Command | What it does |
 |---|---|
-| `scripts/plan <env>` | `tofu init`, then a plan, saved as `environments/<env>/plan.tfplan`. The file holds secrets and is git-ignored. |
-| `scripts/summary <env>` | Prints the saved plan as Markdown: the number of changes per resource type and action, then the address of each change, at most 1 MB of them. |
-| `scripts/apply <env>` | Applies the saved plan, without asking. |
-| `scripts/container <command>` | Builds the image of the `Dockerfile` with Docker and runs a command in it, on this checkout: `scripts/container scripts/plan test`. It needs no other tool on the machine, and passes on `MISE_ENV` and the variables that start with `SONAR_`, `TF_VAR_` or `TF_TOKEN_`. |
+| `scripts/plan <env> [<option>...]` | `tofu init`, then `tofu plan` with the options, such as `-lock=false`. Saves the plan as `environments/<env>/plan.tfplan`, which holds secrets and is git-ignored. |
+| `scripts/apply <env> [<option>...]` | `tofu apply` of the saved plan with the options, without asking. |
+| `scripts/docker-run <command>` | Builds the image of CI with Docker and runs a command in it, on this checkout: `scripts/docker-run scripts/plan test`. The machine needs no other tool. The command gets `MISE_ENV` and the variables that start with `SONAR_`, `TF_VAR_` or `TF_TOKEN_`. |
+
+The image has the tools for `scripts/plan`, `scripts/apply` and `scripts/check tflint tofu-fmt tofu-validate teams`.
 
 ### CI
 
 `.github/workflows/ci.yml` is an example for GitHub Actions. For each environment of its matrix, in parallel, it
-builds the image with buildah and runs `scripts/check`, `scripts/plan` and `scripts/summary` in it, with podman. The
-summary is on the page of the run, the full plan in the log of the step *Plan*. A push to `main` also runs
-`scripts/apply`: the merge is the approval, so read the plan of every environment in the pull request.
+builds the image with buildah and runs the checks and `scripts/plan` in it, with podman. The page of the run shows the
+number of changes per resource type and the address of each change, at most 1 MB of them. The full plan is in the log
+of the step *Plan*.
 
-Before it can pass, set your state backend in `environments/<env>/backend.tf`, and replace the step *Read secrets*,
+| Run | Applies the plan |
+|---|---|
+| Pull request | No |
+| Push to `main` | Yes: the merge is the approval, so read the plan of every environment in the pull request. |
+| By hand: *Actions > CI > Run workflow* | Only on `main` with *Apply* ticked |
+
+A run by hand takes one environment or all, and options for `tofu plan`: `-lock=false` plans while another run holds the
+state lock, `'-target=<address>'`, with the single quotes, plans a part. With *Apply*, exactly that plan is applied, without a pull request.
+Whoever can push a branch can start such a run.
+
+Before CI can pass, set your state backend in `environments/<env>/backend.tf`, and replace the step *Read secrets*,
 which sets dummy values, with one that reads your secret store ([Environment variables](#environment-variables)).
 
 ### Limits

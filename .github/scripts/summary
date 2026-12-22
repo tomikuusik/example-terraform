@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Prints the plan that scripts/plan saved as Markdown, the changes per resource type and every address: scripts/summary test
-source "$(dirname "$0")/lib.sh"
+# Prints the plan that scripts/plan saved as Markdown, the changes per resource type and every address: .github/scripts/summary test
+source "$(dirname "$0")/../../scripts/functions.sh"
 dir=$(environment_dir "$@")
 
 tofu -chdir="$dir" show -json plan.tfplan | jq --raw-output --arg environment "$1" '
