@@ -44,7 +44,7 @@ variable "new_code_days" {
 
 variable "permissions" {
   type        = map(set(string))
-  description = "Group => permissions on the project. They replace what the group has there."
+  description = "Group => all its permissions on the project. The first apply adds, the next one takes away what is not listed."
   default     = {}
   nullable    = false
 }

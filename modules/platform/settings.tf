@@ -6,6 +6,7 @@ resource "sonarqube_setting" "this" {
   values       = each.value.values
   field_values = each.value.field_values
 
+  # A switch such as sonar.auth.github.enabled needs its secured settings first.
   depends_on = [sonarqube_secured_setting.this]
 }
 

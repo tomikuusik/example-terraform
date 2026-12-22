@@ -21,7 +21,7 @@ def tracked() -> list[str]:
 
 
 def test_the_layout_names_every_tracked_top_level_entry() -> None:
-    layout = section("Repository layout").split("Generated files are committed")[0]
+    layout = section("Repository layout")
     first_column = " ".join(line.split("|")[1] for line in layout.splitlines() if line.startswith("| `"))
     named = {m.rstrip("/") for m in re.findall(r"`([^`]+)`", first_column)}
     top = {f.split("/")[0] for f in tracked()}
@@ -30,7 +30,7 @@ def test_the_layout_names_every_tracked_top_level_entry() -> None:
     assert all((REPO / n).exists() for n in listed), f"in the layout, not in the repository: {sorted(n for n in listed if not (REPO / n).exists())}"
 
 
-def test_every_script_in_bin_is_named() -> None:
+def test_every_script_is_named() -> None:
     layout = section("Repository layout")
     scripts = {Path(f).name for f in tracked() if f.startswith("scripts/")}
     missing = sorted(s for s in scripts if f"`{s}`" not in layout and f"`scripts/{s}`" not in layout)

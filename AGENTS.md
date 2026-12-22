@@ -1,7 +1,7 @@
 # AGENTS.md
 
 `sonarqube-iac-example`: OpenTofu manages SonarQube from JSON data files, one root module and one state per environment,
-bootstrapped once, read-only, from an existing instance. User docs: [README.md](README.md).
+filled once, read-only, from an existing instance. User docs: [README.md](README.md); reasons: [DESIGN.md](DESIGN.md).
 
 **Test repository**: no production instance or data. Agents may run anything, here and in
 [`../sonarqube-iac-testbed`](../sonarqube-iac-testbed) and against its instance: `tofu plan` / `apply` / `import` /
@@ -18,11 +18,12 @@ bootstrapped once, read-only, from an existing instance. User docs: [README.md](
 - Layout: `platform/` and `teams/<team>/data/` hold values only, `teams/<team>/<project>/` the code of one project,
   `modules/` resources and variable types only, `environments/<env>` one root module with one state (owner,
   2026-12-22). Values and `modules/` never refer to each other
-  ([How the pieces fit](README.md#how-the-pieces-fit)). Only `environments/test` exists.
+  ([Data and modules are apart](DESIGN.md#data-and-modules-are-apart)). Only `environments/test` exists.
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
 - Checks: `scripts/check` (ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate`, `tofu test`, a plan of `teams/`)
   and `scripts/test` (pytest, `tests/` and `bootstrap/tests/`). Both run without SonarQube.
-- Every script sources `scripts/functions.sh` first; a script that only the workflow uses is in `.github/scripts/`. The `Dockerfile`
+- Every script in `scripts/` and `.github/scripts/` sources `scripts/functions.sh` first; one that only the workflow uses is in
+  `.github/scripts/`. The `Dockerfile`
   holds the tools of CI only, in the versions of `mise.toml`; CI has no mise.
   `.github/workflows/ci.yml` is an example with a dummy secrets step: its plan cannot pass on GitHub as it is.
 - Terraform style: the HashiCorp style guide (`tests/test_tf_style.py`); resource addresses come from `for_each`
@@ -33,7 +34,7 @@ bootstrapped once, read-only, from an existing instance. User docs: [README.md](
 - Quality profile rules are applied by inheritance depth, parent first, and a profile's rules are applied again
   when an ancestor's rules change (`modules/quality_profiles/rules.tf`). SonarQube copies a parent's rule change
   to its children and the provider reads no rule back, so prove a change there on the testbed: export, apply,
-  export, compare ([Why profile rules are applied by depth](README.md#why-profile-rules-are-applied-by-depth)).
+  export, compare ([Rules by inheritance depth](DESIGN.md#rules-by-inheritance-depth)).
 - Python: every function typed (`mypy`), short modules with one job, the tests of `bootstrap/src/sonar_iac_bootstrap/x.py`
   in `bootstrap/tests/test_x.py` (pytest, fake data only).
 - Every behaviour change gets a check: a pytest case, or a validation with its `tofu test` run.
@@ -41,8 +42,9 @@ bootstrapped once, read-only, from an existing instance. User docs: [README.md](
   - `platform/`, `teams/*.tf` and `teams/*/data/` have no `resource`, `data`, `provider` or backend block; `modules/` has no values,
     provider configuration or backend; a root module has no resource of its own. `teams/<team>/<project>/` may have
     values and resources of its project, but no provider configuration or backend, and never reads `platform/`.
-  - `bootstrap/` sends GET requests only (enforced), never runs OpenTofu, and writes only the files of
-    [its reference](bootstrap/README.md#files-it-writes). Nothing else depends on it: it is deletable as one folder.
+  - `sonar-iac-bootstrap` sends GET requests only (enforced), never runs OpenTofu, and writes only the files of
+    [its reference](bootstrap/README.md#files-it-writes); `bootstrap/testbed.sh` writes to the testbed. Nothing else depends on
+    `bootstrap/`: it is deletable as one folder.
   - A project file's attributes are the type in `teams/_schema/variables.tf`; the same attribute is a
     variable of `modules/project`.
 - `./export` writes a clean copy for use outside `~/ws` ([Export a clean copy](README.md#export-a-clean-copy)). A new
@@ -62,6 +64,8 @@ bootstrapped once, read-only, from an existing instance. User docs: [README.md](
 - End of a task: what changed (commits), what was checked, what was not and its risk, what waits on the user.
 
 More detail, read as needed:
+- [DESIGN.md](DESIGN.md): why each part is as it is, how to change the code, the provider behaviour that the code relies on.
+  A change that makes a reason there wrong fixes it in the same commit
 - [README.md](README.md): how-to guides for projects, teams and platform data; layout, project file, limits
 - [environments/README.md](environments/README.md): plan and apply, initialise prod, propagate projects, refresh test
 - [bootstrap/README.md](bootstrap/README.md): the bootstrap commands and guides, the testbed

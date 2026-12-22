@@ -13,7 +13,7 @@ variable "quality_profiles" {
     })), {})
     deactivate = optional(set(string), [])
   })))
-  description = "Language => profile name => quality profile. parent: one of these profiles; built_in_parent: one that is built in. Both and is_default are set at creation only: a later change of parent is ignored without a warning, because the provider does not read it back. activate: rule key => severity and params, where they differ from the rule's default. deactivate: rules of the parent."
+  description = "Language => profile name => quality profile. parent: one of these profiles; built_in_parent: one that is built in. Both and is_default are set at creation only: a later change of parent is ignored without a warning, because the provider does not read it back. activate: rule key => severity and params, where they differ from the parent's, or from the rule's default when the parent lacks the rule. deactivate: rules of the parent."
   default     = {}
   nullable    = false
 

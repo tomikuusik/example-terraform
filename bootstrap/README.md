@@ -3,7 +3,7 @@
 `sonar-iac-bootstrap` reads an existing SonarQube instance and writes the data files that OpenTofu applies: everything,
 one kind, or the objects you name.
 
-- It sends GET requests only. Any other HTTP method is refused in code.
+- It sends GET requests only: its HTTP session refuses every method that writes.
 - It reads GitHub only when you ask for it with `--github-org`.
 - It never runs OpenTofu and writes local files only ([Files it writes](#files-it-writes)).
 - Nothing else depends on it. When the instance is adopted, you can delete the folder
@@ -22,7 +22,7 @@ one kind, or the objects you name.
 
 ## Tutorial: bootstrap the test instance
 
-You export the test instance into `platform/` and `teams/`, review the first plan and apply it. After the apply,
+You read the test instance into `platform/` and `teams/`, review the first plan and apply it. After the apply,
 OpenTofu manages what the data describes and has changed nothing that the data matched.
 
 ### Before you begin
@@ -31,8 +31,10 @@ OpenTofu manages what the data describes and has changed nothing that the data m
   backend and the URL of the test instance ([Tutorial: plan the test environment](../README.md#tutorial-plan-the-test-environment), steps 1 to 4).
 - `.mise.local.toml` holds `SONAR_HOST` and `SONAR_TOKEN`. The token's user needs *Administer System* and
   *Browse* on every project: the run stops, and writes nothing, when it cannot read one.
+- Below Enterprise edition, `environments/test/locals.tf` says `portfolios = {}` ([Team portfolios](../README.md#team-portfolios)).
+  Else the first apply fails on the first team portfolio.
 
-### 1. Export the instance
+### 1. Read the instance
 
 ```bash
 mise run bootstrap -- all --env test --team unowned
@@ -48,8 +50,8 @@ Left as is
   gate with / in its name: 60  e.g. ACME_batch-1525: Gate 55/C; ...
 ```
 
-`Left as is` lists what the instance has and the data cannot hold ([Left as is](#left-as-is)). Read it: these
-things stay as they are in SonarQube.
+`Left as is` lists what the instance has and the data cannot hold ([Left as is](#left-as-is)). Read it: most of it stays as it is in
+SonarQube, but the first apply removes a tag that the data cannot hold and the priority of a rule.
 
 ### 2. Check and commit
 
@@ -77,13 +79,15 @@ under 4 minutes:
 | Quality profiles with their rules and editors | 66 | 681 |
 | Projects with their gate and profile associations | 2,245 | 7,620 |
 
-- **Imported:** quality gates, quality profiles and permission templates; projects. A plan line `0 to change`
-  for them means the data matches the instance.
-- **Added:** what the provider cannot import and what is safe to apply again: settings, the secured settings,
-  the new code definition, the default template, template grants, profile rules and editors, gate and profile
-  associations, bindings. Each is written with the value the instance has already. For the profile rules this
-  was checked: an export after the apply was identical to the one before it.
-- **Changed:** every project gets the tag `team-unowned`. Nothing else may change.
+- **Imported:** quality gates, quality profiles, permission templates and projects, and applications and portfolios where the edition
+  has them.
+- **Added:** what has no `import` block, because an apply writes the value that the instance has already: settings, the new code
+  definition, the default template, template grants, profile rules and editors, gate and profile associations, bindings. For the
+  profile rules this was checked: what the bootstrap read after the apply was identical to what it read before.
+- **Added, with a value that may be new:** `sonar.core.serverBaseURL`, which the environment sets to its `sonar_host`; the secured
+  settings, with the values you give; on Enterprise edition, one portfolio `team-<team>` per team folder.
+- **Changed:** every project gets the tag `team-<team>`, here `team-unowned`, and loses a tag that the data cannot hold. Nothing else
+  may change.
 - **Not measured:** bindings. That instance has no GitHub integration, so a binding was never applied again.
 - **Destroyed:** always 0. Stop if it is not.
 
@@ -92,7 +96,7 @@ A second plan after the apply shows `No changes`.
 ### 4. Sort the projects into teams
 
 Create the team folders ([Add a team folder](../README.md#add-a-team-folder)) and move each project file with
-`git mv`. A move changes only the project's `team-<team>` tag. A project that can go moves to `teams/cleanup`
+`git mv`. Without [team defaults](../README.md#set-defaults-for-a-team), a move changes only the project's `team-<team>` tag. A project that can go moves to `teams/cleanup`
 ([Sort out unowned and cleanup projects](../README.md#sort-out-unowned-and-cleanup-projects)).
 
 ## How-to guides
@@ -100,17 +104,17 @@ Create the team folders ([Add a team folder](../README.md#add-a-team-folder)) an
 ### Go step by step: platform, then teams, test before prod
 
 The tutorial does everything at once. To take smaller steps, bootstrap and apply a part, then the next. Do
-[Before you begin](#before-you-begin) first, and give the values of the secured settings in
-`TF_VAR_secured_setting_values`. Below Enterprise edition, write `portfolios = {}` in `locals.tf` of each environment. After
-each step, plan and apply as in [Plan and apply](../environments/README.md#plan-and-apply), and commit.
+[Before you begin](#before-you-begin) first. After each step, commit, then plan and apply as in
+[Plan and apply](../environments/README.md#plan-and-apply). From the step that writes `settings.json` on,
+`TF_VAR_secured_setting_values` must hold a value for each key of its `secured_settings`.
 
 1. **The platform in test.** `mise run bootstrap -- platform --env test`, or one kind at a time:
    `templates`, `gates`, `profiles`, `settings`.
 2. **The projects in test**, all with `projects --env test --team unowned`, sorted
    [with GitHub](#sort-projects-into-teams-with-github), or a few at a time
    ([Bootstrap one kind or a few objects](#bootstrap-one-kind-or-a-few-objects)).
-3. **Applications and portfolios in test**, when their projects are in: `applications`, `portfolios`. Skip this below the
-   editions that have them.
+3. **Applications and portfolios in test**, if you took one kind at a time in step 1: `applications` (Developer edition),
+   `portfolios` (Enterprise edition). `platform` has written them already.
 4. **The platform in prod.** Follow [Initialise prod](../environments/README.md#initialise-prod) with `managed = []` in
    `environments/prod/locals.tf`: prod then has the platform and no project.
 5. **The teams in prod**, one or more at a time: add the team to `managed`
@@ -132,9 +136,12 @@ mise run bootstrap -- projects acme:billing acme:shop --env test --team payments
 ```
 
 A project's file goes into `teams/payments/data/generated/`, and its key into `environments/test/adopt.auto.tfvars.json`. A new
-team folder is created and registered. A project that a team folder holds already is rewritten where it is; `--team` is
-then not needed. When the team has [defaults](../README.md#set-defaults-for-a-team), the file says `null` for each of them that
-the project does not have.
+team folder is created and registered.
+
+A project that a team folder holds already is rewritten where it is; `--team` is then not needed. The file keeps its `webhooks`,
+`links`, `permissions` and `new_code_days`, which the bootstrap does not read. Every other attribute is written from the instance, so a
+change that was never applied is lost. When the team has [defaults](../README.md#set-defaults-for-a-team), the file says `null` for
+each that the project does not have, but not for these four: a default webhook of the team reaches the project with the next apply.
 
 ### Take over the state of older code
 
@@ -156,7 +163,9 @@ code would destroy the old resources. `moves` reads the plan and prints the bloc
 2. Bootstrap the data. Use the secrets of the old state for a GitHub integration: with other ones it is forgotten, and
    the provider cannot import it. To go [step by step](#go-step-by-step-platform-then-teams-test-before-prod), do steps 3 to 5
    for the first part. What the data does not have yet is forgotten then, and imported by a later part.
-3. Plan, but do not apply. The plan shows `to destroy`. Write the blocks from it:
+3. Plan, but do not apply. The plan shows `to destroy`. When it stops with `Provider configuration not present`, the older code had a
+   provider, or an alias of one, that this code lacks: copy that `provider` block into `environments/test/moves.tf` and plan again.
+   Write the blocks from the plan:
 
    ```bash
    mise exec -- scripts/plan test
@@ -165,23 +174,22 @@ code would destroy the old resources. `moves` reads the plan and prints the bloc
 
    The summary names each object that would still be destroyed. Either the code declares it and the data lacks it: add it to
    the data, or accept the deletion. Or it is replaced, such as the rules of a profile whose parent was added.
-4. Plan again. It must show `0 to destroy`. Read also what it changes and forgets, then apply.
+4. Plan again. It must show `0 to destroy`, or only what you accepted in step 3. Read also what it changes and forgets, then apply.
 5. Delete `moves.tf` and plan once more: `No changes`. Restore `.terraform.lock.hcl` if `git status` shows it. Remove the
    old root module without a `destroy`.
 
 The plan counts objects and `moves` counts blocks, so one `removed` block can be several objects `to forget`. The rules of
 quality profiles are forgotten and applied again with the same values.
 
-Do the same for prod after test, with `prod` for `test` in every path and `MISE_ENV=prod` before every command. When the
-old code configured a provider that this code does not have, or an alias, keep that `provider` block until step 4 is applied.
+Do the same for prod after test, with `prod` for `test` in every path and `MISE_ENV=prod` before every command.
 
-`moves` also helps when a project becomes [a folder of its own](../teams/README.md#6-a-project-that-uses-the-modules-directly),
+`moves` also helps when a project becomes [a project folder](../teams/README.md#6-a-project-in-a-project-folder),
 or when you rename a module call.
 
 ### Sort projects into teams with GitHub
 
 When the custom property `service_id` of a repository names its owner, the bootstrap puts the project into the team
-folder `s<service_id>`: `42` becomes `s42`.
+folder `s<service_id>`: `42` becomes `s42`. The name of the property is a constant in `src/sonar_iac_bootstrap/github.py`.
 
 1. Create a token that can read the organization's custom properties: a fine-grained token with the organization
    permission *Custom properties* (read). Put it into `.mise.local.toml` as `GITHUB_TOKEN`.
@@ -203,10 +211,8 @@ The repository of a project is, in this order:
 A repository that shares only the name is never used, because it may be another team's. A `service_id` that a folder
 name cannot hold, such as `4.2` or `n/a`, is not used either: changed to fit, two owners could share a folder.
 
-`teams/generated/github.json` keeps every custom property of every repository of the organization, as GitHub returns
-it, and the repository of each project. A later run adds and updates entries. It drops one only when the project is
-now bound to a repository that was not read. To start afresh, delete the file. Nothing reads it yet. To use it in a
-`.tf` file of `teams/`:
+`teams/generated/github.json` holds every custom property of every repository that was read, and the repository of each project
+([Files it writes](#files-it-writes)). To start afresh, delete the file. OpenTofu does not read it. To use it in a `.tf` file of `teams/`:
 
 ```hcl
 locals {
@@ -216,8 +222,9 @@ locals {
 ```
 
 A project that a team folder holds stays there. To sort the projects that already lie in `unowned`, delete
-their files in `teams/unowned/data/generated/` and run the command again: it writes them anew from the instance, so a
-change made by hand in them is lost.
+their files in `teams/unowned/data/generated/` and run
+`mise run bootstrap -- projects --env test --team unowned --github-org acme`: it writes them anew from the instance, so what was
+written by hand in them is lost.
 
 ### Refresh the platform data
 
@@ -225,16 +232,17 @@ change made by hand in them is lost.
 mise run bootstrap -- platform --env test
 ```
 
-It rewrites the six files of the platform data from the instance, and every list of the adopt file but `projects`. Review the diff
-before you commit: a hand-made change that was never applied is overwritten.
+It rewrites the four files of `platform/generated/`, and `applications.json` and `portfolios.json` of `teams/generated/`, from the
+instance, and every list of the adopt file but `projects`. Review the diff before you commit: what was never applied is lost, and a
+[gate like another](../README.md#a-gate-like-another) gets all its conditions written out. To leave some objects alone, name the others
+([Bootstrap one kind or a few objects](#bootstrap-one-kind-or-a-few-objects)).
 
-Where `platform/*.tf` holds the values in HCL, nothing reads the JSON files it writes. Use `--adopt-only` there
-([Limits of onboarding by hand](../teams/README.md#limits)).
+Where `platform/*.tf` holds the values in HCL, nothing reads the JSON files. Use `--adopt-only` there.
 
 ### Bootstrap against the testbed
 
 `../sonarqube-iac-testbed` runs a throwaway SonarQube with messy fake data on `http://localhost:9110` (login
-`admin` / `admin`, Community edition). This repository uses only its instance and its credentials. Don't reset
+`admin` / `admin`, Community Build). This repository uses only its instance and its credentials. Don't reset
 or reseed the instance while someone else uses it.
 
 1. Start it when it is down: `(cd ../sonarqube-iac-testbed && mise run up)`.
@@ -244,12 +252,14 @@ or reseed the instance while someone else uses it.
    git worktree add --detach ../iac-live && cd ../iac-live
    ```
 
+   Take another name when `../iac-live` exists: somebody uses it.
+
 3. Connect: `bootstrap/testbed.sh` (needs `curl` and `jq`; re-runnable; about 2 minutes). On the instance it
    creates a token and, through a group `iac-bootstrap`, gives `admin` *Browse* on every private project.
    Locally it writes `SONAR_HOST`, `SONAR_TOKEN` and a fake `TF_VAR_secured_setting_values` for the testbed's one
-   secured setting to `.mise.local.toml`.
+   secured setting to `.mise.local.toml`, and trusts the folder in mise.
 4. Point the root module at the testbed with two git-ignored override files. The backend becomes a local
-   file, and the team portfolios are dropped, which Community edition does not have:
+   file, and the team portfolios are dropped, which Community Build does not have:
 
    ```bash
    printf 'terraform {\n  backend "local" {}\n}\n' > environments/test/backend_override.tf
@@ -267,7 +277,7 @@ When you're done: `cd - && git worktree remove --force ../iac-live`.
 When every environment is adopted and new projects are added as files:
 
 1. Delete `bootstrap/` and the `bootstrap` task in `mise.toml`.
-2. Remove what the other docs say about it: `scripts/test` names each broken link.
+2. Remove what the other files say about it: `git grep -in bootstrap -- ':!docs/DECISIONS.md'`.
 3. Run `scripts/check` and `scripts/test`.
 
 The `import` blocks and the adopt file can stay: an import of an object that the state holds does nothing.
@@ -279,7 +289,7 @@ The `import` blocks and the adopt file can stay: an import of an object that the
 ```
 sonar-iac-bootstrap all                                --env ENV [--adopt-only] [--team TEAM] [--github-org ORG]...
 sonar-iac-bootstrap platform                           --env ENV [--adopt-only]
-sonar-iac-bootstrap gates|templates|... [NAME...]      --env ENV [--adopt-only]
+sonar-iac-bootstrap gates|templates|applications|portfolios [NAME...] --env ENV [--adopt-only]
 sonar-iac-bootstrap profiles [LANGUAGE/NAME...]        --env ENV [--adopt-only]
 sonar-iac-bootstrap settings                           --env ENV
 sonar-iac-bootstrap projects [KEY...]                  --env ENV [--adopt-only] [--team TEAM] [--github-org ORG]...
@@ -292,7 +302,7 @@ Run it from the repository root, as `mise run bootstrap -- …` or `uv run --pro
 |---|---|
 | `SONAR_HOST`, `SONAR_TOKEN` | The instance to read, from the environment. With one file per environment ([Environment variables](../README.md#environment-variables)), `MISE_ENV` must name the same environment as `--env`, or the run stops. |
 | `--env ENV` | The environment whose adopt file is written. `environments/ENV` must exist. |
-| `--team TEAM` | The team folder for a project that no team folder holds yet. Required when there is one. Lower-case letters, digits and `-`, starting with a letter; not `generated` or `for`. Ignored for a project that a team folder holds. |
+| `--team TEAM` | The team folder for a project that no team folder holds yet. Required when the run has such a project, ignored for the others and with `--adopt-only`. Lower-case letters, digits and `-`, starting with a letter; not `generated` or `for`. |
 | `--github-org ORG` | Read the custom properties of the organization's repositories and use `service_id` as the team; `--team` is then for the rest. Ignored with `--adopt-only`. |
 | `GITHUB_TOKEN` | Needed by `--github-org`. |
 | `GITHUB_API_URL` | Only for GitHub Enterprise Server: `https://<host>/api/v3`. Default `https://api.github.com`. It must be the URL that the GitHub integration in SonarQube has, or its bindings do not count. |
@@ -316,19 +326,20 @@ while it reads leaves the files as they were.
 A project's file name is the key in lower case, with every character outside `a-z0-9._-` as `_`, cut at 200 characters;
 a second key with the same file name gets `-2`. Only the `generated/` folders are searched for a key: a project
 that a `custom.tf` holds is written again as a file. In the same team the `custom.tf` entry wins over it; in
-another team the plan refuses the key. The shapes are in [Project file](../README.md#project-file),
+another team the plan refuses the key. The same goes for a project with a project folder `teams/<team>/<project>/`: delete the file
+that the bootstrap wrote for it. The shapes are in [Project file](../README.md#project-file),
 [Platform data files](../README.md#platform-data-files) and [Adopt files](../README.md#adopt-files). The adopt
 file lists everything of the instance, whether the data holds it or not; a command with names adds only those. A file of a project that the instance no
 longer has is never deleted.
 
-### What it exports
+### What it reads
 
-| Object | Exported | Not exported |
+| Object | In the data | Left out |
 |---|---|---|
 | Quality gates | Name, default flag, conditions | Built-in gates; gate editors |
 | Quality profiles | Language, name, parent, default flag, editor groups and users, and the rules: what the profile activates, with a severity or a param only where it differs from what the profile would inherit, and what it deactivates of its parent | Built-in profiles; the impacts and the priority of a rule |
-| Permission templates | Name, description, key pattern, the default for projects, group grants | Grants to `Anyone`, to users and to the project creator; the defaults for applications and portfolios |
-| Global settings | Every setting that is set and whose key starts with `sonar.` or `provisioning.`; the keys of the secured settings; the new code definition | `sonar.core.id`, `sonar.core.startTime`; `sonar.core.serverBaseURL` and every `sonar.auth.*` setting (they differ per environment: each root module sets its own); `sonar.multi-quality-mode.enabled` |
+| Permission templates | Name, description, key pattern, the default for projects, group grants | Grants to `Anyone` (before SonarQube 2026.6), to users and to the project creator; a permission that a template of the data cannot hold, such as `architectureadmin`; the defaults for applications and portfolios |
+| Global settings | Every setting that is set and whose key starts with `sonar.` or `provisioning.`; the keys of the secured settings, also those of `sonar.auth.*`; the new code definition | `sonar.core.id`, `sonar.core.startTime`; `sonar.core.serverBaseURL` (each root module sets it to its `sonar_host`); the other `sonar.auth.*` settings (they differ per environment); `sonar.multi-quality-mode.enabled` |
 | Portfolios, applications | All, on an edition that has them | The `team-<team>` portfolios of the team folders (`teams/` derives them); sub-portfolios; application branches |
 | Projects | Key, name, visibility, tags (without the `team-<team>` tag of any team folder), gate, profiles, GitHub binding | Permissions, settings, links, branches, new code definition, webhooks |
 
@@ -340,9 +351,9 @@ longer has is never deleted.
 | `built-in gate assigned`, `built-in profile assigned` | The project uses a built-in one that is not the default. Built-in objects are not in the data. | Nothing: the assignment stays. |
 | `binding that is not GitHub`, `binding without <organization>/<repository>` | Only GitHub bindings to `<organization>/<repository>` are built. | Nothing: the binding stays. |
 | `tag the data cannot hold` | A tag with a character outside lower-case letters, digits, `+` `#` `.` `-`. | The tags of a project are managed as one list, so the next apply removes this tag. To keep it, rename it in SonarQube and bootstrap the project again. |
-| `permission template grants` | A grant to `Anyone`, to a user or to the project creator. | Nothing, or move the grant to a group in SonarQube. |
+| `permission template grants` | A grant to `Anyone`, to a user or to the project creator, or a permission that the data cannot hold. | Move a grant to a group in SonarQube, or do nothing. A permission of a group that the data names may go with the first apply: read the plan. |
 | `settings` | A setting that only API v2 can set, one without a value, or one whose key does not start with `sonar.` or `provisioning.`. | Nothing: it stays as it is. |
-| `settings of one environment` | A `sonar.auth.*` setting: sign-in endpoints and app IDs differ between test and prod, so they are not shared data. | It stays as it is. To manage it, add it to `settings` in `environments/<env>/locals.tf` of each environment ([Override a value in one environment](../environments/README.md#override-a-value-in-one-environment)). |
+| `settings of one environment` | A `sonar.auth.*` setting: sign-in endpoints and app IDs differ between test and prod, so they are not shared data. | It stays as it is. To manage it, add it to `settings` in `environments/<env>/locals.tf` of each environment ([Override a value in one environment](../environments/README.md#override-a-value-in-one-environment)), except the three that API v1 refuses ([Limits](../README.md#limits), Web API v2). |
 | `no GitHub repository` | With `--github-org`: no repository has the project's key, or the one it is bound to is not among the repositories read: another organization or integration, or renamed. | Add the organization with `--github-org`, or move the file to its team. |
 | `GitHub repository of the same name only` | The name fits, the organization does not. | Compare the properties of the `candidates` in `teams/generated/github.json`, then move the file. |
 | `GitHub repository without a usable service_id` | The property is missing or empty, has several values, or holds more than letters, digits and `-`. | Set it in GitHub and bootstrap the project again, or move the file. |
@@ -355,10 +366,33 @@ longer has is never deleted.
 | Message | Cause | Fix |
 |---|---|---|
 | `SONAR_HOST and SONAR_TOKEN must be set` | The shell has no mise environment. | Run through `mise run` or `mise exec --`. |
-| `N project(s) that do not exist or that the token cannot read, nothing written` | A misspelled key, or the token's user has no *Browse* on those projects. | Correct the key, or grant *Browse* through a group, and run again. |
+| `N project(s) that do not exist or that the token cannot read, nothing written` | The token's user has no *Browse* on those projects, or they were deleted during the run. | Grant *Browse* through a group, and run again. |
 | `projects that the instance does not have, nothing written: …` | A misspelled key. | Correct it. |
 | `quality gates that the instance does not have, or that are built in, nothing written: …` | A misspelled name, or a built-in object, which is not in the data. | Correct the name. A profile is `<language>/<name>`. |
 | `N project(s) that no team folder holds …: pass --team TEAM` | Projects are new to the data. | Name their team. |
 | `GitHub answers 403` or `404 for the custom properties of ORG` | The name is misspelled, or the token cannot read the custom properties of that organization. | Correct the name, or give the token the organization permission *Custom properties* (read). |
-| `environments/ENV is missing` | The environment has no root modules yet, or you are not in the repository root. | [Initialise prod](../environments/README.md#initialise-prod), steps 1 and 2. |
+| `environments/ENV is missing`, `teams/_template/data is missing` | The environment does not exist yet, or you are not in the repository root. | [Initialise prod](../environments/README.md#initialise-prod), steps 1 and 2, or change the folder. |
 | The plan fails with `gate names a quality gate of …` | The project was bootstrapped before its gate or profile was in `platform/`. | Run `platform`, or `gates` and `profiles` with its name, then plan again. |
+
+## Design
+
+Why the bootstrap is as it is. The design of the rest: [DESIGN.md](../DESIGN.md).
+
+- **It only reads.** It runs with the token of an administrator, so the limit is in the code: `ReadOnlySession` in `sonar.py` refuses every method
+  but GET and HEAD, for GitHub too. Every change of SonarQube goes through a plan. `testbed.sh` is no part of this: it writes to the testbed.
+- **It writes JSON.** The standard library writes it, and values are inert: a team can own the files. A writer for HCL was built and dropped, because
+  alignment and escaping took 400 lines.
+- **It writes no `import` blocks.** `imports.tf` is written once, with `for_each` over the adopt file. So the bootstrap knows no resource address, and test and
+  prod import with the same blocks. What exists, and its IDs, differ per instance: hence one adopt file per environment.
+- **It never runs OpenTofu.** A tool that only writes files can be reviewed as a diff, and needs no state. `moves` reads a plan on standard input, because the
+  plan has old and new addresses already.
+- **`moves` moves only what stays the same.** Two objects match when every attribute whose change makes the provider replace the object is equal (`IDENTITY` in
+  `moves.py`). Profile rules are not moved: a moved rule was replaced, a forgotten one is applied again. A `removed` block
+  [takes no instance key](https://opentofu.org/docs/language/resources/syntax/#removing-resources), so one block covers all instances of a resource.
+- **It collects first and writes at the end,** and it stops rather than guess: a project it cannot read, a rule without its activation, an unknown
+  error of a binding. A gap in the data would be a deletion in the first plan. What the data cannot hold is reported under `Left as is`.
+- **`null` for a team default that a project does not have.** Otherwise the default would change a gate or make a private project public.
+- **GitHub names a team only when it is certain:** by the binding, or by organization and name together. A repository that shares only the name is a
+  candidate for a person to look at: `acme:billing` once got the repository `other/billing` and its team.
+- **It stops when `MISE_ENV` and `--env` differ.** Nothing else ties the connection to the adopt file, and after a clone the token of prod works on test.
+- **It is a Python project of its own,** so that it can be deleted as one folder. The price is a second lock file.

@@ -58,6 +58,6 @@ resource "sonarqube_github_binding" "this" {
 check "name_is_set_at_creation" {
   assert {
     condition     = sonarqube_project.this.name == var.name
-    error_message = "Project ${var.key}: name is \"${var.name}\" in the data but \"${sonarqube_project.this.name}\" in SonarQube, and the apply ignores a later change. Set sonar.projectName in the scanner, so that the next analysis renames the project, or set the data back."
+    error_message = "Project ${var.key}: name is \"${var.name}\" in the data but \"${sonarqube_project.this.name}\" in SonarQube, and the apply ignores a later change. Set sonar.projectName in the scanner, so that the next analysis of the main branch renames the project, or set the data back."
   }
 }

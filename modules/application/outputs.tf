@@ -1,4 +1,4 @@
 output "key" {
-  description = "Application key, known once the application exists."
+  description = "Application key."
   value       = sonarqube_application.this.key
 }

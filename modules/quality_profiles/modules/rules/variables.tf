@@ -3,7 +3,7 @@ variable "activate" {
     severity = optional(string)
     params   = optional(map(string), {})
   }))
-  description = "Rule key => severity and params, where they differ from the rule's default: the rules the profile activates or overrides."
+  description = "Rule key => severity and params, where they differ from the parent's, or from the rule's default when the parent lacks the rule: the rules the profile activates or overrides."
   nullable    = false
 }
 

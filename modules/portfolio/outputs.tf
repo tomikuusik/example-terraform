@@ -1,4 +1,4 @@
 output "key" {
-  description = "Portfolio key, known once the portfolio exists."
+  description = "Portfolio key."
   value       = sonarqube_portfolio.this.key
 }

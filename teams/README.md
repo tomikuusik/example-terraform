@@ -2,7 +2,6 @@
 
 How to fill `platform/` and `teams/` yourself: the platform in HCL, then three projects, each written in another way.
 The [bootstrap](../bootstrap/README.md) fills them from an existing instance. <!-- dev-only -->
-The result of these steps is the branch `onboarding-example`, which also has one project each in `teams/unowned` and `teams/cleanup`. <!-- dev-only -->
 
 ## What works out of the box
 
@@ -11,25 +10,28 @@ The result of these steps is the branch `onboarding-example`, which also has one
 | The platform in HCL, not JSON | Yes | Write the values in `platform/*.tf`; the `.json` loaders go ([step 2](#2-write-the-platform-in-hcl)) |
 | A project as JSON | Yes, the default | A file in the team's `generated/` ([step 4](#4-a-project-as-json)) |
 | A project in HCL | Yes | An entry in the team's `custom.tf` ([step 5](#5-a-project-in-hcl)) |
-| A project that uses the modules directly | Yes | A folder `teams/<team>/<project>/` next to the team's data ([step 6](#6-a-project-that-uses-the-modules-directly)) |
-| That project with its own gate or permission template | Yes | `sonarqube_qualitygate` or `sonarqube_permission_template` in the same folder |
-| That project with its own profiles | Yes | The same folder calls `modules/quality_profiles` too |
-| A project with its own webhooks, links, access or new code definition | Yes | `webhooks`, `links`, `permissions`, `new_code_days` in JSON or HCL ([Project file](../README.md#project-file)) |
-| The same with a loop, a secret or a computed value | Yes | HCL, or resources in the folder of the project |
-| That project with its own settings | No | The provider sets them only inside `sonarqube_project`, and taking one away resets every setting of the project. Exclusions belong in the scanner configuration next to the code |
+| A project as code, in a project folder | Yes | A folder `teams/<team>/<project>/` next to the team's data ([step 6](#6-a-project-in-a-project-folder)) |
+| That project with a gate or permission template of its own | Yes | `sonarqube_qualitygate` or `sonarqube_permission_template` in the same folder |
+| That project with profiles of its own | Yes | The same folder calls `modules/quality_profiles` too |
+| A project with webhooks, links, permissions or a new code definition | Yes | `webhooks`, `links`, `permissions`, `new_code_days` in JSON or HCL ([Project file](../README.md#project-file)) |
+| The same with a loop or a computed value | Yes | HCL, or resources in a project folder |
+| The same with a secret | Yes | Resources in a project folder |
+| A project with settings | No | With one setting in the code, the provider resets every other setting of the project. Exclusions belong in the scanner configuration next to the code |
 
 **Which way to use:**
 
-| | JSON or `custom.tf` | The modules directly |
+| | JSON or `custom.tf` | Project folder |
 |---|---|---|
 | Environments | One entry serves all of them | One folder; each environment that wants it calls it |
 | Checked before the apply | Attributes, duplicate keys, gate and profile names | Duplicate keys, and the types of the module's variables |
 | Team tag `team-<team>` | Added | Write it in `tags` |
-| Own gate, own resources, references between them | No | Yes |
+| Team defaults, gate exceptions, `managed` | Apply | Do not apply |
+| Order to applications and portfolios that list it | After the projects | None: apply the project folder first |
+| A gate or other resources of its own, references between them | No | Yes |
 | Resource address | `module.project["<key>"]` | `module.<team>_<project>.module.project` |
 
 Start with JSON: it cannot hold code, and a team can own its `generated/` folder in
-`CODEOWNERS`. Use `custom.tf` for a loop, a computed value or a comment. Use the modules directly for the few projects
+`CODEOWNERS`. Use `custom.tf` for a loop, a computed value or a comment. Use a project folder for the few projects
 that need more than the attributes of a [project file](../README.md#project-file). A change from JSON to `custom.tf`
 or back shows no change in the plan.
 
@@ -180,7 +182,7 @@ locals {
 }
 ```
 
-### 6. A project that uses the modules directly
+### 6. A project in a project folder
 
 The project gets a folder next to the team's `data/`. It is code, so it can hold more than values:
 
@@ -192,10 +194,6 @@ cp modules/project/terraform.tf teams/payments/checkout/
 `checkout/main.tf`:
 
 ```hcl
-locals {
-  key = "payments:checkout"
-}
-
 resource "sonarqube_qualitygate" "checkout" {
   name = "Checkout"
 
@@ -215,7 +213,7 @@ resource "sonarqube_qualitygate" "checkout" {
 module "project" {
   source = "../../../modules/project"
 
-  key      = local.key
+  key      = "payments:checkout"
   name     = "Checkout"
   tags     = ["module", "team-payments"]
   gate     = sonarqube_qualitygate.checkout.name
@@ -225,7 +223,7 @@ module "project" {
 resource "sonarqube_permissions" "users" {
   project_key = module.project.key
   group_name  = "sonar-users"
-  permissions = ["issueadmin"]
+  permissions = ["codeviewer", "issueadmin", "user"] # all that the group has: what is missing here is taken away
 }
 
 resource "sonarqube_project_links" "docs" {
@@ -241,17 +239,16 @@ resource "sonarqube_webhook" "ci" {
 }
 ```
 
-`checkout/outputs.tf`. The value is the local, not `module.project.key`, so that a plan knows it before the project
-exists:
+`checkout/outputs.tf`:
 
 ```hcl
 output "key" {
-  description = "Project key, known before the project exists."
-  value       = local.key
+  description = "Project key."
+  value       = module.project.key
 }
 ```
 
-Each environment that wants the project calls the folder in its `teams.tf`, and lists the key:
+Each environment that wants the project calls the folder in `environments/<env>/teams.tf`, and lists the key:
 
 ```hcl
 locals {
@@ -265,8 +262,9 @@ module "payments_checkout" {
 }
 ```
 
-- `depends_on` names every module that builds a gate or profile the project uses: a name alone gives OpenTofu no
-  order. Here the profile `Team Java` comes from the platform data.
+- `depends_on` names the modules that build what the project uses by name: `module.quality_profiles` for a profile,
+  `module.platform` for a gate, a permission template or a GitHub integration. A name alone gives OpenTofu no order. Here the
+  profile `Team Java` comes from the platform data.
 - `team_projects` is what the duplicate check reads: a key that is in the data too fails the plan.
   `scripts/test` fails when a call is not listed. <!-- dev-only -->
 - **Create a project only through `modules/project`**, also in a module that a team brings. A `sonarqube_project` of your own
@@ -276,7 +274,7 @@ module "payments_checkout" {
   the example of the provider has it: it makes the gate the default of every project.
 - A profile of its own goes in a call of `modules/quality_profiles`. Give it a built-in parent: when the parent is in
   `platform/`, a change of the parent's rules does not apply the child's rules again
-  ([Why profile rules are applied by depth](../README.md#why-profile-rules-are-applied-by-depth)).
+  ([Rules by inheritance depth](../DESIGN.md#rules-by-inheritance-depth)).
 - For a value that differs per environment, give the folder a `variables.tf` and set the variable in the call.
 
 **A project that the team's data holds already** moves without a loss. Delete it from the data and add this block to
@@ -313,7 +311,7 @@ scripts/apply test
 ```
 
 Run `scripts/test` too. <!-- dev-only -->
-The steps above add 26 resources:
+The steps above add 26 resources, and on Enterprise edition 3 team portfolios more:
 
 | Part | To add |
 |---|---|
@@ -322,7 +320,8 @@ The steps above add 26 resources:
 | 3 projects, each with its gate and its profile | 9 |
 | 1 permission grant, 1 link, 1 webhook | 3 |
 
-A second plan shows `No changes`.
+A second plan shows `No changes`, or takes permissions away from `sonar-users` that your permission template gives and the
+example does not list.
 
 ### 8. Take over what the instance already has
 
@@ -333,15 +332,15 @@ Without the entry, the apply fails or creates a duplicate.
 
 ## Limits
 
-- **The bootstrap writes JSON only.** After step 2, nothing reads what its `platform` and `all` commands write to <!-- dev-only -->
-  `platform/generated/`. Use them with `--adopt-only`. <!-- dev-only -->
+- **The bootstrap writes JSON only.** After step 2, nothing reads what it writes to `platform/generated/`. Give it <!-- dev-only -->
+  `--adopt-only`, and do not run `settings`: it has nothing to adopt. <!-- dev-only -->
 - **`custom.tf` wins over a file** of the same team with the same key, without a message. When you move a project
   from JSON to HCL, delete the file.
 - **A project folder separates no access.** It is in the same state and is applied with the same admin token as the
   rest. A `CODEOWNERS` line can say who reviews it. A team that needs its own token needs its own root module and state.
-- **A misspelled attribute** fails the plan, in JSON as in HCL, of a project and of the platform data. In a call of
-  `modules/` in a project folder, OpenTofu only warns: `Object attribute is ignored`.
+- **A misspelled attribute** fails the plan, in JSON as in HCL, of a project and of the platform data. In a project folder, a
+  misspelled argument of a module is an error too, but an attribute inside `quality_profiles` of `modules/quality_profiles` gives only
+  the warning `Object attribute is ignored`.
 - **A new private project needs a permission template that lets the token's user in.** Else the apply fails with
   `Insufficient privileges` ([Fix a plan that fails](../README.md#fix-a-plan-that-fails-after-a-change-in-the-ui)).
   SonarQube prefers a template whose key pattern matches over the default one.
-  The instance used for the branch `onboarding-example` has such a template (`.*`), so the projects there are `public`. <!-- dev-only -->

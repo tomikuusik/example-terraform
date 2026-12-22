@@ -11,7 +11,7 @@ import pytest
 
 from tests.test_layout import REPO, broken_links, tracked
 
-KEPT = {".gitattributes", ".github", ".gitignore", ".mise.local.toml.example", ".tflint.hcl", "CODEOWNERS", "Dockerfile", "README.md", "environments", "mise.toml", "modules",
+KEPT = {".gitattributes", ".github", ".gitignore", ".mise.local.toml.example", ".tflint.hcl", "CODEOWNERS", "DESIGN.md", "Dockerfile", "README.md", "environments", "mise.toml", "modules",
         "platform", "scripts", "teams"}
 FORBIDDEN = re.compile(
     r"bootstrap|testbed|backlog|backstage|iac-live|onboarding-example|\b(SQ|WS)-\d|~/ws|AGENTS|CLAUDE|catalog-info|mkdocs"

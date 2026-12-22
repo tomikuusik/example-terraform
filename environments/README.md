@@ -1,12 +1,13 @@
 # environments/
 
-Each folder `environments/<env>` is one root module with one state. It manages everything of one SonarQube
-instance: quality gates, permission templates, global settings, the default new code definition and GitHub
-integrations (`module.platform`), quality profiles with their editors and rules (`module.quality_profiles`),
-projects with their gate, profiles and binding (`module.project`), applications and portfolios.
+Each folder `environments/<env>` is one root module with one state, for one SonarQube instance. It manages the quality gates, permission
+templates, global settings, default new code definition and GitHub integrations (`module.platform`), the quality profiles with their
+editors and rules (`module.quality_profiles`), the projects with all that a [project file](../README.md#project-file) holds
+(`module.project`), the applications and the portfolios.
 
-Only `test` exists today. Every environment loads the same `platform/` and `teams/`, so two environments differ only in what their
-root module says: the URL, the backend, the teams it manages, the setting overrides, the integrations and the secrets.
+Only `test` exists. Every environment loads the same `platform/` and `teams/`. Its own are the URL, the backend, the adopt file, the
+values in `locals.tf` (the teams it manages, setting overrides, integrations, portfolios), the project folders in `teams.tf`, and the
+secrets, which are environment variables.
 
 | You want to | Read |
 |---|---|
@@ -19,7 +20,7 @@ root module says: the URL, the backend, the teams it manages, the setting overri
 
 ## Plan and apply
 
-After a merge, CI does this in every environment at the same time ([CI](../README.md#ci)). By hand, run it from the
+After a merge, CI does this for every environment of its matrix, in parallel ([CI](../README.md#ci)). By hand, run it from the
 `main` branch, test before prod. `SONAR_TOKEN` is the admin token of that environment's instance;
 the URL is `sonar_host` in the root module's `variables.tf`. Once there is more than one environment, put
 `MISE_ENV=<env> mise exec --` before every command
@@ -30,20 +31,21 @@ scripts/plan test
 scripts/apply test
 ```
 
-- `scripts/apply` applies exactly the plan that `scripts/plan` saved. Both take options of `tofu`
-  ([Scripts](../README.md#scripts)).
-- Read the plan before you apply it. `to destroy` is expected in three cases only: a gate, template, setting,
-  editor grant, webhook or link that left the data; profile rules that are applied again
-  ([Change the rules of a quality profile](../README.md#change-the-rules-of-a-quality-profile)); and the webhooks and links
-  of a project whose key changes. The first plan must show `0 to destroy`.
+- `scripts/apply` applies exactly the plan that `scripts/plan` saved. OpenTofu refuses it with `Saved plan is stale` when the state
+  changed since: plan again. Both scripts take options of `tofu` ([Scripts](../README.md#scripts)).
+- Read the plan before you apply it. `to destroy` is expected when
+  - something left the data that is not forgotten ([What leaving the data means](../README.md#what-leaving-the-data-means));
+  - profile rules are applied again ([Change the rules of a quality profile](../README.md#change-the-rules-of-a-quality-profile));
+  - something changed that the provider can only replace: the URL of a link, a GitHub integration
+    ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the webhooks and links of a project whose key changes.
+
+  The first plan must show `0 to destroy`.
 - `to forget` is not a deletion: a project, application, portfolio or quality profile that left the data leaves the state and stays in
   SonarQube ([What leaving the data means](../README.md#what-leaving-the-data-means)).
 - The first plan imports what the adopt file lists, and applies settings, grants, rules, associations and bindings
   again with the values the data holds.
   An example: [what the first plan shows](../bootstrap/README.md#what-the-first-plan-shows). <!-- dev-only -->
 - Plan from time to time also without a change: the plan shows what someone changed in the UI.
-- One apply puts a new gate or profile in place before the project that uses it. To retire a gate, give its
-  projects another gate and apply, then delete the gate and apply.
 
 ## Initialise prod
 
@@ -62,7 +64,7 @@ root module and its own list of what to import. It gets no data of its own.
 
    | File | Change |
    |---|---|
-   | `backend.tf` | The workspace name: `sonarqube-prod`. Two environments never share a state. |
+   | `backend.tf` | The name of the remote workspace: `sonarqube-prod`. Two environments never share a state. |
    | `variables.tf` | The default of `sonar_host`: the URL of the production instance. |
    | `locals.tf` | `managed`: the teams prod starts with, `[]` for the platform only ([Bring teams to prod one at a time](#bring-teams-to-prod-one-at-a-time)). The values of prod: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the setting overrides, and `portfolios` when prod's edition differs from test's ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
    | `teams.tf` | The project folders `teams/<team>/<project>/` that prod gets: one module call and one key each. |
@@ -87,8 +89,8 @@ root module and its own list of what to import. It gets no data of its own.
    - After test: leave the list as it is. A merge then applies to test only. When test is right, start the workflow by
      hand on `main` for `prod`, with *Apply*. A pull request then shows the plan of test only.
 
-   Run `scripts/check`, then commit both. Keep `imports.tf`, `main.tf`, `outputs.tf`, `providers.tf` and `terraform.tf` the
-   same in every environment, and give each its own instance and its own backend. The import blocks stay: an import of an object that is in the state already does nothing.
+   Run `scripts/check`, then commit both. Keep `imports.tf`, `main.tf`, `outputs.tf`, `providers.tf`, `terraform.tf`
+   and `.terraform.lock.hcl` the same in every environment, and give each its own instance and its own backend. The import blocks stay: an import of an object that is in the state already does nothing.
    `scripts/test` checks both rules. <!-- dev-only -->
 
 If prod has objects that test lacks and you want them managed, add them to `platform/` or to a team folder, and to
@@ -110,17 +112,20 @@ locals {
 }
 ```
 
-`null` means every team, `[]` none. The platform is always managed. To bring a team to prod:
+`null` means every team, `[]` none; a name that is not a team fails the plan. The platform is always managed. `managed` covers the
+projects in `teams/<team>/data/`: a project folder is managed in every environment whose `teams.tf` calls it. To bring a team to prod:
 
 1. Get its projects right in test, with `managed = null` there or the team in the list.
 2. Add the team to `managed` in `environments/prod/locals.tf`. The plan of prod imports its projects, adds the tag
-   `team-<team>` to them and creates the team's portfolio. A project that is on the instance but not in the adopt list must be added there first
-   ([Propagate projects into prod](#propagate-projects-into-prod)).
+   `team-<team>` to them and creates the team's portfolio. A project that is on the instance but not in the adopt file must be added there first
+   ([Propagate projects into prod](#propagate-projects-into-prod)). Call the team's project folders in `environments/prod/teams.tf`.
 3. When every team is in, write `managed = null`, so that a new team reaches prod without this step.
 
 An application or a portfolio that lists a project of another team waits until that team is managed too. This holds for
-later changes as well: when a listed project moves to a team that prod does not manage, prod forgets the application. What
-an environment stops managing stays in SonarQube, and must be in the adopt file before it is managed again.
+later changes as well: when a listed project moves to a team that prod does not manage, prod forgets the application or portfolio.
+
+What an environment stops managing stays in SonarQube, except the webhooks and links of its projects: they are deleted. Before the
+environment manages it again, its key must be in the adopt file.
 
 ## Propagate projects into prod
 
@@ -132,7 +137,7 @@ happens in prod depends on whether prod has the project already:
 | A new project, added as a file | Merge the pull request. | `module.project["<key>"]` created |
 | A project in the data that prod has too | Nothing more: its key is in prod's `adopt.auto.tfvars.json` from [Initialise prod](#initialise-prod). | The project imported |
 | A project that someone created in prod's UI later | Add its project file, and its key to `projects` in prod's `adopt.auto.tfvars.json`. Commit both. Test creates the project. | The project imported |
-| A project in the data that prod got after its adopt list was written | Add the key to `projects` in prod's `adopt.auto.tfvars.json`. Commit the adopt file. | The project imported |
+| A project in the data that prod got after its adopt file was written | Add the key to `projects` in prod's `adopt.auto.tfvars.json`. Commit the adopt file. | The project imported |
 
 <!-- dev-only:start -->
 The bootstrap does the last two: `MISE_ENV=prod mise run bootstrap -- projects <key> --env prod --team <team>` writes the
@@ -141,9 +146,7 @@ project file and adds the key; with `--adopt-only` it adds the key only.
 <!-- dev-only:end -->
 A project that no file describes stays in SonarQube untouched, in every environment.
 
-When a create fails with `Could not create Project with key: "<key>". A similar key already exists`, the project
-exists on that instance and its key is missing from that environment's adopt list: add it as in the last row of
-the table.
+When a plan or apply fails: [Fix a plan that fails after a change in the UI](../README.md#fix-a-plan-that-fails-after-a-change-in-the-ui).
 
 ## Refresh test from prod
 
@@ -151,7 +154,8 @@ A database clone replaces what the test instance holds, but not the test state. 
 (quality profiles, permission templates) then no longer match the state. Copy the state from prod as well:
 
 1. Restore the prod database into test and start SonarQube. Keep test closed to users and scanners.
-2. Copy the state from prod to test, after a backup. Never copy in the other direction.
+2. Copy the state from prod to test, after a backup. Never copy in the other direction. Both root modules must be initialised on this
+   machine: run `scripts/plan` for each first.
 
    ```bash
    MISE_ENV=test mise exec -- tofu -chdir=environments/test state pull > ~/test-before.tfstate
@@ -159,9 +163,9 @@ A database clone replaces what the test instance holds, but not the test state. 
      MISE_ENV=test mise exec -- tofu -chdir=environments/test state push -force -
    ```
 
-3. Plan and apply test. The only changes are the values that test states: its settings, and the details and
-   secrets of its GitHub apps. A plan that destroys an integration means that test does not declare a key that
-   prod has: add it, do not apply.
+3. Plan and apply test, twice. The first plan changes the values that test states: its settings, and its GitHub integrations, each of
+   them replaced (`1 to add, 1 to destroy`). The second creates the bindings that SonarQube deleted with them. An integration that is
+   only destroyed, not replaced, is a key that prod has and test does not declare: add it, do not apply.
 4. Delete `~/test-before.tfstate`: it holds secrets.
 5. Apply the test licence again if the edition needs it, then reopen test.
 
@@ -171,15 +175,16 @@ Rules for the refresh:
 - The copied state holds prod's secrets, and prod's user tokens work on test after the clone. Protect the test
   state and the test instance to the prod standard.
 - Before prod has a state, there is nothing to copy. After a clone, the quality profiles and permission
-  templates of the test state hold IDs that are gone. Make OpenTofu forget them, with the rules and editor
+  templates of the test state hold IDs that are gone. Save the state, make OpenTofu forget them, with the rules and editor
   grants of the profiles, and import them again:
 
   ```bash
+  MISE_ENV=test mise exec -- tofu -chdir=environments/test state pull > ~/test-before.tfstate
   MISE_ENV=test mise exec -- tofu -chdir=environments/test state rm \
     module.platform.sonarqube_permission_template.this module.quality_profiles
   ```
 
-  `state rm` leaves the state from before in `environments/test/*.backup`, with its secrets: delete it when test is right.
+  Delete `~/test-before.tfstate` when test is right: it holds secrets.
 
   Put their new IDs and keys in the adopt file of test ([Adopt files](../README.md#adopt-files)).
   The bootstrap does that: `MISE_ENV=test mise run bootstrap -- all --env test --adopt-only`. <!-- dev-only -->
@@ -193,8 +198,8 @@ Shared values live in `platform/`. A root module states only what differs, in it
 ```hcl
 locals {
   settings = merge(module.platform_data.settings, {
-    "sonar.core.serverBaseURL"         = { value = var.sonar_host }
-    "sonar.forceAuthentication"        = { value = "false" }
+    "sonar.core.serverBaseURL"                        = { value = var.sonar_host }
+    "sonar.forceAuthentication"                       = { value = "false" }
     "sonar.dbcleaner.weeksBeforeDeletingAllSnapshots" = null
   })
 }
@@ -204,3 +209,7 @@ A value replaces the shared one. `null` means that this environment does not man
 apply managed it here, the next apply resets it to the default of SonarQube. `sonar.core.serverBaseURL` is set
 from `sonar_host`: override it here when the public URL differs from the URL that OpenTofu calls. A temporary
 experiment is not an override: change the shared data on a branch and apply that branch to test only.
+
+Quality gates, quality profiles and permission templates work the same way: `merge` replaces the whole gate, profile or template. A
+gate or profile that only one environment adds cannot be named in a project file, because `teams/` checks the names against
+`platform/`. The default new code definition and the list of secured settings are the same in every environment.

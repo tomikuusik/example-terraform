@@ -14,8 +14,8 @@ resource "sonarqube_qualityprofile_activate_rule" "this" {
   params   = length(each.value.params) == 0 ? null : join(";", [for name, value in each.value.params : "${name}=${value}"])
 
   lifecycle {
-    # SonarQube copies a rule change of a parent profile to its children, and the provider does not read that
-    # back. So every rule of this profile is applied again after a change in a profile it inherits from.
+    # SonarQube copies a rule change of a parent to its children, and no plan shows what that did to an activated rule.
+    # So every rule of this profile is applied again after a change in a profile it inherits from.
     replace_triggered_by = [terraform_data.ancestors]
   }
 }

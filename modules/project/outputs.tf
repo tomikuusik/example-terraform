@@ -1,4 +1,4 @@
 output "key" {
-  description = "Project key, known once the project exists."
+  description = "Project key."
   value       = sonarqube_project.this.project
 }
