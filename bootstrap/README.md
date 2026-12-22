@@ -103,8 +103,13 @@ it is new, and adds the key to `environments/test/adopt.auto.tfvars.json`. A pro
 holds already is rewritten where it is; `--team` is then not needed. The gate and profiles it names must be in
 `platform/`: run `platform` first on an empty repository.
 
-For many projects, loop over a list of keys
-([Propagate projects into prod](../environments/README.md#propagate-projects-into-prod)).
+To onboard an instance team by team and not all at once, loop over a list of keys:
+
+```bash
+while read -r key; do
+  MISE_ENV=test mise run bootstrap -- project "$key" --env test --team payments
+done < payments-keys.txt
+```
 
 ### Refresh the platform data
 

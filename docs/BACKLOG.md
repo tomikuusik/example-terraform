@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-197](#sq-197-export-folder-a-clean-copy-of-this-repository-for-use-outside-ws) | `./export <folder>`: a clean copy of this repository for use outside `~/ws` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -66,22 +65,6 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Done when** | A rule in `deactivate` that the managed parent does not activate is refused with a `tofu test` run in `modules/quality_profiles/tests/`, or `README.md` states why that cannot be checked for a built-in parent. |
 | **Created** | 2026-12-22 |
 | **Type** | bug |
-
-### SQ-197 `./export <folder>`: a clean copy of this repository for use outside `~/ws`
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
-|---|---|
-| **What** | A copy of this repository carries files that only make sense in `~/ws` (`AGENTS.md`, `docs/`, `catalog-info.yaml`, `mkdocs.yml`), the bootstrap and every test, and the READMEs refer to them. |
-| **Why** | Owner, 2026-12-22: the setup must be usable elsewhere, clean and lean. |
-| **Notes** | Owner approved the plan on 2026-12-22: `git archive` with `export-ignore`, and lines marked `dev-only` that the script deletes. The script is in the project root, never reaches the copy, and the copy keeps a small `bin/check`. Rejected: a list of `rm` commands, a separate clean branch, a second set of READMEs. |
-| **Done when** | `tests/test_export.py` exports to a temporary folder and fails on an unexpected file, a forbidden word, a broken link, a marker, or a failing `bin/check` in the copy; `bin/check` and `bin/test` pass. |
-| **Created** | 2026-12-22 |
-| **Type** | feature |
-
-#### Approach
-1. The bootstrap and test wording of the READMEs moves to `bootstrap/README.md` or gets a marker; the steps that need the bootstrap get a way by hand.
-2. `.gitattributes`, the markers, `export`, then the test.
-3. Merge into `onboarding-example`.
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 

@@ -1,11 +1,13 @@
 [tools]
 opentofu = "1.13.9"
-python = "3.14"
-uv = "0.13.8"
-jq = "1.8.2"
-shellcheck = "0.11.0"
+python = "3.14" # dev-only
+uv = "0.13.8" # dev-only
+jq = "1.8.2" # dev-only
+shellcheck = "0.11.0" # dev-only
 tflint = "0.66.0"
 
+# dev-only:start
 [tasks.bootstrap]
 description = "Read an existing SonarQube (GET only) and write the data files: mise run bootstrap -- platform|project KEY|all --env ENV [--team TEAM] [--adopt-only]"
 run = "uv run sonar-iac-bootstrap"
+# dev-only:end

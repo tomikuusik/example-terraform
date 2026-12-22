@@ -33,19 +33,19 @@ tofu -chdir=environments/test apply plan.tfplan
 - Read the plan before you apply it. `to destroy` is expected in two cases only: a gate, template, setting,
   editor grant, application or portfolio that left the data, and profile rules that are applied again
   ([Change the rules of a quality profile](../README.md#change-the-rules-of-a-quality-profile)). The first plan
-  after a bootstrap must show `0 to destroy`.
+  must show `0 to destroy`.
 - `to forget` is not a deletion: a project or a quality profile that left the data leaves the state and stays in
   SonarQube ([What leaving the data means](../README.md#what-leaving-the-data-means)).
-- After a bootstrap, the first plan imports what the instance has and applies settings, grants, rules,
-  associations and bindings again with the values the data holds
-  ([what the first plan shows](../bootstrap/README.md#what-the-first-plan-shows)).
+- The first plan imports what the adopt file lists, and applies settings, grants, rules, associations and bindings
+  again with the values the data holds.
+  An example: [what the first plan shows](../bootstrap/README.md#what-the-first-plan-shows). <!-- dev-only -->
 - Plan from time to time also without a change: the plan shows what someone changed in the UI.
 - One apply puts a new gate or profile in place before the project that uses it. To retire a gate, give its
   projects another gate and apply, then delete the gate and apply.
 
 ## Initialise prod
 
-Test is a clone of prod, so the data that the bootstrap wrote from test describes prod too. Prod gets its own
+Test is a clone of prod, so the data that describes test describes prod too. Prod gets its own
 root module and its own list of what to import. It gets no data of its own.
 
 1. Copy the tracked files of the test environment. A plain `cp -R` would also copy `.terraform/`, override
@@ -53,7 +53,7 @@ root module and its own list of what to import. It gets no data of its own.
 
    ```bash
    mkdir environments/prod
-   git archive HEAD environments/test | tar -x --strip-components=2 -C environments/prod
+   git ls-files -z environments/test | tar -c --null -T - | tar -x --strip-components=2 -C environments/prod
    ```
 
 2. In `environments/prod`, edit:
@@ -64,31 +64,35 @@ root module and its own list of what to import. It gets no data of its own.
    | `variables.tf` | The default of `sonar_host`: the URL of the production instance. |
    | `main.tf` | The values of prod in `locals`: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the setting overrides, and `portfolios` when prod's edition differs from test's ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
    | `teams.tf` | The project folders `teams/<team>/<project>/` that prod gets: one module call and one key each. |
-   | `adopt.auto.tfvars.json` | Nothing. Step 4 rewrites it. |
+   | `adopt.auto.tfvars.json` | Nothing. Step 4 fills it. |
 
-3. Create `.mise.prod.local.toml` with `SONAR_HOST`, `SONAR_TOKEN` and the secrets of prod, and move test's into
+3. Create `.mise.prod.local.toml` with `SONAR_TOKEN` and the secrets of prod, and move test's into
    `.mise.test.local.toml` ([Environment variables](../README.md#environment-variables)). From now on every
    command names its environment with `MISE_ENV`.
+   The bootstrap needs `SONAR_HOST` there too. <!-- dev-only -->
 
-4. List what exists on the production instance. `--adopt-only` writes `environments/prod/adopt.auto.tfvars.json`
-   and no data file. The bootstrap sends GET requests only.
-
-   ```bash
-   MISE_ENV=prod mise run bootstrap -- all --env prod --adopt-only
-   ```
+4. List what exists on the production instance in `environments/prod/adopt.auto.tfvars.json`
+   ([Adopt files](../README.md#adopt-files)). An object that the data and prod have and the list lacks makes the
+   apply fail, or creates a duplicate.
+   The bootstrap writes the whole list, with GET requests only: `MISE_ENV=prod mise run bootstrap -- all --env prod --adopt-only`. <!-- dev-only -->
 
 5. Plan and apply as in [Plan and apply](#plan-and-apply), with `prod` in the path and
    `MISE_ENV=prod mise exec --` before each `tofu`. What the data holds and prod has is imported. What the data
    holds and prod lacks is created. What only prod has is left as it is: the plan does not show it.
 
-6. Run `bin/check` and `bin/test`, then commit `environments/prod`. `tests/test_environments.py` keeps
-   `imports.tf`, `providers.tf` and `terraform.tf` of the environments the same, and checks that each
-   environment names its own instance and its own backend. The import blocks stay: an import of an object that
-   is in the state already does nothing.
+6. Run `bin/check`, then commit `environments/prod`. Keep `imports.tf`, `outputs.tf`, `providers.tf` and
+   `terraform.tf` the same in every environment, and give each its own instance and its own backend. The import
+   blocks stay: an import of an object that is in the state already does nothing.
+   `bin/test` checks both rules. <!-- dev-only -->
 
-If prod has objects that test lacks and you want them managed, bootstrap the data from prod instead: run step 4
-without `--adopt-only` (add `--team <team>` for projects that no team folder holds). That rewrites the shared
-data from prod. Then run `MISE_ENV=test mise run bootstrap -- all --env test --adopt-only`.
+If prod has objects that test lacks and you want them managed, add them to `platform/` or to a team folder, and to
+prod's adopt file. The next apply of test creates them there.
+<!-- dev-only:start -->
+
+The bootstrap can write the data from prod instead: run it as in step 4 without `--adopt-only` (add `--team <team>` for
+projects that no team folder holds). That rewrites the shared data. Then run
+`MISE_ENV=test mise run bootstrap -- all --env test --adopt-only`.
+<!-- dev-only:end -->
 
 ## Propagate projects into prod
 
@@ -98,18 +102,15 @@ happens in prod depends on whether prod has the project already:
 | Case | Do this | The prod plan shows |
 |---|---|---|
 | A new project, added as a file | Merge the pull request. Apply test, then prod. | `module.project["<key>"]` created |
-| A project that the bootstrap wrote from test and prod has too | Nothing more: its key is in prod's `adopt.auto.tfvars.json` from [Initialise prod](#initialise-prod). | The project imported |
-| A project that someone created in prod's UI later | `MISE_ENV=prod mise run bootstrap -- project <key> --env prod --team <team>`. It writes the project file and adds the key to prod's adopt list. Commit both. Apply test (it creates the project there), then prod. | The project imported |
-| A project in the data that prod got after its adopt list was written | `MISE_ENV=prod mise run bootstrap -- project <key> --env prod --adopt-only`, or add the key to `projects` in prod's `adopt.auto.tfvars.json` by hand. Commit the adopt file. | The project imported |
+| A project in the data that prod has too | Nothing more: its key is in prod's `adopt.auto.tfvars.json` from [Initialise prod](#initialise-prod). | The project imported |
+| A project that someone created in prod's UI later | Add its project file, and its key to `projects` in prod's `adopt.auto.tfvars.json`. Commit both. Apply test (it creates the project there), then prod. | The project imported |
+| A project in the data that prod got after its adopt list was written | Add the key to `projects` in prod's `adopt.auto.tfvars.json`. Commit the adopt file. | The project imported |
 
-To onboard an instance team by team and not all at once, bootstrap one project at a time into its team folder:
+<!-- dev-only:start -->
+The bootstrap does the last two: `MISE_ENV=prod mise run bootstrap -- project <key> --env prod --team <team>` writes the
+project file and adds the key; with `--adopt-only` it adds the key only.
 
-```bash
-while read -r key; do
-  MISE_ENV=test mise run bootstrap -- project "$key" --env test --team payments
-done < payments-keys.txt
-```
-
+<!-- dev-only:end -->
 A project that no file describes stays in SonarQube untouched, in every environment.
 
 When a create fails with `Could not create Project with key: "<key>". A similar key already exists`, the project
@@ -147,9 +148,10 @@ Rules for the refresh:
   ```bash
   MISE_ENV=test mise exec -- tofu -chdir=environments/test state rm \
     module.platform.sonarqube_permission_template.this module.quality_profiles
-  MISE_ENV=test mise run bootstrap -- all --env test --adopt-only
   ```
 
+  Put their new IDs and keys in the adopt file of test ([Adopt files](../README.md#adopt-files)).
+  The bootstrap does that: `MISE_ENV=test mise run bootstrap -- all --env test --adopt-only`. <!-- dev-only -->
   Then plan and apply test. The plan imports every permission template and profile and applies the rules and
   editor grants of the profiles again.
 

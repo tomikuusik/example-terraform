@@ -19,6 +19,7 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
+# dev-only:start
 modules/*/.terraform.lock.hcl
 teams/*/*/.terraform.lock.hcl
 
@@ -28,6 +29,7 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 .pytest_cache/
+# dev-only:end
 
 .idea/
 .vscode/

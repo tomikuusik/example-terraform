@@ -7,7 +7,7 @@ variable "adopt" {
     applications         = optional(set(string), [])
     portfolios           = optional(set(string), [])
   })
-  description = "What exists on this instance and is imported when the data holds it: gate names, template name => template ID, <language>/<name> => profile key, and project, application and portfolio keys. Written by the bootstrap (adopt.auto.tfvars.json)."
+  description = "What exists on this instance and is imported when the data holds it: gate names, template name => template ID, <language>/<name> => profile key, and project, application and portfolio keys. Set in adopt.auto.tfvars.json."
   default     = {}
   nullable    = false
 }
