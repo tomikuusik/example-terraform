@@ -43,7 +43,7 @@ class Sonar:
         self.session.auth = (token, "")
 
     @classmethod
-    def from_env(cls) -> "Sonar":
+    def from_env(cls) -> Sonar:
         host, token = os.environ.get("SONAR_HOST", ""), os.environ.get("SONAR_TOKEN", "")
         if not host or not token:
             raise SystemExit("SONAR_HOST and SONAR_TOKEN must be set: see .mise.local.toml.example and run through mise")

@@ -3,7 +3,7 @@ source "$(dirname "$0")/functions.sh"
 shopt -s nullglob
 
 CHECKS=(
-  "ruff:unused names, import order" # dev-only
+  "ruff:likely bugs, old syntax, unused names, import order" # dev-only
   "mypy:every function typed" # dev-only
   "shellcheck:scripts/, .github/scripts/, bootstrap/*.sh, export" # dev-only
   "tflint:every folder of .tf files, the rules of .tflint.hcl"

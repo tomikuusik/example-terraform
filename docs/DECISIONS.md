@@ -2,6 +2,15 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-23: the bootstrap is a project of its own, and four items closed (SQ-115, SQ-118, owner)
+
+| Decision | Why |
+|---|---|
+| `bootstrap/` has its own `pyproject.toml`, `uv.lock` and `.python-version`. | To delete it is to delete the folder, its task and what the docs say about it. The price is a second lock file. Rejected: a uv workspace, whose one lock file and test paths name the bootstrap. |
+| ruff also selects `B`, `E` and `UP`, without `E501`. | 35 lines are longer than 160, mostly tables of test cases. |
+| Owner, closed without a change: SQ-53 (a new profile that inherits from a new one), SQ-192 (a rule taken out of `deactivate`). | `README.md` names both, with what to do. |
+| Owner, closed without a change: SQ-163 (an offline test of the `import` blocks), SQ-151 (automatic updates of the pinned versions). | A test of that size for blocks that rarely change. The versions are updated by hand. |
+
 ## 2026-12-22: a review against the reference of OpenTofu and the provider (SQ-218, owner)
 
 Three agents compared the code with the documentation; each proposal below was tried before the owner chose.

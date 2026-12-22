@@ -33,4 +33,5 @@ pythonpath = ["."]
 line-length = 160
 
 [tool.ruff.lint]
-select = ["F", "I"]
+select = ["B", "E", "F", "I", "UP"]
+ignore = ["E501"] # long lines: a table of test cases or a message reads better on one
