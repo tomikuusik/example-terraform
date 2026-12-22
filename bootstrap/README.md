@@ -31,15 +31,14 @@ OpenTofu manages what the data describes and has changed nothing that the data m
 ### 1. Export the instance
 
 ```bash
-mise run bootstrap -- all --env test --team unassigned
+mise run bootstrap -- all --env test --team unowned
 ```
 
-Every project goes into the team folder `unassigned`, because the instance does not say which team owns a
+Every project goes into the team folder `unowned`, because the instance does not say which team owns a
 project. On an instance with 2,245 projects this takes about 20 seconds. The command ends with a summary:
 
 ```
 Wrote 1 adopt file, 0 applications, 6 permission templates, 0 portfolios, 2245 projects, 124 quality gates, 66 quality profiles, 5 settings
-New team folders: unassigned
 Left as is
   gate with / in its name: 60  e.g. ACME_batch-1525: Gate 55/C; ...
 ```
@@ -79,7 +78,7 @@ under 4 minutes:
   the new code definition, the default template, template grants, profile rules and editors, gate and profile
   associations, bindings. Each is written with the value the instance has already. For the profile rules this
   was checked: an export after the apply was identical to the one before it.
-- **Changed:** every project gets the tag `team-unassigned`. Nothing else may change.
+- **Changed:** every project gets the tag `team-unowned`. Nothing else may change.
 - **Not measured:** bindings. That instance has no GitHub integration, so a binding was never applied again.
 - **Destroyed:** always 0. Stop if it is not.
 
@@ -88,7 +87,8 @@ A second plan after the apply shows `No changes`.
 ### 4. Sort the projects into teams
 
 Create the team folders ([Add a team folder](../README.md#add-a-team-folder)) and move each project file with
-`git mv`. A move changes only the project's `team-<team>` tag.
+`git mv`. A move changes only the project's `team-<team>` tag. A project that can go moves to `teams/cleanup`
+([Sort out unowned and cleanup projects](../README.md#sort-out-unowned-and-cleanup-projects)).
 
 ## How-to guides
 

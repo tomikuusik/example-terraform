@@ -10,6 +10,7 @@ Decisions agents made without asking, and owner decisions marked "owner", newest
 | Owner: `teams/<team>/<project>/` may hold resources of its project. Root modules still have none. | Permissions, links and webhooks need no extra module for one user. |
 | `data/projects` stays as the place that gathers and checks the team data. | Addresses and checks stay the same; only the `source` of each team changes. |
 | Each root module calls the project folders in `teams.tf` and lists their keys in `team_projects`; a precondition in `outputs.tf` refuses a key that the data has too. | OpenTofu cannot find modules by itself, and an explicit call lets test have a project before prod. |
+| Projects without an owner are in `teams/unowned`, projects to delete in `teams/cleanup` (SQ-195, owner asked for both). They are ordinary team folders without the `_` of the older layout. | `data/projects` skips a name with `_`. The team tag and portfolio list them in SonarQube without new code. |
 | Not done: Terragrunt, a state per team. | One state per environment stands; a project folder can become a root module of its own when a team needs its own token. |
 
 ## 2026-12-22: onboarding by hand (SQ-191, SQ-193)

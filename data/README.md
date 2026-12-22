@@ -2,7 +2,7 @@
 
 How to fill `data/` and `teams/` yourself, without the [bootstrap](../bootstrap/README.md): the platform in HCL, then three
 projects, each written in another way. The steps were run on an instance. The result is the branch
-`onboarding-example`.
+`onboarding-example`, which also has one project each in `teams/unowned` and `teams/cleanup`.
 
 ## What works out of the box
 
@@ -131,7 +131,7 @@ You can do this for one file and keep the others as JSON. `is_default = true` on
 cp -R teams/_template teams/payments
 ```
 
-Register it in `data/projects/teams.tf`:
+Register it in `data/projects/teams.tf`, next to `cleanup` and `unowned`:
 
 ```hcl
 module "payments" {
@@ -140,7 +140,9 @@ module "payments" {
 
 locals {
   teams = {
+    cleanup  = module.cleanup.projects
     payments = module.payments.projects
+    unowned  = module.unowned.projects
   }
 }
 ```
