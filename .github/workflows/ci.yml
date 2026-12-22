@@ -21,8 +21,8 @@ on:
 permissions:
   contents: read
 
-# One group per event: GitHub cancels a waiting run of the same group, and a manual run must not cancel a merge.
-concurrency: ci-${{ github.event_name }}-${{ github.ref }}
+# GitHub cancels a waiting run of the same group: a run by hand must not cancel a merge, nor a run for prod one for test.
+concurrency: ci-${{ github.event_name }}-${{ inputs.environment }}-${{ github.ref }}
 
 jobs:
   tofu:
@@ -54,7 +54,7 @@ jobs:
       - name: Read secrets
         run: |
           token=dummy-${{ matrix.environment }}
-          echo "::add-mask::$token" # without it, the log of every later step shows the value
+          echo "::add-mask::$token" # without it, the log of every later step shows the value. Mask each secured value too.
           {
             echo "SONAR_TOKEN=$token"
             echo "TF_TOKEN_artifactory_example_com=$token"
