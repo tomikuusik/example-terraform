@@ -92,13 +92,24 @@ A project that needs more than the attributes of a [project file](#project-file)
   does not manage the other team forgets the project ([Bring teams to prod one at a time](environments/README.md#bring-teams-to-prod-one-at-a-time)).
 - **Stop managing its gate, a profile or its binding:** remove the attribute. The plan forgets it, and SonarQube
   keeps what it has ([What leaving the data means](#what-leaving-the-data-means)).
-- **Change the key:** the state holds the old key, and after the rename the provider can no longer read it, so
-  the project is forgotten by hand and adopted again under its new key:
-  1. Rename the key in SonarQube (*Project Settings > Update Key*), in each environment.
-  2. Change `key` in the file, and the old key wherever `applications.json` and `portfolios.json` list it.
-  3. Add the new key to `projects` in `environments/<env>/adopt.auto.tfvars.json` of each environment.
-  4. In each environment: `tofu -chdir=environments/<env> state rm 'module.project["<old key>"]'`.
-  5. The plan imports the project under the new key and applies its gate, profiles and binding again.
+- **Change the key:** the provider renames it in SonarQube, and the project keeps its history. Do not rename it there yourself.
+  1. In one change, write the new key in the file and wherever `applications.json`, `portfolios.json`,
+     `platform/gate_exceptions.json` or an `adopt.auto.tfvars.json` lists the old one, and add this to
+     `environments/<env>/moves.tf` of every environment:
+
+     ```hcl
+     moved {
+       from = module.project["<old key>"]
+       to   = module.project["<new key>"]
+     }
+     ```
+
+  2. The plan updates the project in place. It assigns the gate, the profiles and the rest again, and makes the webhooks and
+     links new. From that apply on, the scanners must use the new key.
+  3. Delete the block when every environment has applied it.
+
+  An application or portfolio that lists the project may fail in that apply, because SonarQube has the new key there already
+  (not tried: Community edition has neither). Plan and apply again.
 
 ### Set defaults for a team
 
