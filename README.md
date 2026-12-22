@@ -73,9 +73,9 @@ The plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 0
    ```
 
    Only `key` and `name` are required ([Project file](#project-file)).
-2. Run `bin/check teams`. A misspelled attribute, a key that another team holds, or a gate or profile that
-   `platform/` does not have fails here. Before the commit, run all of `bin/check`.
-   Run `bin/test` too. <!-- dev-only -->
+2. Run `scripts/check teams`. A misspelled attribute, a key that another team holds, or a gate or profile that
+   `platform/` does not have fails here. Before the commit, run all of `scripts/check`.
+   Run `scripts/test` too. <!-- dev-only -->
 3. Open a pull request. After the merge, the platform team applies `projects` on test, then on prod.
 
 An entry that needs a loop or a computed value goes in the team's `custom.tf` instead: a map from project key to
@@ -162,7 +162,7 @@ The bootstrap puts projects into `unowned` with `--team unowned`. <!-- dev-only 
 ### Change the platform data
 
 Quality gates, quality profiles, permission templates and global settings are JSON files in
-`platform/generated/` ([Platform data files](#platform-data-files)). Edit the file, run `bin/check`, open a
+`platform/generated/` ([Platform data files](#platform-data-files)). Edit the file, run `scripts/check`, open a
 pull request. The platform team applies it on test, then on prod.
 
 - **Add a gate or profile, then use it:** one pull request and one apply are enough: gates and profiles are
@@ -200,7 +200,7 @@ pull request. The platform team applies it on test, then on prod.
   default. `{}` means exactly that.
 - `deactivate`: rules of the parent that the profile switches off.
 
-Edit the file, run `bin/check`, and apply. What to expect:
+Edit the file, run `scripts/check`, and apply. What to expect:
 
 - **A change in a profile that others inherit from applies their rules again.** SonarQube copies a rule change of
   a parent to its children, so the plan replaces every rule of the children and grandchildren, parent first. On
@@ -301,7 +301,7 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 - A line that must not be in the copy ends in a `dev-only` comment. A longer part goes between `dev-only:start` and
   `dev-only:end`. Write the rest so that it reads well without those lines.
 - `tests/test_export.py` fails on a new file nobody decided about, on words such as the name of the bootstrap, on a broken
-  link, and when `bin/check` fails in the copy.
+  link, and when `scripts/check` fails in the copy.
 <!-- dev-only:end -->
 
 ### Fix a plan that fails after a change in the UI
@@ -337,8 +337,8 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 | `modules/application/`, `modules/portfolio/` | One application, one portfolio. Called with `for_each`, after the projects, with one variable per attribute. |
 | `environments/test/` | The root module of the test environment: one state ([environments/README.md](environments/README.md)). |
 | `bootstrap/` | The one-time, read-only export from an existing instance ([bootstrap/README.md](bootstrap/README.md)). | <!-- dev-only -->
-| `bin/` | `check` ([Checks](#checks)). |
-| `bin/test` | pytest ([Checks](#checks)). | <!-- dev-only -->
+| `scripts/` | `check` ([Checks](#checks)). |
+| `scripts/test` | pytest ([Checks](#checks)). | <!-- dev-only -->
 | `export` | Writes a clean copy for use elsewhere ([Export a clean copy](#export-a-clean-copy)). | <!-- dev-only -->
 | `tests/` | pytest: the data aggregator on a temporary copy, the docs' links, the `.tf` style, the two copies of the project attributes and that the root modules pass each one on, the files the environments share. | <!-- dev-only -->
 | `docs/` | `BACKLOG.md`, `DECISIONS.md`, `badges/`, `work/`. | <!-- dev-only -->
@@ -383,7 +383,7 @@ the admin token.
 Another attribute, such as a misspelled one, fails the plan. A new optional attribute is added to the type in
 `teams/_schema/variables.tf`, as a variable of the same name in `modules/project/variables.tf`, and to the
 `module "project"` call in `environments/<env>/main.tf` of every environment.
-`bin/test` fails when one is missing. <!-- dev-only -->
+`scripts/test` fails when one is missing. <!-- dev-only -->
 
 ### Platform data files
 
@@ -444,14 +444,14 @@ Put it before `mise run bootstrap` too: the bootstrap refuses to run when `MISE_
 
 ### Checks
 
-`bin/check` runs without SonarQube and without a token. Run it before a commit.
-The same goes for `bin/test`. <!-- dev-only -->
+`scripts/check` runs without SonarQube and without a token. Run it before a commit.
+The same goes for `scripts/test`. <!-- dev-only -->
 
 | Command | Checks |
 |---|---|
-| `bin/check` | TFLint, `tofu fmt`, `tofu validate` of every root module, and `teams`: a plan of `teams/`, which reads every `teams/<team>/data`, needs no provider and checks the real project files against each other and against `platform/`. `bin/check --list` names them; `bin/check teams` runs one. |
-| `bin/check`, in this repository only | Also ruff, mypy, shellcheck, and `tofu test` of every folder with `tests/` (mock provider). | <!-- dev-only -->
-| `bin/test` | pytest: `tests/` and `bootstrap/tests/`. | <!-- dev-only -->
+| `scripts/check` | TFLint, `tofu fmt`, `tofu validate` of every root module, and `teams`: a plan of `teams/`, which reads every `teams/<team>/data`, needs no provider and checks the real project files against each other and against `platform/`. `scripts/check --list` names them; `scripts/check teams` runs one. |
+| `scripts/check`, in this repository only | Also ruff, mypy, shellcheck, and `tofu test` of every folder with `tests/` (mock provider). | <!-- dev-only -->
+| `scripts/test` | pytest: `tests/` and `bootstrap/tests/`. | <!-- dev-only -->
 
 ### Limits
 

@@ -6,7 +6,7 @@
 /.shellcheckrc export-ignore
 /AGENTS.md export-ignore
 /CLAUDE.md export-ignore
-/bin/test export-ignore
+/scripts/test export-ignore
 /bootstrap export-ignore
 /catalog-info.yaml export-ignore
 /docs export-ignore

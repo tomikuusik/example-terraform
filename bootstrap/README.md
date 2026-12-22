@@ -49,8 +49,8 @@ things stay as they are in SonarQube.
 ### 2. Check and commit
 
 ```bash
-bin/check
-bin/test
+scripts/check
+scripts/test
 git add platform teams environments
 git commit -m "Bootstrap the data from the test instance"
 ```
@@ -160,9 +160,9 @@ When every environment is adopted and new projects are added as files:
 1. Delete `bootstrap/` and the `bootstrap` task in `mise.toml`.
 2. In `pyproject.toml`, delete `[project.scripts]`, `[build-system]`, `[tool.hatch.build.targets.wheel]` and the
    two runtime dependencies, set `package = false` under `[tool.uv]`, and take `bootstrap` out of the mypy,
-   pytest and ruff paths. In `bin/check`, take `bootstrap` out of the ruff and shellcheck lines.
+   pytest and ruff paths. In `scripts/check`, take `bootstrap` out of the ruff and shellcheck lines.
 3. Remove the links to `bootstrap/README.md` from the other docs.
-4. Run `uv lock`, `bin/check` and `bin/test`.
+4. Run `uv lock`, `scripts/check` and `scripts/test`.
 
 The `import` blocks and the adopt file can stay: an import of an object that the state holds does nothing.
 

@@ -32,8 +32,8 @@ def test_the_layout_names_every_tracked_top_level_entry() -> None:
 
 def test_every_script_in_bin_is_named() -> None:
     layout = section("Repository layout")
-    scripts = {Path(f).name for f in tracked() if f.startswith("bin/")}
-    missing = sorted(s for s in scripts if f"`{s}`" not in layout and f"`bin/{s}`" not in layout)
+    scripts = {Path(f).name for f in tracked() if f.startswith("scripts/")}
+    missing = sorted(s for s in scripts if f"`{s}`" not in layout and f"`scripts/{s}`" not in layout)
     assert not missing, missing
 
 
