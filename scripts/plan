@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Plans an environment and saves the plan for scripts/summary and scripts/apply: scripts/plan test
+source "$(dirname "$0")/lib.sh"
+dir=$(environment_dir "$@")
+
+rm -f "$dir/plan.tfplan" # after a failed plan, scripts/apply must not find an older one
+tofu -chdir="$dir" init
+exec tofu -chdir="$dir" plan -concise -lock-timeout=5m -out=plan.tfplan

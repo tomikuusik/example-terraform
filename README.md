@@ -15,8 +15,8 @@ separate jobs:
 The values and `modules/` never refer to each other. Each environment is one root module with one state:
 `environments/test` today.
 
-A project is one JSON file. You create, change and remove a project by editing files in a pull request. After the
-merge, the platform team applies the change by hand, on test first.
+A project is one JSON file. You create, change and remove a project by editing files in a pull request. CI shows the
+plan of the pull request and applies the change after the merge ([CI](#ci)).
 
 | You want to | Read |
 |---|---|
@@ -48,8 +48,7 @@ The [bootstrap tutorial](bootstrap/README.md#tutorial-bootstrap-the-test-instanc
 5. Plan:
 
    ```bash
-   tofu -chdir=environments/test init
-   tofu -chdir=environments/test plan
+   scripts/plan test
    ```
 
 The plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 0 to destroy`. To apply, see
@@ -76,7 +75,7 @@ The plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 0
 2. Run `scripts/check teams`. A misspelled attribute, a key that another team holds, or a gate or profile that
    `platform/` does not have fails here. Before the commit, run all of `scripts/check`.
    Run `scripts/test` too. <!-- dev-only -->
-3. Open a pull request. After the merge, the platform team applies `projects` on test, then on prod.
+3. Open a pull request. After the merge, CI applies it in every environment.
 
 An entry that needs a loop or a computed value goes in the team's `custom.tf` instead: a map from project key to
 the same attributes, without `key`. An entry of `custom.tf` wins over a file with the same key.
@@ -132,7 +131,8 @@ imports the project again.
    }
    ```
 
-3. Run `tofu init` again in each root module before the next plan: a new team folder is a new module.
+3. Plan with `scripts/plan <env>`. Before a `tofu` command of your own, run `tofu init` again in the root module: a new
+   team folder is a new module.
 
 The plan fails when a folder is not registered or a registered folder is missing. Every project of the team gets
 the tag `team-<team>`, and the team gets a portfolio `team-<team>` that selects by that tag
@@ -163,7 +163,7 @@ The bootstrap puts projects into `unowned` with `--team unowned`. <!-- dev-only 
 
 Quality gates, quality profiles, permission templates and global settings are JSON files in
 `platform/generated/` ([Platform data files](#platform-data-files)). Edit the file, run `scripts/check`, open a
-pull request. The platform team applies it on test, then on prod.
+pull request. After the merge, CI applies it in every environment.
 
 - **Add a gate or profile, then use it:** one pull request and one apply are enough: gates and profiles are
   built before the projects.
@@ -337,7 +337,7 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 | `modules/application/`, `modules/portfolio/` | One application, one portfolio. Called with `for_each`, after the projects, with one variable per attribute. |
 | `environments/test/` | The root module of the test environment: one state ([environments/README.md](environments/README.md)). |
 | `bootstrap/` | The one-time, read-only export from an existing instance ([bootstrap/README.md](bootstrap/README.md)). | <!-- dev-only -->
-| `scripts/` | `check` ([Checks](#checks)). |
+| `scripts/` | `check` ([Checks](#checks)), `plan`, `apply`, `summary` and `container` ([Scripts](#scripts)), and `lib.sh`, which all of them source. |
 | `scripts/test` | pytest ([Checks](#checks)). | <!-- dev-only -->
 | `export` | Writes a clean copy for use elsewhere ([Export a clean copy](#export-a-clean-copy)). | <!-- dev-only -->
 | `tests/` | pytest: the data aggregator on a temporary copy, the docs' links, the `.tf` style, the two copies of the project attributes and that the root modules pass each one on, the files the environments share. | <!-- dev-only -->
@@ -345,7 +345,9 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 | `README.md` | This file. |
 | `AGENTS.md`, `CLAUDE.md` | The rules for agents. | <!-- dev-only -->
 | `CODEOWNERS` | Who reviews what ([Ownership](#ownership)). |
-| `mise.toml` | Tool versions. |
+| `Dockerfile` | The image with the tools, for CI and `scripts/container`. |
+| `.github/` | The example workflow ([CI](#ci)). |
+| `mise.toml` | Tool versions, the same as in the `Dockerfile`. |
 | `mise.lock`, `pyproject.toml`, `uv.lock`, `.python-version` | Checksums of the tools, and the Python dependencies. | <!-- dev-only -->
 | `.mise.local.toml.example` | Template for the git-ignored file with the connection details. |
 | `.tflint.hcl`, `.gitignore`, `.gitattributes` | Linter and git configuration. |
@@ -362,7 +364,7 @@ A root module also has `backend.tf`, `providers.tf`, `main.tf`, `teams.tf` (the 
 project files with one more line, `/teams/<team>/data/generated/ @<organization>/<team>`, when you add the
 folder. The `.tf` files of a team folder stay with the platform team: they are code that every environment loads, and
 a changed `outputs.tf` could skip the schema check. The same goes for `teams/<team>/<project>/`: its code runs with
-the admin token.
+the admin token. CI plans a pull request before anyone has reviewed it, so whoever can push a branch can use that token.
 
 ### Project file
 
@@ -431,13 +433,14 @@ The bootstrap fills them all with `--adopt-only`. <!-- dev-only -->
 | `SONAR_HOST` | The bootstrap, with `SONAR_TOKEN` | URL of the instance it reads. OpenTofu takes the URL from `sonar_host` of the root module. | <!-- dev-only -->
 | `TF_VAR_secured_setting_values` | OpenTofu | JSON `{"<key>.secured": "<value>"}`, one entry per key of `secured_settings` in `settings.json`. The API never returns these values. The plan fails while a key has no value. |
 | `TF_VAR_github_secrets` | OpenTofu | JSON `{"<integration key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
+| `TF_TOKEN_<host>` | OpenTofu | Token of the state backend, with `_` for each `.` of the host: `TF_TOKEN_artifactory_example_com`. Not needed after `tofu login`, except in a container. |
 | `TF_VAR_sonar_host` | OpenTofu | Only to point a root module at another instance than its default, such as a throwaway one. |
 
 Keep them in `.mise.local.toml` (git-ignored). The checks need none of them.
 
 With more than one environment, give each its own file, `.mise.test.local.toml` and `.mise.prod.local.toml`
 (both git-ignored), and put `MISE_ENV=<env>` before every `mise exec` of this repository:
-`MISE_ENV=prod mise exec -- tofu -chdir=environments/prod plan`. Then delete these variables from the
+`MISE_ENV=prod mise exec -- scripts/plan prod`. The scripts refuse another environment than `MISE_ENV`. Then delete these variables from the
 shared `.mise.local.toml`: mise loads it under every environment file, and with a misspelled `MISE_ENV` it is
 all that loads. A secured value there would reach prod unseen, because a plan does not show a sensitive value.
 Put it before `mise run bootstrap` too: the bootstrap refuses to run when `MISE_ENV` and `--env` differ. <!-- dev-only -->
@@ -452,6 +455,25 @@ The same goes for `scripts/test`. <!-- dev-only -->
 | `scripts/check` | TFLint, `tofu fmt`, `tofu validate` of every root module, and `teams`: a plan of `teams/`, which reads every `teams/<team>/data`, needs no provider and checks the real project files against each other and against `platform/`. `scripts/check --list` names them; `scripts/check teams` runs one. |
 | `scripts/check`, in this repository only | Also ruff, mypy, shellcheck, and `tofu test` of every folder with `tests/` (mock provider). | <!-- dev-only -->
 | `scripts/test` | pytest: `tests/` and `bootstrap/tests/`. | <!-- dev-only -->
+
+### Scripts
+
+| Command | What it does |
+|---|---|
+| `scripts/plan <env>` | `tofu init`, then a plan, saved as `environments/<env>/plan.tfplan`. The file holds secrets and is git-ignored. |
+| `scripts/summary <env>` | Prints the saved plan as Markdown: the number of changes per resource type and action, then the address of each change, at most 1 MB of them. |
+| `scripts/apply <env>` | Applies the saved plan, without asking. |
+| `scripts/container <command>` | Builds the image of the `Dockerfile` with Docker and runs a command in it, on this checkout: `scripts/container scripts/plan test`. It needs no other tool on the machine, and passes on `MISE_ENV` and the variables that start with `SONAR_`, `TF_VAR_` or `TF_TOKEN_`. |
+
+### CI
+
+`.github/workflows/ci.yml` is an example for GitHub Actions. For each environment of its matrix, in parallel, it
+builds the image with buildah and runs `scripts/check`, `scripts/plan` and `scripts/summary` in it, with podman. The
+summary is on the page of the run, the full plan in the log of the step *Plan*. A push to `main` also runs
+`scripts/apply`: the merge is the approval, so read the plan of every environment in the pull request.
+
+Before it can pass, set your state backend in `environments/<env>/backend.tf`, and replace the step *Read secrets*,
+which sets dummy values, with one that reads your secret store ([Environment variables](#environment-variables)).
 
 ### Limits
 

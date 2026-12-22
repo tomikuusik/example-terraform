@@ -18,18 +18,19 @@ root module says: the URL, the backend, the setting overrides, the integrations 
 
 ## Plan and apply
 
-Run from the `main` branch, test before prod. `SONAR_TOKEN` is the admin token of that environment's instance;
+After a merge, CI does this in every environment at the same time ([CI](../README.md#ci)). By hand, run it from the
+`main` branch, test before prod. `SONAR_TOKEN` is the admin token of that environment's instance;
 the URL is `sonar_host` in the root module's `variables.tf`. Once there is more than one environment, put
-`MISE_ENV=<env> mise exec --` before every `tofu` command
+`MISE_ENV=<env> mise exec --` before every command
 ([Environment variables](../README.md#environment-variables)).
 
 ```bash
-tofu -chdir=environments/test init
-tofu -chdir=environments/test plan -out=plan.tfplan
-tofu -chdir=environments/test apply plan.tfplan
+scripts/plan test
+scripts/apply test
 ```
 
-- Run `init` again after a team folder was added: it is a new module.
+- `scripts/apply` applies exactly the plan that `scripts/plan` saved. `scripts/summary test` shows a long one by
+  resource type ([Scripts](../README.md#scripts)).
 - Read the plan before you apply it. `to destroy` is expected in two cases only: a gate, template, setting,
   editor grant, application or portfolio that left the data, and profile rules that are applied again
   ([Change the rules of a quality profile](../README.md#change-the-rules-of-a-quality-profile)). The first plan
@@ -76,11 +77,12 @@ root module and its own list of what to import. It gets no data of its own.
    apply fail, or creates a duplicate.
    The bootstrap writes the whole list, with GET requests only: `MISE_ENV=prod mise run bootstrap -- all --env prod --adopt-only`. <!-- dev-only -->
 
-5. Plan and apply as in [Plan and apply](#plan-and-apply), with `prod` in the path and
-   `MISE_ENV=prod mise exec --` before each `tofu`. What the data holds and prod has is imported. What the data
+5. Plan and apply by hand as in [Plan and apply](#plan-and-apply): `MISE_ENV=prod mise exec -- scripts/plan prod`, then the
+   same with `scripts/apply`. What the data holds and prod has is imported. What the data
    holds and prod lacks is created. What only prod has is left as it is: the plan does not show it.
 
-6. Run `scripts/check`, then commit `environments/prod`. Keep `imports.tf`, `outputs.tf`, `providers.tf` and
+6. In `.github/workflows/ci.yml`, remove the `exclude` of `prod` and let *Read secrets* read prod's secrets. Run
+   `scripts/check`, then commit both. Keep `imports.tf`, `outputs.tf`, `providers.tf` and
    `terraform.tf` the same in every environment, and give each its own instance and its own backend. The import
    blocks stay: an import of an object that is in the state already does nothing.
    `scripts/test` checks both rules. <!-- dev-only -->
@@ -101,9 +103,9 @@ happens in prod depends on whether prod has the project already:
 
 | Case | Do this | The prod plan shows |
 |---|---|---|
-| A new project, added as a file | Merge the pull request. Apply test, then prod. | `module.project["<key>"]` created |
+| A new project, added as a file | Merge the pull request. | `module.project["<key>"]` created |
 | A project in the data that prod has too | Nothing more: its key is in prod's `adopt.auto.tfvars.json` from [Initialise prod](#initialise-prod). | The project imported |
-| A project that someone created in prod's UI later | Add its project file, and its key to `projects` in prod's `adopt.auto.tfvars.json`. Commit both. Apply test (it creates the project there), then prod. | The project imported |
+| A project that someone created in prod's UI later | Add its project file, and its key to `projects` in prod's `adopt.auto.tfvars.json`. Commit both. Test creates the project. | The project imported |
 | A project in the data that prod got after its adopt list was written | Add the key to `projects` in prod's `adopt.auto.tfvars.json`. Commit the adopt file. | The project imported |
 
 <!-- dev-only:start -->

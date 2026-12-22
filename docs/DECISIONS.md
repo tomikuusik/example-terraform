@@ -2,6 +2,20 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-22: Dockerfile, tofu scripts and an example CI (SQ-199, owner)
+
+This replaces two rows of 2026-12-21 below: no Dockerfile and workflows, and no `bin/tofu-*` wrappers.
+
+| Decision | Why |
+|---|---|
+| Owner: a push to `main` applies the plan of the same job. | Chosen over plan only. No plan artifact is needed; the price is that the merge is the approval. |
+| Owner: test and prod run in parallel, in one matrix, with `fail-fast: false`. Rejected: a reusable workflow called twice with `needs`. | "They can run in parallel because the data is different so keep matrix." Each has its own instance and state, but both load the same `platform/` and `teams/`: a mistake there reaches both at once. GitHub does not guarantee the order of matrix jobs, so a matrix cannot put test first. |
+| Owner: the summary counts per resource type and lists every address. | Chosen over short lists. GitHub drops a step summary over 1 MiB, so the list stops at 1 MB and says how many it leaves out; destroys come first. |
+| `prod` is in the matrix and under `exclude`. | A job that skips every step would show a green prod that was never planned. |
+| podman runs the image in CI, Docker on a machine, through the same `scripts/container`. | Docker does not see what buildah built; podman shares its store. Both are on GitHub's Ubuntu runners. |
+| The `Dockerfile` copies each tool from its official image. | One line per tool, no download or checksum code, and every architecture. |
+| No `scripts/init`: `scripts/plan` runs it every time. | Forgetting it after a new team folder was the one trap of the hand-typed commands. |
+
 ## 2026-12-22: no `data/` folder (SQ-196, owner)
 
 The entries below this one name the old paths.

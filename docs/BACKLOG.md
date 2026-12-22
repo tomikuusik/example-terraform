@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-199](#sq-199-dockerfile-plan-apply-and-summary-scripts-and-an-example-ci) | Dockerfile, plan, apply and summary scripts, and an example CI | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -66,20 +65,6 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Done when** | A rule in `deactivate` that the managed parent does not activate is refused with a `tofu test` run in `modules/quality_profiles/tests/`, or `README.md` states why that cannot be checked for a built-in parent. |
 | **Created** | 2026-12-22 |
 | **Type** | bug |
-
-### SQ-199 Dockerfile, plan, apply and summary scripts, and an example CI
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
-|---|---|
-| **What** | The repository has no `Dockerfile`, no script for `tofu plan` and `tofu apply`, and no CI. Add a `Dockerfile` with the tools, `scripts/lib.sh` (shared), `scripts/plan`, `scripts/apply`, `scripts/summary`, `scripts/container` and `.github/workflows/ci.yml` with a matrix of `test` and `prod`. |
-| **Why** | Everyone types the `tofu` commands by hand with the tools of their own machine, and nothing shows a reviewer what a merge would change on the instance. |
-| **Notes** | Owner, 2026-12-22: CI plans pull requests, and on `main` applies the plan of the same job, test before prod; no plan artifact. The summary has counts per resource type and every address, and must stay readable at 10,000 resources. buildah builds the image in CI; a dummy step stands in for the secret store. `prod` does not exist yet. No mise in CI (owner, 2026-12-08). |
-| **Done when** | `scripts/container scripts/check` passes in the image, `scripts/plan test`, `scripts/summary test` and `scripts/apply test` work on a throwaway state, a 10,000-resource plan gives a summary under 1 MiB, and `scripts/check` and `scripts/test` pass. |
-| **Created** | 2026-12-22 |
-| **Type** | feature |
-
-#### Verify
-`actionlint` and `hadolint` on the new files. The workflow itself runs only on GitHub, with a real backend and real secrets.
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 

@@ -300,13 +300,12 @@ are deleted.
 
 ```bash
 scripts/check
-tofu -chdir=environments/test init
-tofu -chdir=environments/test plan -out=plan.tfplan
-tofu -chdir=environments/test apply plan.tfplan
+scripts/plan test
+scripts/apply test
 ```
 
 Run `scripts/test` too. <!-- dev-only -->
-`init` is needed after every new team or project folder. The steps above add 26 resources:
+The steps above add 26 resources:
 
 | Part | To add |
 |---|---|

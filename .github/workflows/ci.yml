@@ -1,0 +1,59 @@
+# An example. Before it can pass: your state backend in environments/<env>/backend.tf, your secret store in "Read secrets".
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency: ci-${{ github.ref }}
+
+jobs:
+  tofu:
+    name: ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # a failure in one environment must not cancel an apply in another
+      matrix:
+        environment: [test, prod]
+        exclude:
+          - environment: prod # remove the exclude once environments/prod exists
+    env:
+      CONTAINER_ENGINE: podman
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: buildah build --tag localhost/sonarqube-iac .
+
+      - name: Check
+        run: scripts/container scripts/check
+
+      - name: Test # dev-only
+        run: scripts/container scripts/test # dev-only
+
+      # A dummy: read the secrets of the environment from your secret store instead.
+      - name: Read secrets
+        run: |
+          token=dummy-${{ matrix.environment }}
+          echo "::add-mask::$token" # without it, the log of every later step shows the value
+          {
+            echo "SONAR_TOKEN=$token"
+            echo "TF_TOKEN_artifactory_example_com=$token"
+          } >> "$GITHUB_ENV"
+
+      # exec: a cancelled run signals this process only, and it must reach tofu.
+      - name: Plan
+        run: exec scripts/container scripts/plan ${{ matrix.environment }}
+
+      - name: Show the plan
+        run: scripts/container scripts/summary ${{ matrix.environment }} >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply
+        if: github.event_name == 'push'
+        run: exec scripts/container scripts/apply ${{ matrix.environment }}

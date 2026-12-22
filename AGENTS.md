@@ -22,6 +22,8 @@ bootstrapped once, read-only, from an existing instance. User docs: [README.md](
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
 - Checks: `scripts/check` (ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate`, `tofu test`, a plan of `teams/`)
   and `scripts/test` (pytest, `tests/` and `bootstrap/tests/`). Both run without SonarQube.
+- Every script sources `scripts/lib.sh` first. The `Dockerfile` and `mise.toml` name the same tool versions; CI has no mise.
+  `.github/workflows/ci.yml` is an example with a dummy secrets step: its plan cannot pass on GitHub as it is.
 - Terraform style: the HashiCorp style guide (`tests/test_tf_style.py`); resource addresses come from `for_each`
   keys, `count` only for an optional single resource. A comment says why, in one line, where the code cannot:
   a provider quirk, a lifecycle choice.

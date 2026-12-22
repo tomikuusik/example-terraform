@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-set -o nounset -o errexit -o pipefail
+source "$(dirname "$0")/lib.sh"
 shopt -s nullglob
-cd "$(dirname "$0")/.."
 
 CHECKS=(
   "ruff:unused names, import order" # dev-only
@@ -25,14 +24,14 @@ check_tofu_validate() {
   for d in environments/*/; do
     compgen -G "$d*.tf" >/dev/null || continue
     echo "${d%/}"
-    tofu -chdir="$d" init -backend=false -input=false >/dev/null
+    tofu -chdir="$d" init -backend=false >/dev/null
     SONAR_TOKEN=unused tofu -chdir="$d" validate -no-color # the provider wants a token, validate never uses it
   done
 }
 
 check_teams() {
-  tofu -chdir=teams init -input=false >/dev/null
-  tofu -chdir=teams plan -input=false -no-color -lock=false >/dev/null
+  tofu -chdir=teams init >/dev/null
+  tofu -chdir=teams plan -no-color -lock=false >/dev/null
 }
 
 # dev-only:start
@@ -41,7 +40,7 @@ check_tofu_test() {
   for d in modules/*/tests/ teams/*/tests/ teams/*/*/tests/ environments/*/tests/; do
     m=${d%/tests/}
     echo "$m"
-    tofu -chdir="$m" init -backend=false -input=false >/dev/null
+    tofu -chdir="$m" init -backend=false >/dev/null
     tofu -chdir="$m" test -no-color >"$out/test" 2>&1 || { rc=1; cat "$out/test"; }
     tail -n 1 "$out/test"
   done
@@ -60,7 +59,7 @@ failed=()
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 for name in "${names[@]}"; do
-  declare -F "check_${name//-/_}" >/dev/null || { echo "scripts/check: no check named $name - one of: ${CHECKS[*]%%:*}" >&2; exit 2; }
+  declare -F "check_${name//-/_}" >/dev/null || die "no check named $name - one of: ${CHECKS[*]%%:*}"
   set +o errexit
   (set -o errexit; "check_${name//-/_}") >"$out/log" 2>&1
   rc=$?

@@ -4,13 +4,14 @@ import os
 import re
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
 
 from tests.test_layout import REPO, broken_links, tracked
 
-KEPT = {".gitattributes", ".gitignore", ".mise.local.toml.example", ".tflint.hcl", "CODEOWNERS", "README.md", "environments", "mise.toml", "modules",
+KEPT = {".gitattributes", ".github", ".gitignore", ".mise.local.toml.example", ".tflint.hcl", "CODEOWNERS", "Dockerfile", "README.md", "environments", "mise.toml", "modules",
         "platform", "scripts", "teams"}
 FORBIDDEN = re.compile(
     r"bootstrap|testbed|backlog|backstage|iac-live|onboarding-example|\b(SQ|WS)-\d|~/ws|AGENTS|CLAUDE|catalog-info|mkdocs"
@@ -48,8 +49,10 @@ def files(root: Path) -> list[str]:
 def test_the_copy_has_the_expected_files_only(copy: Path) -> None:
     """A new top-level file: add it to KEPT, or give it an export-ignore line in .gitattributes."""
     assert {name.split("/")[0] for name in files(copy)} == KEPT
-    assert [name for name in files(copy) if name.startswith("scripts/") or "tests" in name.split("/")] == ["scripts/check"]
-    assert os.access(copy / "scripts/check", os.X_OK)
+    assert not [name for name in files(copy) if "tests" in name.split("/")]
+    scripts = {path.name for path in (copy / "scripts").iterdir()}
+    assert scripts == {"apply", "check", "container", "lib.sh", "plan", "summary"}
+    assert all(os.access(copy / "scripts" / name, os.X_OK) for name in scripts - {"lib.sh"})
 
 
 def test_the_copy_names_nothing_it_lacks(copy: Path) -> None:
@@ -72,6 +75,11 @@ def test_every_marked_block_is_closed() -> None:
     for name in (f for f in tracked() if (REPO / f).is_file() and f not in ("export", "tests/test_export.py")):
         marks = re.findall(r"^\s*(?:#|<!--) dev-only:(start|end)", (REPO / name).read_text(), re.M)
         assert marks == ["start", "end"] * (len(marks) // 2), name
+
+
+def test_the_copy_has_every_tool_of_its_image(copy: Path) -> None:
+    image = set(re.findall(r"^COPY --from=\S+/([\w-]+):", (copy / "Dockerfile").read_text(), re.M))
+    assert image == set(tomllib.loads((copy / "mise.toml").read_text())["tools"])
 
 
 def test_the_checks_of_the_copy_pass_without_a_token(copy: Path) -> None:

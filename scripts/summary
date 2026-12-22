@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Prints the plan that scripts/plan saved as Markdown, the changes per resource type and every address: scripts/summary test
+source "$(dirname "$0")/lib.sh"
+dir=$(environment_dir "$@")
+
+tofu -chdir="$dir" show -json plan.tfplan | jq --raw-output --arg environment "$1" '
+  if .errored then error("the plan failed, so it is incomplete") else . end
+  | ["destroy", "replace", "forget", "update", "create", "import"] as $actions
+
+  # One entry per action: a resource that is imported and updated has two.
+  | [.resource_changes[]? | {type, address, action: (
+      (.change.actions | if length > 1 then "replace" elif . == ["delete"] then "destroy" else .[0] end),
+      (if .change.importing then "import" else empty end)
+    )}] as $changes
+  | [$actions[] as $action | $changes[] | select(.action == $action)] as $changes
+
+  # GitHub drops a summary over 1 MiB, so the addresses stop at 1 MB.
+  | [foreach $changes[] as $change (0; . + ($change.address | utf8bytelength) + 1; select(. <= 1000000) | $change)] as $listed
+
+  | def of($action): map(select(.action == $action));
+    def row($name): "| \($name) | \([of($actions[]) | length] | join(" | ")) |";
+
+    "## Plan of \($environment)\n",
+    if $changes == [] then "No resource changes." else
+      "| Resource type | \($actions | join(" | ")) |",
+      "|---|\("---:|" * ($actions | length))",
+      ($changes | group_by(.type)[] | row("`\(.[0].type)`")),
+      ($changes | row("**Total**")),
+      ($actions[] as $action | ($changes | of($action) | length) as $total | ($listed | of($action)) as $shown | select($total > 0) |
+        "\n<details><summary>\($action): \($total)</summary>\n\n```text",
+        $shown[].address,
+        (($total - ($shown | length)) | select(. > 0) | "... and \(.) more: see the log of the plan"),
+        "```\n\n</details>")
+    end
+'
