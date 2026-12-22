@@ -97,7 +97,7 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 |---|---|
 | **What** | A project that needs one webhook, a link or an extra group needs a folder with OpenTofu code and a call in each environment. A gate of a team is a full copy that does not follow the company's. A team cannot say "all ours use gate X", and a weaker gate for a while has no end date. |
 | **Why** | In a comparison of 2026-12-22 one webhook took 3 files and 44 lines, and a mixed team 6 files and 54 lines. With the four additions it is 1 file and 2 lines, and 3 files and 6 lines. |
-| **Notes** | Prototype on a copy of `brief-layout`: `docs/work/SQ-214/prototype.patch`, 14 files, 116 lines, applied with the real provider to a SonarQube in memory. Not offered: a project's own settings, because taking the block away resets every setting of the project (SQ-204). |
+| **Notes** | Prototype on a copy of `brief-layout`: `docs/work/SQ-214/prototype.patch`, applied with the real provider to a SonarQube in memory. Not offered: a project's own settings, because taking the block away resets every setting of the project (SQ-204). |
 | **Done when** | Answered; then What and Done when are restated for the chosen options. |
 | **Created** | 2026-12-22 |
 | **Type** | feature |

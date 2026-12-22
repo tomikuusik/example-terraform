@@ -1,18 +1,3 @@
-diff --git a/environments/prod/main.tf b/environments/prod/main.tf
-index 49f217a..8e622e4 100644
---- a/environments/prod/main.tf
-+++ b/environments/prod/main.tf
-@@ -44,6 +44,10 @@ module "project" {
-   repo                    = each.value.repo
-   monorepo                = each.value.monorepo
-   summary_comment_enabled = each.value.summary_comment_enabled
-+  webhooks                = each.value.webhooks
-+  links                   = each.value.links
-+  permissions             = each.value.permissions
-+  new_code_days           = each.value.new_code_days
- 
-   depends_on = [module.platform, module.quality_profiles]
- }
 diff --git a/environments/test/main.tf b/environments/test/main.tf
 index 49f217a..8e622e4 100644
 --- a/environments/test/main.tf
