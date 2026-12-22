@@ -9,5 +9,5 @@ tflint = "0.66.0"
 # dev-only:start
 [tasks.bootstrap]
 description = "Read an existing SonarQube (GET only) and write the data files: mise run bootstrap -- COMMAND [NAME...] --env ENV, or --help"
-run = "uv run sonar-iac-bootstrap"
+run = "uv run --project bootstrap sonar-iac-bootstrap"
 # dev-only:end

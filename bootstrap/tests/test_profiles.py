@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from bootstrap.tests.fakes import FakeApi, instance
 from sonar_iac_bootstrap import profiles
 from sonar_iac_bootstrap.sonar import Json
 from sonar_iac_bootstrap.write import Output
+from tests.fakes import FakeApi, instance
 
 
 def read(api: FakeApi) -> Json:

@@ -1,8 +1,8 @@
 import pytest
 import requests
 
-from bootstrap.tests.fakes import FakeApi, fail
 from sonar_iac_bootstrap.sonar import ReadOnlySession, Sonar
+from tests.fakes import FakeApi, fail
 
 
 @pytest.mark.parametrize("method", ["POST", "PUT", "DELETE", "PATCH", "post"])

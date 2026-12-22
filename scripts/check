@@ -13,8 +13,8 @@ CHECKS=(
   "teams:tofu plan of teams/, which reads every teams/<team>/data and has no provider: a key in two team folders, a folder that teams.tf lacks, a gate or profile that platform/ lacks"
 )
 
-check_ruff() { uv run ruff check bootstrap tests; } # dev-only
-check_mypy() { uv run mypy; } # dev-only
+check_ruff() { uv run ruff check; } # dev-only
+check_mypy() { for p in pyproject.toml */pyproject.toml; do uv run --directory "${p%pyproject.toml}." mypy; done; } # dev-only
 check_shellcheck() { shellcheck scripts/* .github/scripts/* bootstrap/*.sh export; } # dev-only
 check_tflint() { tflint --recursive --format compact --config "$PWD/.tflint.hcl"; }
 check_tofu_fmt() { tofu fmt -check -recursive; }

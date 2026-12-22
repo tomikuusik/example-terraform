@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from bootstrap.tests.fakes import FakeApi, instance
 from sonar_iac_bootstrap import kinds
 from sonar_iac_bootstrap.sonar import Json
 from sonar_iac_bootstrap.write import Output
+from tests.fakes import FakeApi, instance
 
 REPO = Path(__file__).resolve().parents[2]
 

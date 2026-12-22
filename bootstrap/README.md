@@ -267,11 +267,8 @@ When you're done: `cd - && git worktree remove --force ../iac-live`.
 When every environment is adopted and new projects are added as files:
 
 1. Delete `bootstrap/` and the `bootstrap` task in `mise.toml`.
-2. In `pyproject.toml`, delete `[project.scripts]`, `[build-system]`, `[tool.hatch.build.targets.wheel]` and the
-   two runtime dependencies, set `package = false` under `[tool.uv]`, and take `bootstrap` out of the mypy,
-   pytest and ruff paths. In `scripts/check`, take `bootstrap` out of the ruff and shellcheck lines.
-3. Remove the links to `bootstrap/README.md` from the other docs.
-4. Run `uv lock`, `scripts/check` and `scripts/test`.
+2. Remove what the other docs say about it: `scripts/test` names each broken link.
+3. Run `scripts/check` and `scripts/test`.
 
 The `import` blocks and the adopt file can stay: an import of an object that the state holds does nothing.
 
@@ -289,7 +286,7 @@ sonar-iac-bootstrap projects [KEY...]                  --env ENV [--adopt-only] 
 sonar-iac-bootstrap moves < plan.json
 ```
 
-Run it from the repository root, as `mise run bootstrap -- …` or `uv run sonar-iac-bootstrap …`.
+Run it from the repository root, as `mise run bootstrap -- …` or `uv run --project bootstrap sonar-iac-bootstrap …`.
 
 | Argument | Meaning |
 |---|---|

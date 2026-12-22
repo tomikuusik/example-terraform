@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from bootstrap.tests.fakes import fail, instance
 from sonar_iac_bootstrap import platform
 from sonar_iac_bootstrap.write import Output
+from tests.fakes import fail, instance
 
 
 def test_gates_skip_built_in_and_map_conditions(tmp_path: Path) -> None:

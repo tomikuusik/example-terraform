@@ -426,7 +426,7 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 | `Dockerfile` | The image with the tools of CI. |
 | `.github/` | The example workflow, and the scripts that only it uses ([CI](#ci)). |
 | `mise.toml` | Tool versions, the same as in the `Dockerfile`. |
-| `mise.lock`, `pyproject.toml`, `uv.lock`, `.python-version` | Checksums of the tools, and the Python dependencies. | <!-- dev-only -->
+| `mise.lock`, `pyproject.toml`, `uv.lock`, `.python-version` | Checksums of the tools, and the Python dependencies of the checks. The bootstrap has its own. | <!-- dev-only -->
 | `.mise.local.toml.example` | Template for the git-ignored file with the connection details. |
 | `.tflint.hcl`, `.gitignore`, `.gitattributes` | Linter and git configuration. |
 | `.shellcheckrc` | ShellCheck configuration. | <!-- dev-only -->

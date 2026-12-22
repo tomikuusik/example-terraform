@@ -3,9 +3,9 @@ from pathlib import Path
 import pytest
 import requests
 
-from bootstrap.tests.fakes import FakeApi, fail, instance
 from sonar_iac_bootstrap import views
 from sonar_iac_bootstrap.write import Output
+from tests.fakes import FakeApi, fail, instance
 
 
 def test_an_edition_without_portfolios_and_applications_has_none(tmp_path: Path) -> None:

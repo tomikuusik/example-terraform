@@ -1,8 +1,8 @@
 import pytest
 import requests
 
-from bootstrap.tests.fakes import fail, instance
 from sonar_iac_bootstrap import projects
+from tests.fakes import fail, instance
 
 
 def test_a_project_with_everything() -> None:

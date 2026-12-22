@@ -37,6 +37,12 @@ def test_every_script_in_bin_is_named() -> None:
     assert not missing, missing
 
 
+def test_nothing_needs_the_bootstrap() -> None:
+    """It is deletable as one folder and its task in mise.toml. The scripts find it with a glob."""
+    naming = {f for f in tracked() if not f.startswith(("bootstrap/", "docs/")) and not f.endswith(".md") and "bootstrap" in (REPO / f).read_text()}
+    assert naming <= {".gitattributes", "catalog-info.yaml", "mise.toml", "scripts/check", "scripts/test", "tests/test_export.py", "tests/test_layout.py"}
+
+
 LINK = re.compile(r"(?<!!)\[(?:[^\[\]]|\[[^\]]*\])*\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6} (.+?)\s*$")
 

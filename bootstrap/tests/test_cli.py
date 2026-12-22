@@ -7,9 +7,9 @@ from typing import Any
 import pytest
 import requests
 
-from bootstrap.tests.fakes import PROJECTS, FakeApi, instance
 from sonar_iac_bootstrap import cli, github
 from sonar_iac_bootstrap.sonar import Sonar
+from tests.fakes import PROJECTS, FakeApi, instance
 
 REPO = Path(__file__).resolve().parents[2]
 
