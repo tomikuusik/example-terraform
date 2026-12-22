@@ -166,3 +166,20 @@ def test_a_parent_is_in_the_data_or_built_in(projects: Path) -> None:
 }
 """)
     assert "and built_in_parent one that is built in: java/Misspelled, java/Mixed-up." in message(plan(projects))
+
+
+def test_a_gate_follows_the_gate_it_is_like(projects: Path) -> None:
+    platform = projects.parent / "platform"
+    shutil.copy(REPO / "platform/quality_gates.tf", platform)
+    standard = {"new_coverage": {"op": "LT", "threshold": "80"}, "new_violations": {"op": "GT", "threshold": "0"}}
+    gates: dict[str, object] = {"Strict": {"is_default": True, "conditions": standard}, "Own": {"like": "Strict", "conditions": {"new_coverage": {"op": "LT", "threshold": "90"}}},
+                                "No coverage": {"like": "Strict", "conditions": {"new_coverage": None}}, "Same": {"like": "Strict"}}
+    file = platform / "generated/quality_gates.json"
+    file.write_text(json.dumps(gates))
+    (platform / "show.tf").write_text('output "show" {\n  value = local.gates\n}\n')
+    assert plan(platform).returncode == 0
+    found = outputs(platform)["show"]
+    assert found == {"Strict": gates["Strict"], "Same": {"conditions": standard}, "No coverage": {"conditions": {"new_violations": standard["new_violations"]}},
+                     "Own": {"conditions": standard | {"new_coverage": {"op": "LT", "threshold": "90"}}}}
+    file.write_text(json.dumps(gates | {"A": {"like": "Strct"}, "B": {"like": "Own"}}))
+    assert "that has all its conditions itself: A: Strct, B: Own." in message(plan(projects))

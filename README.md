@@ -178,6 +178,24 @@ pull request. After the merge, CI applies it in every environment.
 - **A secured setting:** add its key to `secured_settings` in `settings.json`, and its value to
   `TF_VAR_secured_setting_values` in every environment ([Environment variables](#environment-variables)).
 
+### A gate like another
+
+A gate that differs a little from another one names it in `like`, and holds only what differs. `null` leaves a condition out:
+
+```json
+{
+  "Standard": { "is_default": true, "conditions": { "new_coverage": { "op": "LT", "threshold": "80" }, "new_violations": { "op": "GT", "threshold": "0" } } },
+  "Payments strict": { "like": "Standard", "conditions": { "new_coverage": { "op": "LT", "threshold": "90" } } },
+  "No coverage": { "like": "Standard", "conditions": { "new_coverage": null } }
+}
+```
+
+When `Standard` changes, the others follow. A gate can be like one that has all its conditions itself, not like a gate that has a
+`like` of its own.
+<!-- dev-only:start -->
+The bootstrap knows no `like`: it writes every condition again. Run `gates` with names to leave these gates alone.
+<!-- dev-only:end -->
+
 ### Change the rules of a quality profile
 
 `quality_profiles.json` holds each profile relative to its parent, `parent` for another profile of the data and
@@ -331,7 +349,7 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 
 | Path | What it holds |
 |---|---|
-| `platform/` | The platform values: one-line `.tf` loaders, the JSON files in `generated/`, and the check of their attributes (`attributes.tf`). |
+| `platform/` | The platform values: one-line `.tf` loaders, the JSON files in `generated/`, `like` of the gates (`like.tf`), and the check of the attributes (`attributes.tf`). |
 | `teams/` | `README.md`: how to onboard by hand, and the ways to write a project. The `.tf` files gather the projects of every team: `teams.tf` (the team registry), `main.tf` (adds team and team tag, checks duplicates and references), `generated/portfolios.json`, `generated/applications.json`. |
 | `teams/<team>/data/` | `generated/*.json` (one project each), `custom.tf` (hand-written entries, empty by default), `outputs.tf` (the loader). |
 | `teams/<team>/<project>/` | Optional: one project as code, with calls of `modules/` and resources of its own. Called from `teams.tf` of each root module. |
@@ -400,7 +418,7 @@ that they lack fails the plan: add a new one to the list in `platform/attributes
 
 | File | Shape |
 |---|---|
-| `quality_gates.json` | Gate name => `is_default`, `conditions` (metric key => `op` `GT` or `LT`, `threshold`). |
+| `quality_gates.json` | Gate name => `is_default`, `conditions` (metric key => `op` `GT` or `LT`, `threshold`), `like` ([A gate like another](#a-gate-like-another)). |
 | `quality_profiles.json` | Language => profile name => `parent` (a profile of the data) or `built_in_parent`, `is_default`, `editors` (`groups`, `users`), `activate` (rule key => `severity`, `params`), `deactivate` (rule keys) ([Change the rules of a quality profile](#change-the-rules-of-a-quality-profile)). |
 | `permission_templates.json` | Template name => `description`, `project_key_pattern`, `default` (the template of new projects, one at most), `groups` (group => permissions). |
 | `settings.json` | `settings` (key => one of `value`, `values`, `field_values`), `secured_settings` (keys only), `new_code_period` (`type`, `value`, or `null`). |

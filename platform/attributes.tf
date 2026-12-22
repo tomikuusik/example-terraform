@@ -2,7 +2,7 @@
 # "conditions", a gate would lose its conditions.
 locals {
   unknown_attributes = merge(
-    { for name, gate in local.quality_gates : "quality gate ${name}" => setsubtract(try(keys(gate), []), ["conditions", "is_default"]) },
+    { for name, gate in local.gates : "quality gate ${name}" => setsubtract(try(keys(gate), []), ["conditions", "is_default"]) },
     { for name, template in local.permission_templates : "permission template ${name}" => setsubtract(try(keys(template), []), ["default", "description", "groups", "project_key_pattern"]) },
     { for key, setting in local.settings : "setting ${key}" => setsubtract(try(keys(setting), []), ["field_values", "value", "values"]) },
     { "new_code_period" = setsubtract(try(keys(local.new_code_period), []), ["type", "value"]) },

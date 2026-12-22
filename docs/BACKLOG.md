@@ -71,10 +71,11 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 
 | Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
 |---|---|
-| **What** | A project that needs one webhook, a link or an extra group needs a folder with OpenTofu code and a call in each environment. A gate of a team is a full copy that does not follow the company's. A team cannot say "all ours use gate X", and a weaker gate for a while has no end date. |
+| **What** | Four additions to the data: `like` for a gate; `webhooks`, `links`, `permissions` and `new_code_days` for a project; `defaults.json` for a team; `gate_exceptions.json` for a weaker gate until a day. |
 | **Why** | In a comparison of 2026-12-22 one webhook took 3 files and 44 lines, and a mixed team 6 files and 54 lines. With the four additions it is 1 file and 2 lines, and 3 files and 6 lines. |
+| **Links** | `working: acda16cb, 2026-12-22T20:54Z` |
 | **Notes** | Prototype on a copy of `brief-layout`: `docs/work/SQ-214/prototype.patch`, applied with the real provider to a SonarQube in memory. Not offered: a project's own settings, because taking the block away resets every setting of the project (SQ-204). |
-| **Done when** | Answered; then What and Done when are restated for the chosen options. |
+| **Done when** | Each addition is described in `README.md` or `teams/README.md` and has a case in `tests/test_data.py`, a webhook and a link that leave a project file are deleted while access and new code stay, and `scripts/check` and `scripts/test` pass. |
 | **Created** | 2026-12-22 |
 | **Type** | feature |
 
@@ -100,6 +101,8 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 
 #### Log
 - 2026-12-22 owner (session): answered Q1 `split`, Q2 `next`
+- 2026-12-22 agent: edited what
+- 2026-12-22 agent: edited done-when
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 

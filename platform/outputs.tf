@@ -10,8 +10,12 @@ output "permission_templates" {
 
 output "quality_gates" {
   description = "Gate name => quality gate: is_default, conditions (metric => op, threshold)."
-  value       = local.quality_gates
+  value       = local.gates
 
+  precondition {
+    condition     = length(local.wrong_likes) == 0
+    error_message = "like names a gate of the data that has all its conditions itself: ${join(", ", local.wrong_likes)}."
+  }
   precondition {
     condition     = alltrue([for names in values(local.unknown_attributes) : length(names) == 0])
     error_message = "Unknown attributes in platform/: ${join("; ", [for object, names in local.unknown_attributes : "${object}: ${join(", ", names)}" if length(names) > 0])}."
