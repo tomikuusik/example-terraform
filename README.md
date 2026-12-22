@@ -522,7 +522,7 @@ The bootstrap fills them all with `--adopt-only`. <!-- dev-only -->
 | `SONAR_HOST` | The bootstrap, with `SONAR_TOKEN` | URL of the instance it reads. OpenTofu takes the URL from `sonar_host` of the root module. | <!-- dev-only -->
 | `TF_VAR_secured_setting_values` | OpenTofu | JSON `{"<key>.secured": "<value>"}`, one entry per key of `secured_settings` in `settings.json`. The API never returns these values. The plan fails while a key has no value. |
 | `TF_VAR_github_secrets` | OpenTofu | JSON `{"<integration key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
-| `TF_TOKEN_<host>` | OpenTofu | Token of the state backend, with `_` for each `.` of the host: `TF_TOKEN_artifactory_example_com`. Not needed after `tofu login`, except in a container. |
+| `TF_TOKEN_<host>` | OpenTofu | Token of the state backend, with `_` for each `.` and `__` for each `-` of the host: `TF_TOKEN_artifactory_example_com`. Not needed after `tofu login`, except in a container. |
 | `TF_VAR_sonar_host` | OpenTofu | Only to point a root module at another instance than its default, such as a throwaway one. |
 
 Keep them in `.mise.local.toml` (git-ignored). The checks need none of them.
@@ -569,7 +569,7 @@ of the step *Plan*.
 | By hand: *Actions > CI > Run workflow* | Only on `main` with *Apply* ticked |
 
 A run by hand takes one environment or all, and options for `tofu plan`: `-lock=false` plans while another run holds the
-state lock, `'-target=<address>'`, with the single quotes, plans a part. With *Apply*, exactly that plan is applied, without a pull request,
+state lock, `'-target=<address>'`, with the single quotes, plans a part (only to get out of a problem: it hides the other changes). With *Apply*, exactly that plan is applied, without a pull request,
 also one with `-destroy`. Whoever can push a branch can start such a run.
 
 Before CI can pass, set your state backend in `environments/<env>/backend.tf`, and replace the step *Read secrets*,

@@ -151,17 +151,18 @@ A database clone replaces what the test instance holds, but not the test state. 
 (quality profiles, permission templates) then no longer match the state. Copy the state from prod as well:
 
 1. Restore the prod database into test and start SonarQube. Keep test closed to users and scanners.
-2. Copy the state from prod to test. Never copy in the other direction.
+2. Copy the state from prod to test, after a backup. Never copy in the other direction.
 
    ```bash
-   MISE_ENV=prod mise exec -- tofu -chdir=environments/prod state pull > prod.tfstate
-   MISE_ENV=test mise exec -- tofu -chdir=environments/test state push -force prod.tfstate
+   MISE_ENV=test mise exec -- tofu -chdir=environments/test state pull > ~/test-before.tfstate
+   MISE_ENV=prod mise exec -- tofu -chdir=environments/prod state pull |
+     MISE_ENV=test mise exec -- tofu -chdir=environments/test state push -force -
    ```
 
 3. Plan and apply test. The only changes are the values that test states: its settings, and the details and
    secrets of its GitHub apps. A plan that destroys an integration means that test does not declare a key that
    prod has: add it, do not apply.
-4. Delete the state file you pulled.
+4. Delete `~/test-before.tfstate`: it holds secrets.
 5. Apply the test licence again if the edition needs it, then reopen test.
 
 Rules for the refresh:
@@ -177,6 +178,8 @@ Rules for the refresh:
   MISE_ENV=test mise exec -- tofu -chdir=environments/test state rm \
     module.platform.sonarqube_permission_template.this module.quality_profiles
   ```
+
+  `state rm` leaves the state from before in `environments/test/*.backup`, with its secrets: delete it when test is right.
 
   Put their new IDs and keys in the adopt file of test ([Adopt files](../README.md#adopt-files)).
   The bootstrap does that: `MISE_ENV=test mise run bootstrap -- all --env test --adopt-only`. <!-- dev-only -->
