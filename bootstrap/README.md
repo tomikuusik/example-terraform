@@ -115,6 +115,9 @@ mise run bootstrap -- platform --env test
 It rewrites the six files of the platform data from the instance, and every list of the adopt file but `projects`. Review the diff
 before you commit: a hand-made change that was never applied is overwritten.
 
+Where `data/platform/*.tf` holds the values in HCL, nothing reads the JSON files it writes. Use `--adopt-only` there
+([Limits of onboarding by hand](../data/README.md#limits)).
+
 ### Bootstrap against the testbed
 
 `../sonarqube-iac-testbed` runs a throwaway SonarQube with messy fake data on `http://localhost:9110` (login
@@ -191,7 +194,8 @@ while it reads leaves the files as they were.
 
 A project's file name is the key in lower case, with every character outside `a-z0-9._-` as `_`, cut at 200 characters;
 a second key with the same file name gets `-2`. Only the `generated/` folders are searched for a key: a project
-that a `custom.tf` holds is written again as a file, and the plan then reports the key twice. The shapes are in [Project file](../README.md#project-file),
+that a `custom.tf` holds is written again as a file. In the same team the `custom.tf` entry wins over it; in
+another team the plan refuses the key. The shapes are in [Project file](../README.md#project-file),
 [Platform data files](../README.md#platform-data-files) and [Adopt files](../README.md#adopt-files). The adopt
 files list everything of the instance, whether the data holds it or not. A file of a project that the instance no
 longer has is never deleted.

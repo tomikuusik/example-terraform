@@ -25,11 +25,9 @@ def projects(tmp_path: Path) -> Path:
     write(root / "alpha", {"key": "acme:billing", "name": "Billing", "tags": ["java"], "gate": "Strict", "profiles": {"java": "Team Java"}})
     write(root / "alpha", {"key": "web", "name": "Web"})
     (root / "beta" / "custom.tf").write_text('locals {\n  custom = {\n    api = { name = "API", visibility = "public" }\n  }\n}\n')
-    platform = tmp_path / "data" / "platform" / "generated"
-    (platform / "permission_templates.json").write_text("{}")
-    (platform / "settings.json").write_text(json.dumps({"settings": {}, "secured_settings": [], "new_code_period": None}))
-    (platform / "quality_gates.json").write_text(json.dumps({"Strict": {}}))
-    (platform / "quality_profiles.json").write_text(json.dumps({"java": {"Team Java": {}}}))
+    platform = tmp_path / "data" / "platform"
+    (platform / "quality_gates.tf").write_text("locals {\n  quality_gates = { Strict = {} }\n}\n")
+    (platform / "quality_profiles.tf").write_text('locals {\n  quality_profiles = { java = { "Team Java" = {} } }\n}\n')
     return root
 
 
@@ -82,6 +80,20 @@ def test_a_custom_entry_wins_over_a_generated_file(projects: Path) -> None:
     assert isinstance(merged, dict) and merged["api"]["name"] == "API"
 
 
+def test_a_project_can_be_a_module_inside_its_team_folder(projects: Path) -> None:
+    module = projects / "beta" / "checkout"
+    module.mkdir()
+    (module / "outputs.tf").write_text('output "projects" {\n  value = { checkout = { name = "Checkout", gate = "Strict" } }\n}\n')
+    (projects / "beta" / "custom.tf").write_text(
+        'module "checkout" {\n  source = "./checkout"\n}\n\nlocals {\n  custom = merge(module.checkout.projects, { api = { name = "API" } })\n}\n')
+    result = plan(projects)
+    assert result.returncode == 0, result.stderr
+    out = outputs(projects)
+    merged = out["projects"]
+    assert out["teams"] == ["alpha", "beta"]
+    assert isinstance(merged, dict) and merged["checkout"]["tags"] == ["team-beta"] and merged["checkout"]["gate"] == "Strict" and "api" in merged
+
+
 def test_a_key_in_two_team_folders_is_refused(projects: Path) -> None:
     write(projects / "beta", {"key": "web", "name": "Web again"})
     result = plan(projects)
@@ -104,8 +116,8 @@ def test_an_unknown_gate_and_profile_are_refused(projects: Path) -> None:
     write(projects / "alpha", {"key": "web", "name": "Web", "gate": "Strcit", "profiles": {"java": "Nope", "py": "Team"}})
     result = plan(projects)
     assert result.returncode != 0
-    assert "quality_gates.json: web: Strcit." in message(result)
-    assert "quality_profiles.json: web: java/Nope; web: py/Team." in message(result)
+    assert "a quality gate of data/platform: web: Strcit." in message(result)
+    assert "quality profiles of data/platform: web: java/Nope; web: py/Team." in message(result)
 
 
 def test_a_misspelled_attribute_is_refused(projects: Path) -> None:

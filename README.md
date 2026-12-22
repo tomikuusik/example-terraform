@@ -20,6 +20,7 @@ merge, the platform team applies the change by hand, on test first.
 | Add a team | [Add a team folder](#add-a-team-folder) |
 | Change a gate, profile, permission template or setting | [Change the platform data](#change-the-platform-data) |
 | Manage a GitHub integration | [Manage a GitHub integration](#manage-a-github-integration) |
+| Start by hand, or write the platform or a project in HCL | [data/README.md](data/README.md) |
 | Fill the repository from an existing instance | [bootstrap/README.md](bootstrap/README.md) |
 | Plan and apply, create prod, propagate projects to prod, refresh test | [environments/README.md](environments/README.md) |
 | Look up a file, an attribute, a variable or a limit | [Reference](#reference) |
@@ -31,7 +32,8 @@ You connect the repository to the test instance and read what OpenTofu would cha
 SonarQube: you stop before `apply`.
 
 If `data/projects/` has no team folder yet, do the
-[bootstrap tutorial](bootstrap/README.md#tutorial-bootstrap-the-test-instance) first. It ends with this plan.
+[bootstrap tutorial](bootstrap/README.md#tutorial-bootstrap-the-test-instance) or
+[onboard by hand](data/README.md) first. Both end with this plan.
 
 1. Install [mise](https://mise.jdx.dev) and run `mise install`. It installs OpenTofu, Python and uv from
    `mise.toml`.
@@ -175,7 +177,8 @@ Edit the file, run `bin/check`, and apply. What to expect:
   a parent to its children, so the plan replaces every rule of the children and grandchildren, parent first. On
   one changed severity in a profile with a child and a grandchild, the plan was `26 to add, 2 to change, 26 to
   destroy`. For a moment during the apply, a rule is off in such a profile.
-- **A rule taken out of `deactivate`** is inherited again.
+- **A rule taken out of `deactivate`** is inherited again. If the parent does not have the rule, the provider
+  switches it on in the profile, and no plan shows it: list only rules that the parent has active.
 - **A rule taken out of `activate`** is switched off in that profile, also when the parent has it. To inherit it
   again, use *Revert to Parent Definition* in SonarQube.
 - **A rule changed in the UI is not seen.** The provider reads no rule back: a plan shows `No changes`. Bootstrap
@@ -274,6 +277,7 @@ bindings.
 | Path | What it holds |
 |---|---|
 | `data/schema/projects/` | The type of a project and its checks. Every team folder passes its projects through it. |
+| `data/README.md` | How to onboard by hand, and the ways to write a project. |
 | `data/platform/` | The platform values: one-line `.tf` loaders and the JSON files in `generated/`. |
 | `data/projects/` | `teams.tf` (the team registry), `main.tf` (adds team and team tag, checks duplicates and references), `generated/portfolios.json`, `generated/applications.json`, and one folder per team. |
 | `data/projects/<team>/` | `generated/*.json` (one project each), `custom.tf` (hand-written entries, empty by default), `outputs.tf` (the loader). |

@@ -24,8 +24,10 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
     shutil.copytree(REPO / "data", tmp_path / "data", ignore=skipped)
     (tmp_path / "data" / "projects" / "teams.tf").write_text("locals {\n  teams = {}\n}\n")
-    for file in (tmp_path / "data").glob("*/generated/*.json"):
-        file.write_text('{"settings": {}, "secured_settings": [], "new_code_period": null}\n' if file.name == "settings.json" else "{}\n")
+    for folder, names in (("platform", ("permission_templates", "quality_gates", "quality_profiles", "settings")), ("projects", ("applications", "portfolios"))):
+        (tmp_path / "data" / folder / "generated").mkdir(exist_ok=True)
+        for name in names:
+            (tmp_path / "data" / folder / "generated" / f"{name}.json").write_text("{}\n")
     (tmp_path / "environments" / "test").mkdir(parents=True)
     monkeypatch.chdir(tmp_path)
     return tmp_path

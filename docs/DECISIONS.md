@@ -2,6 +2,14 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-22: onboarding by hand (SQ-191)
+
+| Decision | Why |
+|---|---|
+| The worked example (platform in HCL, three projects) is the branch `onboarding-example`; `brief-layout` has the guide only, `data/README.md`. | The repository's own `data/` stays empty for the bootstrap. |
+| A project with a module of its own is a folder inside its team folder, called from `custom.tf`. | It needs no new code, keeps the schema check and the team tag, and a folder directly under `data/projects/` is a team. |
+| Gates and profiles stay in `data/platform`, also for such a project. | Every project may use them, and `data/projects` checks the names against that one place. |
+
 ## 2026-12-22: one variable per value in every module (SQ-190, owner)
 
 | Decision | Why |
