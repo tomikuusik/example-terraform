@@ -43,6 +43,7 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-191](#sq-191-no-guide-for-onboarding-by-hand-and-an-hcl-platform-breaks-teststest_datapy) | No guide for onboarding by hand, and an HCL platform breaks `tests/test_data.py` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -68,6 +69,17 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 
 #### Approach
 Build the example first, apply it on the testbed, then write the guide from the commands that worked.
+
+### SQ-192 A rule taken out of `deactivate` is switched on when the parent does not have it
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | `sonarqube_qualityprofile_deactivate_rule` activates the rule when it is destroyed. A rule that the parent never had active is then on in the profile, although no data asks for it. |
+| **Why** | Seen on the testbed on 2026-12-22: `java:S1135` in `deactivate` of a child of `Sonar way core`, which does not have it; after its removal `rules/show` gave `inherit: NONE`. A plan shows `No changes`, because the provider reads no rule back. |
+| **Notes** | The bootstrap is not affected if it writes only rules that the parent has active; not checked. `README.md` (Change the rules of a quality profile) names the effect. |
+| **Done when** | A rule in `deactivate` that the managed parent does not activate is refused with a `tofu test` run in `modules/quality_profiles/tests/`, or `README.md` states why that cannot be checked for a built-in parent. |
+| **Created** | 2026-12-22 |
+| **Type** | bug |
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 
