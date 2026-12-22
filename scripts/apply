@@ -5,8 +5,4 @@ dir=$(environment_dir "$@")
 require_token
 [[ -f $dir/plan.tfplan ]] || die "no saved plan: run scripts/plan $1 first"
 
-# prevent_destroy protects a project only while the code that says so is there. Nothing brings back an analysis history.
-gone=$(tofu -chdir="$dir" show -json plan.tfplan | jq --raw-output '.resource_changes[]? | select(.type == "sonarqube_project" and (.change.actions | index("delete"))).address')
-[[ -z $gone ]] || die "the plan deletes a project with its history, so nothing is applied: $gone"
-
 exec tofu -chdir="$dir" apply -lock-timeout=5m "${@:2}" plan.tfplan

@@ -16,13 +16,12 @@ Four additions to the data, in place of code in a project folder: one webhook to
 | The bootstrap writes `null` for a default of the team that a project does not have, and keeps webhooks, links, access and new code of a file. | Without it, the default would change a gate or make a private project public, and a new run would delete the webhooks. |
 | `teams/main.tf` merges the defaults, not the loader in each team folder. | A copied loader of an older team would ignore the file without a word. |
 
-## 2026-12-22: no plan deletes a project (SQ-213, SQ-212, owner)
+## 2026-12-22: what protects a project (SQ-213, SQ-212, owner)
 
 | Decision | Why |
 |---|---|
-| `scripts/apply` refuses a plan that deletes a `sonarqube_project`. There is no override. | It also covers code that a team writes or brings. Whoever wants to delete a project does it in SonarQube. |
+| Owner: `prevent_destroy` and `destroy = false` of `modules/project` are enough. Removed: a check in `scripts/apply` that refused a plan which deletes a project. | Less code of our own. What stays open: a team that builds a project without the module. The guide says not to. |
 | A project needs `prevent_destroy = true` and `destroy = false`, as in `modules/project`. | Tried: the first stops a replacement, but goes with the code: when the folder was removed, the project was deleted. With the second it is only forgotten. |
-| The check is in `apply`, not in `plan`. | Both end in `exec`, so that a cancelled run reaches OpenTofu. The plan and the summary of CI show the deletion first. |
 | The settings of a project are not offered. | Taking one away resets every setting of the project. |
 
 ## 2026-12-22: lean fixes for the review findings (SQ-202, SQ-203, SQ-205 to SQ-210, owner)

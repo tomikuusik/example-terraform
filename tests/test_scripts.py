@@ -86,23 +86,11 @@ def test_plan_and_apply_refuse_before_tofu_runs(root: Path, script: str, args: l
 
 
 def test_plan_and_apply_pass_options_to_tofu(root: Path) -> None:
-    stub(root, "tofu", 'case "$*" in *show*) echo "{}";; *) echo "$@";; esac')
+    stub(root, "tofu", 'echo "$@"')
     assert "no saved plan" in run(root, "scripts/apply", "test", SONAR_TOKEN="x").stderr
     assert run(root, "scripts/plan", "test", "-lock=false", "-target=a b", SONAR_TOKEN="x").stdout.endswith("-out=plan.tfplan -lock=false -target=a b\n")
     (root / "environments/test/plan.tfplan").touch()
     assert run(root, "scripts/apply", "test", "-lock=false", SONAR_TOKEN="x").stdout.endswith("-lock=false plan.tfplan\n")
-
-
-@pytest.mark.parametrize(("kind", "actions", "applied"), [
-    ("sonarqube_project", ["delete"], False), ("sonarqube_project", ["delete", "create"], False), ("sonarqube_project", ["create", "delete"], False),
-    ("sonarqube_project", ["forget"], True), ("sonarqube_project", ["update"], True), ("sonarqube_webhook", ["delete"], True),
-])
-def test_apply_never_deletes_a_project(root: Path, kind: str, actions: list[str], applied: bool) -> None:
-    (root / "environments/test/plan.tfplan").touch()
-    (root / "plan.json").write_text(json.dumps({"resource_changes": [{"type": kind, "address": "module.x.this", "change": {"actions": actions}}]}))
-    stub(root, "tofu", f"case \"$*\" in *show*) cat '{root}/plan.json';; *) echo applied;; esac")
-    result = run(root, "scripts/apply", "test", SONAR_TOKEN="x")
-    assert (result.stdout == "applied\n") is applied and ("nothing is applied: module.x.this" in result.stderr) is not applied
 
 
 @pytest.mark.parametrize("env", [{"SONAR_TOKEN": "x"}, {}])
