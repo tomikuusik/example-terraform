@@ -16,6 +16,7 @@ Three more independent reviews. The owner chose between the options of four find
 | Owner: an environment is one root module with one state, `environments/<env>`, "at first". This replaces the stacks of every row here and below (`platform`, `profiles`, `projects`), and the brief's two stacks. | "Under environments/test I don't like multiple roots, there should be 1 and one state at first." One plan shows everything and one apply orders a new gate before the project that uses it. The price is that every plan reads every project. |
 | `module.project` has `depends_on = [module.platform, module.quality_profiles]` in the root module. | A project names its gate and profiles by name, so OpenTofu sees no dependency; with separate states the apply order did this. |
 | The modules stay apart (`platform`, `quality_profiles`, `project`, `application`, `portfolio`) and the adopt file is one list per kind. | A later split into several root modules is then a move of module calls and of adopt lists, with forget and import for projects and profiles. |
+| Owner: `brief-layout` stays a standalone branch for now; nothing merges into `main` (SQ-98 holds the merge). | Reviewed and approved; the merge waits on the owner's word. |
 | Owner (WS-178): OpenTofu manages which rules a quality profile activates and deactivates, by inheritance depth. This replaces "the rules of a quality profile are not managed" below. | The owner chose it over leaving rules in the UI. |
 | `modules/quality_profiles` owns the profiles, their editors and their rules; `modules/platform` keeps gates, templates, settings and integrations. | Rules need the profile's server key, a reference inside one module. |
 | Depths 0 to 4 are written out in `modules/quality_profiles/rules.tf`, one nested module `modules/rules` per profile; a deeper chain or a loop fails the plan. | OpenTofu has no recursion. One module instance per profile lets every rule of the profile name the same `terraform_data` in `replace_triggered_by`, which takes no `each.value`. |
@@ -31,7 +32,7 @@ The entries below this one describe the layout before WS-177: one root per envir
 
 | Decision | Why |
 |---|---|
-| Owner: the repository follows `docs/work/WS-177/brief.md`: `data/`, `modules/`, `environments/`, two stacks per environment. `bin/`, `bootstrap/`, `tests/` and `docs/` stay next to them; no governance or other stack folders. | Asked for in the run of 2026-12-21. |
+| Owner: the repository follows the architecture brief (`git show 79dd04b:docs/work/WS-177/brief.md`): `data/`, `modules/`, `environments/`, two stacks per environment. `bin/`, `bootstrap/`, `tests/` and `docs/` stay next to them; no governance or other stack folders. | Asked for in the run of 2026-12-21. |
 | Owner: `modules/project` is singular, called with `for_each`. Only `environments/test` is built; prod has a guide (`environments/README.md`). | The brief left the module shape open. |
 | Owner: the only tool is the bootstrap, with three commands: one project, the platform, all. Everything else went: the issue form, cleanup, promote, rename, plan CSV, the GitHub workflows, the Dockerfile, SOPS, the `bin/tofu-*` wrappers. | "Overhaul all the tools to be simpler." |
 | Owner: the stacks manage what the repository managed before, except per-project permissions and the catch-all of unmanaged projects. | Chosen from three options. |
