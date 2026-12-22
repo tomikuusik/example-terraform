@@ -303,7 +303,7 @@ Remove the block after the apply: `scripts/check tofu-test` cannot run while it 
 When the folder goes, the project is forgotten and stays in SonarQube. Its own gate, permissions, links and webhooks
 are deleted.
 
-### 7. Take over what the instance already has
+### 7. Adopt what the instance already has
 
 A gate, profile, template or project that exists on the instance is imported, not created, when its name is in
 `environments/test/adopt.auto.tfvars.json` too ([Adopt files](../README.md#adopt-files)).

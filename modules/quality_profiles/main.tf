@@ -22,11 +22,11 @@ resource "sonarqube_qualityprofile" "this" {
   is_default = each.value.is_default
 
   lifecycle {
-    # A profile that leaves the data is forgotten, not deleted: its rules exist only in SonarQube.
+    # A profile that leaves the data is forgotten, not deleted: projects outside the data may use it, and SonarQube deletes its
+    # children with it.
     destroy = false
 
-    # The provider replaces a profile when its name or is_default changes: OpenTofu would forget it and create a second one.
-    # It never reads parent back.
+    # The provider replaces a profile when its name, parent or is_default changes: OpenTofu would forget it and create a second one.
     ignore_changes = [name, parent, is_default]
   }
 }

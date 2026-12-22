@@ -100,7 +100,7 @@ A project that needs more than the attributes of a [project file](#project-file)
   [team defaults](#set-defaults-for-a-team) of either team: a project that was `public` by default becomes `private`. Write into
   the file what must stay. An environment that does not manage the other team forgets the project and deletes its webhooks and
   links ([Bring teams to prod one at a time](environments/README.md#bring-teams-to-prod-one-at-a-time)).
-- **Stop managing its gate, a profile or its binding:** remove the attribute; when the team has a default for it, write `null`. The
+- **Stop managing its gate, a profile or its binding:** remove the attribute; when there is a team default for it, write `null`. The
   plan forgets it, and SonarQube keeps what it has ([What leaving the data means](#what-leaving-the-data-means)).
 - **Change the key:** the provider renames it in SonarQube, and the project keeps its history. Do not rename it there yourself.
   The exception is an environment that does not manage the team yet ([`managed`](environments/README.md#bring-teams-to-prod-one-at-a-time)):
@@ -654,13 +654,14 @@ Before CI can pass:
 - Replace the step *Read secrets*, which sets dummy values, with one that reads your secret store
   ([Environment variables](#environment-variables)). Mask every single value with `::add-mask::`, not only the JSON that holds it: an error of the
   provider can print one ([Limits](#limits), Secrets in logs).
-- Choose a runner in `runs-on` that reaches the instance, the state backend, `docker.io` and `ghcr.io` (the image), and
-  `registry.opentofu.org` and `github.com` (the provider).
+- Choose a runner in `runs-on` that reaches the instance, the state backend, `docker.io`, `ghcr.io` and `dl-cdn.alpinelinux.org` (the
+  image), `registry.opentofu.org` and `github.com` (the provider), and the hosts to which these redirect a download, such as
+  `pkg-containers.githubusercontent.com` and `release-assets.githubusercontent.com`.
 
 Before you rely on CI:
 
 - **Protect `main`** with a ruleset that requires a reviewed pull request. CI applies every push to `main`, also a direct one.
-- **Limit who can push a branch:** the plan of a pull request uses the admin token ([Ownership](#ownership)). A pull request from
+- **Limit who can push a branch:** the plan of a pull request runs the code of the branch with the admin token. A pull request from
   a fork gets no secrets of GitHub, so its plan fails.
 - **After a cancelled apply,** the state may be locked, and lack what was just created: GitHub ends the step after
   10 seconds, which can be too short for `tofu` to finish. Make sure that no run is still applying. `scripts/plan <env>` then fails with
@@ -676,9 +677,8 @@ Before you rely on CI:
 
 ### What leaving the data means
 
-What cannot be built again from the data stays. A project, an application, a portfolio and a quality profile are *forgotten*
-(`destroy = false`): they leave the state and stay in SonarQube, and the plan counts them as `to forget`. Everything else is deleted
-or reset.
+A project, an application, a portfolio and a quality profile are *forgotten* (`destroy = false`): they leave the state and stay in
+SonarQube, and the plan counts them as `to forget` ([why](DESIGN.md#forget-not-delete)). Everything else is deleted or reset.
 
 | What leaves the data | In SonarQube |
 |---|---|
@@ -698,6 +698,7 @@ or reset.
 - **Users, group membership, tokens.** They come from SSO. The data names groups only.
 - **The licence, plugins, the server installation.** They belong to the deployment.
 - **Custom rules.** Create them in the UI; a profile activates one by its key.
+- **Editors of quality gates.** Only those of quality profiles are in the data.
 - **The settings and the main branch of a project.** With one setting in the code, the provider resets every other setting of the
   project; the main branch follows the scanner.
 - **Whatever no file describes.** It stays in SonarQube as it is, in every environment.
@@ -709,7 +710,7 @@ or reset.
   provider supports the new one.
 - **Project names.** `name` is set at creation only: the provider would replace the project, so a later change is ignored and
   the plan warns. Set `sonar.projectName` in the scanner, and the next analysis of the main branch renames the project.
-- **Links.** Do not name a link `homepage`, `ci`, `issue`, `scm` or `scm_dev`: SonarQube keeps these for the scanner and refuses to
+- **Links.** Do not name a link `homepage`, `ci`, `issue`, `scm` or `scm_dev`, in any letter case: SonarQube keeps these for the scanner and refuses to
   delete them, so a later change of the link, of the project key or of the file fails the apply.
 - **Quality profiles.** `parent` and `is_default` are set at creation only. The plan warns while `is_default` or the name differs in
   SonarQube. A changed `parent` is ignored without a warning, because the provider does not read it: change the parent in

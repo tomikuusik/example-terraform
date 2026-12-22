@@ -91,7 +91,8 @@ under 4 minutes:
 - **Not measured:** bindings. That instance has no GitHub integration, so a binding was never applied again.
 - **Destroyed:** always 0. Stop if it is not.
 
-A second plan after the apply shows `No changes`.
+A second plan after the apply shows `No changes`, or takes away a permission that a template of the data cannot hold
+([Left as is](#left-as-is)).
 
 ### 4. Sort the projects into teams
 
@@ -126,7 +127,8 @@ so when you name a profile without its parent, and `scripts/check teams` finds e
 ### Bootstrap one kind or a few objects
 
 Every kind is a command: `gates`, `profiles`, `templates`, `settings`, `applications`, `portfolios`, `projects`. Without
-names it writes all of the kind and replaces its file. With names it adds or updates those and leaves the rest:
+names it writes all of the kind and replaces its file. With names it adds or updates those and leaves the rest; `settings` takes no
+names:
 
 ```bash
 mise run bootstrap -- gates --env test
@@ -341,7 +343,7 @@ longer has is never deleted.
 | Permission templates | Name, description, key pattern, the default for projects, group grants | Grants to `Anyone` (before SonarQube 2026.6), to users and to the project creator; a permission that a template of the data cannot hold, such as `architectureadmin`; the defaults for applications and portfolios |
 | Global settings | Every setting that is set and whose key starts with `sonar.` or `provisioning.`; the keys of the secured settings, also those of `sonar.auth.*`; the new code definition | `sonar.core.id`, `sonar.core.startTime`; `sonar.core.serverBaseURL` (each root module sets it to its `sonar_host`); the other `sonar.auth.*` settings (they differ per environment); `sonar.multi-quality-mode.enabled` |
 | Portfolios, applications | All, on an edition that has them | The `team-<team>` portfolios of the team folders (`teams/` derives them); sub-portfolios; application branches |
-| Projects | Key, name, visibility, tags (without the `team-<team>` tag of any team folder), gate, profiles, GitHub binding | Permissions, settings, links, branches, new code definition, webhooks |
+| Projects | Key, name, visibility, tags (without the `team-<team>` tag of any team folder), gate, profiles, GitHub binding | Permissions, settings, links, branches, new code definition, webhooks; a gate or profile that is the default |
 
 ### Left as is
 
@@ -351,13 +353,13 @@ longer has is never deleted.
 | `built-in gate assigned`, `built-in profile assigned` | The project uses a built-in one that is not the default. Built-in objects are not in the data. | Nothing: the assignment stays. |
 | `binding that is not GitHub`, `binding without <organization>/<repository>` | Only GitHub bindings to `<organization>/<repository>` are built. | Nothing: the binding stays. |
 | `tag the data cannot hold` | A tag with a character outside lower-case letters, digits, `+` `#` `.` `-`. | The tags of a project are managed as one list, so the next apply removes this tag. To keep it, rename it in SonarQube and bootstrap the project again. |
-| `permission template grants` | A grant to `Anyone`, to a user or to the project creator, or a permission that the data cannot hold. | Move a grant to a group in SonarQube, or do nothing. A permission of a group that the data names may go with the first apply: read the plan. |
+| `permission template grants` | A grant to `Anyone`, to a user or to the project creator, or a permission that the data cannot hold. | Move a grant to a group in SonarQube, or do nothing. A permission that the data cannot hold, of a group that the data names, goes with the second apply: the plan after the first one shows it. |
 | `settings` | A setting that only API v2 can set, one without a value, or one whose key does not start with `sonar.` or `provisioning.`. | Nothing: it stays as it is. |
 | `settings of one environment` | A `sonar.auth.*` setting: sign-in endpoints and app IDs differ between test and prod, so they are not shared data. | It stays as it is. To manage it, add it to `settings` in `environments/<env>/locals.tf` of each environment ([Override a value in one environment](../environments/README.md#override-a-value-in-one-environment)), except the three that API v1 refuses ([Limits](../README.md#limits), Web API v2). |
-| `no GitHub repository` | With `--github-org`: no repository has the project's key, or the one it is bound to is not among the repositories read: another organization or integration, or renamed. | Add the organization with `--github-org`, or move the file to its team. |
+| `no GitHub repository` | With `--github-org`: no repository has the project's key, or the one it is bound to is not among the repositories read: another organization or integration, or renamed. | Move the file to its team. Or delete it and run again with the organization in `--github-org`. |
 | `GitHub repository of the same name only` | The name fits, the organization does not. | Compare the properties of the `candidates` in `teams/generated/github.json`, then move the file. |
-| `GitHub repository without a usable service_id` | The property is missing or empty, has several values, or holds more than letters, digits and `-`. | Set it in GitHub and bootstrap the project again, or move the file. |
-| `quality profile whose parent must be in the data too` | A profile named without its parent. | Run `profiles` with the parent, before you apply. |
+| `GitHub repository without a usable service_id` | The property is missing or empty, has several values, or holds more than letters, digits and `-`. | Move the file. Or set the property in GitHub, delete the file and bootstrap the project again. |
+| `quality profile whose parent must be in the data too` | A profile named without its parent. | Nothing when `quality_profiles.json` has the parent. Else run `profiles` with the parent, before you apply. |
 | `rule whose priority the first apply removes` | A prioritized rule. The provider cannot set the priority, and activating a rule again removes it. | Set it again in SonarQube after the first apply, or leave the profile out of the data. |
 | `sub-portfolios` | A portfolio inside a portfolio. | Manage it in the UI. |
 
@@ -386,11 +388,12 @@ Why the bootstrap is as it is. The design of the rest: [DESIGN.md](../DESIGN.md)
   prod import with the same blocks. What exists, and its IDs, differ per instance: hence one adopt file per environment.
 - **It never runs OpenTofu.** A tool that only writes files can be reviewed as a diff, and needs no state. `moves` reads a plan on standard input, because the
   plan has old and new addresses already.
-- **`moves` moves only what stays the same.** Two objects match when every attribute whose change makes the provider replace the object is equal (`IDENTITY` in
-  `moves.py`). Profile rules are not moved: a moved rule was replaced, a forgotten one is applied again. A `removed` block
+- **`moves` moves only what stays the same.** Two objects match when what names them is equal, and every attribute whose change would replace or reset the object
+  (`IDENTITY` in `moves.py`). What `modules/` ignores, such as the name of a project, does not count. Profile rules are not moved: a moved rule was replaced, a forgotten one is applied again. A `removed` block
   [takes no instance key](https://opentofu.org/docs/language/resources/syntax/#removing-resources), so one block covers all instances of a resource.
 - **It collects first and writes at the end,** and it stops rather than guess: a project it cannot read, a rule without its activation, an unknown
-  error of a binding. A gap in the data would be a deletion in the first plan. What the data cannot hold is reported under `Left as is`.
+  error of a binding. A gap would look like a choice: a rule that was not read would be written to `deactivate` and switched off by the first apply, and a project or
+  binding would be left out without a word. What the data cannot hold is reported under `Left as is`.
 - **`null` for a team default that a project does not have.** Otherwise the default would change a gate or make a private project public.
 - **GitHub names a team only when it is certain:** by the binding, or by organization and name together. A repository that shares only the name is a
   candidate for a person to look at: `acme:billing` once got the repository `other/billing` and its team.

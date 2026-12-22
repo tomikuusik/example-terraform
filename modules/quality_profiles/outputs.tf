@@ -20,6 +20,6 @@ output "quality_profiles" {
 }
 
 output "revisions" {
-  description = "<language>/<name> => a hash of the profile's rules and of the rules of every profile it inherits from. A changed hash applies the rules of the profile again."
+  description = "<language>/<name> => a hash of the profile's rules and of the rules of every profile it inherits from. A changed hash applies the rules of the profiles that inherit from it again. Not for depth 4: nothing inherits from it."
   value       = merge(local.revision_0, local.revision_1, local.revision_2, local.revision_3)
 }

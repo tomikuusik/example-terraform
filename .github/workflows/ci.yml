@@ -1,4 +1,4 @@
-# An example. Before it can pass: your state backend in environments/<env>/backend.tf, your secret store in "Read secrets".
+# An example. What to set before it can pass: README.md, CI.
 name: CI
 
 on:

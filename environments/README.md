@@ -13,7 +13,7 @@ secrets, which are environment variables.
 |---|---|
 | Plan and apply | [Plan and apply](#plan-and-apply) |
 | Create `environments/prod` and adopt the production instance | [Initialise prod](#initialise-prod) |
-| Let prod take over one team after the other | [Bring teams to prod one at a time](#bring-teams-to-prod-one-at-a-time) |
+| Let prod manage one team after the other | [Bring teams to prod one at a time](#bring-teams-to-prod-one-at-a-time) |
 | Bring a project from test to prod, or from prod's UI into the data | [Propagate projects into prod](#propagate-projects-into-prod) |
 | Reset test after its database was cloned from prod | [Refresh test from prod](#refresh-test-from-prod) |
 | Give one environment another value | [Override a value in one environment](#override-a-value-in-one-environment) |
@@ -67,7 +67,7 @@ root module and its own list of what to import. It gets no data of its own.
    | `variables.tf` | The default of `sonar_host`: the URL of the production instance. |
    | `locals.tf` | `managed`: the teams prod starts with, `[]` for the platform only ([Bring teams to prod one at a time](#bring-teams-to-prod-one-at-a-time)). The values of prod: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the setting overrides, and `portfolios` when prod's edition differs from test's ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
    | `teams.tf` | The project folders `teams/<team>/<project>/` that prod gets: one module call and one key each. |
-   | `adopt.auto.tfvars.json` | Nothing. Step 4 fills it. |
+   | `adopt.auto.tfvars.json` | Nothing. Step 4 replaces the list of test in it. |
 
 3. Create `.mise.prod.local.toml` with `SONAR_TOKEN` and the secrets of prod, and move test's into
    `.mise.test.local.toml` ([Environment variables](../README.md#environment-variables)). From now on every
@@ -207,6 +207,20 @@ apply managed it here, the next apply resets it to the default of SonarQube. `so
 from `sonar_host`: override it here when the public URL differs from the URL that OpenTofu calls. A temporary
 experiment is not an override: change the shared data on a branch and apply that branch to test only.
 
-Quality gates, quality profiles and permission templates work the same way: `merge` replaces the whole gate, profile or template. A
-gate or profile that only one environment adds cannot be named in a project file, because `teams/` checks the names against
-`platform/`. The default new code definition and the list of secured settings are the same in every environment.
+Quality gates and permission templates work the same way: `merge` replaces the whole gate or template. Quality profiles have one level
+more, the language. Merge inside it: otherwise every other profile of that language leaves the environment, and its rules are switched
+off.
+
+```hcl
+locals {
+  quality_profiles = merge(module.platform_data.quality_profiles, {
+    java = merge(module.platform_data.quality_profiles.java, {
+      "Team Java" = { built_in_parent = "Sonar way core", activate = { "java:S100" = {} } }
+    })
+  })
+}
+```
+
+Write every condition and attribute out: `like` works in `platform/` only, and nothing reports a misspelled attribute here. A gate or
+profile that only one environment adds cannot be named in a project file, because `teams/` checks the names against `platform/`. The
+default new code definition and the list of secured settings are the same in every environment.

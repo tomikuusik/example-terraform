@@ -4,7 +4,7 @@ The log: who decided what and when, what was tried, what was rejected. Newest fi
 other one an agent made without asking. Each names its item (`git log --grep SQ-n`). How the parts work together, and why, is in
 [DESIGN.md](../DESIGN.md).
 
-Only what is in force is here. The 46 sections about older layouts were deleted by SQ-220: `git show 1f18edb:docs/DECISIONS.md`.
+Only what is in force is here. The 57 sections about older layouts were deleted by SQ-220: `git show 1f18edb:docs/DECISIONS.md`.
 
 ## 2026-12-23: one write-up of the design, and every doc against the code (SQ-220, owner asked for both)
 
@@ -15,7 +15,7 @@ then tried on the testbed.
 |---|---|
 | `DESIGN.md` is at the root and part of the clean copy. The section *Explanation* of `README.md` is gone. | Whoever takes the copy has to understand it. In `docs/` it would not be copied. The Backstage site has only `README.md` and `docs/`, so it is not there. |
 | The design of the bootstrap is in `bootstrap/README.md`. | It is deleted with the folder. |
-| This file holds only what is in force. | 46 of 74 sections described layouts that are gone, and rows contradicted the code. Git has them. |
+| This file holds only what is in force. | 57 of 74 sections described layouts that are gone, and rows contradicted the code. What still holds of them is in the last section. Git has the rest. |
 | The docs do not name the branch `onboarding-example`. | It missed 44 commits. The branch itself is untouched. |
 | Reasons in `DESIGN.md` that nobody had recorded, inferred from the code and the references: `backend "remote"` and not `cloud`, no `prefix`; secrets after the checks; no JSON Schema beyond SQ-205; `check` and not a postcondition; templates, settings and integrations are deleted; the badge token is not read; a map in `modules/platform`; no workspaces. | Written as reasons of the design. Correct them when they are not yours. |
 | Tried on the testbed, SonarQube 26.11: a gate renamed with `moved` keeps its projects; a new child profile without its parent stays half made, and the next apply fails; `permissions` on a public project come back in every plan; a link named `homepage` cannot be deleted; a deleted project with a gate stops the plan until `state rm`; an unreadable new project needs `untaint`; `{}` brings back what the parent has. | They are in the guides now. |
@@ -179,12 +179,12 @@ Three more independent reviews. The owner chose between the options of four find
 
 | Decision | Why |
 |---|---|
-| Owner: team folders stay Terraform modules, as the brief has them. Rejected: plain folders of JSON files found with `fileset`, which the reviewer prototyped with identical output. | The brief. Consequence: a team's `.tf` files are code that every stack loads, so `CODEOWNERS` gives a team only its `generated/` folder. |
+| Owner: team folders stay Terraform modules, as the brief has them. Rejected: plain folders of JSON files found with `fileset`, which the reviewer prototyped with identical output. | The brief. Consequence: a team's `.tf` files are code that every environment loads, so `CODEOWNERS` gives a team only its `generated/` folder. |
 | Owner: a project, its gate and profile associations, its binding and a quality profile are forgotten when they leave the data (`lifecycle { destroy = false }`). | Removing a project is a reviewed plan (`8 to forget`) and no `tofu state rm` per environment. Proven on the testbed: the project kept its gate and six profiles, and came back as an import. OpenTofu-only syntax; TFLint accepts it. |
 | Removing `gate`, a language of `profiles` or the binding from a project leaves it as it is in SonarQube. | The price of forgetting; it is the brief's "absent means not managed". The guides say to name another gate or profile to move a project. |
 | Owner: an environment is one root module with one state, `environments/<env>`, "at first". Rejected: two states, platform and projects, as the brief has them (built, then replaced). | "Under environments/test I don't like multiple roots, there should be 1 and one state at first." One plan shows everything and one apply orders a new gate before the project that uses it. The price is that every plan reads every project. |
 | `module.project` has `depends_on = [module.platform, module.quality_profiles]` in the root module. | A project names its gate and profiles by name, so OpenTofu sees no dependency. |
-| The modules stay apart (`platform`, `quality_profiles`, `project`, `application`, `portfolio`) and the adopt file is one list per kind. | A later split into several root modules is then a move of module calls and of adopt lists, with forget and import for projects and profiles. |
+| The modules stay apart (`platform`, `quality_profiles`, `project`, `application`, `portfolio`) and the adopt file is one list per kind. | A later split into several root modules is then a move of module calls and a copy of the state ([Split the root module](../DESIGN.md#split-the-root-module)). |
 | Owner: `brief-layout` stays a standalone branch for now; nothing merges into `main` (SQ-98 holds the merge). | Reviewed and approved; the merge waits on the owner's word. |
 | Owner (WS-178): OpenTofu manages which rules a quality profile activates and deactivates, by inheritance depth. | The owner chose it over leaving rules in the UI. Applied in any order, the first apply failed on 2 deactivations and removed 3 activations in 2 grandchild profiles, and the second plan showed `No changes`. |
 | `modules/quality_profiles` owns the profiles, their editors and their rules; `modules/platform` keeps gates, templates, settings and integrations. | Rules need the profile's server key, a reference inside one module. |
@@ -200,6 +200,7 @@ Three more independent reviews. The owner chose between the options of four find
 |---|---|
 | Owner: the repository follows the architecture brief: `git show 79dd04b:docs/work/WS-177/brief.md`. Values and `modules/` are apart, and the root module joins them. `scripts/`, `bootstrap/`, `tests/` and `docs/` stay next to them. | Asked for in the run of 2026-12-21. |
 | Owner: `modules/project` is singular, called with `for_each`. Only `environments/test` is built; prod has a guide (`environments/README.md`). | The brief left the module shape open. |
+| Owner: the only tool is the bootstrap. Gone: the issue form, cleanup, promote, rename, the plan CSV, SOPS. | "Overhaul all the tools to be simpler." |
 | OpenTofu stays, with Terraform conventions (`terraform.tf`, `providers.tf`, `backend.tf`, `variables.tf`, `outputs.tf`). | The brief says Terraform; the repository, its lock files and its tests run OpenTofu 1.13. |
 | Project keys stay as they are in SonarQube. `teams/` refuses a key in two team folders. | The brief left the key format open. A renamed key breaks every scanner configuration. |
 | A project file holds its `key`; the file name is free. | SonarQube keys often hold `:`, which a file name cannot hold on Windows. |
@@ -250,12 +251,12 @@ Three more independent reviews. The owner chose between the options of four find
 | Owner, 2026-12-09: nothing in this repository targets the owner's real prod; the owner copies the changes into another repository (SQ-165). `./export` makes that copy (SQ-197, owner, 2026-12-22): `git archive` with `export-ignore`, and lines marked `dev-only` that it deletes. Rejected: a list of `rm` commands, a separate clean branch, a second set of READMEs. | The setup must be usable elsewhere, clean and lean. |
 | Owner, 2026-12-09: docs stay next to the code (SQ-169); a test checks every relative link and anchor. | They were better there than in a site of their own. |
 | Owner, 2026-12-08: CI never calls mise, uses one image built with buildah, only `actions/*` actions, and scripts that run on a machine too (SQ-91, SQ-92). | "CI needs to be simple with buildah and no big outside actions aside from standard." |
-| `mise.toml` and the `Dockerfile` both pin the tools; a pytest case compares them (SQ-91). | It runs wherever the tests run and names the tool and both versions. |
-| The `Dockerfile` is at the root; a README is next to what it describes (SQ-90). | The build context is the repository. The guide of the bootstrap is deleted with it. |
-| The tests of the bootstrap are in `bootstrap/tests/`. No `__init__.py`: pytest's `importlib` mode, mypy's `explicit_package_bases` (SQ-85). | The bootstrap is deleted as one folder. Two folders named `tests` cannot both be a top-level package. |
-| A gate or profile with `/` in its name is managed, but a project that names it is refused (SQ-176). | Only the association breaks: provider 0.16.30 splits its ID on `/`, and the association silently leaves the state. |
-| The bootstrap stops at a rule that `rules/search` lists without its activation, after a second look with `rules/show`, and at more than 10,000 rules in a profile (SQ-177). | A dropped active rule makes the first plan switch it off; an invented one is worse. Elasticsearch refuses `p*ps > 10000`. |
-| Only a 404 with "is not bound" means that a project has no binding; every other error stops the bootstrap (SQ-48). | On SonarQube 26.11 both cases are 404; only the text differs. |
-| `moves` pairs an old resource with a planned import too, not only with a create (SQ-172). | OpenTofu skips an import whose target is in the state after the move. |
-| A `removed` block takes the address without an instance key; `moved` blocks run first (SQ-172). | OpenTofu refuses keys there, so only what is left at the address is forgotten. |
-| An integration whose secrets differ is not moved (SQ-49). | Provider 0.16.30 replaces `sonarqube_alm_github` for every attribute but `webhook_secret`. |
+| `mise.toml` and the `Dockerfile` both pin the tools; a pytest case compares them (SQ-91, 2026-12-08). | It runs wherever the tests run and names the tool and both versions. |
+| The `Dockerfile` is at the root; a README is next to what it describes (SQ-90, 2026-12-08). | The build context is the repository. The guide of the bootstrap is deleted with it. |
+| The tests of the bootstrap are in `bootstrap/tests/`. No `__init__.py`: pytest's `importlib` mode, mypy's `explicit_package_bases` (SQ-85, 2026-12-08). | The bootstrap is deleted as one folder. Two folders named `tests` cannot both be a top-level package. |
+| A gate or profile with `/` in its name is managed, but a project that names it is refused (SQ-176, 2026-12-09). | Only the association breaks: provider 0.16.30 splits its ID on `/`, and the association silently leaves the state. |
+| The bootstrap stops at a rule that `rules/search` lists without its activation, after a second look with `rules/show`, and at more than 10,000 rules in a profile (SQ-177, 2026-12-09). | A dropped active rule makes the first plan switch it off; an invented one is worse. Elasticsearch refuses `p*ps > 10000`. |
+| Only a 404 with "is not bound" means that a project has no binding; every other error stops the bootstrap (SQ-48, 2026-11-23). | On SonarQube 26.11 both cases are 404; only the text differs. |
+| `moves` pairs an old resource with a planned import too, not only with a create (SQ-172, 2026-12-09). | OpenTofu skips an import whose target is in the state after the move. |
+| A `removed` block takes the address without an instance key; `moved` blocks run first (SQ-172, 2026-12-09). | OpenTofu refuses keys there, so only what is left at the address is forgotten. |
+| An integration whose secrets differ is not moved (SQ-49, 2026-11-23). | Provider 0.16.30 replaces `sonarqube_alm_github` for every attribute but `webhook_secret`. |

@@ -30,10 +30,11 @@ filled once, read-only, from an existing instance. User docs: [README.md](README
   keys, `enabled` for an optional single resource. A comment says why, in one line, where the code cannot:
   a provider quirk, a lifecycle choice.
 - A project, its associations, an application, a portfolio and a quality profile are forgotten, never destroyed
-  (`destroy = false`): keep that on every resource of `modules/project`, `modules/application` and `modules/portfolio` but webhooks and links ([What leaving the data means](README.md#what-leaving-the-data-means)).
+  (`destroy = false`): keep that on every resource of `modules/project`, `modules/application` and `modules/portfolio` but webhooks and links, and on the
+  profile itself in `modules/quality_profiles` ([What leaving the data means](README.md#what-leaving-the-data-means)).
 - Quality profile rules are applied by inheritance depth, parent first, and a profile's rules are applied again
   when an ancestor's rules change (`modules/quality_profiles/rules.tf`). SonarQube copies a parent's rule change
-  to its children and the provider reads no rule back, so prove a change there on the testbed: export, apply,
+  to its children and the provider reads no activated rule back, so prove a change there on the testbed: export, apply,
   export, compare ([Rules by inheritance depth](DESIGN.md#rules-by-inheritance-depth)).
 - Python: every function typed (`mypy`), short modules with one job, the tests of `bootstrap/src/sonar_iac_bootstrap/x.py`
   in `bootstrap/tests/test_x.py` (pytest, fake data only).
@@ -71,4 +72,5 @@ More detail, read as needed:
 - [bootstrap/README.md](bootstrap/README.md): the bootstrap commands and guides, the testbed
 - Docs live next to the code; content has one home, and `tests/test_layout.py` checks every relative link and anchor
 - [docs/BACKLOG.md](docs/BACKLOG.md): open work. Check it first, file what you find
-- [docs/DECISIONS.md](docs/DECISIONS.md): decisions agents made without asking; add yours when working autonomously
+- [docs/DECISIONS.md](docs/DECISIONS.md): what the owner and agents decided, and what was tried; add yours when working
+  autonomously

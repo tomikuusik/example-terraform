@@ -1,4 +1,4 @@
-# A webhook or link that leaves the data is deleted. Access and the new code definition stay, like the gate: a deleted line
+# A webhook or link that leaves the data is deleted. Permissions and the new code definition stay, like the gate: a deleted line
 # must not lock a team out.
 
 resource "sonarqube_webhook" "this" {

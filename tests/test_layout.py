@@ -89,7 +89,7 @@ def broken_links(root: Path, names: list[str]) -> list[str]:
 
 
 def test_every_relative_markdown_link_resolves() -> None:
-    broken = broken_links(REPO, [f for f in tracked() if f.endswith(".md") and not f.startswith("docs/work/")])
+    broken = broken_links(REPO, [f for f in tracked() if f.endswith(".md")])
     assert not broken, broken
 
 

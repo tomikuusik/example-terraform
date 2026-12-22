@@ -1,12 +1,12 @@
 variable "alm" {
   type        = string
-  description = "GitHub integration key; null, with repo: no binding."
+  description = "GitHub integration key; null, with repo: the binding is not managed."
   default     = null
 }
 
 variable "gate" {
   type        = string
-  description = "Quality gate name; null: not managed, the default gate of the instance applies."
+  description = "Quality gate name; null: not managed. A new project has the default gate, one that had a gate keeps it."
   default     = null
 }
 
@@ -58,7 +58,7 @@ variable "profiles" {
 
 variable "repo" {
   type        = string
-  description = "The bound repository, <organization>/<repository>; null, with alm: no binding."
+  description = "The bound repository, <organization>/<repository>; null, with alm: the binding is not managed."
   default     = null
 }
 

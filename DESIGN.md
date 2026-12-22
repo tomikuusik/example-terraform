@@ -101,7 +101,7 @@ A resource address is a module call, a resource name and a key: `module.project[
 ### A folder and a module per team
 
 - **Why a registry (`teams/teams.tf`):** a module `source` must be known at `tofu init`
-  ([early evaluation](https://opentofu.org/docs/language/expressions/early-evaluation/)), so no loop can call a module per folder. A team folder that is not
+  ([module sources](https://opentofu.org/docs/language/modules/sources/)), so no loop can call a module per folder. A team folder that is not
   registered fails the plan.
 - **Why a module at all:** `custom.tf` is HCL, and OpenTofu reads HCL only as part of a module. JSON files alone could be found with `fileset`, without a
   registry and a loader per team. That was tried, with the same result; every team keeps the way to HCL instead.
