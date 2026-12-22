@@ -99,6 +99,19 @@ A project that needs its own gate, permissions or webhooks gets a folder `teams/
   4. In each environment: `tofu -chdir=environments/<env> state rm 'module.project["<old key>"]'`.
   5. The plan imports the project under the new key and applies its gate, profiles and binding again.
 
+### Set defaults for a team
+
+`teams/<team>/data/defaults.json` holds attributes that every project of the team has, unless it says otherwise:
+
+```json
+{ "gate": "Strict", "tags": ["payments"] }
+```
+
+- A project that names an attribute has its own value only: `"tags": ["java"]` replaces the tags of the team.
+- `null` in a project stands for the usual value: `"gate": null` is a project without a gate of its own.
+- A change of the file changes every project that says nothing. Read the plan.
+- A project that moves to another team gets the defaults of that team.
+
 ### Remove a project
 
 OpenTofu never deletes a project, because that would delete its analysis history: `modules/project` protects it, and
@@ -351,7 +364,7 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 |---|---|
 | `platform/` | The platform values: one-line `.tf` loaders, the JSON files in `generated/`, `like` of the gates (`like.tf`), and the check of the attributes (`attributes.tf`). |
 | `teams/` | `README.md`: how to onboard by hand, and the ways to write a project. The `.tf` files gather the projects of every team: `teams.tf` (the team registry), `main.tf` (adds team and team tag, checks duplicates and references), `generated/portfolios.json`, `generated/applications.json`. |
-| `teams/<team>/data/` | `generated/*.json` (one project each), `custom.tf` (hand-written entries, empty by default), `outputs.tf` (the loader). |
+| `teams/<team>/data/` | `generated/*.json` (one project each), `custom.tf` (hand-written entries, empty by default), `defaults.json` (optional: [Set defaults for a team](#set-defaults-for-a-team)), `outputs.tf` (the loader). |
 | `teams/<team>/<project>/` | Optional: one project as code, with calls of `modules/` and resources of its own. Called from `teams.tf` of each root module. |
 | `teams/unowned/`, `teams/cleanup/` | Projects without an owner, and projects to delete ([Sort out unowned and cleanup projects](#sort-out-unowned-and-cleanup-projects)). |
 | `teams/_schema/` | The type of a project and its checks. `teams/main.tf` passes the projects of every team through it. |
@@ -387,7 +400,7 @@ calls, the same in every environment), `teams.tf` (the project folders it calls)
 
 `CODEOWNERS` gives everything to the platform team. Its handle is an example: replace it. Give each team its
 project files with one more line, `/teams/<team>/data/generated/ @<organization>/<team>`, when you add the
-folder. The `.tf` files of a team folder stay with the platform team: they are code that every environment loads
+folder, and `/teams/<team>/data/defaults.json` with another one. The `.tf` files of a team folder stay with the platform team: they are code that every environment loads
 and that runs with the admin token. The same goes for `teams/<team>/<project>/`. CI plans a pull request before anyone has reviewed it, so whoever can push a branch can use that token.
 
 ### Project file

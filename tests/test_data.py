@@ -184,3 +184,17 @@ def test_a_gate_follows_the_gate_it_is_like(projects: Path) -> None:
                      "Own": {"conditions": standard | {"new_coverage": {"op": "LT", "threshold": "90"}}}}
     file.write_text(json.dumps(gates | {"A": {"like": "Strct"}, "B": {"like": "Own"}}))
     assert "that has all its conditions itself: A: Strct, B: Own." in message(plan(projects))
+
+
+def test_a_project_gets_the_defaults_of_its_team_unless_it_says_otherwise(projects: Path) -> None:
+    file = projects / "alpha/data/defaults.json"
+    file.write_text('{"gate": "Strict", "visibility": "public", "tags": ["shared"]}')
+    write(projects, "alpha", {"key": "usual", "name": "Usual", "gate": None, "visibility": None, "tags": None})
+    result = plan(projects)
+    assert result.returncode == 0, result.stderr
+    found = outputs(projects)["projects"]
+    assert isinstance(found, dict)
+    assert {key: (found[key]["gate"], found[key]["visibility"], found[key]["tags"]) for key in ("web", "usual", "api")} == {
+        "web": ("Strict", "public", ["shared", "team-alpha"]), "usual": (None, "private", ["team-alpha"]), "api": (None, "public", ["team-beta"])}
+    file.write_text('{"gat": "Strict"}')
+    assert "Unknown project attributes:" in message(plan(projects)) and "web: gat" in message(plan(projects))

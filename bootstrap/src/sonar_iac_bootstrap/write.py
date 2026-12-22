@@ -99,6 +99,11 @@ class Output:
                 return path
             n += 1
 
+    def team_defaults(self, path: Path) -> list[str]:
+        """The attributes that the team of a project file has defaults for."""
+        file = path.parents[1] / "defaults.json"
+        return sorted(load(file)) if file.is_file() else []
+
     def flush(self) -> None:
         for team in self.new_teams:
             shutil.copytree(self.teams_dir / "_template" / "data", self.teams_dir / team / "data")

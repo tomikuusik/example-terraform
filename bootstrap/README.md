@@ -133,7 +133,8 @@ mise run bootstrap -- projects acme:billing acme:shop --env test --team payments
 
 A project's file goes into `teams/payments/data/generated/`, and its key into `environments/test/adopt.auto.tfvars.json`. A new
 team folder is created and registered. A project that a team folder holds already is rewritten where it is; `--team` is
-then not needed.
+then not needed. When the team has [defaults](../README.md#set-defaults-for-a-team), the file says `null` for each of them that
+the project does not have.
 
 ### Take over the state of older code
 

@@ -222,3 +222,15 @@ def test_a_broken_data_file_is_named(repo: Path, monkeypatch: pytest.MonkeyPatch
     (repo / "platform/generated/quality_gates.json").write_text("{,}")
     with pytest.raises(SystemExit, match="^nothing written: .*platform/generated/quality_gates.json: "):
         cli.main(["gates", "Strict", "--env", "test"])
+
+
+def test_a_project_says_what_differs_from_the_defaults_of_its_team(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without the null, the default of the team would change the gate and the visibility of a project that has the usual ones."""
+    use(monkeypatch, instance())
+    data = repo / "teams/alpha/data"
+    shutil.copytree(repo / "teams/_template/data", data)
+    (data / "defaults.json").write_text('{"gate": "Strict", "visibility": "public"}')
+    assert cli.main(["projects", "acme:ledger", "acme:billing", "--env", "test", "--team", "alpha"]) == 0
+    ledger, billing = (json.loads((data / f"generated/acme_{name}.json").read_text()) for name in ("ledger", "billing"))
+    assert ledger == {"key": "acme:ledger", "name": "Ledger", "gate": None, "visibility": None}
+    assert (billing["gate"], billing["visibility"]) == ("Strict", "public")

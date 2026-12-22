@@ -111,4 +111,6 @@ def run(api: Sonar, out: Output, keys: list[str], team: str | None, adopt_only: 
     placed = github.place(out, {key: github.bound_to(found["binding"]) for key, found in raw.items()}, repositories) if repositories is not None else {}
     teams = set(out.team_folders()) | set(placed.values()) | ({team} if team else set())
     for key, found in raw.items():
-        out.put(out.place(key, placed.get(key, team)), project_file(found, teams, built_in, out.note), "projects")
+        path = out.place(key, placed.get(key, team))
+        # What the project leaves out would come from the defaults of its team: null says that it is as usual.
+        out.put(path, dict.fromkeys(out.team_defaults(path)) | project_file(found, teams, built_in, out.note), "projects")
