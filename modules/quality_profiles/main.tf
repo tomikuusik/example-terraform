@@ -23,11 +23,11 @@ resource "sonarqube_qualityprofile" "this" {
 
   lifecycle {
     # A profile that leaves the data is forgotten, not deleted: its rules exist only in SonarQube.
-    destroy         = false
-    prevent_destroy = true
+    destroy = false
 
-    # The provider replaces a profile when is_default changes and never reads parent back.
-    ignore_changes = [parent, is_default]
+    # The provider replaces a profile when its name or is_default changes: OpenTofu would forget it and create a second one.
+    # It never reads parent back.
+    ignore_changes = [name, parent, is_default]
   }
 }
 
@@ -44,5 +44,12 @@ check "profile_default_is_set_at_creation" {
   assert {
     condition     = alltrue([for key, profile in local.quality_profiles : sonarqube_qualityprofile.this[key].is_default == profile.is_default])
     error_message = "is_default of a quality profile is set at creation only; the apply ignores a later change. Change the default in SonarQube (Quality Profiles), or set the data back: ${join(", ", [for key, profile in local.quality_profiles : key if sonarqube_qualityprofile.this[key].is_default != profile.is_default])}."
+  }
+}
+
+check "profile_name_is_the_one_in_sonarqube" {
+  assert {
+    condition     = alltrue([for key, profile in local.quality_profiles : sonarqube_qualityprofile.this[key].name == profile.name])
+    error_message = "A quality profile has another name in SonarQube, and the apply does not change it. Rename it in the data too (README.md, Retire or rename a quality profile), or back in SonarQube: ${join(", ", [for key, profile in local.quality_profiles : "${key} is ${sonarqube_qualityprofile.this[key].name}" if sonarqube_qualityprofile.this[key].name != profile.name])}."
   }
 }

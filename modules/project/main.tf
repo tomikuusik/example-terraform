@@ -13,9 +13,8 @@ resource "sonarqube_project" "this" {
   lifecycle {
     destroy = false
 
-    # The provider replaces a project when its name changes, and a replacement deletes the analysis history.
-    prevent_destroy = true
-    ignore_changes  = [name]
+    # The provider replaces a project when its name changes: OpenTofu would forget it, and fail to create it again.
+    ignore_changes = [name]
   }
 }
 
@@ -61,6 +60,6 @@ resource "sonarqube_github_binding" "this" {
 check "name_is_set_at_creation" {
   assert {
     condition     = sonarqube_project.this.name == var.name
-    error_message = "Project ${var.key}: name is \"${var.name}\" in the data but \"${sonarqube_project.this.name}\" in SonarQube, and the apply ignores a later change. Rename the project in SonarQube (Project Settings > Update Key/Name), or set the data back."
+    error_message = "Project ${var.key}: name is \"${var.name}\" in the data but \"${sonarqube_project.this.name}\" in SonarQube, and the apply ignores a later change. Set sonar.projectName in the scanner, so that the next analysis renames the project, or set the data back."
   }
 }

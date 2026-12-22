@@ -116,7 +116,7 @@ A project that needs more than the attributes of a [project file](#project-file)
 ### Remove a project
 
 OpenTofu never deletes a project, because that would delete its analysis history: `modules/project`
-has `destroy = false` and `prevent_destroy = true`. A project that leaves the data is forgotten: it stays in SonarQube with its gate, profiles and binding.
+has `destroy = false`. A project that leaves the data is forgotten: it stays in SonarQube with its gate, profiles and binding.
 
 1. Delete the project's file (or its `custom.tf` entry), and its key in `applications.json` and `portfolios.json`.
 2. Plan each environment. The plan ends with a line such as
@@ -246,7 +246,7 @@ The bootstrap knows no `like`: it writes every condition again. Run `gates` with
 
 - `activate`: the rules the profile switches on or changes. Write `severity` or a param only where it differs
   from what the profile would get without it: the parent's value when the parent has the rule, else the rule's
-  default. `{}` means exactly that.
+  default. `{}` means exactly that, but a rule that someone switched on in SonarQube before keeps its severity.
 - `deactivate`: rules of the parent that the profile switches off.
 
 Edit the file, run `scripts/check`, and apply. What to expect:
@@ -282,20 +282,33 @@ To rename a profile (run on an instance, with 290 projects that used the profile
 1. Rename it in SonarQube, in each environment. Its projects and its children stay with it.
 2. In one change, rename it in `quality_profiles.json`, in every `parent` that names it and in every project
    file that names it.
-3. In `environments/<env>/adopt.auto.tfvars.json`, add the new name with the key of the old entry:
-   `"<language>/<new name>": "<key>"`.
-4. In each environment, forget what the state holds under the old name. The provider cannot read it any more, and
-   an apply would switch the rules of the renamed profile off:
+3. In the same change, rename its entry in `environments/<env>/adopt.auto.tfvars.json`, and add this to
+   `environments/<env>/moves.tf` of every environment. The number is the depth of the profile: 0, or 1 when its `parent` is in
+   the data, 2 when that one has such a parent too:
+
+   ```hcl
+   moved {
+     from = module.quality_profiles.sonarqube_qualityprofile.this["<language>/<old name>"]
+     to   = module.quality_profiles.sonarqube_qualityprofile.this["<language>/<new name>"]
+   }
+
+   moved {
+     from = module.quality_profiles.module.rules_depth_0["<language>/<old name>"]
+     to   = module.quality_profiles.module.rules_depth_0["<language>/<new name>"]
+   }
+   ```
+
+4. Only when it has `editors`: forget the grants in each environment, because the provider looks them up by the old name:
 
    ```bash
    cd environments/<env>
-   tofu state list | grep -F -e '"<language>/<old name>"]' -e '"<language>/<old name>/' > old-addresses.txt
+   tofu state list | grep -F '"<language>/<old name>/' > old-addresses.txt
    xargs -d '\n' tofu state rm < old-addresses.txt
    ```
 
-5. Plan: `1 to import`, and `to add` every rule and editor grant of the profile and the profile association of
-   each project that names it; `0 to destroy`. The provider drops those associations from the state by itself.
-   Apply it; the next plan shows `No changes`.
+   Each `state rm` leaves the state from before in `*.backup`, with its secrets. Delete these files after step 5.
+5. Plan: the profile and its rules `has moved`, `to add` every editor grant and the profile association of each project that
+   names it, `0 to destroy`. Apply it; the next plan shows `No changes`. Then delete the blocks.
 
 ### Team portfolios
 
@@ -366,8 +379,7 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 | `Cannot import non-existent remote object` | A key of the adopt file is in the data but no longer on the instance. | Remove the key from `adopt.auto.tfvars.json` of that environment. |
 | `Could not create Project with key: "X". A similar key already exists` | The project exists on the instance and its key is missing from the adopt file. | Add the key to `projects` in `adopt.auto.tfvars.json` of that environment ([Adopt files](#adopt-files)). |
 | `Insufficient privileges` reading a project just created | The token's user has no *Browse* on it. | Grant it. The default permission template must grant *Browse* to a group of the token's user. |
-| `Project 'X' not found` or `Quality Profile … does not exist`, reading an association or an editor grant | The project key or the profile was renamed in the UI. The provider cannot read what the state holds under the old name. | [Change the key](#change-or-move-a-project), or [Retire or rename a quality profile](#retire-or-rename-a-quality-profile). |
-| `Resource instance cannot be destroyed` | A change would make the provider replace a project or a quality profile. | Undo the change that the plan names; a project and a profile are never replaced. |
+| `Project 'X' not found` or `Quality Profile … does not exist`, reading an association or an editor grant | The project key or the profile was renamed in the UI. The provider cannot read what the state holds under the old name. | A key: rename it back in the UI, then [change the key](#change-or-move-a-project) in the data. A profile: [rename it in the data too](#retire-or-rename-a-quality-profile). |
 
 `mise run bootstrap -- projects X --env <env> --adopt-only` adds a missing key too, and `all` in place of `projects X` writes the whole adopt file again. <!-- dev-only -->
 
@@ -563,10 +575,10 @@ Before you rely on CI:
 
 - **DevOps platforms.** Only GitHub integrations and bindings are built. The provider cannot import an
   integration ([Manage a GitHub integration](#manage-a-github-integration)).
-- **Project names.** `name` is set at creation only. The provider would replace the project, which
-  `prevent_destroy` refuses, so a later change is ignored and the plan warns. Rename the project in the UI.
+- **Project names.** `name` is set at creation only: the provider would replace the project, so a later change is ignored and
+  the plan warns. Set `sonar.projectName` in the scanner, and the next analysis renames the project.
 - **Quality profiles.** `parent` and `is_default` are set at creation only: the provider replaces a profile on an
-  `is_default` change and does not read `parent` back. The plan warns while `is_default` differs. A changed
+  `is_default` change and does not read `parent` back. The plan warns while `is_default` differs, or the name in SonarQube does. A changed
   `parent` is ignored without a warning: nothing in OpenTofu can see it, so change the parent in SonarQube. A new
   profile whose parent is a new profile of the same change may be created before its parent: apply again. A profile is never
   destroyed by an apply ([Change the platform data](#change-the-platform-data)).

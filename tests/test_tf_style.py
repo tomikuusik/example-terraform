@@ -51,3 +51,9 @@ def test_what_leaves_an_environment_is_forgotten(module: str) -> None:
     text = "".join(path.read_text() for path in (REPO / "modules" / module).glob("*.tf"))
     resources = re.findall(r'^resource "(\w+)" "\w+" \{\n(.*?)^\}', text, re.M | re.S)
     assert resources and [kind for kind, body in resources if not re.search(r"^    destroy += false$", body, re.M)] == (["sonarqube_webhook", "sonarqube_project_links"] if module == "project" else [])
+
+
+@pytest.mark.parametrize("module", ["project", "quality_profiles"])
+def test_a_new_name_replaces_nothing(module: str) -> None:
+    """With destroy = false a replacement is not refused: OpenTofu forgets the object and creates a second one."""
+    assert re.search(r"^    ignore_changes += \[name\b", (REPO / "modules" / module / "main.tf").read_text(), re.M)

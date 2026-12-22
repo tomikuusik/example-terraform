@@ -271,7 +271,7 @@ module "payments_checkout" {
   `scripts/test` fails when a call is not listed. <!-- dev-only -->
 - **Create a project only through `modules/project`**, also in a module that a team brings. A `sonarqube_project` of your own
   has no protection: a new `name`, or the end of the folder, deletes the project with its history. The module has
-  `prevent_destroy = true` against the first and `destroy = false` against the second. Read `to destroy` in the plan.
+  `ignore_changes = [name]` against the first and `destroy = false` against the second. Read `to destroy` in the plan.
 - Do not call `modules/platform` here: it configures the whole instance. Leave `is_default` out of a gate of your own, although
   the example of the provider has it: it makes the gate the default of every project.
 - A profile of its own goes in a call of `modules/quality_profiles`. Give it a built-in parent: when the parent is in
