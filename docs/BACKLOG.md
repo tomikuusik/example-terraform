@@ -43,6 +43,7 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| [SQ-194](#sq-194-one-folder-per-team-teamsteamdata-for-values-teamsteamproject-for-code) | One folder per team: `teams/<team>/data` for values, `teams/<team>/<project>` for code | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -65,6 +66,22 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Done when** | A rule in `deactivate` that the managed parent does not activate is refused with a `tofu test` run in `modules/quality_profiles/tests/`, or `README.md` states why that cannot be checked for a built-in parent. |
 | **Created** | 2026-12-22 |
 | **Type** | bug |
+
+### SQ-194 One folder per team: `teams/<team>/data` for values, `teams/<team>/<project>` for code
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
+|---|---|
+| **What** | The top level splits by kind, so one team's definitions sit in `data/projects/<team>` and in `environments/<env>/<project>.tf`. A project that calls the modules directly has no place near its team and may not hold resources. |
+| **Why** | Owner, 2026-12-22: all definitions of a team live close together, with the data still apart from the code. |
+| **Notes** | Owner approved the plan on 2026-12-22 with its recommendations: the name `teams/`, and resources allowed in `teams/<team>/<project>/`. `data/projects` stays as the aggregator. One state per environment stays. Rejected: code inside `data/projects/<team>`, Terragrunt, a state per team. |
+| **Done when** | `bin/check` and `bin/test` pass, a key both in the data and in a project folder fails the plan with a test, and `tofu -chdir=environments/test plan` in `../iac-live` shows `No changes` after the move of the example. |
+| **Created** | 2026-12-22 |
+| **Type** | feature |
+
+#### Approach
+1. Prototype the `moved` blocks in `../iac-live`; stop if the plan destroys anything.
+2. Move the team folders and `_template`; the bootstrap, the checks and the fixtures follow.
+3. The duplicate-key check in the root module, then the docs, then merge into `onboarding-example`.
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 
