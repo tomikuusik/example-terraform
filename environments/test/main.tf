@@ -44,6 +44,10 @@ module "project" {
   repo                    = each.value.repo
   monorepo                = each.value.monorepo
   summary_comment_enabled = each.value.summary_comment_enabled
+  webhooks                = each.value.webhooks
+  links                   = each.value.links
+  permissions             = each.value.permissions
+  new_code_days           = each.value.new_code_days
 
   depends_on = [module.platform, module.quality_profiles]
 }

@@ -358,7 +358,7 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 | `teams/_template/` | The team folder to copy. |
 | `modules/platform/` | Gates, permission templates, settings, GitHub integrations: one `.tf` file each. |
 | `modules/quality_profiles/` | The profiles and their editors (`main.tf`), and their rules by inheritance depth (`rules.tf`, with the nested module `modules/rules` for the rules of one profile). |
-| `modules/project/` | One project with its gate association, profile associations and GitHub binding. Called with `for_each`, with one variable per attribute. |
+| `modules/project/` | One project with its gate association, profile associations, GitHub binding, webhooks, links, access and new code definition. Called with `for_each`, with one variable per attribute. |
 | `modules/application/`, `modules/portfolio/` | One application, one portfolio. Called with `for_each`, after the projects, with one variable per attribute. |
 | `environments/test/` | The root module of the test environment: one state ([environments/README.md](environments/README.md)). |
 | `bootstrap/` | The one-time, read-only export from an existing instance ([bootstrap/README.md](bootstrap/README.md)). | <!-- dev-only -->
@@ -405,11 +405,19 @@ and that runs with the admin token. The same goes for `teams/<team>/<project>/`.
 | `alm`, `repo` | No, both or neither | Key of the GitHub integration, and the repository as `<organization>/<repository>`. |
 | `monorepo` | No | `true` when the bound repository is a monorepo. Default `false`. |
 | `summary_comment_enabled` | No | `false` when SonarQube writes no summary comment on pull requests of the bound repository. Absent: the default of SonarQube. |
+| `webhooks` | No | Name => URL. A webhook with a secret needs [code](teams/README.md#6-a-project-that-uses-the-modules-directly): a secret must not be in the data. |
+| `links` | No | Name => URL, on the page of the project. |
+| `permissions` | No | Group => all permissions it has on the project: `user`, `codeviewer`, `issueadmin`, `scan`, `securityhotspotadmin`. `admin` comes from a permission template only. |
+| `new_code_days` | No | New code is what changed in this many days. Absent: not managed. |
 
 Another attribute, such as a misspelled one, fails the plan. A new optional attribute is added to the type in
 `teams/_schema/variables.tf`, as a variable of the same name in `modules/project/variables.tf`, and to the
 `module "project"` call in `environments/<env>/main.tf` of every environment.
 `scripts/test` fails when one is missing. <!-- dev-only -->
+
+A webhook or link that leaves the file is deleted, also when the whole project does. Access and the new code definition stay as
+they are, like the gate: take access away in SonarQube too. Delete a webhook or link that somebody made in the UI before you
+write it into the file, or the project has it twice.
 
 ### Platform data files
 
@@ -623,10 +631,12 @@ forgotten (`destroy = false`), and the plan counts them as `to forget`.
 |---|---|
 | A project file | The project stays, with its history, gate, profiles and binding. |
 | `gate`, a language of `profiles`, or `alm` and `repo` of a project | The project keeps the gate, the profile, the binding. To change one, name another; to drop a binding, use the UI. |
+| `permissions` or `new_code_days` of a project | They stay. |
+| `webhooks` or `links` of a project, or the project that has them | They are deleted. |
 | An application or a portfolio | It stays. Delete it in the UI. When it comes back to the data, its key must be in the adopt file. |
 | A quality profile | The profile stays; the rules the data held for it are switched off ([Retire or rename a quality profile](#retire-or-rename-a-quality-profile)). |
 
-So a deleted file loses no project, application, portfolio or profile, and a plan is refused only while something in the data still names what was deleted. The price: taking an attribute
+So a deleted file loses no project, application, portfolio or profile, only webhooks and links, and a plan is refused only while something in the data still names what was deleted. The price: taking an attribute
 away does not undo it in SonarQube.
 
 ### What is not managed, and why

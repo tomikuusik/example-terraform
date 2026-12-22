@@ -27,6 +27,7 @@ IDENTITY = {
     "sonarqube_permissions": ("group_name", "login_name", "special_group_name", "project_key", "template_id", "template_name"),
     "sonarqube_portfolio": ("key",),
     "sonarqube_project": ("project", "setting"),
+    "sonarqube_project_links": ("project_key", "name", "url"),
     "sonarqube_qualitygate": ("name", "copy_from"),
     "sonarqube_qualitygate_project_association": ("projectkey", "gatename"),
     "sonarqube_qualityprofile": ("language", "name"),
@@ -34,6 +35,7 @@ IDENTITY = {
     "sonarqube_qualityprofile_usergroup_association": ("profile_name", "language", "group_name", "login_name"),
     "sonarqube_secured_setting": ("key", "component"),
     "sonarqube_setting": ("key",),
+    "sonarqube_webhook": ("project", "name", "url", "secret"),
 }
 INSTANCE_KEY = re.compile(r'\[(?:"(?:[^"\\]|\\.)*"|\d+)\]')
 

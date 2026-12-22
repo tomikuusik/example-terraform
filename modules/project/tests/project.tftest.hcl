@@ -13,8 +13,8 @@ run "a_project_alone" {
     error_message = "the project, private by default"
   }
   assert {
-    condition     = length(sonarqube_qualitygate_project_association.this) + length(sonarqube_qualityprofile_project_association.this) + length(sonarqube_github_binding.this) == 0
-    error_message = "no gate, profile or binding is managed unless the data names one"
+    condition     = length(sonarqube_qualitygate_project_association.this) + length(sonarqube_qualityprofile_project_association.this) + length(sonarqube_github_binding.this) + length(sonarqube_webhook.this) + length(sonarqube_project_links.this) + length(sonarqube_permissions.this) + length(sonarqube_new_code_periods.this) == 0
+    error_message = "nothing else is managed unless the data names it"
   }
 }
 
@@ -30,6 +30,19 @@ run "every_attribute_reaches_its_resource" {
     repo                    = "acme/billing"
     monorepo                = true
     summary_comment_enabled = false
+    webhooks                = { CI = "https://ci.example.com/hook" }
+    links                   = { Docs = "https://docs.example.com" }
+    permissions             = { fraud-analysis = ["user", "codeviewer"] }
+    new_code_days           = 30
+  }
+
+  assert {
+    condition     = sonarqube_webhook.this["CI"].url == "https://ci.example.com/hook" && sonarqube_project_links.this["Docs"].url == "https://docs.example.com"
+    error_message = "a webhook and a link by name"
+  }
+  assert {
+    condition     = sonarqube_permissions.this["fraud-analysis"].permissions == toset(["user", "codeviewer"]) && sonarqube_new_code_periods.this[0].value == "30"
+    error_message = "the access of a group and the new code definition"
   }
 
   assert {

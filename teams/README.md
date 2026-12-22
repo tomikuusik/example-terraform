@@ -13,7 +13,8 @@ The result of these steps is the branch `onboarding-example`, which also has one
 | A project in HCL | Yes | An entry in the team's `custom.tf` ([step 5](#5-a-project-in-hcl)) |
 | A project that uses the modules directly | Yes | A folder `teams/<team>/<project>/` next to the team's data ([step 6](#6-a-project-that-uses-the-modules-directly)) |
 | That project with its own gate, profiles or permission template | Yes | The same folder calls `modules/platform` or `modules/quality_profiles` too |
-| That project with its own permissions, links or webhooks | Yes | Resources in the same folder |
+| A project with its own webhooks, links, access or new code definition | Yes | `webhooks`, `links`, `permissions`, `new_code_days` in JSON or HCL ([Project file](../README.md#project-file)) |
+| The same with a loop, a secret or a computed value | Yes | HCL, or resources in the folder of the project |
 | That project with its own settings | No | The provider sets them only inside `sonarqube_project`, and taking one away resets every setting of the project. Exclusions belong in the scanner configuration next to the code |
 
 **Which way to use:**

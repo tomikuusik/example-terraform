@@ -16,6 +16,13 @@ variable "key" {
   nullable    = false
 }
 
+variable "links" {
+  type        = map(string)
+  description = "Links on the page of the project: name => URL."
+  default     = {}
+  nullable    = false
+}
+
 variable "monorepo" {
   type        = bool
   description = "Whether the bound repository is a monorepo."
@@ -26,6 +33,19 @@ variable "monorepo" {
 variable "name" {
   type        = string
   description = "Display name, set at creation only."
+  nullable    = false
+}
+
+variable "new_code_days" {
+  type        = number
+  description = "New code is what changed in this many days; null: not managed."
+  default     = null
+}
+
+variable "permissions" {
+  type        = map(set(string))
+  description = "Group => permissions on the project. They replace what the group has there."
+  default     = {}
   nullable    = false
 }
 
@@ -59,5 +79,12 @@ variable "visibility" {
   type        = string
   description = "private or public."
   default     = "private"
+  nullable    = false
+}
+
+variable "webhooks" {
+  type        = map(string)
+  description = "Webhooks without a secret: name => URL."
+  default     = {}
   nullable    = false
 }

@@ -47,7 +47,7 @@ def test_problems_names_each_departure() -> None:
 
 @pytest.mark.parametrize("module", ["project", "application", "portfolio"])
 def test_what_leaves_an_environment_is_forgotten(module: str) -> None:
-    """An environment may stop managing a team at any time, so nothing of these modules may be destroyed."""
-    text = (REPO / "modules" / module / "main.tf").read_text()
+    """An environment may stop managing a team at any time, so nothing of these modules may be destroyed but webhooks and links."""
+    text = "".join(path.read_text() for path in (REPO / "modules" / module).glob("*.tf"))
     resources = re.findall(r'^resource "(\w+)" "\w+" \{\n(.*?)^\}', text, re.M | re.S)
-    assert resources and [kind for kind, body in resources if not re.search(r"^    destroy += false$", body, re.M)] == []
+    assert resources and [kind for kind, body in resources if not re.search(r"^    destroy += false$", body, re.M)] == (["sonarqube_webhook", "sonarqube_project_links"] if module == "project" else [])

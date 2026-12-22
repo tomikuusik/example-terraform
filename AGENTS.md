@@ -29,7 +29,7 @@ bootstrapped once, read-only, from an existing instance. User docs: [README.md](
   keys, `count` only for an optional single resource. A comment says why, in one line, where the code cannot:
   a provider quirk, a lifecycle choice.
 - A project, its associations, an application, a portfolio and a quality profile are forgotten, never destroyed
-  (`destroy = false`): keep that on every resource of `modules/project`, `modules/application` and `modules/portfolio` ([What leaving the data means](README.md#what-leaving-the-data-means)).
+  (`destroy = false`): keep that on every resource of `modules/project`, `modules/application` and `modules/portfolio` but webhooks and links ([What leaving the data means](README.md#what-leaving-the-data-means)).
 - Quality profile rules are applied by inheritance depth, parent first, and a profile's rules are applied again
   when an ancestor's rules change (`modules/quality_profiles/rules.tf`). SonarQube copies a parent's rule change
   to its children and the provider reads no rule back, so prove a change there on the testbed: export, apply,

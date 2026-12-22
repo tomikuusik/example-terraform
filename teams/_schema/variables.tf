@@ -10,6 +10,11 @@ variable "projects" {
     monorepo   = optional(bool, false)
 
     summary_comment_enabled = optional(bool)
+
+    webhooks      = optional(map(string), {})
+    links         = optional(map(string), {})
+    permissions   = optional(map(set(string)), {})
+    new_code_days = optional(number)
   }))
   description = "Project key => project: the contract of a team folder's projects output."
   nullable    = false
@@ -45,6 +50,10 @@ variable "projects" {
   validation {
     condition     = alltrue([for project in values(var.projects) : !strcontains(join("", compact(concat([project.gate], values(project.profiles)))), "/")])
     error_message = "A gate or profile name with \"/\" cannot be assigned, because the provider splits the association ID on it: ${join(", ", [for key, project in var.projects : key if strcontains(join("", compact(concat([project.gate], values(project.profiles)))), "/")])}."
+  }
+  validation {
+    condition     = alltrue([for project in values(var.projects) : length(setsubtract(flatten(values(project.permissions)), ["codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"])) == 0])
+    error_message = "permissions gives a group codeviewer, issueadmin, scan, securityhotspotadmin or user; admin comes from a permission template only: ${join(", ", [for key, project in var.projects : key if length(setsubtract(flatten(values(project.permissions)), ["codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"])) > 0])}."
   }
 }
 
