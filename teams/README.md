@@ -275,7 +275,8 @@ module "payments_checkout" {
 - A profile of its own goes in a call of `modules/quality_profiles`. Give it a built-in parent: when the parent is in
   `platform/`, a change of the parent's rules does not apply the child's rules again
   ([Rules by inheritance depth](../DESIGN.md#rules-by-inheritance-depth)).
-- For a value that differs per environment, give the folder a `variables.tf` and set the variable in the call.
+- For a value that differs per environment, give the folder a `variables.tf` and set the variable in the call. A secret, such as the
+  `secret` of a webhook, is a `sensitive` variable of the folder and of the root module, and its value is in `TF_VAR_<name>`.
 
 **A project that the team's data holds already** moves without a loss. Delete it from the data and add this block to
 the root module for one apply:
@@ -302,7 +303,14 @@ Remove the block after the apply: `scripts/check tofu-test` cannot run while it 
 When the folder goes, the project is forgotten and stays in SonarQube. Its own gate, permissions, links and webhooks
 are deleted.
 
-### 7. Check, plan and apply
+### 7. Take over what the instance already has
+
+A gate, profile, template or project that exists on the instance is imported, not created, when its name is in
+`environments/test/adopt.auto.tfvars.json` too ([Adopt files](../README.md#adopt-files)).
+Without the entry, the apply fails or creates a duplicate.
+`mise run bootstrap -- all --env test --adopt-only` fills that file and writes no data. <!-- dev-only -->
+
+### 8. Check, plan and apply
 
 ```bash
 scripts/check
@@ -323,13 +331,6 @@ The steps above add 26 resources, and on Enterprise edition 3 team portfolios mo
 A second plan shows `No changes`, or takes permissions away from `sonar-users` that your permission template gives and the
 example does not list.
 
-### 8. Take over what the instance already has
-
-A gate, profile, template or project that exists on the instance is imported, not created, when its name is in
-`environments/test/adopt.auto.tfvars.json` too ([Adopt files](../README.md#adopt-files)).
-Without the entry, the apply fails or creates a duplicate.
-`mise run bootstrap -- all --env test --adopt-only` fills that file and writes no data. <!-- dev-only -->
-
 ## Limits
 
 - **The bootstrap writes JSON only.** After step 2, nothing reads what it writes to `platform/generated/`. Give it <!-- dev-only -->
@@ -342,5 +343,5 @@ Without the entry, the apply fails or creates a duplicate.
   misspelled argument of a module is an error too, but an attribute inside `quality_profiles` of `modules/quality_profiles` gives only
   the warning `Object attribute is ignored`.
 - **A new private project needs a permission template that lets the token's user in.** Else the apply fails with
-  `Insufficient privileges` ([Fix a plan that fails](../README.md#fix-a-plan-that-fails-after-a-change-in-the-ui)).
+  `Insufficient privileges` ([Fix a plan that fails](../README.md#fix-a-plan-that-fails)).
   SonarQube prefers a template whose key pattern matches over the default one.

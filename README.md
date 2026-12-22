@@ -13,21 +13,24 @@ separate jobs:
   to `modules/`.
 
 The values in `platform/` and `teams/` are *the data*. The data and `modules/` never refer to each other. Each environment is
-one root module with one state; `environments/test` is the only one so far.
+one root module, the folder in which `tofu` runs, with one state; `environments/test` is the only one so far.
 
-A project is one JSON file. You create, change and remove a project by editing files in a pull request. CI shows the
-plan of the pull request and applies the change after the merge ([CI](#ci)).
+Most projects are one JSON file each, in a folder `generated/`: the files there hold values only, and you edit them by hand. You
+create, change and remove a project in a pull request. CI shows the plan of the pull request and applies the change after the merge
+([CI](#ci)).
 
 | You want to | Read |
 |---|---|
 | Add, change, move or remove a project | [Add a project](#add-a-project), [Change or move a project](#change-or-move-a-project), [Remove a project](#remove-a-project) |
-| Add a team | [Add a team folder](#add-a-team-folder) |
+| Give a project another gate for a while | [Allow a project another gate for a while](#allow-a-project-another-gate-for-a-while) |
+| Add a team, or give it defaults | [Add a team folder](#add-a-team-folder), [Set defaults for a team](#set-defaults-for-a-team) |
 | Handle a project without an owner, or one to delete | [Sort out unowned and cleanup projects](#sort-out-unowned-and-cleanup-projects) |
 | Change a gate, profile, permission template or setting | [Change the platform data](#change-the-platform-data) |
 | Add an application or a portfolio | [Add an application or a portfolio](#add-an-application-or-a-portfolio) |
 | Manage a GitHub integration | [Manage a GitHub integration](#manage-a-github-integration) |
-| Start by hand, or write the platform or a project in HCL | [teams/README.md](teams/README.md) |
+| Write the first platform data and projects, or write them in HCL | [teams/README.md](teams/README.md) |
 | Fill the repository from an existing instance | [bootstrap/README.md](bootstrap/README.md) | <!-- dev-only -->
+| Repair a plan or an apply that fails, or was cancelled | [Fix a plan that fails](#fix-a-plan-that-fails), [CI](#ci) |
 | Plan and apply, create prod, propagate projects to prod, refresh test | [environments/README.md](environments/README.md) |
 | Look up a file, an attribute, a variable or a limit | [Reference](#reference) |
 | Understand why it is built this way, or change the code | [DESIGN.md](DESIGN.md) |
@@ -37,14 +40,14 @@ plan of the pull request and applies the change after the merge ([CI](#ci)).
 You connect the repository to the test instance and read what OpenTofu would change. Nothing changes in
 SonarQube: you stop before `apply`.
 
-If `teams/` holds no project yet, [onboard by hand](teams/README.md) first. It ends with this plan.
+If `teams/` holds no project yet, follow [teams/README.md](teams/README.md) first, up to its plan: it ends with an apply.
 The [bootstrap tutorial](bootstrap/README.md#tutorial-bootstrap-the-test-instance) fills the folders from an existing instance. <!-- dev-only -->
 
 1. Install [mise](https://mise.jdx.dev) and run `mise install`. It installs the tools of `mise.toml`.
 2. Get a user token of an admin of the test instance: *Administer System*, plus *Browse* on every project.
 3. Copy `.mise.local.toml.example` to `.mise.local.toml`, set its values and run `mise trust`. The file is git-ignored. mise
    loads it for every `mise exec`, and in a shell with mise activated.
-4. Set the URL of the test instance as the default of `sonar_host` in `environments/test/variables.tf`, and your state backend
+4. Once per repository: set the URL of the test instance as the default of `sonar_host` in `environments/test/variables.tf`, and your state backend
    in `environments/test/backend.tf`. Log in to the backend with `tofu login <host>`, or set `TF_TOKEN_<host>`
    ([Environment variables](#environment-variables)).
 5. Plan:
@@ -70,11 +73,13 @@ The plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 0
      "gate": "Strict",
      "profiles": { "java": "Team Java" },
      "alm": "github",
-     "repo": "acme/billing"
+     "repo": "acme/billing",
+     "webhooks": { "CI": "https://ci.example.com/hook" }
    }
    ```
 
-   Only `key` and `name` are required ([Project file](#project-file)).
+   Only `key` and `name` are required ([Project file](#project-file)). The gate and the profile must be in `platform/`. `alm` is the key
+   of a GitHub integration, and binds the project to the repository `repo`. Every environment gets the same values.
 2. Run `scripts/check teams`. A misspelled attribute, a key that another team holds, or a gate or profile that
    `platform/` does not have fails here; an unknown `alm` fails at the apply. Before the commit, run all of `scripts/check`.
    Run `scripts/test` too. <!-- dev-only -->
@@ -88,7 +93,7 @@ A project that needs more than the attributes of a [project file](#project-file)
 
 ### Change or move a project
 
-- **Change:** edit the file. `name` is set at creation only ([Limits](#limits)). An edited `key` is a new, empty project: see
+- **Change:** edit the file, but not its `name` ([Limits](#limits)). An edited `key` alone is a new, empty project: see
   *Change the key* below.
 - **Move to another team:** `git mv` the file to the other team's `generated/` folder. A folder path is never part of a
   resource address, so nothing is replaced. The plan changes the tag `team-<team>` and every attribute that comes from the
@@ -97,11 +102,12 @@ A project that needs more than the attributes of a [project file](#project-file)
   links ([Bring teams to prod one at a time](environments/README.md#bring-teams-to-prod-one-at-a-time)).
 - **Stop managing its gate, a profile or its binding:** remove the attribute; when the team has a default for it, write `null`. The
   plan forgets it, and SonarQube keeps what it has ([What leaving the data means](#what-leaving-the-data-means)).
-- **Change the key:** the provider renames it in SonarQube, and the project keeps its history. Do not rename it there yourself,
-  except in an environment that does not manage the project yet (`managed`): there the block does nothing, so rename the key
-  in SonarQube (*Project Settings > Update Key*). Else that environment later creates an empty project under the new key.
+- **Change the key:** the provider renames it in SonarQube, and the project keeps its history. Do not rename it there yourself.
+  The exception is an environment that does not manage the team yet ([`managed`](environments/README.md#bring-teams-to-prod-one-at-a-time)):
+  the `moved` block below does nothing there, so rename the key in SonarQube (*Project Settings > Update Key*). Otherwise that
+  environment later creates an empty project under the new key.
   1. In one change, write the new key in the file and wherever `applications.json`, `portfolios.json`,
-     `platform/gate_exceptions.json` or an `adopt.auto.tfvars.json` lists the old one, and add this to
+     `platform/gate_exceptions.json` or an [adopt file](#adopt-files) lists the old one, and add this to
      `environments/<env>/moves.tf` of every environment:
 
      ```hcl
@@ -115,8 +121,8 @@ A project that needs more than the attributes of a [project file](#project-file)
      webhooks and links: only these are `to destroy`. From that apply on, the scanners must use the new key.
   3. Delete the block when every environment has applied it.
 
-  An application or portfolio that lists the project may fail in that apply, because SonarQube has the new key there already
-  (not tried: SonarQube Community Build has neither). Plan and apply again.
+  The apply may fail on an application or portfolio that lists the project, because SonarQube has put the new key there already. Plan
+  and apply again. (Not tried: it needs a commercial edition.)
 
 ### Set defaults for a team
 
@@ -145,7 +151,7 @@ has `destroy = false`. A project that leaves the data is forgotten: it stays in 
    `to destroy`. Apply it.
 3. Optional: delete the project in SonarQube.
 
-The key may stay in `adopt.auto.tfvars.json`: a key without a file is ignored. When the file comes back, the plan
+The key may stay in the [adopt file](#adopt-files): a key without a project file is ignored. When the file comes back, the plan
 imports the project again.
 
 ### Add a team folder
@@ -250,20 +256,20 @@ The bootstrap knows no `like`: it writes every condition out. To leave these gat
 
 ### Allow a project another gate for a while
 
-`platform/gate_exceptions.json` belongs to the platform team. Until the end of the day `until` (UTC), the project has this gate:
+`platform/gate_exceptions.json` belongs to the platform team: a team asks for an entry with a pull request. The gate must be in
+`platform/`. Until the end of the day `until` (UTC), the project has it:
 
 ```json
 [{ "project": "payments:api", "gate": "No coverage", "until": "2027-06-30", "why": "The tests are being migrated, PAY-1432" }]
 ```
 
 - All four attributes are required. A project has one entry at most, and is in the `data/` of a team, not in a project folder.
-- The exception ends with the first apply after that day, not by itself. Then the project has the gate that its file names, or
-  the default gate.
+- The exception ends with the first apply after that day, not by itself: without a merge, start one by hand. Then the project has the
+  gate that its file names, or the gate that is `is_default` in the data.
 - Leave the entry in the file until that apply has run. When you take it out before, a project that names no gate keeps the
-  gate of the exception.
-- A project that names no gate has the default gate assigned by name after the exception: it does not follow when another gate
-  becomes the default. The default gate must be in the data (`is_default`). Otherwise the project keeps the gate of the exception
-  without a message, so name a `gate` in its file.
+  gate of the exception. The same happens when no gate of the data is `is_default`: then name a `gate` in the project file.
+- A project that names no gate has the default gate assigned by name from then on. Once the entry is gone, it does not follow when
+  another gate becomes the default.
 - While an exception holds, do not bootstrap the project again: its file would name the gate of the exception. <!-- dev-only -->
 
 ### Change the rules of a quality profile
@@ -287,8 +293,8 @@ The bootstrap knows no `like`: it writes every condition out. To leave these gat
 ```
 
 - `activate`: the rules the profile switches on or changes. Write `severity` or a param only where it differs
-  from what the profile would get without it: the parent's value when the parent has the rule, else the rule's
-  default. `{}` means exactly that, but a rule that someone switched on in SonarQube before keeps its severity.
+  from what the profile would get without it. `{}` activates the rule with the severity and params of the parent, or with the
+  defaults of the rule when the parent lacks it. A rule that someone switched on in SonarQube before keeps its severity.
 - `deactivate`: rules of the parent that the profile switches off.
 - `built_in_parent`: take the name from *Quality Profiles* of your instance. It differs between versions of SonarQube.
 
@@ -322,7 +328,7 @@ To retire a profile:
 3. Delete the profile in SonarQube. It deletes the profiles that still inherit from it too, and refuses while one of them is the
    default of its language.
 
-To rename a profile (run on an instance, with 290 projects that used the profile):
+To rename a profile:
 
 1. Rename it in SonarQube, in each environment. Its projects and its children stay with it.
 2. In one change, rename it in `quality_profiles.json`, in every `parent` that names it and in every project
@@ -441,22 +447,23 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
   link, and when `scripts/check` fails in the copy.
 <!-- dev-only:end -->
 
-### Fix a plan that fails after a change in the UI
+### Fix a plan that fails
+
+Run the `tofu` commands below with `-chdir=environments/<env>`, and save the state first: `tofu state pull > ~/before.tfstate`. Delete
+that file afterwards: it holds secrets.
 
 | Error | Cause | Fix |
 |---|---|---|
 | `No quality gate has been found for name X` | Gates are read by name. The gate was renamed or deleted in the UI, or the adopt file lists one that the instance lacks. | Renamed: rename it back. Deleted: take it off `quality_gates` in the adopt file, `tofu state rm 'module.platform.sonarqube_qualitygate.this["X"]'`, plan again. |
 | `Project 'X' not found` | The project was deleted in the UI, or its key was changed there. | Changed: change it back, then [change the key](#change-or-move-a-project) in the data. Deleted: `tofu state rm 'module.project["X"].sonarqube_qualitygate_project_association.this'`. The next plan creates an empty project; to let it go, delete its file first ([Remove a project](#remove-a-project)). |
-| No error, but the plan creates a project that the data has had for long | The project was deleted in the UI, and it names no `gate`. | As above, without the `state rm`. |
+| No error, but the plan creates a project that the data has had for long | The project was deleted in the UI, and it names no `gate`. | Apply to get an empty project, or delete its file. |
 | `Quality Profile … does not exist`, reading an editor grant | The profile was renamed in the UI. | Rename it back, or [rename it in the data too](#retire-or-rename-a-quality-profile). |
 | `Failed to call quality profile usergroup association api: <nil>` | An editor of a profile was taken away in the UI, or the profile has more than 25 editor groups or 25 editor users. | Taken away: `tofu state rm` the address that the error names, then plan. More than 25: use one group. |
 | `Cannot import non-existent remote object` | A key of the adopt file is in the data but not on the instance. | Remove the key from `adopt.auto.tfvars.json` of that environment. |
 | `Could not create Project with key: "X". A similar key already exists` | The project exists on the instance and its key is missing from the adopt file. | Add the key to `projects` in `adopt.auto.tfvars.json` of that environment ([Adopt files](#adopt-files)). |
-| `Insufficient privileges` reading a project just created | The token's user has no *Browse* on it. | Grant it, and let the default permission template grant *Browse* to a group of that user. Then run `tofu untaint 'module.project["X"].sonarqube_project.this'` before the next plan: else the apply forgets the project and fails to create it again. |
+| `Insufficient privileges` | The token's user lacks *Administer System*, or *Browse* on a project that exists. | Grant it through a group. |
+| The same, in the apply that creates a project | The token's user has no *Browse* on it. | Grant it, and let the default permission template grant *Browse* to a group of that user. Then run `tofu untaint 'module.project["X"].sonarqube_project.this'` before the next plan: else the apply forgets the project and fails to create it again. |
 | `Quality profile already exists: X` | The profile was created before its new parent ([Limits](#limits)), or it is missing from the adopt file. | Delete the half-made profile in SonarQube, or add the existing one to the adopt file. |
-
-Run the `tofu` commands with `-chdir=environments/<env>`, and save the state first: `tofu state pull > ~/before.tfstate`. Delete that
-file afterwards: it holds secrets.
 
 `mise run bootstrap -- projects X --env <env> --adopt-only` adds a missing key too, and `all` in place of `projects X` writes the whole adopt file again. <!-- dev-only -->
 
@@ -484,7 +491,7 @@ file afterwards: it holds secrets.
 | `export` | Writes a clean copy for use elsewhere ([Export a clean copy](#export-a-clean-copy)). | <!-- dev-only -->
 | `tests/` | pytest: `teams/` on a temporary copy, the scripts with stub programs, the clean copy, the links of the docs, the `.tf` style, and that the files that must agree do. | <!-- dev-only -->
 | `docs/` | `BACKLOG.md`, `DECISIONS.md`, `badges/`. | <!-- dev-only -->
-| `README.md` | This file: guides and reference. |
+| `README.md` | Guides and reference. |
 | `DESIGN.md` | Why each part is built as it is, and how to change the code. |
 | `AGENTS.md`, `CLAUDE.md` | The rules for agents. | <!-- dev-only -->
 | `CODEOWNERS` | Who reviews what ([Ownership](#ownership)). |
@@ -507,8 +514,7 @@ checksums of the provider).
 `CODEOWNERS` gives everything to the platform team. Its handle is an example: replace it. Give each team its
 project files with one more line, `/teams/<team>/data/generated/ @<organization>/<team>`, when you add the
 folder, and `/teams/<team>/data/defaults.json` with another one. The `.tf` files of a team folder stay with the platform team:
-they are code that every environment loads and that runs with the admin token. The same goes for a project folder. CI plans a pull
-request before anyone has reviewed it, so whoever can push a branch can use that token.
+they are code that every environment loads and that runs with the admin token. The same goes for a project folder.
 
 ### Project file
 
@@ -517,7 +523,7 @@ request before anyone has reviewed it, so whoever can push a branch can use that
 | Attribute | Required | Meaning |
 |---|---|---|
 | `key` | Yes (files only) | The project key: letters, digits, `-` `_` `.` `:`, at least one non-digit. In `custom.tf` it is the map key. |
-| `name` | Yes | Display name. Set at creation only. |
+| `name` | Yes | Display name, set at creation only ([Limits](#limits)). |
 | `visibility` | No | `private` (default) or `public`. |
 | `tags` | No | Tags: lower-case letters, digits, `+` `#` `.` `-`. The tag `team-<team>` is added. An apply removes a tag that someone added in SonarQube. |
 | `gate` | No | Name of a quality gate of `platform/`. Absent: not managed. A new project has the default gate; one that had a gate keeps it. |
@@ -525,10 +531,10 @@ request before anyone has reviewed it, so whoever can push a branch can use that
 | `alm`, `repo` | No, both or neither | Key of the GitHub integration, and the repository as `<organization>/<repository>`. |
 | `monorepo` | No | `true` when the bound repository is a monorepo. Default `false`. |
 | `summary_comment_enabled` | No | `false` when SonarQube writes no summary comment on pull requests of the bound repository. Absent: `true`. |
-| `webhooks` | No | Name => URL. A webhook with a secret needs a [project folder](teams/README.md#6-a-project-in-a-project-folder): a secret must not be in the data. |
+| `webhooks` | No | Name => URL. The same in every environment. A webhook with a secret, or with another URL per environment, needs a [project folder](teams/README.md#6-a-project-in-a-project-folder). |
 | `links` | No | Name => URL, on the page of the project. |
 | `permissions` | No | Group => all permissions it has on the project: `user`, `codeviewer`, `issueadmin`, `scan`, `securityhotspotadmin`. List also what the permission template gives the group: the first apply adds, the next one takes away what is not listed. On a public project leave out `user` and `codeviewer`: everyone has them, and every plan would add them again. `admin` comes from a permission template only. |
-| `new_code_days` | No | New code is what changed in this many days, 1 to 90. Absent: not managed. |
+| `new_code_days` | No | The new code definition of the project: what changed in this many days, 1 to 90. Absent: not managed. |
 
 Another attribute, such as a misspelled one, fails the plan. To add one: [Add an attribute to the project file](DESIGN.md#add-an-attribute-to-the-project-file).
 
@@ -627,7 +633,7 @@ The image has the tools for `scripts/plan`, `scripts/apply` and `scripts/check t
 ### CI
 
 `.github/workflows/ci.yml` is an example for GitHub Actions. For each environment of its matrix, in parallel, it
-builds the image with buildah and runs `scripts/check tflint tofu-fmt tofu-validate teams` and `scripts/plan` in it, with podman.
+builds the image with buildah and runs the checks and `scripts/plan` in it, with podman.
 The job summary shows the number of changes per resource type and the address of each change, at most 1 MB of them. The full plan
 is in the log of the step *Plan*.
 
@@ -637,9 +643,10 @@ is in the log of the step *Plan*.
 | Push to `main` | Yes: the merge is the approval, so read the plan of every environment of the matrix in the pull request. |
 | By hand: *Actions > CI > Run workflow* | Only on `main` with *Apply* ticked |
 
-A run by hand takes one environment or all, and options for `tofu plan`: `-lock=false` plans while another run holds the
-state lock, `'-target=<address>'`, with the single quotes, plans a part (only to get out of a problem: it hides the other changes). With *Apply*, exactly that plan is applied, without a pull request,
-also one with `-destroy`. Whoever can push a branch can start such a run.
+A run by hand takes one environment or all, and options for `tofu plan`. `-lock=false` plans while another run holds the state lock.
+`'-target=<address>'`, with the single quotes, plans only a part: use it only to get out of a problem, because it hides the other
+changes. With *Apply*, the run applies that plan without a pull request, also one with `-destroy`. Whoever can push a branch can start
+such a run.
 
 Before CI can pass:
 
@@ -655,11 +662,11 @@ Before you rely on CI:
 - **Protect `main`** with a ruleset that requires a reviewed pull request. CI applies every push to `main`, also a direct one.
 - **Limit who can push a branch:** the plan of a pull request uses the admin token ([Ownership](#ownership)). A pull request from
   a fork gets no secrets of GitHub, so its plan fails.
-- **After a cancelled apply,** expect a locked state that can lack what was just created: GitHub ends the step after
-  10 seconds. Make sure that no run is still applying. `scripts/plan <env>` then fails with
+- **After a cancelled apply,** the state may be locked, and lack what was just created: GitHub ends the step after
+  10 seconds, which can be too short for `tofu` to finish. Make sure that no run is still applying. `scripts/plan <env>` then fails with
   `workspace already locked (lock ID: "<organization>/<workspace>")`. Run
   `tofu -chdir=environments/<env> force-unlock <organization>/<workspace>`, not with the `ID` under `Lock Info`, and read a
-  fresh plan before you apply.
+  fresh plan before you apply. What it wants to create may exist already: see the next point.
 - **When the backend refuses the state** at the end of an apply, OpenTofu leaves the state locked, and the last step of the run
   pushes the state once more. Unlock it as after a cancelled apply. When the push fails too, the next plan creates what exists
   already. Add it to the [adopt file](#adopt-files), and first delete the webhooks, links and GitHub integrations of that run in
@@ -724,7 +731,7 @@ or reset.
 - **Web API v2.** The provider uses API v1, which refuses four settings. `sonar.multi-quality-mode.enabled` fails the plan;
   `sonar.auth.github.apiUrl`, `sonar.auth.github.webUrl` and `sonar.auth.gitlab.url` fail the apply. Set them in SonarQube.
 - **Portfolios and applications.** Portfolios need Enterprise edition, applications Developer edition, or higher. One that lists
-  project keys needs those projects to exist in SonarQube, in the data or not: a misspelled key fails at the apply, not in the plan.
+  project keys needs those projects to exist in SonarQube, in the data or not.
   Both are built after the projects of the data, but without an order to the project folders: apply a new project folder first.
 - **Secrets in the state.** The state and a saved plan hold the secured settings and the GitHub secrets in plain text. Limit who can
   read the state backend.
@@ -733,7 +740,7 @@ or reset.
   proxy in front of SonarQube.
 - **Import blocks and the offline tests.** OpenTofu 1.13 cannot run an `import` with a mock provider, so `tofu test` does <!-- dev-only -->
   not cover `imports.tf`. A plan against a real instance does. <!-- dev-only -->
-- **State size and plan time.** A project is one resource, plus one for its gate, its binding and its new code definition, and one per
+- **State size and plan time.** A project is one resource, plus one each for its gate, binding and new code definition, and one for each
   profile, webhook, link and group: 4.4 on average on an instance with 2,245 projects. With everything in one state (10,759
   resources there), the first plan took 3 min 51 s, and every later plan reads every project too. Most of that time is OpenTofu's own
   work, not API calls, so it grows with the number of resources: a straight-line estimate is 16 minutes for 10,000 such projects. When

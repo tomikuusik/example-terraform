@@ -29,7 +29,7 @@ jobs:
     name: ${{ matrix.environment }}
     runs-on: ubuntu-latest
     env:
-      TF_CLI_ARGS_init: -lockfile=readonly # else tofu picks a version itself for a provider that .terraform.lock.hcl lacks
+      TF_CLI_ARGS_init: -lockfile=readonly # else tofu trusts whatever the registry delivers for a provider that .terraform.lock.hcl lacks
     strategy:
       fail-fast: false # a failure in one environment must not cancel an apply in another
       matrix:

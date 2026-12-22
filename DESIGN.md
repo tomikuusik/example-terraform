@@ -16,12 +16,13 @@ Who decided what, and what was tried: [docs/DECISIONS.md](docs/DECISIONS.md). Th
 
 | Fact | What follows from it |
 |---|---|
-| A deleted project loses its analysis history for good. | OpenTofu forgets what cannot be built again from the data, and never deletes it ([Forget, not delete](#forget-not-delete)). |
-| Every environment loads the same data. | The data holds values only. A resource in it would be created once per environment ([Data and modules are apart](#data-and-modules-are-apart)). |
+| A deleted project loses its analysis history for good. | OpenTofu forgets a project that leaves the data, and never deletes it ([Forget, not delete](#forget-not-delete)). |
+| Every environment loads the same data, and differs in a few values. | The data holds values only: an environment can filter and override a value, not a resource ([Data and modules are apart](#data-and-modules-are-apart)). |
 | The provider replaces some objects on a small change, and does not read everything back. | Some values are set at creation only, and a `check` warns about the difference ([Set at creation only](#set-at-creation-only)). |
 | SonarQube copies a rule change of a quality profile to every profile that inherits from it. | Rules are applied parent first ([Rules by inheritance depth](#rules-by-inheritance-depth)). |
 | An OpenTofu type drops an attribute that it does not know, without a message. | The attributes are compared ([Unknown attributes](#unknown-attributes)). |
 | OpenTofu runs with the token of an administrator. | A team owns JSON files, not code ([A project is a JSON file](#a-project-is-a-json-file)). |
+| The state is kept in JFrog Artifactory. | `backend "remote"` ([Backend](#backend)). |
 
 ## From a file to SonarQube
 
@@ -33,9 +34,9 @@ platform/ ── names, exceptions ──► teams/ ◄── teams/<team>/data/
 environments/<env>: one root module, one state ◄── teams/<team>/<project>/ (code)
     │
     ├─► modules/platform, modules/quality_profiles
-    ├─► modules/project           (after both)
+    ├─► modules/project           (after these two)
     ├─► modules/application       (after the projects)
-    └─► modules/portfolio         (after both)
+    └─► modules/portfolio         (after projects and applications)
 ```
 
 What happens to `teams/payments/data/generated/billing.json`:
@@ -59,7 +60,8 @@ A resource address is a module call, a resource name and a key: `module.project[
 
 `platform/`, `teams/*.tf` and `teams/<team>/data/` have no resource; `modules/` has no value and reads no file. Only a root module names both.
 
-- **Why:** every environment loads the data, so anything with a side effect would exist once per environment. And a module that gets
+- **Why:** every environment loads the same data and then filters it (`managed`) and overrides it (`locals.tf`). That works with
+  values, not with resources. And a module that gets
   [everything passed in](https://opentofu.org/docs/language/modules/develop/composition/#dependency-inversion) can be used with other values, in a test
   or a project folder.
 - **Exception:** a project folder holds resources and calls modules, so that all of a team is in one place. The line between values and code
@@ -68,19 +70,21 @@ A resource address is a module call, a resource name and a key: `module.project[
 ### One root module and one state per environment
 
 - **Why:** one plan shows everything, and one apply puts a new gate in place before the project that uses it. Each environment has its own
-  instance, token and state, so a mistake with one state does not reach another. The style guide recommends
+  instance, token and state, so a mistake with one state does not reach another. HashiCorp's style guide recommends
   [a directory for each environment](https://developer.hashicorp.com/terraform/language/style#multiple-environments).
 - **Not workspaces:** they share one backend and one configuration, and are
   [not a suitable isolation mechanism](https://opentofu.org/docs/cli/workspaces/#when-not-to-use-multiple-workspaces) for environments with their own
   credentials.
-- **Not a state per team or per kind:** then the order between gate and project would be the order in which people apply. A project folder can
-  become a root module of its own when a team needs its own token.
+- **Not a state per kind,** platform and projects: that was built first. The order between a gate and its project was then the order in which
+  people applied.
+- **Not a state per team:** each needs a backend, a run in CI and an apply after the platform. It would keep a mistake inside one team, which
+  counts once a team has a token of its own. Then its project folder can become a root module.
 - **Price:** every plan reads every project ([Limits](README.md#limits), State size and plan time). [Splitting](#split-the-root-module) is possible later.
 
 ### The platform data is shared
 
-- **Why:** with a copy per environment, test and prod drift apart, and nothing could check offline whether a gate exists. What differs per
-  environment is one entry in its `locals.tf`; `main.tf` is the same in every environment.
+- **Why:** with a copy per environment, test and prod drift apart, and the check of the shared team data would not know which copy to
+  look in. What differs per environment is one entry in its `locals.tf`; `main.tf` is the same in every environment.
 - **Price:** a mistake reaches every environment that applies it. Apply to test first ([Initialise prod](environments/README.md#initialise-prod), step 6).
 
 ### A project is a JSON file
@@ -99,8 +103,8 @@ A resource address is a module call, a resource name and a key: `module.project[
 - **Why a registry (`teams/teams.tf`):** a module `source` must be known at `tofu init`
   ([early evaluation](https://opentofu.org/docs/language/expressions/early-evaluation/)), so no loop can call a module per folder. A team folder that is not
   registered fails the plan.
-- **Why a module at all:** `custom.tf` is HCL, and OpenTofu reads HCL only as part of a module. JSON files alone could be found with `fileset`; that was
-  tried, with the same result, and rejected in favour of one form for every team.
+- **Why a module at all:** `custom.tf` is HCL, and OpenTofu reads HCL only as part of a module. JSON files alone could be found with `fileset`, without a
+  registry and a loader per team. That was tried, with the same result; every team keeps the way to HCL instead.
 - **`unowned` and `cleanup` are ordinary team folders:** SonarQube lists their projects by tag and portfolio, without code of their own.
 
 ### The team is a tag, not part of the key
@@ -111,14 +115,14 @@ A resource address is a module call, a resource name and a key: `module.project[
 
 ### Values that a team shares or borrows
 
-- **`like`:** a gate that follows another one instead of copying it. One level only: with two, conditions would get lost. `null` leaves a condition out,
-  because a merge can only add or replace.
+- **`like`:** a gate that follows another one instead of copying it. One level only: it is enough, and OpenTofu has no recursion to follow more. `null`
+  leaves a condition out, because a merge can only add or replace.
 - **Team defaults:** merged under each project in `teams/main.tf`, not in the team folders, so that no folder needs code for it. The merge is shallow:
   an attribute in the project file replaces the whole default.
-- **Gate exceptions:** the file belongs to the platform team, so a team cannot give itself one. After its last day the exception still names a gate, the
-  project's or the default one: a gate that is only taken away would stay in SonarQube. The date comes from
+- **Gate exceptions:** the file belongs to the platform team, so a team cannot give itself one. After its last day the exception names the
+  gate of the project, or the default one: a gate that is only taken away would stay in SonarQube. The date comes from
   [`plantimestamp()`](https://opentofu.org/docs/language/functions/plantimestamp/), which is meant for conditions; here only its day counts, so two plans of one day agree.
-- **Not a nightly apply** to end an exception: it would also undo changes of the UI that nobody has read.
+- **Not a nightly apply** to end an exception: every apply also undoes what someone changed in the UI, and nobody would be there to look.
 
 ### Teams come to an environment one at a time
 
@@ -144,14 +148,14 @@ A type conversion [discards an attribute that the type lacks](https://opentofu.o
 project without a gate. So `teams/main.tf` compares what went into the schema with what came out.
 
 - **For everything else a list of names** (`platform/attributes.tf`, `teams/main.tf`): the types are in `modules/`, which the data does not refer to.
-- **Rejected:** a second variable of type `any`, which the reference
+- **Rejected:** a second variable of type `any`, which OpenTofu
   [advises against](https://opentofu.org/docs/language/expressions/type-constraints/); [symbol libraries](https://opentofu.org/docs/language/symbol-libraries/),
   shared types that are still experimental.
 
 ### What is not checked
 
-A value that is possible but not meant, such as a coverage of `0.85`, passes: whoever reads the plan sees it. The same goes for a file in the wrong folder and an
-unknown `alm`. Every check is code that somebody has to maintain.
+A value that is possible but not meant, such as a coverage of `0.85`, passes: whoever reads the plan sees it. A file outside a team folder is not in the plan at all, and an
+unknown `alm` fails in the apply. That is accepted: every check is code that somebody has to maintain.
 
 ## Modules
 
@@ -160,12 +164,16 @@ unknown `alm`. Every check is code that somebody has to maintain.
 A project, its associations, an application, a portfolio and a quality profile have
 [`destroy = false`](https://opentofu.org/docs/language/resources/behavior/#lifecycle-customizations).
 
-- **Why:** removing a project is a plan with `to forget` that somebody reviews, not a loss of history. A deleted line must not lock a team out either, so
-  permissions and the new code definition stay too.
+- **A project,** because its history cannot be built again. Removing one is a plan with `to forget` that somebody reviews.
+- **What a project is given** (gate, profiles, binding, permissions, new code definition): an attribute that is absent is *not managed*, so taking it out changes
+  nothing. A deleted line must not lock a team out.
+- **A quality profile,** because projects outside the data may use it, and SonarQube deletes the profiles that inherit from it too.
+- **An application or portfolio,** because an environment holds it back while it lists a project of a team that is not managed: moving that project would
+  otherwise delete it.
 - **Deleted all the same:** gates, templates, settings and integrations, because the data can build them again; webhooks and links, because an old webhook must not
   go on sending; profile rules, because a rule that leaves the data must be off.
-- **Not `prevent_destroy`:** it has no effect next to `destroy = false`, and alone it goes with the code that declares it. Tried: with `prevent_destroy` alone, a
-  project was deleted when its folder was removed.
+- **Not `prevent_destroy`:** next to `destroy = false` it has no effect. Alone it is not enough: when a project folder is removed, its `prevent_destroy` goes too.
+  Tried: the project was deleted.
 - **Price:** taking an attribute away does not undo it in SonarQube ([What leaving the data means](README.md#what-leaving-the-data-means)). And a replacement is not
   refused but becomes forget and create, which is why the next choice exists.
 
@@ -211,9 +219,9 @@ Applied in any order, 2 rules of 66 profiles failed and 3 were lost in grandchil
 
 ### Order between modules
 
-A project names its gate, profiles and integration by name, so OpenTofu sees no dependency. `depends_on` between the modules gives the order. The reference calls it
+A project names its gate, profiles and integration by name, so OpenTofu sees no dependency. `depends_on` between the modules gives the order. OpenTofu calls it
 [a last resort](https://opentofu.org/docs/language/meta-arguments/depends_on/#processing-and-planning-consequences), because it can make values unknown in the plan; these modules read
-no data source, so nothing is. A project folder refers to its own gate directly and needs none.
+no data source, so nothing is. A project folder refers to a gate of its own directly, and needs none for it.
 
 ## State
 
@@ -224,7 +232,7 @@ no data source, so nothing is. A project folder refers to its own gate directly 
 
 - **Why:** the list differs per instance, the blocks do not, and whoever writes the list needs no resource address. A block whose object is in the state
   [does nothing](https://opentofu.org/docs/language/import/#plan-and-apply-an-import), so it can stay.
-- **Imported is only what would fail or be doubled on create.** Everything else is applied again with the same value.
+- **Only objects whose creation would fail or make a duplicate are imported.** Everything else is applied again with the same value.
 - **Not IDs from data sources:** that would also adopt what only has the same name.
 
 ### Backend
@@ -235,26 +243,29 @@ no data source, so nothing is. A project folder refers to its own gate directly 
   recommends [`cloud`](https://opentofu.org/docs/language/settings/backends/remote/) for services that run plans too.
 - **Why the full name and no `prefix`:** with a prefix, somebody has to select a workspace, and a forgotten one is the state of another environment.
 - **The state is not encrypted by OpenTofu.** It holds secrets in plain text ([Limits](README.md#limits)).
-  [State encryption](https://opentofu.org/docs/language/state/encryption/) would hide them, but a lost key is a lost state.
+  [State encryption](https://opentofu.org/docs/language/state/encryption/) would hide them. It is not used so far: a lost key is a lost state, and nobody has tried it
+  with Artifactory. Until then, the read access to the backend is what protects the secrets.
 
 ## Scripts and CI
 
 ### Two scripts with a saved plan between them
 
-`scripts/apply` applies the file that `scripts/plan` wrote, and nothing else. An apply without a saved plan would plan again and do what nobody read. OpenTofu refuses a saved
-plan when the state has changed since. The price: the file holds secrets.
+`scripts/apply` applies the file that `scripts/plan` wrote, and nothing else. By hand, that is the plan you read; in CI, the plan in the log is what was applied. An apply without
+a saved plan would plan again. OpenTofu refuses a saved plan when the state has changed since. The price: the file holds secrets.
 
-- **Bash, not a task runner:** the same script runs on a machine, in the image and in CI.
+- **Bash, not a task runner:** the same script runs on a machine, in the image and in CI, and the image needs nothing more than `bash` for it.
 - **`scripts/functions.sh` first:** strict mode, the repository root as working folder, and the refusal of a wrong `MISE_ENV` are written once.
 - **`exec` at the end:** a cancelled run signals one process only
-  ([SIGINT, after 7.5 s SIGTERM, after 2.5 s more the end](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-cancellation)). With `exec` that is `tofu`, which then releases the lock.
+  ([SIGINT, after 7.5 s SIGTERM, after 2.5 s more the end](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-cancellation)). With `exec` that is `tofu`, which releases the lock when it finishes within these 10
+  seconds. If not, the state stays locked ([CI](README.md#ci)).
 
 ### One image
 
 - **Each tool is copied from its official image** onto Alpine: one line per tool, for every architecture, without a download script. It is
   [how OpenTofu asks to be installed](https://opentofu.org/docs/intro/install/docker/) in an image.
 - **CI does not use mise,** so the versions are in `mise.toml` and in the `Dockerfile`. A test compares them. <!-- dev-only -->
-- **Buildah builds, podman runs:** they share a store, and `podman run --env NAME` takes a value from the environment, so it is on no command line.
+- **Buildah builds, podman runs:** both are on GitHub's runners and need no daemon, and they share a store, which Docker does not see. On a machine,
+  `scripts/docker-run` does the same with Docker. Both pass variables by name, so no value is on a command line.
 
 ### The steps of the workflow
 
@@ -267,12 +278,13 @@ plan when the state has changed since. The price: the file holds secrets.
 | Push the state that the apply could not save | The `remote` backend stays locked after a refused upload and OpenTofu writes `errored.tfstate`. Without this step it is gone with the job, and the next plan creates everything again. `-lock=false`, because the failed apply holds the lock. |
 
 - **Options of a run by hand** go in as [`TF_CLI_ARGS_plan`](https://opentofu.org/docs/cli/config/environment-variables/), which OpenTofu reads itself: no shell parses them.
-- **`-lockfile=readonly`:** without an entry in the lock file, `tofu init` picks a version of the provider by itself. The checksums there are also the only check of the provider: its registry entry
-  has no signing key.
+- **`-lockfile=readonly`:** without an entry in the lock file, `tofu init` trusts whatever the registry delivers and writes its checksum down. That checksum is the only check of the
+  provider: its registry entry has no signing key.
 - **The concurrency group** has the event and the environment in it: GitHub
   [cancels a waiting run](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency#using-concurrency-in-different-scenarios) of the same group, and a run by hand must not
   cancel a merge. The state itself is protected by its lock, which both scripts wait five minutes for.
-- **Test and prod in parallel,** if both are in the matrix: GitHub does not guarantee an order there. For test first, leave prod out and start it by hand.
+- **One matrix for test and prod,** not two jobs in order: each has its own instance and state, and one failing does not stop the other. For test first, leave prod out of the matrix and
+  start it by hand when test is right.
 
 <!-- dev-only:start -->
 ### Tests and the clean copy
@@ -291,12 +303,14 @@ And `scripts/test`. <!-- dev-only -->
 
 ### Add an attribute to the project file
 
-1. The type in `teams/_schema/variables.tf`, `optional(…)`, with a validation if a wrong value would only fail in the apply.
-2. A variable of the same name in `modules/project/variables.tf`, in alphabetical order, and the resource that uses it. Give it `destroy = false`, unless it must end with the data.
-3. The argument in the call of `module "project"` in `environments/<env>/main.tf` of every environment.
-4. The row in [Project file](README.md#project-file), and what happens when it leaves the data.
+1. Look in the docs of the provider whether one of its resources takes the value. A project has no `description`, for example.
+2. Add the type to `teams/_schema/variables.tf`, `optional(…)`, with a validation if a wrong value would only fail in the apply.
+3. Add a variable of the same name to `modules/project/variables.tf`, in alphabetical order and with a default, because project folders call the module too. A new resource gets
+   `destroy = false`, unless it must end with the data.
+4. Pass it in the call of `module "project"` in `environments/<env>/main.tf` of every environment.
+5. Add the row in [Project file](README.md#project-file), and say what happens when it leaves the data.
 
-`tests/test_schema.py` fails when one of the first three is missing. <!-- dev-only -->
+`tests/test_schema.py` fails when step 2, 3 or 4 is missing. <!-- dev-only -->
 When the bootstrap does not read the attribute, add it to `BY_HAND` in `bootstrap/src/sonar_iac_bootstrap/projects.py`: else a new run drops it. <!-- dev-only -->
 
 ### Add an attribute to other data
@@ -314,7 +328,8 @@ When the bootstrap does not read the attribute, add it to `BY_HAND` in `bootstra
 1. Read its release notes, and go through [Provider behaviour](#provider-behaviour) in the source of the new version. A row that changed means: change what rests on it.
 2. Write the version in `environments/<env>/terraform.tf` and run `tofu -chdir=environments/<env> init -backend=false -upgrade`, for every environment. Commit `.terraform.lock.hcl` too. The modules ask
    for a [minimum](https://opentofu.org/docs/language/providers/requirements/) and stay as they are, unless they need something new.
-3. Plan against test. It must show `No changes`.
+3. Plan against test. It must show `No changes`. Until something is applied, the way back is the old version in both files.
+4. Change the version in the links of `README.md` and `DESIGN.md`.
 
 **A tool:** in `mise.toml` and in the `Dockerfile`.
 
@@ -337,36 +352,36 @@ What the code and the guides rely on in `jdamata/sonarqube` 0.16.30, read in its
 | Resource | Behaviour | Where in the source | What rests on it |
 |---|---|---|---|
 | Project | `name`: new object | `project.go`, schema | `ignore_changes`, `check` |
-| Project | The key is changed in place | `project.go`, `Update` | *Change the key* |
-| Project | A deleted project leaves the state without an error; another read error after the create marks it as tainted | `project.go`, `Read`, `Create` | *Fix a plan*, `tofu untaint` |
+| Project | The key is changed in place | `project.go`, `Update` | [Change the key](README.md#change-or-move-a-project) |
+| Project | A deleted project leaves the state without an error; another read error after the create marks it as tainted | `project.go`, `Read`, `Create` | [Fix a plan that fails](README.md#fix-a-plan-that-fails), `tofu untaint` |
 | Project | With one `setting` in the code, every other setting of the project is reset | `setting.go`, `synchronizeSettings` | Project settings are not offered |
 | Project | The import ID takes `?retrieve_badge_token=false`; the default is `true` | `project.go`, `Import` | `imports.tf`; no badge token in the state |
 | Project | `tags` is a list, compared by position | `project.go`, schema | `sort(distinct(…))` in `teams/main.tf` |
 | Gate association | ID `<gate>/<project>`, split on `/` | `qualitygate_project_association.go`, `Read` | A name with `/` is refused in a project |
-| Gate association | A project that is gone is an error | same | *Fix a plan*, `state rm` |
+| Gate association | A project that is gone is an error | same | [Fix a plan that fails](README.md#fix-a-plan-that-fails), `state rm` |
 | Gate association | A project without a gate of its own reads as the default gate | same | Known gap: a removed association is not seen when the data names the default gate |
-| Profile association | ID `<profile>/<project>/<language>`; a renamed profile leaves the state without an error | `qualityprofile_project_association.go`, `Read` | A name with `/` is refused; *Rename a profile* |
-| Associations, binding, link, webhook, permissions, new code | The project key: new object | their schemas | *Change the key*: forgotten or deleted, and created again |
-| Quality gate | Read by name; a missing one is an error; the import ID is the name | `qualitygate.go`, `readQualityGateFromApi` | *Fix a plan*, `imports.tf` |
-| Quality gate | `name` is changed in place | `qualitygate.go`, `Update` | *Rename a gate* |
-| Quality gate | At least one condition, checked in the apply | `qualitygate.go`, `Create` | *Platform data files* |
-| Quality gate | Without the default flag, the gate named `Sonar way` becomes the default | `qualitygate.go`, `setDefaultQualityGate` | *What leaving the data means* |
+| Profile association | ID `<profile>/<project>/<language>`; a renamed profile leaves the state without an error | `qualityprofile_project_association.go`, `Read` | A name with `/` is refused; [Retire or rename a quality profile](README.md#retire-or-rename-a-quality-profile) |
+| Associations, binding, link, webhook, permissions, new code | The project key: new object | their schemas | [Change the key](README.md#change-or-move-a-project): forgotten or deleted, and created again |
+| Quality gate | Read by name; a missing one is an error; the import ID is the name | `qualitygate.go`, `readQualityGateFromApi` | [Fix a plan that fails](README.md#fix-a-plan-that-fails), `imports.tf` |
+| Quality gate | `name` is changed in place | `qualitygate.go`, `Update` | [Rename a gate](README.md#change-the-platform-data) |
+| Quality gate | At least one condition, checked in the apply | `qualitygate.go`, `Create` | [Platform data files](README.md#platform-data-files) |
+| Quality gate | Without the default flag, the gate named `Sonar way` becomes the default | `qualitygate.go`, `setDefaultQualityGate` | [What leaving the data means](README.md#what-leaving-the-data-means) |
 | Quality profile | `name`, `language`, `is_default`, `parent`: new object; `parent` is not read | `qualityprofile.go`, schema, `Read` | `ignore_changes`, two `check` blocks |
 | Quality profile | The ID is stored after the parent is set | `qualityprofile.go`, `Create` | Limits: a half-made child |
-| Profile editor | Read by the name of the profile; a missing grant is an error; the first 25 only; no import | `qualityprofile_usergroup_association.go`, `Read` | *Rename a profile*, step 4; *Fix a plan* |
+| Profile editor | Read by the name of the profile; a missing grant is an error; the first 25 only; no import | `qualityprofile_usergroup_association.go`, `Read` | [Retire or rename a quality profile](README.md#retire-or-rename-a-quality-profile), step 4; [Fix a plan that fails](README.md#fix-a-plan-that-fails) |
 | Rule, activated | The read only checks that the rule exists | `qualityprofile_activate_rule.go`, `Read` | The hash of the ancestors |
-| Rule, activated | Destroy switches it off; no impacts, no priority; `params` is `name=value;name=value` | same, `Delete`, `Create` | *Change the rules*, Limits, a validation |
-| Rule, deactivated | Destroy switches it on; the read sees when it is on again | `qualityprofile_deactivate_rule.go`, `Delete`, `Read` | *Change the rules* |
-| GitHub integration | No import; every attribute but `webhook_secret`: new object | `alm_github.go`, schema | *Manage a GitHub integration* |
+| Rule, activated | Destroy switches it off; no impacts, no priority; `params` is `name=value;name=value` | same, `Delete`, `Create` | [Change the rules](README.md#change-the-rules-of-a-quality-profile), Limits, a validation |
+| Rule, deactivated | Destroy switches it on; the read sees when it is on again | `qualityprofile_deactivate_rule.go`, `Delete`, `Read` | [Change the rules](README.md#change-the-rules-of-a-quality-profile) |
+| GitHub integration | No import; every attribute but `webhook_secret`: new object | `alm_github.go`, schema | [Manage a GitHub integration](README.md#manage-a-github-integration) |
 | GitHub integration | An update expects status 200, SonarQube answers 204 | `alm_github.go`, `Update` | same |
 | GitHub integration | The secrets are not marked as sensitive | `alm_github.go`, schema | `sensitive = true` on the variables |
 | GitHub binding | Both flags are strings; `summary_comment_enabled` is `true` by default | `github_binding.go`, schema | `modules/project/main.tf` |
 | Permission template | `name`: new object, and the read searches by it; `default` is not read | `permissions_template.go` | `sonarqube_permission_template_default`; no rename guide |
-| Default template | Destroy makes `Default template` the default | `permission_template_default.go`, `Delete` | *What leaving the data means* |
+| Default template | Destroy makes `Default template` the default | `permission_template_default.go`, `Delete` | [What leaving the data means](README.md#what-leaving-the-data-means) |
 | Permissions | The create adds only, the read returns all; the name of the group is taken as SonarQube writes it | `permissions.go`, `Create`, `Read` | `permissions` of the project file |
 | Setting | One of `value`, `values`, `field_values`; API v1 | `setting.go`, schema | Validations in `modules/platform` |
 | Secured setting | Never read back | `secured_setting.go`, `Read` | A value changed in the UI is not seen |
 | Link | `name` and `url`: new object | `project_links.go`, schema | Limits, Links |
 | Portfolio | `visibility`: new object; refused below Enterprise edition | `portfolio.go`, schema, `checkPortfolioSupport` | `ignore_changes`, `check`; `portfolios = {}` |
-| Application | A project that is in it cannot be added again | `application.go`, `Update` | *Change the key* |
+| Application | A project that is in it cannot be added again | `application.go`, `Update` | [Change the key](README.md#change-or-move-a-project) |
 | Every resource | The values are in the URL; an error prints it, except `token`, `password` and `secret` | `httpHelpers.go`, `sanitizeSensitiveURLs` | Limits, Secrets in logs |

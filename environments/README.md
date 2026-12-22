@@ -40,8 +40,7 @@ scripts/apply test
     ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the webhooks and links of a project whose key changes.
 
   The first plan must show `0 to destroy`.
-- `to forget` is not a deletion: a project, application, portfolio or quality profile that left the data leaves the state and stays in
-  SonarQube ([What leaving the data means](../README.md#what-leaving-the-data-means)).
+- `to forget` deletes nothing in SonarQube ([What leaving the data means](../README.md#what-leaving-the-data-means)).
 - The first plan imports what the adopt file lists, and applies settings, grants, rules, associations and bindings
   again with the values the data holds.
   An example: [what the first plan shows](../bootstrap/README.md#what-the-first-plan-shows). <!-- dev-only -->
@@ -121,8 +120,8 @@ projects in `teams/<team>/data/`: a project folder is managed in every environme
    ([Propagate projects into prod](#propagate-projects-into-prod)). Call the team's project folders in `environments/prod/teams.tf`.
 3. When every team is in, write `managed = null`, so that a new team reaches prod without this step.
 
-An application or a portfolio that lists a project of another team waits until that team is managed too. This holds for
-later changes as well: when a listed project moves to a team that prod does not manage, prod forgets the application or portfolio.
+An environment leaves out an application or portfolio until it manages the teams of all listed projects. When a listed project later
+moves to a team that prod does not manage, prod forgets the application or portfolio.
 
 What an environment stops managing stays in SonarQube, except the webhooks and links of its projects: they are deleted. Before the
 environment manages it again, its key must be in the adopt file.
@@ -146,7 +145,7 @@ project file and adds the key; with `--adopt-only` it adds the key only.
 <!-- dev-only:end -->
 A project that no file describes stays in SonarQube untouched, in every environment.
 
-When a plan or apply fails: [Fix a plan that fails after a change in the UI](../README.md#fix-a-plan-that-fails-after-a-change-in-the-ui).
+When a plan or apply fails: [Fix a plan that fails](../README.md#fix-a-plan-that-fails).
 
 ## Refresh test from prod
 
@@ -184,12 +183,10 @@ Rules for the refresh:
     module.platform.sonarqube_permission_template.this module.quality_profiles
   ```
 
-  Delete `~/test-before.tfstate` when test is right: it holds secrets.
-
   Put their new IDs and keys in the adopt file of test ([Adopt files](../README.md#adopt-files)).
   The bootstrap does that: `MISE_ENV=test mise run bootstrap -- all --env test --adopt-only`. <!-- dev-only -->
   Then plan and apply test. The plan imports every permission template and profile and applies the rules and
-  editor grants of the profiles again.
+  editor grants of the profiles again. When test is right, delete `~/test-before.tfstate`: it holds secrets.
 
 ## Override a value in one environment
 
