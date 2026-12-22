@@ -63,6 +63,7 @@ root module and its own list of what to import. It gets no data of its own.
    | `backend.tf` | The workspace name: `sonarqube-prod`. Two environments never share a state. |
    | `variables.tf` | The default of `sonar_host`: the URL of the production instance. |
    | `main.tf` | The values of prod in `locals`: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the setting overrides, and `portfolios` when prod's edition differs from test's ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
+   | `teams.tf` | The project folders `teams/<team>/<project>/` that prod gets: one module call and one key each. |
    | `adopt.auto.tfvars.json` | Nothing. Step 4 rewrites it. |
 
 3. Create `.mise.prod.local.toml` with `SONAR_HOST`, `SONAR_TOKEN` and the secrets of prod, and move test's into
@@ -91,7 +92,7 @@ data from prod. Then run `MISE_ENV=test mise run bootstrap -- all --env test --a
 
 ## Propagate projects into prod
 
-A project is managed in every environment as soon as its file is in `data/projects/<team>/generated/`. What
+A project is managed in every environment as soon as its file is in `teams/<team>/data/generated/`. What
 happens in prod depends on whether prod has the project already:
 
 | Case | Do this | The prod plan shows |

@@ -98,7 +98,7 @@ Create the team folders ([Add a team folder](../README.md#add-a-team-folder)) an
 mise run bootstrap -- project acme:billing --env test --team payments
 ```
 
-It writes the project's file into `data/projects/payments/generated/`, creates and registers the team folder when
+It writes the project's file into `teams/payments/data/generated/`, creates and registers the team folder when
 it is new, and adds the key to `environments/test/adopt.auto.tfvars.json`. A project that a team folder
 holds already is rewritten where it is; `--team` is then not needed. The gate and profiles it names must be in
 `data/platform`: run `platform` first on an empty repository.
@@ -177,7 +177,7 @@ Run it from the repository root, as `mise run bootstrap -- …` or `uv run sonar
 |---|---|
 | `SONAR_HOST`, `SONAR_TOKEN` | The instance to read, from the environment. With one file per environment ([Environment variables](../README.md#environment-variables)), `MISE_ENV` must name the same environment as `--env`, or the run stops. |
 | `--env ENV` | The environment whose adopt file is written. `environments/ENV` must exist. |
-| `--team TEAM` | The team folder for a project that no team folder holds yet. Required when there is one. Lower-case letters, digits and `-`, starting with a letter; not `generated` or `for`. Ignored for a project that a team folder holds. |
+| `--team TEAM` | The team folder for a project that no team folder holds yet. Required when there is one. Lower-case letters, digits and `-`, starting with a letter; not `for`. Ignored for a project that a team folder holds. |
 | `--adopt-only` | Write the adopt file and no data file: for an environment that shares the data with the one already bootstrapped. |
 
 `all` is `platform`, then every project. Everything is read before anything is written, so a run that fails
@@ -188,9 +188,9 @@ while it reads leaves the files as they were.
 | Command | Files |
 |---|---|
 | `platform` | `data/platform/generated/quality_gates.json`, `quality_profiles.json`, `permission_templates.json`, `settings.json`; `data/projects/generated/portfolios.json`, `applications.json`; every list of `environments/ENV/adopt.auto.tfvars.json` but `projects` |
-| `project KEY` | `data/projects/TEAM/generated/<key>.json`; one more key in the `projects` list of `environments/ENV/adopt.auto.tfvars.json` |
+| `project KEY` | `teams/TEAM/data/generated/<key>.json`; one more key in the `projects` list of `environments/ENV/adopt.auto.tfvars.json` |
 | `all` | Both, with the `projects` list rewritten |
-| A new team | `data/projects/TEAM/` as a copy of `data/projects/_template`, and `data/projects/teams.tf` rewritten from the folder names |
+| A new team | `teams/TEAM/data/` as a copy of `teams/_template/data`, and `data/projects/teams.tf` rewritten from the folder names |
 
 A project's file name is the key in lower case, with every character outside `a-z0-9._-` as `_`, cut at 200 characters;
 a second key with the same file name gets `-2`. Only the `generated/` folders are searched for a key: a project

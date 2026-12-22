@@ -2,12 +2,22 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-22: one folder per team (SQ-194, owner)
+
+| Decision | Why |
+|---|---|
+| Owner: a team's definitions are in `teams/<team>/`: values in `data/`, and a folder of code `<project>/` for a project that needs more. This replaces `data/projects/<team>/`. | "I want all the definitions to live closeby but I agree that the data itself should be separate." Rejected: code inside `data/projects/<team>/`, because `data/` would no longer mean values only. |
+| Owner: `teams/<team>/<project>/` may hold resources of its project. Root modules still have none. | Permissions, links and webhooks need no extra module for one user. |
+| `data/projects` stays as the place that gathers and checks the team data. | Addresses and checks stay the same; only the `source` of each team changes. |
+| Each root module calls the project folders in `teams.tf` and lists their keys in `team_projects`; a precondition in `outputs.tf` refuses a key that the data has too. | OpenTofu cannot find modules by itself, and an explicit call lets test have a project before prod. |
+| Not done: Terragrunt, a state per team. | One state per environment stands; a project folder can become a root module of its own when a team needs its own token. |
+
 ## 2026-12-22: onboarding by hand (SQ-191, SQ-193)
 
 | Decision | Why |
 |---|---|
 | The worked example (platform in HCL, three projects) is the branch `onboarding-example`; `brief-layout` has the guide only, `data/README.md`. | The repository's own `data/` stays empty for the bootstrap. |
-| Owner: "project as its own module" means that someone calls the modules directly, for finer control (SQ-193). It is a file of module calls in `environments/<env>/`. | `data/` holds no resources and `modules/` no values, so the root module is the only place for it. |
+| Owner: "project as its own module" means that someone calls the modules directly, for finer control (SQ-193). It was a file of module calls in `environments/<env>/`; SQ-194 above moved it to `teams/<team>/<project>/`. | `data/` holds no resources and `modules/` no values. |
 
 ## 2026-12-22: one variable per value in every module (SQ-190, owner)
 

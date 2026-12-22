@@ -1,12 +1,15 @@
 # SonarQube configuration as code
 
 This repository manages SonarQube with OpenTofu and the
-[`jdamata/sonarqube`](https://registry.terraform.io/providers/jdamata/sonarqube) provider. Three folders have
+[`jdamata/sonarqube`](https://registry.terraform.io/providers/jdamata/sonarqube) provider. Four folders have
 separate jobs:
 
-- `data/` says **what exists**: values only, no resources, nothing about one environment, no secrets.
+- `data/` says **what exists** for everyone: values only, no resources, nothing about one environment, no secrets.
+- `teams/` holds **what belongs to one team**: its projects as values in `teams/<team>/data/`, and a folder of code
+  for each project that needs more.
 - `modules/` says **how it is built**: resources and variable types only, no values.
-- `environments/` says **where it goes**: root modules that read `data/` and pass it to `modules/`.
+- `environments/` says **where it goes**: root modules that read `data/`, which gathers the team data, and pass
+  it to `modules/`.
 
 `data/` and `modules/` never refer to each other. Each environment is one root module with one state:
 `environments/test` today.
@@ -31,7 +34,7 @@ merge, the platform team applies the change by hand, on test first.
 You connect the repository to the test instance and read what OpenTofu would change. Nothing changes in
 SonarQube: you stop before `apply`.
 
-If `data/projects/` has no team folder yet, do the
+If `teams/` has no team folder yet, do the
 [bootstrap tutorial](bootstrap/README.md#tutorial-bootstrap-the-test-instance) or
 [onboard by hand](data/README.md) first. Both end with this plan.
 
@@ -56,8 +59,7 @@ The plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 0
 
 ### Add a project
 
-1. Create `data/projects/<team>/generated/<name>.json`. The file name is free; the `key` inside is the project
-   key.
+1. Create `teams/<team>/data/generated/<name>.json`. The file name is free; the `key` inside is the project key.
 
    ```json
    {
@@ -77,6 +79,9 @@ The plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 0
 
 An entry that needs a loop or a computed value goes in the team's `custom.tf` instead: a map from project key to
 the same attributes, without `key`. An entry of `custom.tf` wins over a file with the same key.
+
+A project that needs its own gate, permissions or webhooks gets a folder `teams/<team>/<project>/`
+([A project that uses the modules directly](data/README.md#6-a-project-that-uses-the-modules-directly)).
 
 ### Change or move a project
 
@@ -108,13 +113,13 @@ imports the project again.
 
 ### Add a team folder
 
-1. Copy the template: `cp -R data/projects/_template data/projects/<team>`. A team name takes lower-case
-   letters, digits and `-`, and starts with a letter. `generated` and `for` are not team names.
+1. Copy the template: `cp -R teams/_template teams/<team>`. A team name takes lower-case letters, digits and `-`,
+   and starts with a letter. `for` is not a team name.
 2. Register it in `data/projects/teams.tf`: one `module` block, and one line in `local.teams`.
 
    ```hcl
    module "payments" {
-     source = "./payments"
+     source = "../../teams/payments/data"
    }
 
    locals {
@@ -279,9 +284,10 @@ bindings.
 | `data/schema/projects/` | The type of a project and its checks. Every team folder passes its projects through it. |
 | `data/README.md` | How to onboard by hand, and the ways to write a project. |
 | `data/platform/` | The platform values: one-line `.tf` loaders and the JSON files in `generated/`. |
-| `data/projects/` | `teams.tf` (the team registry), `main.tf` (adds team and team tag, checks duplicates and references), `generated/portfolios.json`, `generated/applications.json`, and one folder per team. |
-| `data/projects/<team>/` | `generated/*.json` (one project each), `custom.tf` (hand-written entries, empty by default), `outputs.tf` (the loader). |
-| `data/projects/_template/` | The team folder to copy. |
+| `data/projects/` | Gathers the projects of every team: `teams.tf` (the team registry), `main.tf` (adds team and team tag, checks duplicates and references), `generated/portfolios.json`, `generated/applications.json`. |
+| `teams/<team>/data/` | `generated/*.json` (one project each), `custom.tf` (hand-written entries, empty by default), `outputs.tf` (the loader). |
+| `teams/<team>/<project>/` | Optional: one project as code, with calls of `modules/` and resources of its own. Called from `teams.tf` of each root module. |
+| `teams/_template/` | The team folder to copy. |
 | `modules/platform/` | Gates, permission templates, settings, GitHub integrations: one `.tf` file each. |
 | `modules/quality_profiles/` | The profiles and their editors (`main.tf`), and their rules by inheritance depth (`rules.tf`, with the nested module `modules/rules` for the rules of one profile). |
 | `modules/project/` | One project with its gate association, profile associations and GitHub binding. Called with `for_each`, with one variable per attribute. |
@@ -299,18 +305,20 @@ bindings.
 | `catalog-info.yaml`, `mkdocs.yml` | The owner's Backstage catalog entry and docs site. |
 
 Every root module and module has `terraform.tf` (versions), `variables.tf` and, where it has any, `outputs.tf`.
-A root module also has `backend.tf`, `providers.tf`, `main.tf`, `imports.tf` and `adopt.auto.tfvars.json`.
+A root module also has `backend.tf`, `providers.tf`, `main.tf`, `teams.tf` (the project folders it calls),
+`imports.tf` and `adopt.auto.tfvars.json`.
 
 ### Ownership
 
 `CODEOWNERS` gives everything to the platform team. Its handle is an example: replace it. Give each team its
-project files with one more line, `/data/projects/<team>/generated/ @<organization>/<team>`, when you add the
+project files with one more line, `/teams/<team>/data/generated/ @<organization>/<team>`, when you add the
 folder. The `.tf` files of a team folder stay with the platform team: they are code that every environment loads, and
-a changed `outputs.tf` could skip the schema check.
+a changed `outputs.tf` could skip the schema check. The same goes for `teams/<team>/<project>/`: its code runs with
+the admin token.
 
 ### Project file
 
-`data/projects/<team>/generated/<name>.json`, or an entry of the team's `custom.tf`.
+`teams/<team>/data/generated/<name>.json`, or an entry of the team's `custom.tf`.
 
 | Attribute | Required | Meaning |
 |---|---|---|
@@ -391,7 +399,7 @@ The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
 
 | Command | Checks |
 |---|---|
-| `bin/check` | ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate` of every root module, `tofu test` of every folder with `tests/` (mock provider), and `data`: a plan of `data/projects`, which needs no provider and checks the real project files against each other and against `data/platform`. `bin/check --list` names them; `bin/check data` runs one. |
+| `bin/check` | ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate` of every root module, `tofu test` of every folder with `tests/` (mock provider), and `data`: a plan of `data/projects`, which reads every `teams/<team>/data`, needs no provider and checks the real project files against each other and against `data/platform`. `bin/check --list` names them; `bin/check data` runs one. |
 | `bin/test` | pytest: `tests/` and `bootstrap/tests/`. |
 
 ### Limits
@@ -416,8 +424,8 @@ The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
   one. Leave the attribute out and assign it in the UI.
 - **Permissions.** Only permission templates are managed, and none per team: a template matches projects by a
   key pattern, and the project keys carry no team. A template applies when a project is created; a
-  later change of a template needs a bulk re-apply in SonarQube. Grants on single projects, grants to users and
-  global permissions are not managed.
+  later change of a template needs a bulk re-apply in SonarQube. Grants to users and global permissions are not managed; grants on a single
+  project only in a project folder ([data/README.md](data/README.md#6-a-project-that-uses-the-modules-directly)).
 - **Web API v2.** The provider uses API v1, so `sonar.multi-quality-mode.enabled` fails the plan and the
   permission `architectureadmin` is never granted.
 - **Portfolios and applications.** They need Enterprise edition ([Team portfolios](#team-portfolios)). A
@@ -442,15 +450,19 @@ data/platform ──────────────┐                     
       │ gate and            ├► environments/<env> ──────┼► modules/project
       ▼ profile names       │   one root module,        ├► modules/application
 data/projects ──────────────┘   one state               └► modules/portfolio
-   ▲
-   └ data/projects/<team> ◄─ data/schema/projects
+   ▲                                 ▲
+   │                                 └ teams/<team>/<project> ─► modules/
+   └ teams/<team>/data ◄─ data/schema/projects
 ```
 
-- A team folder loads its JSON files and `custom.tf`, and passes the result through the schema module. The schema
+- The `data/` folder of a team loads its JSON files and `custom.tf`, and passes the result through the schema module. The schema
   takes the same value twice: once typed, and once untyped to reject attributes that the type would drop silently.
 - `data/projects` registers the team folders, adds `team` and the tag `team-<team>` to each project, refuses a
   key in two folders, and refuses a gate or profile that `data/platform` does not have. A value that it refuses
   stops the plan of every environment.
+- A project folder `teams/<team>/<project>/` is code: it calls `modules/` and may hold resources of its project. It has
+  no provider, backend or state, and reads no data: the root module that calls it passes what it needs. The root
+  module lists its key in `team_projects`, and `outputs.tf` refuses a key that the data has too.
 - The root module of an environment holds the backend, the provider, the values of that environment and the
   module calls. It has no resources of its own. `module.project` waits for `module.platform` and
   `module.quality_profiles`, because a project names its gate and profiles by name only.
@@ -504,5 +516,5 @@ away does not undo it in SonarQube.
 - **Custom rules.** Create them in the UI; a profile activates one by its key.
 - **Per-project permissions, settings, links, main branch and new code definition.** The first build prefers
   defaults: permission templates and the instance's new code definition. Each can become an optional project
-  attribute later without a change to the layout.
+  attribute later without a change to the layout. A project folder can manage its own permissions, links and webhooks.
 - **Whatever no file describes.** It stays in SonarQube as it is, in every environment.
