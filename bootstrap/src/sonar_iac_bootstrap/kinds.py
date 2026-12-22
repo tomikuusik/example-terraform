@@ -1,13 +1,12 @@
 """The kinds of objects in the data besides projects and settings. Each is a command of its own that takes names."""
 
-import json
 from collections.abc import Callable
 from dataclasses import dataclass
 
 from sonar_iac_bootstrap import platform, views
 from sonar_iac_bootstrap.profiles import find_quality_profiles, quality_profiles
 from sonar_iac_bootstrap.sonar import Json, Sonar, log
-from sonar_iac_bootstrap.write import Output
+from sonar_iac_bootstrap.write import Output, load
 
 
 @dataclass(frozen=True)
@@ -52,5 +51,5 @@ def run(kind: Kind, api: Sonar, out: Output, names: list[str], adopt_only: bool)
     if adopt_only:
         return
     data = kind.read(api, out, chosen)
-    old = json.loads(path.read_text()) if names and path.is_file() else {}
+    old = load(path) if names and path.is_file() else {}
     out.put(path, kind.merge(old, data), kind.label, kind.count(data))

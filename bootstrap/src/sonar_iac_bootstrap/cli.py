@@ -5,6 +5,8 @@ import os
 import sys
 from pathlib import Path
 
+import requests
+
 from sonar_iac_bootstrap import github, kinds, moves, platform, projects
 from sonar_iac_bootstrap.sonar import Sonar, log
 from sonar_iac_bootstrap.write import Output, check_team
@@ -42,7 +44,17 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"{needed.relative_to(root)} is missing: run in the repository root")
     if os.environ.get("MISE_ENV", args.env) != args.env:
         raise SystemExit(f"--env {args.env} but MISE_ENV={os.environ['MISE_ENV']}: the connection of one environment would fill the adopt file of another")
-    api, out = Sonar.from_env(), Output(root, args.env)
+    try:
+        run(args, Output(root, args.env))
+    except requests.JSONDecodeError:
+        raise SystemExit("nothing written: an answer is not JSON: check the URL in SONAR_HOST, and in GITHUB_API_URL if it is set") from None
+    except requests.RequestException as error:
+        raise SystemExit(f"nothing written: {error}") from None
+    return 0
+
+
+def run(args: argparse.Namespace, out: Output) -> None:
+    api = Sonar.from_env()
     repositories = None
     if args.github_org and not args.adopt_only:
         log("reading GitHub")
@@ -52,9 +64,8 @@ def main(argv: list[str] | None = None) -> int:
             kinds.run(kind, api, out, args.names, args.adopt_only)
     if args.command in ("settings", "platform", "all") and not args.adopt_only:
         data = platform.settings(api, out)
-        out.put(root / "platform" / "generated" / "settings.json", data, "settings", len(data["settings"]))
+        out.put(out.root / "platform" / "generated" / "settings.json", data, "settings", len(data["settings"]))
     if args.command in ("projects", "all"):
         projects.run(api, out, args.names, args.team, args.adopt_only, repositories)
     out.flush()
     print(out.report())
-    return 0

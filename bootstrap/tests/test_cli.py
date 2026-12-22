@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import requests
 
 from bootstrap.tests.fakes import PROJECTS, FakeApi, instance
 from sonar_iac_bootstrap import cli, github
@@ -101,7 +102,7 @@ def test_a_missing_environment_stops(repo: Path, monkeypatch: pytest.MonkeyPatch
 
 
 def test_the_output_satisfies_the_terraform_schema(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    use(monkeypatch, instance())
+    use(monkeypatch, instance(portfolios=True))
     assert cli.main(["all", "--env", "test", "--team", "alpha"]) == 0
     root = repo / "teams"
     tofu = ["tofu", f"-chdir={root}"]
@@ -202,3 +203,22 @@ def test_a_misspelled_project_is_named_before_a_team_is_asked_for(repo: Path, mo
 def test_settings_have_nothing_to_adopt(repo: Path) -> None:
     with pytest.raises(SystemExit):
         cli.main(["settings", "--env", "test", "--adopt-only"])
+
+
+@pytest.mark.parametrize(("answer", "text"), [
+    (requests.HTTPError("401 Client Error for url: http://fake/api/qualitygates/list"), "^nothing written: 401 Client Error for url: "),
+    (requests.JSONDecodeError("Expecting value", "<html>", 0), "^nothing written: an answer is not JSON: check the URL in SONAR_HOST"),
+])
+def test_a_failed_request_is_one_line(repo: Path, monkeypatch: pytest.MonkeyPatch, answer: Exception, text: str) -> None:
+    api = instance()
+    api.routes["qualitygates/list"] = answer
+    use(monkeypatch, api)
+    with pytest.raises(SystemExit, match=text):
+        cli.main(["gates", "--env", "test"])
+
+
+def test_a_broken_data_file_is_named(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use(monkeypatch, instance())
+    (repo / "platform/generated/quality_gates.json").write_text("{,}")
+    with pytest.raises(SystemExit, match="^nothing written: .*platform/generated/quality_gates.json: "):
+        cli.main(["gates", "Strict", "--env", "test"])

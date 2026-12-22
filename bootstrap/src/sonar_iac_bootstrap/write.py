@@ -17,6 +17,13 @@ def dump(data: Any) -> str:
     return json.dumps(data, indent=2, sort_keys=True) + "\n"
 
 
+def load(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text())
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"nothing written: {path}: {error}") from None
+
+
 def slug(key: str) -> str:
     """A file name for a project key: lower case, so two keys never differ by case only on a file system that ignores
     it, and at most 200 characters, so a 400-character key still fits."""
@@ -55,7 +62,7 @@ class Output:
     def held(self) -> dict[str, Path]:
         """Project key => the file of a team folder that holds it."""
         files = self.teams_dir.glob("*/data/generated/*.json")
-        return {json.loads(file.read_text())["key"]: file for file in sorted(files)}
+        return {load(file)["key"]: file for file in sorted(files)}
 
     def team_folders(self) -> list[str]:
         return sorted(file.parents[1].name for file in self.teams_dir.glob("*/data/outputs.tf") if not file.parents[1].name.startswith("_"))
@@ -71,7 +78,7 @@ class Output:
         """Replace one list of the adopt file, or add to it. The other lists stay as the file or this run has them."""
         path = self.adopt_file
         if path not in self.files:
-            self.put(path, json.loads(path.read_text()) if path.is_file() else {}, "adopt file")
+            self.put(path, load(path) if path.is_file() else {}, "adopt file")
         lists = self.files[path].setdefault("adopt", {})
         if add:
             found = lists.get(name, {}) | found if isinstance(found, dict) else sorted({*lists.get(name, []), *found})

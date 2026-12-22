@@ -180,13 +180,14 @@ pull request. After the merge, CI applies it in every environment.
 
 ### Change the rules of a quality profile
 
-`quality_profiles.json` holds each profile relative to its parent:
+`quality_profiles.json` holds each profile relative to its parent, `parent` for another profile of the data and
+`built_in_parent` for one of SonarQube's own:
 
 ```json
 {
   "java": {
     "Team Java": {
-      "parent": "Sonar way",
+      "built_in_parent": "Sonar way",
       "activate": {
         "java:S100": { "severity": "MAJOR", "params": { "format": "^[a-z]+$" } },
         "java:S1135": {}
@@ -225,6 +226,8 @@ To retire a profile:
 
 1. Give its projects another profile, or remove the language from their `profiles`, and apply in each
    environment. A project whose attribute was only removed stays on the profile in SonarQube until step 3.
+   Give its children another parent, in SonarQube and in the data: they would lose the rules that they inherit. The plan
+   fails while a `parent` names a profile that the data lacks.
 2. Delete the profile from `quality_profiles.json` and apply.
 3. Delete the profile in SonarQube. SonarQube deletes the profiles that inherit from it too: retire those first.
 
@@ -251,7 +254,7 @@ To rename a profile (run on an instance, with 290 projects that used the profile
 ### Team portfolios
 
 Portfolios need Enterprise edition. `teams/` offers one portfolio per team as its output
-`team_portfolios`, and `environments/<env>/main.tf` decides whether the environment takes them:
+`team_portfolios`, and `environments/<env>/locals.tf` decides whether the environment takes them:
 
 ```hcl
 locals {
@@ -265,7 +268,7 @@ fails on the first portfolio.
 ### Manage a GitHub integration
 
 Integration details differ per environment, so they are in the root module, not in `platform/`. In
-`environments/<env>/main.tf`:
+`environments/<env>/locals.tf`:
 
 ```hcl
 locals {
@@ -283,6 +286,8 @@ Give its secrets in `TF_VAR_github_secrets`. Declare the same keys in every envi
 that environment's own GitHub app. Then a project's `alm` is valid everywhere, bindings survive a database clone,
 and the test plan after a [refresh](environments/README.md#refresh-test-from-prod) changes the integration to the
 test app and does not destroy it.
+
+`scripts/check tofu-test` needs each key in `github_secrets` of `environments/<env>/tests/test.tftest.hcl` too. <!-- dev-only -->
 
 The provider cannot import a GitHub integration. An integration that exists already is not listed here: projects
 still name its key in `alm`, and OpenTofu manages their bindings. To manage the integration itself, delete it in
@@ -326,12 +331,12 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 
 | Path | What it holds |
 |---|---|
-| `platform/` | The platform values: one-line `.tf` loaders and the JSON files in `generated/`. |
+| `platform/` | The platform values: one-line `.tf` loaders, the JSON files in `generated/`, and the check of their attributes (`attributes.tf`). |
 | `teams/` | `README.md`: how to onboard by hand, and the ways to write a project. The `.tf` files gather the projects of every team: `teams.tf` (the team registry), `main.tf` (adds team and team tag, checks duplicates and references), `generated/portfolios.json`, `generated/applications.json`. |
 | `teams/<team>/data/` | `generated/*.json` (one project each), `custom.tf` (hand-written entries, empty by default), `outputs.tf` (the loader). |
 | `teams/<team>/<project>/` | Optional: one project as code, with calls of `modules/` and resources of its own. Called from `teams.tf` of each root module. |
 | `teams/unowned/`, `teams/cleanup/` | Projects without an owner, and projects to delete ([Sort out unowned and cleanup projects](#sort-out-unowned-and-cleanup-projects)). |
-| `teams/_schema/` | The type of a project and its checks. Every team folder passes its projects through it. |
+| `teams/_schema/` | The type of a project and its checks. `teams/main.tf` passes the projects of every team through it. |
 | `teams/_template/` | The team folder to copy. |
 | `modules/platform/` | Gates, permission templates, settings, GitHub integrations: one `.tf` file each. |
 | `modules/quality_profiles/` | The profiles and their editors (`main.tf`), and their rules by inheritance depth (`rules.tf`, with the nested module `modules/rules` for the rules of one profile). |
@@ -357,16 +362,15 @@ the agent rules, `docs/` and itself. The copy has no git history. Run it on the 
 | `catalog-info.yaml`, `mkdocs.yml` | The owner's Backstage catalog entry and docs site. | <!-- dev-only -->
 
 Every root module and module has `terraform.tf` (versions), `variables.tf` and, where it has any, `outputs.tf`.
-A root module also has `backend.tf`, `providers.tf`, `main.tf`, `teams.tf` (the project folders it calls),
-`imports.tf` and `adopt.auto.tfvars.json`.
+A root module also has `backend.tf`, `providers.tf`, `locals.tf` (the values of the environment), `main.tf` (the module
+calls, the same in every environment), `teams.tf` (the project folders it calls), `imports.tf` and `adopt.auto.tfvars.json`.
 
 ### Ownership
 
 `CODEOWNERS` gives everything to the platform team. Its handle is an example: replace it. Give each team its
 project files with one more line, `/teams/<team>/data/generated/ @<organization>/<team>`, when you add the
-folder. The `.tf` files of a team folder stay with the platform team: they are code that every environment loads, and
-a changed `outputs.tf` could skip the schema check. The same goes for `teams/<team>/<project>/`: its code runs with
-the admin token. CI plans a pull request before anyone has reviewed it, so whoever can push a branch can use that token.
+folder. The `.tf` files of a team folder stay with the platform team: they are code that every environment loads
+and that runs with the admin token. The same goes for `teams/<team>/<project>/`. CI plans a pull request before anyone has reviewed it, so whoever can push a branch can use that token.
 
 ### Project file
 
@@ -391,12 +395,13 @@ Another attribute, such as a misspelled one, fails the plan. A new optional attr
 
 ### Platform data files
 
-All in `platform/generated/`. The types are the variables of `modules/platform`.
+All in `platform/generated/`. The types are the variables of `modules/platform` and `modules/quality_profiles`. An attribute
+that they lack fails the plan: add a new one to the list in `platform/attributes.tf` too, or in `teams/main.tf` for the files below the table.
 
 | File | Shape |
 |---|---|
 | `quality_gates.json` | Gate name => `is_default`, `conditions` (metric key => `op` `GT` or `LT`, `threshold`). |
-| `quality_profiles.json` | Language => profile name => `parent`, `is_default`, `editors` (`groups`, `users`), `activate` (rule key => `severity`, `params`), `deactivate` (rule keys) ([Change the rules of a quality profile](#change-the-rules-of-a-quality-profile)). |
+| `quality_profiles.json` | Language => profile name => `parent` (a profile of the data) or `built_in_parent`, `is_default`, `editors` (`groups`, `users`), `activate` (rule key => `severity`, `params`), `deactivate` (rule keys) ([Change the rules of a quality profile](#change-the-rules-of-a-quality-profile)). |
 | `permission_templates.json` | Template name => `description`, `project_key_pattern`, `default` (the template of new projects, one at most), `groups` (group => permissions). |
 | `settings.json` | `settings` (key => one of `value`, `values`, `field_values`), `secured_settings` (keys only), `new_code_period` (`type`, `value`, or `null`). |
 
@@ -484,11 +489,18 @@ of the step *Plan*.
 | By hand: *Actions > CI > Run workflow* | Only on `main` with *Apply* ticked |
 
 A run by hand takes one environment or all, and options for `tofu plan`: `-lock=false` plans while another run holds the
-state lock, `'-target=<address>'`, with the single quotes, plans a part. With *Apply*, exactly that plan is applied, without a pull request.
-Whoever can push a branch can start such a run.
+state lock, `'-target=<address>'`, with the single quotes, plans a part. With *Apply*, exactly that plan is applied, without a pull request,
+also one with `-destroy`. Whoever can push a branch can start such a run.
 
 Before CI can pass, set your state backend in `environments/<env>/backend.tf`, and replace the step *Read secrets*,
 which sets dummy values, with one that reads your secret store ([Environment variables](#environment-variables)).
+
+Before you rely on CI:
+
+- **Protect `main`** with a ruleset that requires a reviewed pull request. CI applies every push to `main`, also a direct one.
+- **Limit who can push a branch:** the plan of a pull request uses the admin token ([Ownership](#ownership)).
+- **After a cancelled apply,** expect a locked state that can lack what was just created: GitHub ends the step after
+  10 seconds. Run `tofu force-unlock`, then read a fresh plan before you apply.
 
 ### Limits
 
@@ -514,6 +526,8 @@ which sets dummy values, with one that reads your secret store ([Environment var
   key pattern, and the project keys carry no team. A template applies when a project is created; a
   later change of a template needs a bulk re-apply in SonarQube. Grants to users and global permissions are not managed; grants on a single
   project only in a project folder ([teams/README.md](teams/README.md#6-a-project-that-uses-the-modules-directly)).
+- **Impacts and priority of a rule.** The provider activates a rule with a severity and params only. An apply of a rule, the
+  first one included, removes its priority, and sets its impacts from the severity where the data has one (SonarQube 26.11).
 - **Web API v2.** The provider uses API v1, so `sonar.multi-quality-mode.enabled` fails the plan and the
   permission `architectureadmin` is never granted.
 - **Portfolios and applications.** They need Enterprise edition ([Team portfolios](#team-portfolios)). A
@@ -540,10 +554,10 @@ platform ───────────────────┐           
 teams ──────────────────────┘   one state               └► modules/portfolio
    ▲                                 ▲
    │                                 └ teams/<team>/<project> ─► modules/
-   └ teams/<team>/data ◄─ teams/_schema
+   └ teams/<team>/data, checked by teams/_schema
 ```
 
-- The `data/` folder of a team loads its JSON files and `custom.tf`, and passes the result through the schema module. The schema
+- The `data/` folder of a team loads its JSON files and `custom.tf`. `teams/` passes the result through the schema module, which
   takes the same value twice: once typed, and once untyped to reject attributes that the type would drop silently.
 - `teams/` registers the team folders, adds `team` and the tag `team-<team>` to each project, refuses a
   key in two folders, and refuses a gate or profile that `platform/` does not have. A value that it refuses
@@ -594,7 +608,7 @@ forgotten (`destroy = false`), and the plan counts them as `to forget`.
 | An application or a portfolio | It stays. Delete it in the UI. When it comes back to the data, its key must be in the adopt file. |
 | A quality profile | The profile stays; the rules the data held for it are switched off ([Retire or rename a quality profile](#retire-or-rename-a-quality-profile)). |
 
-So nothing here is lost by a deleted file, and a plan is never refused for it. The price: taking an attribute
+So a deleted file loses no project, application, portfolio or profile, and a plan is refused only while something in the data still names what was deleted. The price: taking an attribute
 away does not undo it in SonarQube.
 
 ### What is not managed, and why

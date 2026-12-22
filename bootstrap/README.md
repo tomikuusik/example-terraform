@@ -101,7 +101,7 @@ Create the team folders ([Add a team folder](../README.md#add-a-team-folder)) an
 
 The tutorial does everything at once. To take smaller steps, bootstrap and apply a part, then the next. Do
 [Before you begin](#before-you-begin) first, and give the values of the secured settings in
-`TF_VAR_secured_setting_values`. Below Enterprise edition, write `portfolios = {}` in `main.tf` of each environment. After
+`TF_VAR_secured_setting_values`. Below Enterprise edition, write `portfolios = {}` in `locals.tf` of each environment. After
 each step, plan and apply as in [Plan and apply](../environments/README.md#plan-and-apply), and commit.
 
 1. **The platform in test.** `mise run bootstrap -- platform --env test`, or one kind at a time:
@@ -112,13 +112,12 @@ each step, plan and apply as in [Plan and apply](../environments/README.md#plan-
 3. **Applications and portfolios in test**, when their projects are in: `applications`, `portfolios`. Skip this below the
    editions that have them.
 4. **The platform in prod.** Follow [Initialise prod](../environments/README.md#initialise-prod) with `managed = []` in
-   `environments/prod/main.tf`: prod then has the platform and no project.
+   `environments/prod/locals.tf`: prod then has the platform and no project.
 5. **The teams in prod**, one or more at a time: add the team to `managed`
    ([Bring teams to prod one at a time](../environments/README.md#bring-teams-to-prod-one-at-a-time)).
 
-A project needs its gate and profiles in `platform/`: `scripts/check teams` finds one that is missing. A profile needs its
-parent there: the bootstrap says so when you name a profile without it. Add the parent before you apply. Added later, it
-makes the plan apply the rules of the child again, which shows as `to destroy` and `to add`.
+A project needs its gate and profiles in `platform/`, and a profile its parent, unless that is built in. The bootstrap says
+so when you name a profile without its parent, and `scripts/check teams` finds everything that is missing.
 
 ### Bootstrap one kind or a few objects
 
@@ -329,7 +328,7 @@ longer has is never deleted.
 | Object | Exported | Not exported |
 |---|---|---|
 | Quality gates | Name, default flag, conditions | Built-in gates; gate editors |
-| Quality profiles | Language, name, parent, default flag, editor groups and users, and the rules: what the profile activates, with a severity or a param only where it differs from what the profile would inherit, and what it deactivates of its parent | Built-in profiles |
+| Quality profiles | Language, name, parent, default flag, editor groups and users, and the rules: what the profile activates, with a severity or a param only where it differs from what the profile would inherit, and what it deactivates of its parent | Built-in profiles; the impacts and the priority of a rule |
 | Permission templates | Name, description, key pattern, the default for projects, group grants | Grants to `Anyone`, to users and to the project creator; the defaults for applications and portfolios |
 | Global settings | Every setting that is set and whose key starts with `sonar.` or `provisioning.`; the keys of the secured settings; the new code definition | `sonar.core.id`, `sonar.core.startTime`; `sonar.core.serverBaseURL` and every `sonar.auth.*` setting (they differ per environment: each root module sets its own); `sonar.multi-quality-mode.enabled` |
 | Portfolios, applications | All, on an edition that has them | The `team-<team>` portfolios of the team folders (`teams/` derives them); sub-portfolios; application branches |
@@ -345,11 +344,12 @@ longer has is never deleted.
 | `tag the data cannot hold` | A tag with a character outside lower-case letters, digits, `+` `#` `.` `-`. | The tags of a project are managed as one list, so the next apply removes this tag. To keep it, rename it in SonarQube and bootstrap the project again. |
 | `permission template grants` | A grant to `Anyone`, to a user or to the project creator. | Nothing, or move the grant to a group in SonarQube. |
 | `settings` | A setting that only API v2 can set, one without a value, or one whose key does not start with `sonar.` or `provisioning.`. | Nothing: it stays as it is. |
-| `settings of one environment` | A `sonar.auth.*` setting: sign-in endpoints and app IDs differ between test and prod, so they are not shared data. | It stays as it is. To manage it, add it to `settings` in `environments/<env>/main.tf` of each environment ([Override a value in one environment](../environments/README.md#override-a-value-in-one-environment)). |
+| `settings of one environment` | A `sonar.auth.*` setting: sign-in endpoints and app IDs differ between test and prod, so they are not shared data. | It stays as it is. To manage it, add it to `settings` in `environments/<env>/locals.tf` of each environment ([Override a value in one environment](../environments/README.md#override-a-value-in-one-environment)). |
 | `no GitHub repository` | With `--github-org`: no repository has the project's key, or the one it is bound to is not among the repositories read: another organization or integration, or renamed. | Add the organization with `--github-org`, or move the file to its team. |
 | `GitHub repository of the same name only` | The name fits, the organization does not. | Compare the properties of the `candidates` in `teams/generated/github.json`, then move the file. |
 | `GitHub repository without a usable service_id` | The property is missing or empty, has several values, or holds more than letters, digits and `-`. | Set it in GitHub and bootstrap the project again, or move the file. |
 | `quality profile whose parent must be in the data too` | A profile named without its parent. | Run `profiles` with the parent, before you apply. |
+| `rule whose priority the first apply removes` | A prioritized rule. The provider cannot set the priority, and activating a rule again removes it. | Set it again in SonarQube after the first apply, or leave the profile out of the data. |
 | `sub-portfolios` | A portfolio inside a portfolio. | Manage it in the UI. |
 
 ### Troubleshooting

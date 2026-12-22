@@ -2,6 +2,23 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-22: lean fixes for the review findings (SQ-202, SQ-203, SQ-205 to SQ-210, owner)
+
+Asked for: native OpenTofu features, little code, few tests of our own; close what has no simple fix.
+
+| Decision | Why |
+|---|---|
+| SQ-205: `unknown_attributes` compares the names in the data with a list, in the plan of `platform/` and `teams/`. | It runs offline and in every plan. An attribute that a module gets and the list lacks is refused at once. One that a module loses must be taken off the list by hand. |
+| SQ-205: a profile has `parent`, which must be in the data, or `built_in_parent`. | A misspelled parent was taken for a built-in one, and a parent that left the data took its rules away from its children: 21 to 1 in a review with a stub. Both names in the wrong place fail the plan. The names of built-in profiles differ per version, so the data says which it is. |
+| Rejected for SQ-205: symbol libraries of OpenTofu 1.13, shared types between modules. | It would end the double type of a project, not find a typo. An experiment that "should not be relied upon in production": look again when it is stable. |
+| Rejected: the warning "Object attribute is ignored" (since 1.11) and `convert`. | Tried: the warning needs a literal in HCL, not JSON; `convert` drops the name as silently. |
+| Rejected: a JSON Schema for the editor. | It helps in the IDE only, CI would need one more tool, and it is a second copy of the types. |
+| SQ-207: the values of an environment are in `locals.tf`, so `main.tf` is the same everywhere and one more name in the existing comparison covers it. | The file name of the HashiCorp style guide. No new test. |
+| SQ-207: `teams/main.tf` calls `teams/_schema` for every team; before, each team folder did. | No team folder can skip the check, so nothing needs comparing. Found by a review. |
+| SQ-206: the test of the root module compares with the locals, not with fixed values. | An edit of `locals.tf` that a guide describes must not fail it. Left: the keys of `github_secrets` in the test must match a new integration. |
+| SQ-209 closed: the impacts and the priority of a rule are a limit in the README. | The provider cannot set them. Tried on the testbed: an apply removes the priority, so the bootstrap lists such rules; without a severity in the data it keeps the impacts. |
+| SQ-210: one line for an HTTP error, and the file name for invalid JSON. | One handler in `cli.py` and one function that reads JSON. |
+
 ## 2026-12-22: small steps, test before prod, blocks for an older state (SQ-204, owner)
 
 Asked for: generate each part on its own, bring it to test and then to prod, generate the `moved` and forget blocks, all

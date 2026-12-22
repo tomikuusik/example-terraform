@@ -1,13 +1,12 @@
 """The custom properties of the GitHub repositories: which repository a project belongs to, and so which team."""
 
-import json
 import os
 import re
 
 import requests
 
 from sonar_iac_bootstrap.sonar import Json, ReadOnlySession
-from sonar_iac_bootstrap.write import Output
+from sonar_iac_bootstrap.write import Output, load
 
 TEAM_PROPERTY = "service_id"
 
@@ -80,7 +79,7 @@ def place(out: Output, bindings: dict[str, str | None], repositories: dict[str, 
     """Add what GitHub says to github.json, and return the team of each project that no team folder holds and GitHub has one for."""
     found = match(bindings, repositories)
     path = out.teams_dir / "generated" / "github.json"
-    old = json.loads(path.read_text()) if path.is_file() else {}
+    old = load(path) if path.is_file() else {}
     kept = {key: entry for key, entry in old.get("projects", {}).items() if not bindings.get(key)}  # a new binding makes the old entry wrong
     out.put(path, {"projects": kept | found, "repositories": old.get("repositories", {}) | repositories},
             "projects matched to GitHub", sum("repository" in entry for entry in found.values()))
