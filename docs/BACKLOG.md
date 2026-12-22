@@ -43,6 +43,7 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| [SQ-219](#sq-219-the-backlog-tool-does-not-see-seven-older-items) | The backlog tool does not see seven older items | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -65,6 +66,17 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Done when** | A rule in `deactivate` that the managed parent does not activate is refused with a `tofu test` run in `modules/quality_profiles/tests/`, or `README.md` states why that cannot be checked for a built-in parent. |
 | **Created** | 2026-12-22 |
 | **Type** | bug |
+
+### SQ-219 The backlog tool does not see seven older items
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p3.svg" alt="P3"> <img src="badges/size-xs.svg" alt="XS"></div> |
+|---|---|
+| **What** | SQ-163, SQ-126, SQ-53, SQ-98, SQ-151, SQ-115 and SQ-118 in `docs/BACKLOG.md` have the old format: a colon after the ID, an empty table head, and badges as Markdown images. `backlog show SQ-126` answers `no open item`. |
+| **Why** | `backlog list`, `backlog inbox` and the web page leave them out, so nobody is reminded of them, and `backlog set` cannot change them. |
+| **Notes** | The format is that of SQ-192, which the tool reads. Keep the IDs and the text. |
+| **Done when** | `backlog show` finds each of the seven, and `backlog check` reports no error for this repository. |
+| **Created** | 2026-12-23 |
+| **Type** | chore |
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 
