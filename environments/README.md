@@ -32,10 +32,10 @@ scripts/apply test
 
 - `scripts/apply` applies exactly the plan that `scripts/plan` saved. Both take options of `tofu`
   ([Scripts](../README.md#scripts)).
-- Read the plan before you apply it. `to destroy` is expected in two cases only: a gate, template, setting or
-  editor grant that left the data, and profile rules that are applied again
-  ([Change the rules of a quality profile](../README.md#change-the-rules-of-a-quality-profile)). The first plan
-  must show `0 to destroy`.
+- Read the plan before you apply it. `to destroy` is expected in three cases only: a gate, template, setting,
+  editor grant, webhook or link that left the data; profile rules that are applied again
+  ([Change the rules of a quality profile](../README.md#change-the-rules-of-a-quality-profile)); and the webhooks and links
+  of a project whose key changes. The first plan must show `0 to destroy`.
 - `to forget` is not a deletion: a project, application, portfolio or quality profile that left the data leaves the state and stays in
   SonarQube ([What leaving the data means](../README.md#what-leaving-the-data-means)).
 - The first plan imports what the adopt file lists, and applies settings, grants, rules, associations and bindings

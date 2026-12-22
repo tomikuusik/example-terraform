@@ -92,7 +92,9 @@ A project that needs more than the attributes of a [project file](#project-file)
   does not manage the other team forgets the project ([Bring teams to prod one at a time](environments/README.md#bring-teams-to-prod-one-at-a-time)).
 - **Stop managing its gate, a profile or its binding:** remove the attribute. The plan forgets it, and SonarQube
   keeps what it has ([What leaving the data means](#what-leaving-the-data-means)).
-- **Change the key:** the provider renames it in SonarQube, and the project keeps its history. Do not rename it there yourself.
+- **Change the key:** the provider renames it in SonarQube, and the project keeps its history. Do not rename it there yourself,
+  except in an environment that does not manage the project yet (`managed`): there the block does nothing, so rename the key
+  in SonarQube (*Project Settings > Update Key*). Else that environment later creates an empty project under the new key.
   1. In one change, write the new key in the file and wherever `applications.json`, `portfolios.json`,
      `platform/gate_exceptions.json` or an `adopt.auto.tfvars.json` lists the old one, and add this to
      `environments/<env>/moves.tf` of every environment:
@@ -104,8 +106,8 @@ A project that needs more than the attributes of a [project file](#project-file)
      }
      ```
 
-  2. The plan updates the project in place. It assigns the gate, the profiles and the rest again, and makes the webhooks and
-     links new. From that apply on, the scanners must use the new key.
+  2. The plan updates the project in place. It assigns the gate, the profiles and the rest again, and replaces the
+     webhooks and links: only these are `to destroy`. From that apply on, the scanners must use the new key.
   3. Delete the block when every environment has applied it.
 
   An application or portfolio that lists the project may fail in that apply, because SonarQube has the new key there already
@@ -583,7 +585,8 @@ Before you rely on CI:
   10 seconds. Make sure that no run is still applying. `scripts/plan <env>` then fails with the ID of the lock: run
   `tofu -chdir=environments/<env> force-unlock <ID>`, and read a fresh plan before you apply.
 - **When the backend refuses the state** at the end of an apply, the last step of the run pushes it once more. When that fails
-  too, the next plan creates what exists already: add it to the [adopt file](#adopt-files).
+  too, the next plan creates what exists already. Add it to the [adopt file](#adopt-files), and first delete the webhooks,
+  links and GitHub integrations of that run in SonarQube: they cannot be adopted.
 - **A new provider or version** needs its entry in `.terraform.lock.hcl` in the same change: CI does not write that file.
 
 ### Limits

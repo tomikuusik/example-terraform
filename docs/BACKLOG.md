@@ -42,7 +42,6 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
-| [SQ-218](#sq-218-what-a-review-against-the-opentofu-and-provider-reference-found) | What a review against the OpenTofu and provider reference found | ![open](badges/open.svg) | ![P1](badges/p1.svg) | ![M](badges/size-m.svg) |
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -55,23 +54,6 @@ Rules:
 Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`: WS-179 (what only an Enterprise instance with a GitHub integration can show).
 
 ## Items
-
-### SQ-218 What a review against the OpenTofu and provider reference found
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p1.svg" alt="P1"> <img src="badges/size-m.svg" alt="M"></div> |
-|---|---|
-| **What** | A renamed quality profile is created a second time: `name` is not in `ignore_changes` of `modules/quality_profiles/main.tf`. `prevent_destroy` has no effect next to `destroy = false`. The refresh of test in `environments/README.md` fails, because `-chdir` moves the path of the state file. `platform/like.tf` refuses a base gate with `"like": null`, and `platform/attributes.tf` hides a misspelled attribute next to a `null` rule. |
-| **Why** | The first one was run on the testbed on 2026-12-22: the apply left two profiles, and forgot the one that the projects use. |
-| **Notes** | Owner, 2026-12-22: build these, `moved` for a changed project key and a renamed profile, `enabled` for `count`, `transpose` and `fileexists`, no `raw` variable, and in CI the rescue of a state that the backend refused and `-lockfile=readonly`. Not: a daily plan, plans without a lock, import IDs from data sources. State encryption stays in SQ-126. |
-| **Done when** | `scripts/check` and `scripts/test` pass with a case for each changed behaviour, and the two `moved` guides ran on the testbed. |
-| **Created** | 2026-12-22 |
-| **Type** | bug |
-
-#### Rejected after a trial
-- `reset` on a rule written as `{}`: SonarQube ignores it for a rule that is off, so the rule stays off.
-- `moved` for a profile whose inheritance depth changes: `Error: Cycle`. Without it, six changes of depth were right.
-- A `check` with `sonarqube_qualityprofile_active_rules`: it finds a rule that was switched off, but the plan is never empty again (exit code 2).
-- `data.sonarqube_project` for a misspelled key: no error.
 
 ### SQ-192 A rule taken out of `deactivate` is switched on when the parent does not have it
 
