@@ -20,8 +20,8 @@ bootstrapped once, read-only, from an existing instance. User docs: [README.md](
   2026-12-22). Values and `modules/` never refer to each other
   ([How the pieces fit](README.md#how-the-pieces-fit)). Only `environments/test` exists.
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
-- Checks: `bin/check` (ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate`, `tofu test`, a plan of `teams/`) and `bin/test`
-  (pytest, `tests/` and `bootstrap/tests/`). Both run without SonarQube.
+- Checks: `scripts/check` (ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate`, `tofu test`, a plan of `teams/`)
+  and `scripts/test` (pytest, `tests/` and `bootstrap/tests/`). Both run without SonarQube.
 - Terraform style: the HashiCorp style guide (`tests/test_tf_style.py`); resource addresses come from `for_each`
   keys, `count` only for an optional single resource. A comment says why, in one line, where the code cannot:
   a provider quirk, a lifecycle choice.

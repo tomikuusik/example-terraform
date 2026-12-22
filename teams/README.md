@@ -265,7 +265,7 @@ module "payments_checkout" {
 - `depends_on` names every module that builds a gate or profile the project uses: a name alone gives OpenTofu no
   order. Here the profile `Team Java` comes from the platform data.
 - `team_projects` is what the duplicate check reads: a key that is in the data too fails the plan.
-  `bin/test` fails when a call is not listed. <!-- dev-only -->
+  `scripts/test` fails when a call is not listed. <!-- dev-only -->
 - Pass `modules/platform` only what belongs to the project. Settings, the new code definition and the defaults of the
   instance stay in `platform/`.
 - A profile of its own goes in a call of `modules/quality_profiles`. Give it a built-in parent: when the parent is in
@@ -299,13 +299,13 @@ are deleted.
 ### 7. Check, plan and apply
 
 ```bash
-bin/check
+scripts/check
 tofu -chdir=environments/test init
 tofu -chdir=environments/test plan -out=plan.tfplan
 tofu -chdir=environments/test apply plan.tfplan
 ```
 
-Run `bin/test` too. <!-- dev-only -->
+Run `scripts/test` too. <!-- dev-only -->
 `init` is needed after every new team or project folder. The steps above add 26 resources:
 
 | Part | To add |

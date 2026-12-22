@@ -10,11 +10,11 @@ import pytest
 
 from tests.test_layout import REPO, broken_links, tracked
 
-KEPT = {".gitattributes", ".gitignore", ".mise.local.toml.example", ".tflint.hcl", "CODEOWNERS", "README.md", "bin", "environments", "mise.toml", "modules",
-        "platform", "teams"}
+KEPT = {".gitattributes", ".gitignore", ".mise.local.toml.example", ".tflint.hcl", "CODEOWNERS", "README.md", "environments", "mise.toml", "modules",
+        "platform", "scripts", "teams"}
 FORBIDDEN = re.compile(
     r"bootstrap|testbed|backlog|backstage|iac-live|onboarding-example|\b(SQ|WS)-\d|~/ws|AGENTS|CLAUDE|catalog-info|mkdocs"
-    r"|pytest|\bmypy\b|\bruff\b|shellcheck|\buv\b|bin/test|tofu test|dev-only|export-ignore|\./export", re.I)
+    r"|pytest|\bmypy\b|\bruff\b|shellcheck|\buv\b|scripts/test|tofu test|dev-only|export-ignore|\./export", re.I)
 
 
 def git(folder: Path, *args: str) -> None:
@@ -48,8 +48,8 @@ def files(root: Path) -> list[str]:
 def test_the_copy_has_the_expected_files_only(copy: Path) -> None:
     """A new top-level file: add it to KEPT, or give it an export-ignore line in .gitattributes."""
     assert {name.split("/")[0] for name in files(copy)} == KEPT
-    assert [name for name in files(copy) if name.startswith("bin/") or "tests" in name.split("/")] == ["bin/check"]
-    assert os.access(copy / "bin/check", os.X_OK)
+    assert [name for name in files(copy) if name.startswith("scripts/") or "tests" in name.split("/")] == ["scripts/check"]
+    assert os.access(copy / "scripts/check", os.X_OK)
 
 
 def test_the_copy_names_nothing_it_lacks(copy: Path) -> None:
@@ -75,7 +75,7 @@ def test_every_marked_block_is_closed() -> None:
 
 
 def test_the_checks_of_the_copy_pass(copy: Path) -> None:
-    result = subprocess.run([copy / "bin/check"], capture_output=True, text=True)
+    result = subprocess.run([copy / "scripts/check"], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
     assert re.findall(r"^(\S+) +ok$", result.stdout, re.M) == ["tflint", "tofu-fmt", "tofu-validate", "teams"]
 

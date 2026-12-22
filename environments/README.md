@@ -80,10 +80,10 @@ root module and its own list of what to import. It gets no data of its own.
    `MISE_ENV=prod mise exec --` before each `tofu`. What the data holds and prod has is imported. What the data
    holds and prod lacks is created. What only prod has is left as it is: the plan does not show it.
 
-6. Run `bin/check`, then commit `environments/prod`. Keep `imports.tf`, `outputs.tf`, `providers.tf` and
+6. Run `scripts/check`, then commit `environments/prod`. Keep `imports.tf`, `outputs.tf`, `providers.tf` and
    `terraform.tf` the same in every environment, and give each its own instance and its own backend. The import
    blocks stay: an import of an object that is in the state already does nothing.
-   `bin/test` checks both rules. <!-- dev-only -->
+   `scripts/test` checks both rules. <!-- dev-only -->
 
 If prod has objects that test lacks and you want them managed, add them to `platform/` or to a team folder, and to
 prod's adopt file. The next apply of test creates them there.
