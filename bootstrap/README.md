@@ -17,12 +17,12 @@ three commands: one project, the platform, or all.
 
 ## Tutorial: bootstrap the test instance
 
-You export the test instance into `data/`, review the first plan of each stack and apply it. After the apply,
+You export the test instance into `data/`, review the first plan and apply it. After the apply,
 OpenTofu manages what the data describes and has changed nothing that the data matched.
 
 ### Before you begin
 
-- `mise install` has run, and the three root modules of `environments/test` name your state
+- `mise install` has run, and `environments/test` names your state
   backend and the URL of the test instance ([Tutorial: plan the test environment](../README.md#tutorial-plan-the-test-environment), steps 1 to 4).
 - `.mise.local.toml` holds `SONAR_HOST` and `SONAR_TOKEN`. The token's user needs *Administer System* and
   *Browse* on every project: the run stops, and writes nothing, when it cannot read one.
@@ -37,7 +37,7 @@ Every project goes into the team folder `unassigned`, because the instance does 
 project. On an instance with 2,245 projects this takes about 20 seconds. The command ends with a summary:
 
 ```
-Wrote 3 adopt files, 0 applications, 6 permission templates, 0 portfolios, 2245 projects, 124 quality gates, 66 quality profiles, 5 settings
+Wrote 1 adopt file, 0 applications, 6 permission templates, 0 portfolios, 2245 projects, 124 quality gates, 66 quality profiles, 5 settings
 New team folders: unassigned
 Left as is
   gate with / in its name: 60  e.g. ACME_batch-1525: Gate 55/C; ...
@@ -55,7 +55,7 @@ git add data environments
 git commit -m "Bootstrap the data from the test instance"
 ```
 
-### 3. Plan and apply the platform, the profiles, then the projects
+### 3. Plan and apply
 
 Give the values of the secured settings that `data/platform/generated/settings.json` lists, in
 `TF_VAR_secured_setting_values` ([Environment variables](../README.md#environment-variables)). Then follow
@@ -63,13 +63,14 @@ Give the values of the secured settings that `data/platform/generated/settings.j
 
 ### What the first plan shows
 
-On the instance above, the first plans were:
+On the instance above, the first plan was `2441 to import, 8318 to add, 2245 to change, 0 to destroy`, in just
+under 4 minutes:
 
-| Stack | Plan | Time |
+| Part | To import | To add |
 |---|---|---|
-| `platform` | `130 to import, 17 to add, 0 to change, 0 to destroy` | 10 seconds |
-| `profiles` | `66 to import, 681 to add, 0 to change, 0 to destroy` | 3 seconds; the apply 17 seconds |
-| `projects` | `2245 to import, 7620 to add, 2245 to change, 0 to destroy` | 3.5 minutes |
+| Gates, permission templates, settings | 130 | 17 |
+| Quality profiles with their rules and editors | 66 | 681 |
+| Projects with their gate and profile associations | 2,245 | 7,620 |
 
 - **Imported:** quality gates, quality profiles and permission templates; projects. A plan line `0 to change`
   for them means the data matches the instance.
@@ -110,7 +111,7 @@ For many projects, loop over a list of keys
 mise run bootstrap -- platform --env test
 ```
 
-It rewrites the six files of the platform data from the instance, and the adopt files of `platform` and `profiles`. Review the diff
+It rewrites the six files of the platform data from the instance, and every list of the adopt file but `projects`. Review the diff
 before you commit: a hand-made change that was never applied is overwritten.
 
 ### Decommission the bootstrap
@@ -124,7 +125,7 @@ When every environment is adopted and new projects are added as files:
 3. Remove the links to `bootstrap/README.md` from the other docs.
 4. Run `uv lock`, `bin/check` and `bin/test`.
 
-The `import` blocks and the adopt files can stay: an import of an object that the state holds does nothing.
+The `import` blocks and the adopt file can stay: an import of an object that the state holds does nothing.
 
 ## Reference
 
@@ -141,9 +142,9 @@ Run it from the repository root, as `mise run bootstrap -- …` or `uv run sonar
 | Argument | Meaning |
 |---|---|
 | `SONAR_HOST`, `SONAR_TOKEN` | The instance to read, from the environment. With one file per environment ([Environment variables](../README.md#environment-variables)), `MISE_ENV` must name the same environment as `--env`, or the run stops. |
-| `--env ENV` | The environment whose adopt files are written. `environments/ENV` must exist. |
+| `--env ENV` | The environment whose adopt file is written. `environments/ENV` must exist. |
 | `--team TEAM` | The team folder for a project that no team folder holds yet. Required when there is one. Lower-case letters, digits and `-`, starting with a letter; not `generated` or `for`. Ignored for a project that a team folder holds. |
-| `--adopt-only` | Write the adopt files and no data file: for an environment that shares the data with the one already bootstrapped. |
+| `--adopt-only` | Write the adopt file and no data file: for an environment that shares the data with the one already bootstrapped. |
 
 `all` is `platform`, then every project. Everything is read before anything is written, so a run that fails
 while it reads leaves the files as they were.
@@ -152,8 +153,8 @@ while it reads leaves the files as they were.
 
 | Command | Files |
 |---|---|
-| `platform` | `data/platform/generated/quality_gates.json`, `quality_profiles.json`, `permission_templates.json`, `settings.json`; `data/projects/generated/portfolios.json`, `applications.json`; `environments/ENV/platform/adopt.auto.tfvars.json` and `environments/ENV/profiles/adopt.auto.tfvars.json`; the `applications` and `portfolios` lists of `environments/ENV/projects/adopt.auto.tfvars.json` |
-| `project KEY` | `data/projects/TEAM/generated/<key>.json`; one more key in the `projects` list of `environments/ENV/projects/adopt.auto.tfvars.json` |
+| `platform` | `data/platform/generated/quality_gates.json`, `quality_profiles.json`, `permission_templates.json`, `settings.json`; `data/projects/generated/portfolios.json`, `applications.json`; every list of `environments/ENV/adopt.auto.tfvars.json` but `projects` |
+| `project KEY` | `data/projects/TEAM/generated/<key>.json`; one more key in the `projects` list of `environments/ENV/adopt.auto.tfvars.json` |
 | `all` | Both, with the `projects` list rewritten |
 | A new team | `data/projects/TEAM/` as a copy of `data/projects/_template`, and `data/projects/teams.tf` rewritten from the folder names |
 
@@ -185,7 +186,7 @@ longer has is never deleted.
 | `tag the data cannot hold` | A tag with a character outside lower-case letters, digits, `+` `#` `.` `-`. | The tags of a project are managed as one list, so the next apply removes this tag. To keep it, rename it in SonarQube and bootstrap the project again. |
 | `permission template grants` | A grant to `Anyone`, to a user or to the project creator. | Nothing, or move the grant to a group in SonarQube. |
 | `settings` | A setting that only API v2 can set, one without a value, or one whose key does not start with `sonar.` or `provisioning.`. | Nothing: it stays as it is. |
-| `settings of one environment` | A `sonar.auth.*` setting: sign-in endpoints and app IDs differ between test and prod, so they are not shared data. | It stays as it is. To manage it, add it to `settings` in `environments/<env>/platform/main.tf` of each environment ([Override a value in one environment](../environments/README.md#override-a-value-in-one-environment)). |
+| `settings of one environment` | A `sonar.auth.*` setting: sign-in endpoints and app IDs differ between test and prod, so they are not shared data. | It stays as it is. To manage it, add it to `settings` in `environments/<env>/main.tf` of each environment ([Override a value in one environment](../environments/README.md#override-a-value-in-one-environment)). |
 | `sub-portfolios` | A portfolio inside a portfolio. | Manage it in the UI. |
 
 ### Troubleshooting

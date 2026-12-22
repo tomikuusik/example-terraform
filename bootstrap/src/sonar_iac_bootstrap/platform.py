@@ -116,24 +116,20 @@ def applications(api: Sonar) -> Json:
     return result
 
 
-def adopt(api: Sonar) -> dict[str, Json]:
-    """What exists on the instance, as the adopt file of each stack."""
+def adopt(api: Sonar) -> Json:
+    """What exists on the instance besides its projects, as the lists of the adopt file."""
     found = api.get("qualityprofiles/search")["profiles"]
     return {
-        "platform": {
-            "quality_gates": sorted(g["name"] for g in api.get("qualitygates/list")["qualitygates"] if not g.get("isBuiltIn")),
-            "permission_templates": {t["name"]: t["id"] for t in api.get("permissions/search_templates")["permissionTemplates"]},
-        },
-        "profiles": {"quality_profiles": {f"{p['language']}/{p['name']}": p["key"] for p in found if not p["isBuiltIn"]}},
-        "projects": {"applications": view_keys(api, "APP"), "portfolios": view_keys(api, "VW")},
+        "quality_gates": sorted(g["name"] for g in api.get("qualitygates/list")["qualitygates"] if not g.get("isBuiltIn")),
+        "permission_templates": {t["name"]: t["id"] for t in api.get("permissions/search_templates")["permissionTemplates"]},
+        "quality_profiles": {f"{p['language']}/{p['name']}": p["key"] for p in found if not p["isBuiltIn"]},
+        "applications": view_keys(api, "APP"),
+        "portfolios": view_keys(api, "VW"),
     }
 
 
 def run(api: Sonar, out: Output, env_dir: Path, adopt_only: bool) -> None:
-    found = adopt(api)
-    out.adopt(env_dir / "projects" / "adopt.auto.tfvars.json", **found.pop("projects"))
-    for stack, lists in found.items():
-        out.put(env_dir / stack / "adopt.auto.tfvars.json", {"adopt": lists}, "adopt files")
+    out.adopt(env_dir / "adopt.auto.tfvars.json", **adopt(api))
     if adopt_only:
         return
     generated = out.root / "data" / "platform" / "generated"

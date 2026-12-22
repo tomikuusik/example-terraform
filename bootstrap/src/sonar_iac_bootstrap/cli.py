@@ -12,7 +12,7 @@ from sonar_iac_bootstrap.write import Output, check_team
 def parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--env", required=True, help="the environment: environments/ENV must exist")
-    common.add_argument("--adopt-only", action="store_true", help="write the adopt files and no data: for a second environment on the same data")
+    common.add_argument("--adopt-only", action="store_true", help="write the adopt file and no data: for a second environment on the same data")
     team = argparse.ArgumentParser(add_help=False)
     team.add_argument("--team", help="the team folder of a project that no team folder holds yet")
     main = argparse.ArgumentParser(prog="sonar-iac-bootstrap", description=__doc__)
@@ -25,7 +25,7 @@ def parser() -> argparse.ArgumentParser:
 
 def write_projects(api: Sonar, out: Output, env_dir: Path, keys: list[str], single: bool, team: str | None, adopt_only: bool) -> None:
     """Adopt the projects and, unless adopt_only, write their files. `all` replaces the adopt list; one project is added to it."""
-    path = env_dir / "projects" / "adopt.auto.tfvars.json"
+    path = env_dir / "adopt.auto.tfvars.json"
     adopted = set(out.adopt(path).get("projects", [])) if single else set()
     out.adopt(path, projects=sorted(adopted | set(keys)))
     if adopt_only and not single:
@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
         if not needed.is_dir():
             raise SystemExit(f"{needed.relative_to(root)} is missing: run in the repository root")
     if os.environ.get("MISE_ENV", args.env) != args.env:
-        raise SystemExit(f"--env {args.env} but MISE_ENV={os.environ['MISE_ENV']}: the connection of one environment would fill the adopt files of another")
+        raise SystemExit(f"--env {args.env} but MISE_ENV={os.environ['MISE_ENV']}: the connection of one environment would fill the adopt file of another")
     team = check_team(args.team) if getattr(args, "team", None) else None
     api, out = Sonar.from_env(), Output(root)
     if args.command in ("platform", "all"):

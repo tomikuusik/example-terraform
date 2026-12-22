@@ -8,9 +8,8 @@ separate jobs:
 - `modules/` says **how it is built**: resources and variable types only, no values.
 - `environments/` says **where it goes**: root modules that read `data/` and pass it to `modules/`.
 
-`data/` and `modules/` never refer to each other. Each environment has three stacks, `platform`, `profiles` and
-`projects`, each with its own state. Stacks share names (gate names, profile names, project keys, tags), never
-state.
+`data/` and `modules/` never refer to each other. Each environment is one root module with one state:
+`environments/test` today.
 
 A project is one JSON file. You create, change and remove a project by editing files in a pull request. After the
 merge, the platform team applies the change by hand, on test first.
@@ -39,19 +38,16 @@ If `data/projects/` has no team folder yet, do the
 2. Get a user token of an admin of the test instance: *Administer System*, plus *Browse* on every project.
 3. Copy `.mise.local.toml.example` to `.mise.local.toml` and set `SONAR_HOST` and `SONAR_TOKEN`. The file is
    git-ignored. mise loads it in a shell with mise activated, and for every `mise exec`.
-4. Set the URL of the test instance as the default of `sonar_host` in
-   `environments/test/platform/variables.tf` and `environments/test/projects/variables.tf`, and your state
-   backend in the two `backend.tf` files.
-5. Plan the three stacks in their order:
+4. Set the URL of the test instance as the default of `sonar_host` in `environments/test/variables.tf`, and your
+   state backend in `environments/test/backend.tf`.
+5. Plan:
 
    ```bash
-   for stack in platform profiles projects; do
-     tofu -chdir=environments/test/$stack init
-     tofu -chdir=environments/test/$stack plan
-   done
+   tofu -chdir=environments/test init
+   tofu -chdir=environments/test plan
    ```
 
-Each plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 0 to destroy`. To apply, see
+The plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 0 to destroy`. To apply, see
 [Plan and apply](environments/README.md#plan-and-apply).
 
 ## How-to guides
@@ -91,8 +87,8 @@ the same attributes, without `key`. An entry of `custom.tf` wins over a file wit
   the project is forgotten by hand and adopted again under its new key:
   1. Rename the key in SonarQube (*Project Settings > Update Key*), in each environment.
   2. Change `key` in the file, and the old key wherever `applications.json` and `portfolios.json` list it.
-  3. Add the new key to `projects` in `environments/<env>/projects/adopt.auto.tfvars.json` of each environment.
-  4. In each environment: `tofu -chdir=environments/<env>/projects state rm 'module.project["<old key>"]'`.
+  3. Add the new key to `projects` in `environments/<env>/adopt.auto.tfvars.json` of each environment.
+  4. In each environment: `tofu -chdir=environments/<env> state rm 'module.project["<old key>"]'`.
   5. The plan imports the project under the new key and applies its gate, profiles and binding again.
 
 ### Remove a project
@@ -101,7 +97,7 @@ OpenTofu never deletes a project, because that would delete its analysis history
 is forgotten: it stays in SonarQube with its gate, profiles and binding.
 
 1. Delete the project's file (or its `custom.tf` entry), and its key in `applications.json` and `portfolios.json`.
-2. Plan `projects` in each environment. The plan ends with a line such as
+2. Plan each environment. The plan ends with a line such as
    `Plan: 0 to add, 0 to change, 0 to destroy, 8 to forget`: the project and each of its associations. Apply it.
 3. Optional: delete the project in SonarQube.
 
@@ -136,15 +132,14 @@ the tag `team-<team>`, and the team gets a portfolio `team-<team>` that selects 
 
 Quality gates, quality profiles, permission templates and global settings are JSON files in
 `data/platform/generated/` ([Platform data files](#platform-data-files)). Edit the file, run `bin/check`, open a
-pull request. The platform team applies the stack that owns the file, on test, then on prod: `profiles` for
-`quality_profiles.json`, `platform` for the others.
+pull request. The platform team applies it on test, then on prod.
 
-- **Add a gate or profile, then use it:** one pull request is enough, because `platform` and `profiles` are
-  applied before `projects`.
+- **Add a gate or profile, then use it:** one pull request and one apply are enough: gates and profiles are
+  built before the projects.
 - **Change the rules of a profile:** [Change the rules of a quality profile](#change-the-rules-of-a-quality-profile).
-- **Retire a gate:** two changes in reverse order. First give its projects another gate and apply `projects`.
-  Then delete it and apply `platform`. Removing `gate` from a project is not enough: the project then stays on
-  the gate in SonarQube ([What leaving the data means](#what-leaving-the-data-means)).
+- **Retire a gate:** two changes, each applied. First give its projects another gate. Then delete the gate.
+  Removing `gate` from a project is not enough: the project then stays on the gate in SonarQube
+  ([What leaving the data means](#what-leaving-the-data-means)).
 - **Retire or rename a quality profile:** [Retire or rename a quality profile](#retire-or-rename-a-quality-profile).
 - **A value for one environment only:** [Override a value in one environment](environments/README.md#override-a-value-in-one-environment).
 - **A secured setting:** add its key to `secured_settings` in `settings.json`, and its value to
@@ -174,7 +169,7 @@ pull request. The platform team applies the stack that owns the file, on test, t
   default. `{}` means exactly that.
 - `deactivate`: rules of the parent that the profile switches off.
 
-Edit the file, run `bin/check`, and apply `profiles`. What to expect:
+Edit the file, run `bin/check`, and apply. What to expect:
 
 - **A change in a profile that others inherit from applies their rules again.** SonarQube copies a rule change of
   a parent to its children, so the plan replaces every rule of the children and grandchildren, parent first. On
@@ -194,35 +189,35 @@ editor grants are not forgotten: the plan switches the rules off and takes the g
 
 To retire a profile:
 
-1. Give its projects another profile, or remove the language from their `profiles`, and apply `projects` in each
+1. Give its projects another profile, or remove the language from their `profiles`, and apply in each
    environment. A project whose attribute was only removed stays on the profile in SonarQube until step 3.
-2. Delete the profile from `quality_profiles.json` and apply `profiles`.
+2. Delete the profile from `quality_profiles.json` and apply.
 3. Delete the profile in SonarQube. SonarQube deletes the profiles that inherit from it too: retire those first.
 
-To rename a profile (steps 1 to 5 were run on an instance; step 6 was not):
+To rename a profile (run on an instance, with 290 projects that used the profile):
 
 1. Rename it in SonarQube, in each environment. Its projects and its children stay with it.
 2. In one change, rename it in `quality_profiles.json`, in every `parent` that names it and in every project
    file that names it.
-3. In `environments/<env>/profiles/adopt.auto.tfvars.json`, add the new name with the key of the old entry:
+3. In `environments/<env>/adopt.auto.tfvars.json`, add the new name with the key of the old entry:
    `"<language>/<new name>": "<key>"`.
 4. In each environment, forget what the state holds under the old name. The provider cannot read it any more, and
    an apply would switch the rules of the renamed profile off:
 
    ```bash
-   cd environments/<env>/profiles
+   cd environments/<env>
    tofu state list | grep -F -e '"<language>/<old name>"]' -e '"<language>/<old name>/' > old-addresses.txt
    xargs -d '\n' tofu state rm < old-addresses.txt
    ```
 
-5. Plan `profiles`: `1 to import`, and every rule and editor grant of the profile to add again, `0 to destroy`.
+5. Plan: `1 to import`, and `to add` every rule and editor grant of the profile and the profile association of
+   each project that names it; `0 to destroy`. The provider drops those associations from the state by itself.
    Apply it; the next plan shows `No changes`.
-6. Plan and apply `projects`.
 
 ### Team portfolios
 
 Portfolios need Enterprise edition. `data/projects` offers one portfolio per team as its output
-`team_portfolios`, and `environments/<env>/projects/main.tf` decides whether the environment takes them:
+`team_portfolios`, and `environments/<env>/main.tf` decides whether the environment takes them:
 
 ```hcl
 locals {
@@ -230,13 +225,13 @@ locals {
 }
 ```
 
-For an instance below Enterprise edition, write `portfolios = {}`. Without that change, the first apply of
-`projects` fails on the first portfolio.
+For an instance below Enterprise edition, write `portfolios = {}`. Without that change, the first apply
+fails on the first portfolio.
 
 ### Manage a GitHub integration
 
 Integration details differ per environment, so they are in the root module, not in `data/`. In
-`environments/<env>/platform/main.tf`:
+`environments/<env>/main.tf`:
 
 ```hcl
 locals {
@@ -257,7 +252,7 @@ test app and does not destroy it.
 
 The provider cannot import a GitHub integration. An integration that exists already is not listed here: projects
 still name its key in `alm`, and OpenTofu manages their bindings. To manage the integration itself, delete it in
-SonarQube during a maintenance window, add it here and apply `platform`, then apply `projects` to restore the
+SonarQube during a maintenance window, add it here and apply: that creates the integration and restores the
 bindings.
 
 ### Fix a plan that fails after a change in the UI
@@ -287,7 +282,7 @@ bindings.
 | `modules/quality_profiles/` | The profiles and their editors (`main.tf`), and their rules by inheritance depth (`rules.tf`, with the nested module `modules/rules` for the rules of one profile). |
 | `modules/project/` | One project with its gate association, profile associations and GitHub binding. Called with `for_each`, with the project as one object. |
 | `modules/application/`, `modules/portfolio/` | One application, one portfolio. Called with `for_each`, after the projects. |
-| `environments/test/platform/`, `environments/test/profiles/`, `environments/test/projects/` | The three root modules of the test environment ([environments/README.md](environments/README.md)). |
+| `environments/test/` | The root module of the test environment: one state ([environments/README.md](environments/README.md)). |
 | `bootstrap/` | The one-time, read-only export from an existing instance ([bootstrap/README.md](bootstrap/README.md)). |
 | `bin/` | `check` and `test` ([Checks](#checks)). |
 | `tests/` | pytest: the data aggregator on a temporary copy, the docs' links, the `.tf` style, the two copies of the project type, the files the environments share. |
@@ -306,7 +301,7 @@ A root module also has `backend.tf`, `providers.tf`, `main.tf`, `imports.tf` and
 
 `CODEOWNERS` gives everything to the platform team. Its handle is an example: replace it. Give each team its
 project files with one more line, `/data/projects/<team>/generated/ @<organization>/<team>`, when you add the
-folder. The `.tf` files of a team folder stay with the platform team: they are code that every stack loads, and
+folder. The `.tf` files of a team folder stay with the platform team: they are code that every environment loads, and
 a changed `outputs.tf` could skip the schema check.
 
 ### Project file
@@ -336,7 +331,7 @@ All in `data/platform/generated/`. The types are the variables of `modules/platf
 | File | Shape |
 |---|---|
 | `quality_gates.json` | Gate name => `is_default`, `conditions` (metric key => `op` `GT` or `LT`, `threshold`). |
-| `quality_profiles.json` | Language => profile name => `parent`, `is_default`, `editors` (`groups`, `users`), `activate` (rule key => `severity`, `params`), `deactivate` (rule keys) ([Change the rules of a quality profile](#change-the-rules-of-a-quality-profile)). The `profiles` stack applies it. |
+| `quality_profiles.json` | Language => profile name => `parent`, `is_default`, `editors` (`groups`, `users`), `activate` (rule key => `severity`, `params`), `deactivate` (rule keys) ([Change the rules of a quality profile](#change-the-rules-of-a-quality-profile)). |
 | `permission_templates.json` | Template name => `description`, `project_key_pattern`, `default` (the template of new projects, one at most), `groups` (group => permissions). |
 | `settings.json` | `settings` (key => one of `value`, `values`, `field_values`), `secured_settings` (keys only), `new_code_period` (`type`, `value`, or `null`). |
 
@@ -347,15 +342,16 @@ All in `data/platform/generated/`. The types are the variables of `modules/platf
 
 ### Adopt files
 
-`environments/<env>/<stack>/adopt.auto.tfvars.json` lists what exists on that environment's instance. The
+`environments/<env>/adopt.auto.tfvars.json` lists what exists on that environment's instance. The
 bootstrap writes it. The `import` blocks in `imports.tf` import an object that is both in the list and in the
 data, and ignore the rest of the list. An object in the data only is created.
 
-| Stack | Lists |
+| List | Holds |
 |---|---|
-| `platform` | `quality_gates` (names), `permission_templates` (name => ID) |
-| `profiles` | `quality_profiles` (`<language>/<name>` => profile key) |
-| `projects` | `projects` (keys), `applications` (keys), `portfolios` (keys) |
+| `quality_gates` | Gate names |
+| `permission_templates` | Template name => template ID |
+| `quality_profiles` | `<language>/<name>` => profile key |
+| `projects`, `applications`, `portfolios` | Keys |
 
 Only objects whose create would fail or duplicate are imported. Settings, template grants, profile editors, gate
 and profile associations and bindings are applied again with the values of the data, which changes nothing when
@@ -372,9 +368,9 @@ it to the list of that environment: a gate name, a portfolio, project or applica
 |---|---|---|
 | `SONAR_TOKEN` | OpenTofu (the provider reads it), the bootstrap | User token of an admin of the instance. Never an analysis token. |
 | `SONAR_HOST` | The bootstrap | URL of the instance it reads. OpenTofu takes the URL from `sonar_host` of the root module. |
-| `TF_VAR_secured_setting_values` | `platform` | JSON `{"<key>.secured": "<value>"}`, one entry per key of `secured_settings` in `settings.json`. The API never returns these values. The plan fails while a key has no value. |
-| `TF_VAR_github_secrets` | `platform` | JSON `{"<integration key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
-| `TF_VAR_sonar_host` | Every stack | Only to point a root module at another instance than its default, such as a throwaway one. |
+| `TF_VAR_secured_setting_values` | OpenTofu | JSON `{"<key>.secured": "<value>"}`, one entry per key of `secured_settings` in `settings.json`. The API never returns these values. The plan fails while a key has no value. |
+| `TF_VAR_github_secrets` | OpenTofu | JSON `{"<integration key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
+| `TF_VAR_sonar_host` | OpenTofu | Only to point a root module at another instance than its default, such as a throwaway one. |
 
 Keep them in `.mise.local.toml` (git-ignored). The checks need none of them.
 
@@ -422,50 +418,57 @@ The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
   permission `architectureadmin` is never granted.
 - **Portfolios and applications.** They need Enterprise edition ([Team portfolios](#team-portfolios)). A
   portfolio or application that lists project keys needs those projects to exist in SonarQube, in the data or
-  not: a misspelled key fails at apply, not at plan. Both are built in `projects`, after the projects.
+  not: a misspelled key fails at apply, not at plan. Both are built after the projects.
 - **Import blocks and the offline tests.** OpenTofu's mock provider cannot run an `import`, so `tofu test` does
   not cover `imports.tf`. A plan against a real instance does.
-- **State size.** A project is one resource plus one per gate, per profile and per binding: 4.4 on average on an
-  instance with 2,245 projects, where the first plan of `projects` took 3 to 3.5 minutes. Most of that time is
-  OpenTofu's own work, about 17 ms per resource, not API calls, so it grows with the number of resources: a
-  straight-line estimate is 13 minutes at 10,000 such projects. Splitting the stack later is a move between states in every
-  environment; decide it before the first apply on prod.
+- **State size and plan time.** A project is one resource plus one per gate, per profile and per binding: 4.4 on
+  average on an instance with 2,245 projects. With everything in one state (10,759 resources there), the first
+  plan took just under 4 minutes, and every later plan reads every project too. Most of that time is OpenTofu's
+  own work, about 17 ms per resource, not API calls, so it grows with the number of resources: a straight-line
+  estimate is 15 minutes at 10,000 such projects. When that is too long, split the root module
+  ([One root module, one state](#one-root-module-one-state)).
 
 ## Explanation
 
 ### How the pieces fit
 
 ```
-data/platform ──────────────► environments/<env>/platform ──► modules/platform
-      │        └────────────► environments/<env>/profiles ──► modules/quality_profiles
-      │ gate and profile names
-      ▼
-data/projects ──────────────► environments/<env>/projects ──► modules/project
-   ▲                                                        ├► modules/application
-   │                                                        └► modules/portfolio
+data/platform ──────────────┐                           ┌► modules/platform
+      │                     │                           ├► modules/quality_profiles
+      │ gate and            ├► environments/<env> ──────┼► modules/project
+      ▼ profile names       │   one root module,        ├► modules/application
+data/projects ──────────────┘   one state               └► modules/portfolio
+   ▲
    └ data/projects/<team> ◄─ data/schema/projects
 ```
 
 - A team folder loads its JSON files and `custom.tf`, and passes the result through the schema module. The schema
   takes the same value twice: once typed, and once untyped to reject attributes that the type would drop silently.
 - `data/projects` registers the team folders, adds `team` and the tag `team-<team>` to each project, refuses a
-  key in two folders, and refuses a gate or profile that `data/platform` does not have. Only the `projects`
-  stack reads it: a bad project file never stops a `platform` plan.
-- A root module holds the backend, the provider, the values of its environment and the module calls. It has no
-  resources of its own.
+  key in two folders, and refuses a gate or profile that `data/platform` does not have. A value that it refuses
+  stops the plan of every environment.
+- The root module of an environment holds the backend, the provider, the values of that environment and the
+  module calls. It has no resources of its own. `module.project` waits for `module.platform` and
+  `module.quality_profiles`, because a project names its gate and profiles by name only.
 - A resource address is a module call, a resource name and a `for_each` key:
   `module.project["acme:billing"].sonarqube_project.this`. Keys hold nothing that changes; org structure is in
   tags. An optional single resource of a project (its gate association, its binding) uses `count`.
 
-### Why three stacks
+### One root module, one state
 
-The projects stack grows to thousands of resources and changes daily. The platform stack changes rarely. Apart,
-the platform plan stays fast and its blast radius small. Applications and portfolios are in `projects`: they
-list project keys or select by a project tag, and there they are built after the projects they name.
+An environment is one root module with one state: one plan shows everything, one apply puts a new gate and the
+project that uses it in place in the right order, and a test refresh copies one state. The architecture brief
+has two stacks per environment, platform and projects; the owner chose one to start with.
 
-Quality profiles have their own stack because their rules are many resources (one per activated or deactivated
-rule) and a change of one profile applies the rules of its children again. `platform` and `profiles` read
-`data/platform` only; neither depends on the other, and both are applied before `projects`.
+The price is the plan time. Every plan reads every project: on an instance with 2,245 projects the first plan
+took about 4 minutes ([Limits](#limits), State size), also for a change of one setting.
+
+Splitting later needs no state surgery. The modules are already apart (`modules/platform`,
+`modules/quality_profiles`, `modules/project`), nothing shares state, and an object that leaves a root module can
+be adopted by another through its adopt list. For projects and quality profiles that is a plan with `to forget`
+in the old root module and `to import` in the new one. A gate, a permission template, an application or a
+portfolio has no `destroy = false`: move those with `tofu state rm` in the old root module before the new one
+imports them.
 
 ### Why profile rules are applied by depth
 

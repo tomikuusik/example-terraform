@@ -59,10 +59,10 @@ layout), WS-178 (quality profile rules), WS-179 (what only an Enterprise instanc
 | | |
 |---|---|
 | **Status** | ![open](badges/open.svg) ![P2](badges/p2.svg) ![M](badges/size-m.svg) |
-| **What** | No committed check plans `imports.tf` of `environments/test/platform` or `environments/test/projects`. Their `tofu test` runs use the mock provider, which cannot import (OpenTofu panics in `ImportResourceState`), so both tests set `adopt = {}`. Add a test that starts a stub of the SonarQube API on a free port and runs `tofu plan` with the real `jdamata/sonarqube` provider in a scratch copy with two project files and an adopt list: it plans `2 to import`, and a key of the adopt list that the data lacks is ignored. |
-| **Why** | A wrong import ID or `for_each` filter is found only on a real instance. Both stacks were checked that way on a throwaway instance on 2026-12-21 (196 and 2,245 imports), not by a committed check. |
+| **What** | No committed check plans `environments/test/imports.tf`. The `tofu test` of the root module uses the mock provider, which cannot import (OpenTofu panics in `ImportResourceState`), so the test sets `adopt = {}`. Add a test that starts a stub of the SonarQube API on a free port and runs `tofu plan` with the real `jdamata/sonarqube` provider in a scratch copy with two project files and an adopt list: it plans `2 to import`, and a key of the adopt list that the data lacks is ignored. |
+| **Why** | A wrong import ID or `for_each` filter is found only on a real instance. The imports were checked that way on a throwaway instance on 2026-12-21 and 2026-12-22, not by a committed check. |
 | **Notes** | The stub answers GET only, with fake data. The one from SQ-157 is under Details; extend it for gates (`/api/qualitygates/*`), profiles and permission templates. Needs the provider in the plugin cache. |
-| **Done when** | `bin/test` runs the stub plan and fails when an `import` block of `environments/test/projects/imports.tf` is removed (shown by a test that removes one). |
+| **Done when** | `bin/test` runs the stub plan and fails when an `import` block of `environments/test/imports.tf` is removed (shown by a test that removes one). |
 | **Created** | 2026-12-09 |
 | **Type** | chore |
 

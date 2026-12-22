@@ -4,7 +4,7 @@ terraform {
     organization = "sonarqube-iac"
 
     workspaces {
-      name = "sonarqube-test-projects"
+      name = "sonarqube-test"
     }
   }
 }
