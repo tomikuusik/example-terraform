@@ -74,8 +74,9 @@ def test_every_marked_block_is_closed() -> None:
         assert marks == ["start", "end"] * (len(marks) // 2), name
 
 
-def test_the_checks_of_the_copy_pass(copy: Path) -> None:
-    result = subprocess.run([copy / "scripts/check"], capture_output=True, text=True)
+def test_the_checks_of_the_copy_pass_without_a_token(copy: Path) -> None:
+    env = {name: value for name, value in os.environ.items() if not name.startswith(("SONAR_", "TF_"))}
+    result = subprocess.run([copy / "scripts/check"], capture_output=True, text=True, env=env)
     assert result.returncode == 0, result.stdout + result.stderr
     assert re.findall(r"^(\S+) +ok$", result.stdout, re.M) == ["tflint", "tofu-fmt", "tofu-validate", "teams"]
 

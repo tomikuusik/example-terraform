@@ -26,7 +26,7 @@ check_tofu_validate() {
     compgen -G "$d*.tf" >/dev/null || continue
     echo "${d%/}"
     tofu -chdir="$d" init -backend=false -input=false >/dev/null
-    tofu -chdir="$d" validate -no-color
+    SONAR_TOKEN=unused tofu -chdir="$d" validate -no-color # the provider wants a token, validate never uses it
   done
 }
 
