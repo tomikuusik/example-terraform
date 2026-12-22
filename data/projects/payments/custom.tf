@@ -1,10 +1,6 @@
-module "checkout" {
-  source = "./checkout"
-}
-
 # public: the testbed's catch-all permission template gives nobody but old-team access to a new private project.
 locals {
-  custom = merge(module.checkout.projects, {
+  custom = {
     "payments:invoices" = {
       name       = "Invoices"
       visibility = "public"
@@ -12,5 +8,5 @@ locals {
       gate       = "Standard"
       profiles   = { java = "Team Java" }
     }
-  })
+  }
 }
