@@ -280,12 +280,12 @@ bindings.
 | `data/projects/_template/` | The team folder to copy. |
 | `modules/platform/` | Gates, permission templates, settings, GitHub integrations: one `.tf` file each. |
 | `modules/quality_profiles/` | The profiles and their editors (`main.tf`), and their rules by inheritance depth (`rules.tf`, with the nested module `modules/rules` for the rules of one profile). |
-| `modules/project/` | One project with its gate association, profile associations and GitHub binding. Called with `for_each`, with the project as one object. |
-| `modules/application/`, `modules/portfolio/` | One application, one portfolio. Called with `for_each`, after the projects. |
+| `modules/project/` | One project with its gate association, profile associations and GitHub binding. Called with `for_each`, with one variable per attribute. |
+| `modules/application/`, `modules/portfolio/` | One application, one portfolio. Called with `for_each`, after the projects, with one variable per attribute. |
 | `environments/test/` | The root module of the test environment: one state ([environments/README.md](environments/README.md)). |
 | `bootstrap/` | The one-time, read-only export from an existing instance ([bootstrap/README.md](bootstrap/README.md)). |
 | `bin/` | `check` and `test` ([Checks](#checks)). |
-| `tests/` | pytest: the data aggregator on a temporary copy, the docs' links, the `.tf` style, the two copies of the project type, the files the environments share. |
+| `tests/` | pytest: the data aggregator on a temporary copy, the docs' links, the `.tf` style, the two copies of the project attributes and that the root modules pass each one on, the files the environments share. |
 | `docs/` | `BACKLOG.md`, `DECISIONS.md`, `badges/`, `work/`. |
 | `README.md`, `AGENTS.md`, `CLAUDE.md` | This file, and the rules for agents. |
 | `CODEOWNERS` | Who reviews what ([Ownership](#ownership)). |
@@ -321,8 +321,8 @@ a changed `outputs.tf` could skip the schema check.
 | `summary_comment_enabled` | No | `false` when SonarQube writes no summary comment on pull requests of the bound repository. Absent: the default of SonarQube. |
 
 Another attribute, such as a misspelled one, fails the plan. A new optional attribute is added to the type in
-`data/schema/projects/variables.tf` and to the same type in `modules/project/variables.tf`; the root modules pass
-the whole project on and need no change.
+`data/schema/projects/variables.tf`, as a variable of the same name in `modules/project/variables.tf`, and to the
+`module "project"` call in `environments/<env>/main.tf` of every environment. `bin/test` fails when one is missing.
 
 ### Platform data files
 

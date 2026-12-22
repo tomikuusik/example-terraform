@@ -4,8 +4,10 @@ run "an_application" {
   command = plan
 
   variables {
-    key         = "shop"
-    application = { name = "Shop", tags = ["web"], projects = ["a", "b"] }
+    key      = "shop"
+    name     = "Shop"
+    tags     = ["web"]
+    projects = ["a", "b"]
   }
 
   assert {

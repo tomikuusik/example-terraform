@@ -1,8 +1,8 @@
 mock_provider "sonarqube" {}
 
 variables {
-  key     = "acme:billing"
-  project = { name = "Billing" }
+  key  = "acme:billing"
+  name = "Billing"
 }
 
 run "a_project_alone" {
@@ -22,19 +22,14 @@ run "every_attribute_reaches_its_resource" {
   command = plan
 
   variables {
-    project = {
-      name       = "Billing"
-      team       = "alpha"
-      visibility = "public"
-      tags       = ["java", "team-alpha"]
-      gate       = "Strict"
-      profiles   = { java = "Team Java", py = "Team" }
-      alm        = "github"
-      repo       = "acme/billing"
-      monorepo   = true
-
-      summary_comment_enabled = false
-    }
+    visibility              = "public"
+    tags                    = ["java", "team-alpha"]
+    gate                    = "Strict"
+    profiles                = { java = "Team Java", py = "Team" }
+    alm                     = "github"
+    repo                    = "acme/billing"
+    monorepo                = true
+    summary_comment_enabled = false
   }
 
   assert {

@@ -4,8 +4,10 @@ run "selects_by_tag" {
   command = plan
 
   variables {
-    key       = "team-alpha"
-    portfolio = { name = "Team alpha", selection_mode = "TAGS", tags = ["team-alpha"] }
+    key            = "team-alpha"
+    name           = "Team alpha"
+    selection_mode = "TAGS"
+    tags           = ["team-alpha"]
   }
 
   assert {
@@ -18,8 +20,11 @@ run "lists_projects_and_applications" {
   command = plan
 
   variables {
-    key       = "manual"
-    portfolio = { name = "Manual", selection_mode = "MANUAL", projects = ["a", "b"], applications = ["shop"] }
+    key            = "manual"
+    name           = "Manual"
+    selection_mode = "MANUAL"
+    projects       = ["a", "b"]
+    applications   = ["shop"]
   }
 
   assert {
@@ -32,9 +37,10 @@ run "rejects_an_unknown_selection_mode" {
   command = plan
 
   variables {
-    key       = "p"
-    portfolio = { name = "P", selection_mode = "ALL" }
+    key            = "p"
+    name           = "P"
+    selection_mode = "ALL"
   }
 
-  expect_failures = [var.portfolio]
+  expect_failures = [var.selection_mode]
 }

@@ -1,19 +1,43 @@
-"""The type of a project is written twice, as the brief's layout asks: in data/schema/projects, which checks the data,
-and in modules/project, which builds it. A type conversion drops an attribute that only one of them has without an
-error, so the two must stay the same."""
+"""The attributes of a project are written twice, as the brief's layout asks: as the object type of data/schema/projects,
+which checks the data, and as the variables of modules/project, which builds it. The two must stay the same. A root
+module passes each value on by name, so every module call must name every variable of its module."""
 
 import re
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).parents[1]
+ROOTS = sorted((REPO / "environments").glob("*/main.tf"))
 
 
-def object_type(path: str) -> list[str]:
-    """The attribute lines of the first object({...}) in a file, without alignment."""
-    body = re.search(r"object\(\{\n(.*?)\n\s*\}\)", (REPO / path).read_text(), re.S)
-    assert body, f"{path}: no object type"
-    return sorted(re.sub(r"\s+", " ", line.strip()) for line in body[1].splitlines() if line.strip())
+def schema_attributes() -> dict[str, str]:
+    """Attribute => type of the first object({...}) in the schema."""
+    body = re.search(r"object\(\{\n(.*?)\n\s*\}\)", (REPO / "data/schema/projects/variables.tf").read_text(), re.S)
+    assert body, "data/schema/projects/variables.tf: no object type"
+    return dict(re.findall(r"^\s*(\w+)\s*= (.+)$", body[1], re.M))
 
 
-def test_the_schema_and_the_project_module_have_the_same_project_type() -> None:
-    assert object_type("data/schema/projects/variables.tf") == object_type("modules/project/variables.tf")
+def variables(module: str) -> dict[str, str]:
+    """Variable => type of a module, written as an object attribute: optional(...) when it has a default."""
+    out = {}
+    for name, body in re.findall(r'^variable "(\w+)" \{\n(.*?)^\}', (REPO / "modules" / module / "variables.tf").read_text(), re.M | re.S):
+        args = dict(re.findall(r"^  (\w+) += (.+)$", body, re.M))
+        default = args.get("default")
+        out[name] = args["type"] if default is None else f"optional({args['type']}{'' if default == 'null' else f', {default}'})"
+    return out
+
+
+def test_the_schema_and_the_project_module_have_the_same_attributes() -> None:
+    assert variables("project") == {"key": "string", **schema_attributes()}
+
+
+@pytest.mark.parametrize("module", ["project", "application", "portfolio"])
+@pytest.mark.parametrize("root", ROOTS, ids=lambda path: path.parent.name)
+def test_a_root_module_passes_every_value_to_the_variable_of_its_name(root: Path, module: str) -> None:
+    call = re.search(rf'^module "{module}" \{{\n(.*?)^\}}', root.read_text(), re.M | re.S)
+    assert call, f"{root}: no module {module}"
+    passed = dict(re.findall(r"^  (\w+) += (.+)$", call[1], re.M))
+    for name in variables(module):
+        expected = ("each.key",) if name == "key" else (f"each.value.{name}", f'lookup(each.value, "{name}", null)')
+        assert passed.get(name) in expected, f"{root.relative_to(REPO)}: module.{module} {name} = {passed.get(name)}"

@@ -2,6 +2,13 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-22: one variable per value in every module (SQ-190, owner)
+
+| Decision | Why |
+|---|---|
+| Owner: `modules/project`, `modules/application` and `modules/portfolio` take one variable per attribute, not one object. This replaces the row "take the project or application as one object" of 2026-12-21 below. | "The modules should not take in a data variable but all the needed variables individually." The price: a new attribute also touches the module call of every root module. |
+| `tests/test_schema.py` checks that every root module passes each variable from the attribute of the same name. | The reason for the one object still holds: a dropped or crossed attribute passes every other check. |
+
 ## 2026-12-22: after the ponytail audits and the design review (WS-177, owner)
 
 Three more independent reviews. The owner chose between the options of four findings.

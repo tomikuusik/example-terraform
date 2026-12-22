@@ -3,9 +3,9 @@
 
 resource "sonarqube_project" "this" {
   project    = var.key
-  name       = var.project.name
-  visibility = var.project.visibility
-  tags       = var.project.tags
+  name       = var.name
+  visibility = var.visibility
+  tags       = var.tags
 
   # The import ID in imports.tf of the root module carries the same flag.
   retrieve_badge_token = false
@@ -20,9 +20,9 @@ resource "sonarqube_project" "this" {
 }
 
 resource "sonarqube_qualitygate_project_association" "this" {
-  count = var.project.gate == null ? 0 : 1
+  count = var.gate == null ? 0 : 1
 
-  gatename   = var.project.gate
+  gatename   = var.gate
   projectkey = sonarqube_project.this.project
 
   lifecycle {
@@ -31,7 +31,7 @@ resource "sonarqube_qualitygate_project_association" "this" {
 }
 
 resource "sonarqube_qualityprofile_project_association" "this" {
-  for_each = var.project.profiles
+  for_each = var.profiles
 
   project         = sonarqube_project.this.project
   language        = each.key
@@ -43,15 +43,15 @@ resource "sonarqube_qualityprofile_project_association" "this" {
 }
 
 resource "sonarqube_github_binding" "this" {
-  count = var.project.alm == null ? 0 : 1
+  count = var.alm == null ? 0 : 1
 
-  alm_setting = var.project.alm
+  alm_setting = var.alm
   project     = sonarqube_project.this.project
-  repository  = var.project.repo
+  repository  = var.repo
 
   # The provider takes both flags as strings.
-  monorepo                = var.project.monorepo ? "true" : "false"
-  summary_comment_enabled = var.project.summary_comment_enabled == null ? null : tostring(var.project.summary_comment_enabled)
+  monorepo                = var.monorepo ? "true" : "false"
+  summary_comment_enabled = var.summary_comment_enabled == null ? null : tostring(var.summary_comment_enabled)
 
   lifecycle {
     destroy = false
@@ -60,7 +60,7 @@ resource "sonarqube_github_binding" "this" {
 
 check "name_is_set_at_creation" {
   assert {
-    condition     = sonarqube_project.this.name == var.project.name
-    error_message = "Project ${var.key}: name is \"${var.project.name}\" in the data but \"${sonarqube_project.this.name}\" in SonarQube, and the apply ignores a later change. Rename the project in SonarQube (Project Settings > Update Key/Name), or set the data back."
+    condition     = sonarqube_project.this.name == var.name
+    error_message = "Project ${var.key}: name is \"${var.name}\" in the data but \"${sonarqube_project.this.name}\" in SonarQube, and the apply ignores a later change. Rename the project in SonarQube (Project Settings > Update Key/Name), or set the data back."
   }
 }

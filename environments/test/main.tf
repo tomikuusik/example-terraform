@@ -50,18 +50,32 @@ module "project" {
   source   = "../../modules/project"
   for_each = local.projects
 
-  key     = each.key
-  project = each.value
+  key                     = each.key
+  name                    = each.value.name
+  visibility              = each.value.visibility
+  tags                    = each.value.tags
+  gate                    = each.value.gate
+  profiles                = each.value.profiles
+  alm                     = each.value.alm
+  repo                    = each.value.repo
+  monorepo                = each.value.monorepo
+  summary_comment_enabled = each.value.summary_comment_enabled
 
   depends_on = [module.platform, module.quality_profiles]
 }
 
+# Applications and portfolios are plain JSON, without a schema that fills in the optional attributes: an absent one
+# is passed as null, and the module's default applies.
 module "application" {
   source   = "../../modules/application"
   for_each = local.applications
 
   key         = each.key
-  application = each.value
+  name        = each.value.name
+  description = lookup(each.value, "description", null)
+  visibility  = lookup(each.value, "visibility", null)
+  tags        = lookup(each.value, "tags", null)
+  projects    = each.value.projects
 
   depends_on = [module.project]
 }
@@ -70,8 +84,15 @@ module "portfolio" {
   source   = "../../modules/portfolio"
   for_each = local.portfolios
 
-  key       = each.key
-  portfolio = each.value
+  key            = each.key
+  name           = each.value.name
+  description    = lookup(each.value, "description", null)
+  visibility     = lookup(each.value, "visibility", null)
+  selection_mode = lookup(each.value, "selection_mode", null)
+  regexp         = lookup(each.value, "regexp", null)
+  tags           = lookup(each.value, "tags", null)
+  projects       = lookup(each.value, "projects", null)
+  applications   = lookup(each.value, "applications", null)
 
   depends_on = [module.project, module.application]
 }
