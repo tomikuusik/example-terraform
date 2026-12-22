@@ -51,7 +51,7 @@ Rules:
 | [SQ-115](#sq-115-deleting-the-bootstrap-needs-edits-in-pyprojecttoml-and-scriptscheck) | Deleting the bootstrap needs edits in `pyproject.toml` and `scripts/check` | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![S](badges/size-s.svg) |
 | [SQ-118](#sq-118-a-wider-ruff-rule-set) | A wider ruff rule set | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 
-Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`: WS-179 (what only an Enterprise instance with a GitHub integration can show).
+Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`.
 
 ## Items
 
