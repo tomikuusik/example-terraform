@@ -42,6 +42,7 @@ Rules:
 
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
+| [SQ-190](#sq-190-modulesproject-application-and-portfolio-take-their-data-as-one-object-not-one-variable-per-value) | `modules/project`, `application` and `portfolio` take their data as one object, not one variable per value | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -53,6 +54,17 @@ Rules:
 Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`: WS-179 (what only an Enterprise instance with a GitHub integration can show).
 
 ## Items
+
+### SQ-190 `modules/project`, `application` and `portfolio` take their data as one object, not one variable per value
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | `modules/project`, `modules/application` and `modules/portfolio` each take one object variable (`project`, `application`, `portfolio`) that holds all their data. |
+| **Why** | The owner asked on 2026-12-22 for one variable per value: a module's inputs are then readable and typed one by one, as in `modules/platform`. |
+| **Notes** | Replaces the one-object decision of 2026-12-21 in `docs/DECISIONS.md`. Its reason stands: a dropped or crossed attribute in a root module passed every check, so the wiring needs a test. |
+| **Done when** | `environments/test/main.tf` passes each value by name, a test in `tests/` fails on a dropped or crossed one, `bin/check` and `bin/test` pass, and a plan in `../iac-live` shows no change caused by it. |
+| **Created** | 2026-12-22 |
+| **Type** | chore |
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 
