@@ -26,4 +26,4 @@ sed -i -e "s|^SONAR_HOST = .*|SONAR_HOST = \"$H\"|" -e "s|^SONAR_TOKEN = .*|SONA
 grep -q '^TF_VAR_secured_setting_values = ' "$LOCAL" || echo "add TF_VAR_secured_setting_values to $LOCAL: see .mise.local.toml.example" >&2
 mise trust -q .
 
-echo "Connected to $H. Next: mise run bootstrap -- all --env test --team unassigned"
+echo "Connected to $H. Next: mise run bootstrap -- all --env test --team unowned"

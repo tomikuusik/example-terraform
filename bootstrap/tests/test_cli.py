@@ -229,8 +229,19 @@ def test_a_project_says_what_differs_from_the_defaults_of_its_team(repo: Path, m
     use(monkeypatch, instance())
     data = repo / "teams/alpha/data"
     shutil.copytree(repo / "teams/_template/data", data)
-    (data / "defaults.json").write_text('{"gate": "Strict", "visibility": "public"}')
+    (data / "defaults.json").write_text('{"gate": "Strict", "visibility": "public", "webhooks": {"CI": "https://ci.example.com"}}')
     assert cli.main(["projects", "acme:ledger", "acme:billing", "--env", "test", "--team", "alpha"]) == 0
     ledger, billing = (json.loads((data / f"generated/acme_{name}.json").read_text()) for name in ("ledger", "billing"))
     assert ledger == {"key": "acme:ledger", "name": "Ledger", "gate": None, "visibility": None}
     assert (billing["gate"], billing["visibility"]) == ("Strict", "public")
+
+
+def test_a_new_run_keeps_what_was_written_by_hand(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The bootstrap does not read webhooks: without this, the next apply would delete them."""
+    use(monkeypatch, instance())
+    file = repo / "teams/alpha/data/generated/acme_ledger.json"
+    assert cli.main(["projects", "acme:ledger", "--env", "test", "--team", "alpha"]) == 0
+    by_hand = {"webhooks": {"CI": "https://ci.example.com"}, "links": {"Docs": "https://docs.example.com"}, "permissions": {"g": ["user"]}, "new_code_days": 30}
+    file.write_text(json.dumps(json.loads(file.read_text()) | by_hand | {"name": "Old name"}))
+    assert cli.main(["projects", "acme:ledger", "--env", "test"]) == 0
+    assert json.loads(file.read_text()) == {"key": "acme:ledger", "name": "Ledger"} | by_hand

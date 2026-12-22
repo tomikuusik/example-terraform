@@ -43,7 +43,9 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-214](#sq-214-team-defaults-gates-like-another-gate-exceptions-with-an-end-date-and-webhooks-links-access-and-new-code-as-words) | Team defaults, gates like another gate, exceptions with an end date, and webhooks, links, access and new code as words | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| [SQ-215](#sq-215-a-quality-gate-that-leaves-the-data-is-deleted-although-projects-still-use-it) | A quality gate that leaves the data is deleted although projects still use it | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| [SQ-216](#sq-216-values-that-cannot-be-meant-pass-every-check) | Values that cannot be meant pass every check | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| [SQ-217](#sq-217-a-project-folder-can-change-the-default-gate-and-the-settings-of-the-whole-instance) | A project folder can change the default gate and the settings of the whole instance | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -67,42 +69,44 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Created** | 2026-12-22 |
 | **Type** | bug |
 
-### SQ-214 Team defaults, gates like another gate, exceptions with an end date, and webhooks, links, access and new code as words
+### SQ-215 A quality gate that leaves the data is deleted although projects still use it
 
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
+| Status | <div align="right"><img src="badges/decision.svg" alt="decision"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
 |---|---|
-| **What** | Four additions to the data: `like` for a gate; `webhooks`, `links`, `permissions` and `new_code_days` for a project; `defaults.json` for a team; `gate_exceptions.json` for a weaker gate until a day. |
-| **Why** | In a comparison of 2026-12-22 one webhook took 3 files and 44 lines, and a mixed team 6 files and 54 lines. With the four additions it is 1 file and 2 lines, and 3 files and 6 lines. |
-| **Links** | `working: acda16cb, 2026-12-22T20:54Z` |
-| **Notes** | Prototype on a copy of `brief-layout`: `docs/work/SQ-214/prototype.patch`, applied with the real provider to a SonarQube in memory. Not offered: a project's own settings, because taking the block away resets every setting of the project (SQ-204). |
-| **Done when** | Each addition is described in `README.md` or `teams/README.md` and has a case in `tests/test_data.py`, a webhook and a link that leave a project file are deleted while access and new code stay, and `scripts/check` and `scripts/test` pass. |
+| **What** | `sonarqube_qualitygate` in `modules/platform/quality_gates.tf` has no `destroy = false`, unlike projects, applications, portfolios and quality profiles. A gate that leaves the data, or gets another name, is deleted in SonarQube. |
+| **Why** | A project that left the repository, or that got the gate in the UI, falls back to the default gate without a word. A review of 2026-12-22 did it with `Critical`: the plan showed the deletion and named no project. |
+| **Notes** | `README.md` (What leaving the data means) says today that gates are deleted. |
+| **Done when** | Answered; then What and Done when are restated for the chosen option. |
 | **Created** | 2026-12-22 |
 | **Type** | feature |
 
-#### Approach
+#### Decision: What happens to a gate that leaves the data?
+- [ ] `forget` It stays in SonarQube, like the other objects, and is deleted in the UI. **Then:** open
+- [ ] `delete` It is deleted, as today. **Then:** closed
+- **Recommended:** `forget` (agent, 2026-12-22): one `lifecycle` block, and no project loses its gate unseen. The price is a second step to retire a gate.
+- **Answer:** —
 
-- `like` in `quality_gates.json`: the conditions of another gate, then the gate's own; `null` leaves one out.
-- `platform/generated/gate_exceptions.json`: project, gate, until, why. After the day the project gets its own gate, or the default one by name.
-- `teams/<team>/data/defaults.json`: merged under each project of the team. The bootstrap leaves out the gate of a project that uses the default one; with a team default it must write `null`.
-- `webhooks`, `links`, `permissions` and `new_code_days` in the project file. A webhook with a secret stays code.
+### SQ-216 Values that cannot be meant pass every check
 
-#### Decision Q1: What happens in SonarQube when one of the new words leaves a project file?
-- [x] `split` Webhooks and links are deleted; access and the new code definition stay, like a gate. **Then:** open
-- [ ] `delete` All four are deleted, also when the whole project leaves the repository. **Then:** open
-- [ ] `keep` All four stay, and are deleted in the UI. **Then:** open
-- **Recommended:** `split` (agent, 2026-12-22): a team must not lose access by a deleted line, and an old webhook must not go on sending.
-- **Answer:** `split` (owner, 2026-12-22, session): Yes go ahead
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | Accepted without a word in a review of 2026-12-22: a coverage threshold of `0.85` instead of `85`; a default permission template with a `project_key_pattern`; a key ending in `.secured` in `settings`, so the secret is in git; the tag `team-<another team>` in a project file; `payments:API` beside `payments:api`; a JSON file in `teams/<team>/data/` outside `generated/`, which nobody reads. |
+| **Why** | The first one switches the coverage condition off for every team that uses the gate. |
+| **Notes** | Each is one `validation` or `precondition`. The bootstrap keeps a tag `team-x` when no folder `x` exists, so only tags of registered teams can be refused. |
+| **Done when** | Each of the six is refused with a message that names the object, with a case in `tests/test_data.py` or in the module's `tofu test`. |
+| **Created** | 2026-12-22 |
+| **Type** | bug |
 
-#### Decision Q2: What ends an exception on its day?
-- [ ] `nightly` A scheduled run of CI on `main` that plans and applies every night. **Then:** open
-- [x] `next` The next apply, whenever it comes. **Then:** open
-- **Recommended:** `next` (agent, 2026-12-22): a nightly apply would also undo changes made in the UI unseen. Add the schedule when exceptions are in use.
-- **Answer:** `next` (owner, 2026-12-22, session): Yes go ahead
+### SQ-217 A project folder can change the default gate and the settings of the whole instance
 
-#### Log
-- 2026-12-22 owner (session): answered Q1 `split`, Q2 `next`
-- 2026-12-22 agent: edited what
-- 2026-12-22 agent: edited done-when
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
+|---|---|
+| **What** | `teams/<team>/<project>/` may call `modules/platform` for a gate of its own (`teams/README.md`). The module also takes `is_default`, `settings`, `new_code_period` and a default permission template, and checks "one default at most" per call only. |
+| **Why** | In a review of 2026-12-22 a project's weak gate became the default of every project, and the two calls then competed in every plan. |
+| **Notes** | `teams/README.md` only asks to pass what belongs to the project. A team's own resources can do the same: that code is reviewed by the platform team (`CODEOWNERS`). |
+| **Done when** | `modules/platform` refuses these values unless the root module says that it configures the instance, with a case in `modules/platform/tests/platform.tftest.hcl`. |
+| **Created** | 2026-12-22 |
+| **Type** | bug |
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 

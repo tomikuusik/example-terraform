@@ -80,12 +80,13 @@ The plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 0
 An entry that needs a loop or a computed value goes in the team's `custom.tf` instead: a map from project key to
 the same attributes, without `key`. An entry of `custom.tf` wins over a file with the same key.
 
-A project that needs its own gate, permissions or webhooks gets a folder `teams/<team>/<project>/`
+A project that needs more than the attributes of a [project file](#project-file) gets a folder `teams/<team>/<project>/`
 ([A project that uses the modules directly](teams/README.md#6-a-project-that-uses-the-modules-directly)).
 
 ### Change or move a project
 
-- **Change:** edit the file. `name` is set at creation only ([Limits](#limits)).
+- **Change:** edit the file. `name` is set at creation only ([Limits](#limits)). An edited `key` is a new, empty project: see
+  *Change the key* below.
 - **Move to another team:** `git mv` the file to the other team's `generated/` folder. A folder path is never
   part of a resource address, so nothing is replaced: the plan changes the tag `team-<team>` only. An environment that
   does not manage the other team forgets the project ([Bring teams to prod one at a time](environments/README.md#bring-teams-to-prod-one-at-a-time)).
@@ -434,7 +435,7 @@ and that runs with the admin token. The same goes for `teams/<team>/<project>/`.
 | `summary_comment_enabled` | No | `false` when SonarQube writes no summary comment on pull requests of the bound repository. Absent: the default of SonarQube. |
 | `webhooks` | No | Name => URL. A webhook with a secret needs [code](teams/README.md#6-a-project-that-uses-the-modules-directly): a secret must not be in the data. |
 | `links` | No | Name => URL, on the page of the project. |
-| `permissions` | No | Group => all permissions it has on the project: `user`, `codeviewer`, `issueadmin`, `scan`, `securityhotspotadmin`. `admin` comes from a permission template only. |
+| `permissions` | No | Group => all permissions it has on the project, also those that the permission template gave it: `user`, `codeviewer`, `issueadmin`, `scan`, `securityhotspotadmin`. `admin` comes from a permission template only. |
 | `new_code_days` | No | New code is what changed in this many days. Absent: not managed. |
 
 Another attribute, such as a misspelled one, fails the plan. A new optional attribute is added to the type in
@@ -580,8 +581,8 @@ Before you rely on CI:
   one. Leave the attribute out and assign it in the UI.
 - **Permissions.** Only permission templates are managed, and none per team: a template matches projects by a
   key pattern, and the project keys carry no team. A template applies when a project is created; a
-  later change of a template needs a bulk re-apply in SonarQube. Grants to users and global permissions are not managed; grants on a single
-  project only in a project folder ([teams/README.md](teams/README.md#6-a-project-that-uses-the-modules-directly)).
+  later change of a template needs a bulk re-apply in SonarQube. Grants to users and global permissions are not managed. A group gets
+  more on a single project with `permissions` in its [project file](#project-file).
 - **Impacts and priority of a rule.** The provider activates a rule with a severity and params only. An apply of a rule, the
   first one included, removes its priority, and sets its impacts from the severity where the data has one (SonarQube 26.11).
 - **Web API v2.** The provider uses API v1, so `sonar.multi-quality-mode.enabled` fails the plan and the
@@ -674,7 +675,6 @@ away does not undo it in SonarQube.
 - **Users, group membership, tokens.** They come from SSO. The data names groups only.
 - **The licence, plugins, the server installation.** They belong to the deployment.
 - **Custom rules.** Create them in the UI; a profile activates one by its key.
-- **Per-project permissions, settings, links, main branch and new code definition.** The first build prefers
-  defaults: permission templates and the instance's new code definition. Each can become an optional project
-  attribute later without a change to the layout. A project folder can manage its own permissions, links and webhooks.
+- **The settings and the main branch of a project.** Taking a setting out of the code resets every setting of the project, and
+  the main branch follows the scanner.
 - **Whatever no file describes.** It stays in SonarQube as it is, in every environment.

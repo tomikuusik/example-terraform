@@ -213,3 +213,5 @@ def test_a_gate_exception_ends_after_its_last_day(projects: Path) -> None:
     assert isinstance(found, dict) and {key: found[key]["gate"] for key in found} == {"web": "Weak", "api": "Usual", "acme:billing": "Strict"}
     file.write_text(json.dumps([{"project": "wbe", "gate": "Weak", "until": str(today), "why": "test"}]))
     assert "platform/gate_exceptions.json names projects of the data: wbe." in message(plan(projects))
+    file.write_text(json.dumps([{"project": "web", "gate": "Weak", "until": str(today)}]))
+    assert 'attribute "why" is required' in message(plan(projects))

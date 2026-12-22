@@ -5,7 +5,7 @@ module "platform_data" {
 # Here, not in the team folders, so that no team folder can skip it.
 module "schema" {
   source   = "./_schema"
-  for_each = local.teams
+  for_each = local.with_defaults
 
   projects = each.value
   raw      = each.value
@@ -13,6 +13,10 @@ module "schema" {
 
 locals {
   folders = toset([for file in fileset(path.module, "*/data/outputs.tf") : split("/", file)[0] if !startswith(file, "_")])
+
+  # Here too, so that no team folder needs code for it.
+  defaults      = { for team in keys(local.teams) : team => merge([for file in fileset(path.module, "${team}/data/defaults.json") : jsondecode(file("${path.module}/${file}"))]...) }
+  with_defaults = { for team, projects in local.teams : team => { for key, project in projects : key => merge(local.defaults[team], project) } }
 
   projects = merge([
     for team, checked in module.schema : {

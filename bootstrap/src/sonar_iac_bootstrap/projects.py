@@ -8,10 +8,11 @@ import requests
 
 from sonar_iac_bootstrap import github
 from sonar_iac_bootstrap.sonar import Json, Sonar, log
-from sonar_iac_bootstrap.write import Output
+from sonar_iac_bootstrap.write import Output, load
 
 Note = Callable[[str, str], None]
 WORKERS = 8
+BY_HAND = ("links", "new_code_days", "permissions", "webhooks")  # attributes of a project file that the bootstrap does not read
 TAG = re.compile(r"^[a-z0-9+#.-]+$")
 REPOSITORY = re.compile(r"^[^/]+/[^/]+$")
 
@@ -112,5 +113,7 @@ def run(api: Sonar, out: Output, keys: list[str], team: str | None, adopt_only: 
     teams = set(out.team_folders()) | set(placed.values()) | ({team} if team else set())
     for key, found in raw.items():
         path = out.place(key, placed.get(key, team))
+        written = load(path) if path.is_file() else {}
         # What the project leaves out would come from the defaults of its team: null says that it is as usual.
-        out.put(path, dict.fromkeys(out.team_defaults(path)) | project_file(found, teams, built_in, out.note), "projects")
+        usual = {name: None for name in out.team_defaults(path) if name not in BY_HAND}
+        out.put(path, usual | {name: written[name] for name in BY_HAND if name in written} | project_file(found, teams, built_in, out.note), "projects")

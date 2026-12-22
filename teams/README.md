@@ -268,8 +268,8 @@ module "payments_checkout" {
 - `team_projects` is what the duplicate check reads: a key that is in the data too fails the plan.
   `scripts/test` fails when a call is not listed. <!-- dev-only -->
 - **Create a project only through `modules/project`**, also in a module that a team brings. A `sonarqube_project` of your own
-  has no protection: a new `name`, or the end of the folder, deletes the project with its history. `prevent_destroy` in
-  your own code goes when the code goes. `scripts/apply` refuses such a plan.
+  has no protection: a new `name`, or the end of the folder, deletes the project with its history. The module has
+  `prevent_destroy = true` against the first and `destroy = false` against the second. `scripts/apply` refuses such a plan.
 - Pass `modules/platform` only what belongs to the project. Settings, the new code definition and the defaults of the
   instance stay in `platform/`.
 - A profile of its own goes in a call of `modules/quality_profiles`. Give it a built-in parent: when the parent is in
