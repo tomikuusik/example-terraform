@@ -17,6 +17,8 @@ FORBIDDEN = re.compile(
     r"bootstrap|testbed|backlog|backstage|iac-live|onboarding-example|\b(SQ|WS)-\d|~/ws|AGENTS|CLAUDE|catalog-info|mkdocs"
     r"|pytest|\bmypy\b|\bruff\b|shellcheck|\buv\b|scripts/test|tofu test|dev-only|export-ignore|\./export", re.I)
 
+DATA = '{\n  "repositories": {\n    "acme/customer-agents": {\n      "stage": "dev-only"\n    }\n  }\n}\n'
+
 
 def git(folder: Path, *args: str) -> None:
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
@@ -29,6 +31,7 @@ def source(tmp_path_factory: pytest.TempPathFactory) -> Path:
     for name in (f for f in tracked() if (REPO / f).is_file()):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO / name, root / name)
+    (root / "teams/generated/github.json").write_text(DATA)
     git(root, "init", "-q")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "x")
@@ -55,8 +58,13 @@ def test_the_copy_has_the_expected_files_only(copy: Path) -> None:
     assert all(os.access(copy / "scripts" / name, os.X_OK) for name in scripts - {"functions.sh"})
 
 
+def test_the_copy_keeps_data_as_it_is(copy: Path) -> None:
+    assert (copy / "teams/generated/github.json").read_text() == DATA
+
+
 def test_the_copy_names_nothing_it_lacks(copy: Path) -> None:
-    found = [f"{name}:{n}: {line.strip()[:120]}" for name in files(copy) if not name.endswith(".terraform.lock.hcl")
+    # A generated file is data: a repository or project may have any name.
+    found = [f"{name}:{n}: {line.strip()[:120]}" for name in files(copy) if not name.endswith(".terraform.lock.hcl") and "generated" not in name.split("/")
              for n, line in enumerate((copy / name).read_text().splitlines(), 1) if FORBIDDEN.search(line)]
     assert not found, "\n".join(found)
 

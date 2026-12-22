@@ -16,9 +16,9 @@ fi
 mkdir -p -- "$target"
 git archive HEAD | tar -x -C "$target"
 
-# A block opens and closes on a comment line of its own, so that text may name the markers.
+# A block opens and closes on a comment line of its own, so that text may name the markers. JSON has no comments: it is data.
 mark='^[[:space:]]*\(#\|<!--\) dev-only'
-grep -rlZ 'dev-only' "$target" | while IFS= read -r -d '' file; do
+grep -rlZ --exclude='*.json' 'dev-only' "$target" | while IFS= read -r -d '' file; do
   sed -i -e "/$mark:start/,/$mark:end/d" -e '/dev-only/d' "$file"
   sed -i -e '/^$/N' -e '/^\n$/D' "$file"
 done
