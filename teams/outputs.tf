@@ -30,6 +30,10 @@ output "projects" {
     error_message = "gate names a quality gate of platform/: ${join("; ", local.unknown_gates)}."
   }
   precondition {
+    condition     = length(setsubtract(keys(local.exceptions), keys(local.projects))) == 0
+    error_message = "platform/gate_exceptions.json names projects of the data: ${join(", ", setsubtract(keys(local.exceptions), keys(local.projects)))}."
+  }
+  precondition {
     condition     = length(local.unknown_profiles) == 0
     error_message = "profiles names quality profiles of platform/: ${join("; ", local.unknown_profiles)}."
   }

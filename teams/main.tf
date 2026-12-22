@@ -19,9 +19,17 @@ locals {
       for key, project in checked.projects : key => merge(project, {
         team = team
         tags = sort(distinct(concat(project.tags, ["team-${team}"])))
+        gate = lookup(local.exceptions, key, project.gate)
       })
     }
   ]...)
+
+  # After its last day an exception names the project's own gate or the default one: without a name, the weaker gate would stay.
+  own_gates    = merge([for team in values(module.schema) : { for key, project in team.projects : key => project.gate }]...)
+  default_gate = one([for name, gate in module.platform_data.quality_gates : name if try(gate.is_default, false)])
+  exceptions = { for exception in module.platform_data.gate_exceptions : exception.project =>
+    timecmp(plantimestamp(), timeadd("${exception.until}T00:00:00Z", "24h")) < 0 ? exception.gate : try(coalesce(local.own_gates[exception.project], local.default_gate), null)
+  }
 
   placements = flatten([
     for team, projects in local.teams : [for key in keys(projects) : { key = key, team = team }]

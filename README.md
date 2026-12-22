@@ -209,6 +209,20 @@ When `Standard` changes, the others follow. A gate can be like one that has all 
 The bootstrap knows no `like`: it writes every condition again. Run `gates` with names to leave these gates alone.
 <!-- dev-only:end -->
 
+### Allow a project another gate for a while
+
+`platform/gate_exceptions.json` belongs to the platform team. Until the end of the day `until` (UTC), the project has this gate:
+
+```json
+[{ "project": "payments:api", "gate": "No coverage", "until": "2027-06-30", "why": "The tests are being migrated, PAY-1432" }]
+```
+
+- The exception ends with the first apply after that day, not by itself. Then the project has its own gate again, or the
+  default one.
+- Leave the entry in the file until that apply has run. When you take it out before, a project without a gate of its own keeps
+  the exception's gate.
+- The default gate must be in the data (`is_default`). With a built-in default gate, give the project a `gate` of its own.
+
 ### Change the rules of a quality profile
 
 `quality_profiles.json` holds each profile relative to its parent, `parent` for another profile of the data and
@@ -443,6 +457,9 @@ that they lack fails the plan: add a new one to the list in `platform/attributes
 | `quality_profiles.json` | Language => profile name => `parent` (a profile of the data) or `built_in_parent`, `is_default`, `editors` (`groups`, `users`), `activate` (rule key => `severity`, `params`), `deactivate` (rule keys) ([Change the rules of a quality profile](#change-the-rules-of-a-quality-profile)). |
 | `permission_templates.json` | Template name => `description`, `project_key_pattern`, `default` (the template of new projects, one at most), `groups` (group => permissions). |
 | `settings.json` | `settings` (key => one of `value`, `values`, `field_values`), `secured_settings` (keys only), `new_code_period` (`type`, `value`, or `null`). |
+
+`platform/gate_exceptions.json` is a list of `project`, `gate`, `until` and `why`
+([Allow a project another gate for a while](#allow-a-project-another-gate-for-a-while)).
 
 `teams/generated/portfolios.json` holds portfolio key => `name`, `description`, `visibility`,
 `selection_mode` (`NONE`, `MANUAL`, `REGEXP`, `TAGS`, `REST`), `regexp`, `tags`, `projects`, `applications`.

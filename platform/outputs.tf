@@ -1,3 +1,8 @@
+output "gate_exceptions" {
+  description = "Projects that have another gate until a day: project, gate, until (YYYY-MM-DD), why."
+  value       = local.gate_exceptions
+}
+
 output "new_code_period" {
   description = "The default new code definition: type and value; null: not managed."
   value       = local.new_code_period

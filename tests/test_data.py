@@ -4,6 +4,7 @@ No provider and no SonarQube: `tofu plan` of a data-only module evaluates values
 import json
 import shutil
 import subprocess
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -198,3 +199,17 @@ def test_a_project_gets_the_defaults_of_its_team_unless_it_says_otherwise(projec
         "web": ("Strict", "public", ["shared", "team-alpha"]), "usual": (None, "private", ["team-alpha"]), "api": (None, "public", ["team-beta"])}
     file.write_text('{"gat": "Strict"}')
     assert "Unknown project attributes:" in message(plan(projects)) and "web: gat" in message(plan(projects))
+
+
+def test_a_gate_exception_ends_after_its_last_day(projects: Path) -> None:
+    platform = projects.parent / "platform"
+    (platform / "quality_gates.tf").write_text("locals {\n  quality_gates = { Usual = { is_default = true }, Strict = {}, Weak = {} }\n}\n")
+    today, yesterday = datetime.now(UTC).date(), datetime.now(UTC).date() - timedelta(days=1)
+    file = platform / "gate_exceptions.json"
+    file.write_text(json.dumps([{"project": key, "gate": "Weak", "until": str(day), "why": "test"} for key, day in (("web", today), ("api", yesterday), ("acme:billing", yesterday))]))
+    result = plan(projects)
+    assert result.returncode == 0, result.stderr
+    found = outputs(projects)["projects"]
+    assert isinstance(found, dict) and {key: found[key]["gate"] for key in found} == {"web": "Weak", "api": "Usual", "acme:billing": "Strict"}
+    file.write_text(json.dumps([{"project": "wbe", "gate": "Weak", "until": str(today), "why": "test"}]))
+    assert "platform/gate_exceptions.json names projects of the data: wbe." in message(plan(projects))

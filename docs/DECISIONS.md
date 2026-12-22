@@ -2,6 +2,19 @@
 
 Decisions agents made without asking, and owner decisions marked "owner", newest first. Each names its item (`git log --grep SQ-n`).
 
+## 2026-12-22: words, defaults, like and exceptions (SQ-214, owner)
+
+Four additions to the data, in place of code in a project folder: one webhook took 3 files and 44 lines, now 1 and 2.
+
+| Decision | Why |
+|---|---|
+| Owner: a webhook or link that leaves a project file is deleted; access and the new code definition stay. | A deleted line must not lock a team out, and an old webhook must not go on sending. |
+| Owner: a gate exception ends with the next apply. Rejected: a nightly apply. | It would also undo changes of the UI unseen. |
+| After its day an exception names the own or the default gate. | A gate that is only taken away stays in SonarQube. |
+| `admin` is not a permission of a project file. | A team owns its files: it could give itself the project, delete it or change its gate. |
+| `like` is in a file of its own, one step deep. | So it works when the gates are written in HCL. A gate like a gate with a `like` would lose conditions, so it is refused. |
+| The bootstrap writes `null` for a default of the team that a project does not have. | Without it, the default would change a gate or make a private project public. |
+
 ## 2026-12-22: no plan deletes a project (SQ-213, SQ-212, owner)
 
 | Decision | Why |
