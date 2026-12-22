@@ -65,8 +65,8 @@ root module and its own list of what to import. It gets no data of its own.
    |---|---|
    | `backend.tf` | The name of the remote workspace: `sonarqube-prod`. Two environments never share a state. |
    | `variables.tf` | The default of `sonar_host`: the URL of the production instance. |
-   | `locals.tf` | `managed`: the teams prod starts with, `[]` for the platform only ([Bring teams to prod one at a time](#bring-teams-to-prod-one-at-a-time)). The values of prod: the details of prod's GitHub apps under the same `github_integrations` keys as test ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the setting overrides, and `portfolios` when prod's edition differs from test's ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
-   | `teams.tf` | The project folders `teams/<team>/<project>/` that prod gets: one module call and one key each. |
+   | `locals.tf` | `managed`: the teams prod starts with, `[]` for the platform only ([Bring teams to prod one at a time](#bring-teams-to-prod-one-at-a-time)). The values of prod: `github_integrations`, `{}` as long as prod's integrations are the ones made in its UI, because the provider cannot import them; projects still name them in `alm` ([Manage a GitHub integration](../README.md#manage-a-github-integration)). The setting overrides, and `portfolios` when prod's edition differs from test's ([Team portfolios](../README.md#team-portfolios)). Delete the overrides that only test needs. |
+   | `teams.tf` | The project folders `teams/<team>/<project>/` that prod gets: one module call and one key each. What prod has of them already needs an `import` block ([Adopt what the instance already has](../teams/README.md#7-adopt-what-the-instance-already-has)). |
    | `adopt.auto.tfvars.json` | Nothing. Step 4 replaces the list of test in it. |
 
 3. Create `.mise.prod.local.toml` with `SONAR_TOKEN` and the secrets of prod, and move test's into
@@ -118,6 +118,7 @@ projects in `teams/<team>/data/`: a project folder is managed in every environme
 2. Add the team to `managed` in `environments/prod/locals.tf`. The plan of prod imports its projects, adds the tag
    `team-<team>` to them and creates the team's portfolio. A project that is on the instance but not in the adopt file must be added there first
    ([Propagate projects into prod](#propagate-projects-into-prod)). Call the team's project folders in `environments/prod/teams.tf`.
+   A webhook or link of the data that prod has already would be created a second time: delete it in prod first.
 3. When every team is in, write `managed = null`, so that a new team reaches prod without this step.
 
 An environment leaves out an application or portfolio until it manages the teams of all listed projects. When a listed project later
@@ -162,11 +163,15 @@ A database clone replaces what the test instance holds, but not the test state. 
      MISE_ENV=test mise exec -- tofu -chdir=environments/test state push -force -
    ```
 
-3. Plan and apply test, twice. The first plan changes the values that test states: its settings, and its GitHub integrations, each of
-   them replaced (`1 to add, 1 to destroy`). The second creates the bindings that SonarQube deleted with them. An integration that is
+3. Prod can manage less than test: a team that is not in its `managed`, or an integration that was made in its UI. The copied state lacks
+   these, but the restored database has them. Write the adopt file of test again ([Adopt files](../README.md#adopt-files)), and delete in
+   test's SonarQube each GitHub integration that test declares and prod does not.
+   The bootstrap writes the file: `MISE_ENV=test mise run bootstrap -- all --env test --adopt-only`. <!-- dev-only -->
+4. Plan and apply test, twice. The first plan writes the settings of test, resets a setting that only prod has, and replaces each GitHub
+   integration (`1 to add, 1 to destroy`). The second creates the bindings that SonarQube deleted with them. An integration that is
    only destroyed, not replaced, is a key that prod has and test does not declare: add it, do not apply.
-4. Delete `~/test-before.tfstate`: it holds secrets.
-5. Apply the test licence again if the edition needs it, then reopen test.
+5. Delete `~/test-before.tfstate`: it holds secrets.
+6. Apply the test licence again if the edition needs it, then reopen test.
 
 Rules for the refresh:
 
@@ -185,7 +190,7 @@ Rules for the refresh:
 
   Put their new IDs and keys in the adopt file of test ([Adopt files](../README.md#adopt-files)).
   The bootstrap does that: `MISE_ENV=test mise run bootstrap -- all --env test --adopt-only`. <!-- dev-only -->
-  Then plan and apply test. The plan imports every permission template and profile and applies the rules and
+  Then plan and apply test, twice as in step 4. The plan imports every permission template and profile and applies the rules and
   editor grants of the profiles again. When test is right, delete `~/test-before.tfstate`: it holds secrets.
 
 ## Override a value in one environment
@@ -221,6 +226,6 @@ locals {
 }
 ```
 
-Write every condition and attribute out: `like` works in `platform/` only, and nothing reports a misspelled attribute here. A gate or
+`null` works for a setting only. Write every condition and attribute out: `like` works in `platform/` only, and nothing reports a misspelled attribute here. A gate or
 profile that only one environment adds cannot be named in a project file, because `teams/` checks the names against `platform/`. The
 default new code definition and the list of secured settings are the same in every environment.

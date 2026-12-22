@@ -27,11 +27,11 @@ override_module {
   target = module.projects_data
   outputs = {
     projects = {
-      "acme:billing" = { name = "Billing", team = "alpha", visibility = "private", tags = ["team-alpha"], gate = "Strict", profiles = { java = "Team" }, alm = "github", repo = "acme/billing", monorepo = false, summary_comment_enabled = false, webhooks = { CI = "https://ci.example.com" }, links = {}, permissions = {}, new_code_days = 30 }
-      web            = { name = "Web", team = "beta", visibility = "public", tags = ["team-beta"], gate = null, profiles = {}, alm = null, repo = null, monorepo = false, summary_comment_enabled = null, webhooks = {}, links = {}, permissions = {}, new_code_days = null }
+      "tofu-test:billing" = { name = "Billing", team = "alpha", visibility = "private", tags = ["team-alpha"], gate = "Strict", profiles = { java = "Team" }, alm = "github", repo = "acme/billing", monorepo = false, summary_comment_enabled = false, webhooks = { CI = "https://ci.example.com" }, links = {}, permissions = {}, new_code_days = 30 }
+      web                 = { name = "Web", team = "beta", visibility = "public", tags = ["team-beta"], gate = null, profiles = {}, alm = null, repo = null, monorepo = false, summary_comment_enabled = null, webhooks = {}, links = {}, permissions = {}, new_code_days = null }
     }
     applications = {
-      shop = { name = "Shop", description = "", visibility = "private", tags = [], projects = ["acme:billing", "web", "not-in-the-data"] }
+      shop = { name = "Shop", description = "", visibility = "private", tags = [], projects = ["tofu-test:billing", "web", "not-in-the-data"] }
     }
     team_portfolios = { team-alpha = { name = "Team alpha", selection_mode = "TAGS", tags = ["team-alpha"] } }
     portfolios      = { manual = { name = "Manual", selection_mode = "MANUAL", projects = ["web"], applications = ["shop"] } }
@@ -72,7 +72,7 @@ run "one_module_per_project_application_and_portfolio" {
   command = plan
 
   assert {
-    condition     = { for key, project in module.project : key => project.key } == { "acme:billing" = "acme:billing", web = "web" }
+    condition     = { for key, project in module.project : key => project.key } == { "tofu-test:billing" = "tofu-test:billing", web = "web" }
     error_message = "one module.project per project key, with that key: ${jsonencode(keys(module.project))}"
   }
   assert {

@@ -82,7 +82,7 @@ The plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 0
    of a GitHub integration, and binds the project to the repository `repo`. Every environment gets the same values.
 2. Run `scripts/check teams`. A misspelled attribute, a key that another team holds, or a gate or profile that
    `platform/` does not have fails here; an unknown `alm` fails at the apply. Before the commit, run all of `scripts/check`.
-   Run `scripts/test` too. <!-- dev-only -->
+   Run `git add`, then `scripts/test` too: the test of the clean copy sees tracked files only. <!-- dev-only -->
 3. Open a pull request. After the merge, CI applies it in every environment of its matrix ([CI](#ci)) that manages the team.
 
 An entry that needs a loop or a computed value goes in the team's `custom.tf` instead: a map from project key to
@@ -96,16 +96,17 @@ A project that needs more than the attributes of a [project file](#project-file)
 - **Change:** edit the file, but not its `name` ([Limits](#limits)). An edited `key` alone is a new, empty project: see
   *Change the key* below.
 - **Move to another team:** `git mv` the file to the other team's `generated/` folder. A folder path is never part of a
-  resource address, so nothing is replaced. The plan changes the tag `team-<team>` and every attribute that comes from the
-  [team defaults](#set-defaults-for-a-team) of either team: a project that was `public` by default becomes `private`. Write into
-  the file what must stay. An environment that does not manage the other team forgets the project and deletes its webhooks and
+  resource address, so nothing is replaced. The plan changes the tag `team-<team>` and applies the
+  [team defaults](#set-defaults-for-a-team) of the new team. What only the defaults of the old team gave goes: the project becomes
+  `private`, its tags, webhooks and links are deleted, and the rest is forgotten and stays in SonarQube. Write into the file what must
+  stay managed. An environment that does not manage the other team forgets the project and deletes its webhooks and
   links ([Bring teams to prod one at a time](environments/README.md#bring-teams-to-prod-one-at-a-time)).
-- **Stop managing its gate, a profile or its binding:** remove the attribute; when there is a team default for it, write `null`. The
-  plan forgets it, and SonarQube keeps what it has ([What leaving the data means](#what-leaving-the-data-means)).
+- **Stop managing its gate, a profile or its binding:** remove the attribute; when there is a team default for it, write `null`, for a
+  binding in both `alm` and `repo`. For one language, write `profiles` without it: a single language takes no `null`. The plan forgets it, and SonarQube keeps what it has ([What leaving the data means](#what-leaving-the-data-means)).
 - **Change the key:** the provider renames it in SonarQube, and the project keeps its history. Do not rename it there yourself.
   The exception is an environment that does not manage the team yet ([`managed`](environments/README.md#bring-teams-to-prod-one-at-a-time)):
   the `moved` block below does nothing there, so rename the key in SonarQube (*Project Settings > Update Key*). Otherwise that
-  environment later creates an empty project under the new key.
+  environment later fails on the import, or creates an empty project under the new key.
   1. In one change, write the new key in the file and wherever `applications.json`, `portfolios.json`,
      `platform/gate_exceptions.json` or an [adopt file](#adopt-files) lists the old one, and add this to
      `environments/<env>/moves.tf` of every environment:
@@ -145,7 +146,8 @@ OpenTofu never deletes a project, because that would delete its analysis history
 has `destroy = false`. A project that leaves the data is forgotten: it stays in SonarQube with its gate, profiles and binding.
 
 1. Delete the project's file (or its `custom.tf` entry), its key in `applications.json` and `portfolios.json`, and its entry in
-   `platform/gate_exceptions.json`: the plan fails while an exception names a project that the data lacks.
+   `platform/gate_exceptions.json`: the plan fails while an exception names a project that the data lacks. A portfolio with `MANUAL`
+   needs at least one project: with the last one, take out the portfolio too.
 2. Plan each environment. The plan ends with a line such as
    `Plan: 0 to add, 0 to change, 0 to destroy, 8 to forget`: the project and each of its associations. Webhooks and links are
    `to destroy`. Apply it.
@@ -157,9 +159,11 @@ the project again if the key is there; add it if it is not.
 ### Add a team folder
 
 1. Copy the template: `cp -R teams/_template teams/<team>`. A team name takes lower-case letters, digits and `-`,
-   and starts with a letter. `generated` and `for` are not team names.
+   and starts with a letter. `generated` and `for` are not team names. No check
+   tests the name: with a `_`, the apply creates the projects and then fails on their tag.
 2. Register it in `teams/teams.tf`: one `module` block, and one line in `local.teams` with the exact name of the folder. Write
-   `-` as `_` in the module name only: for `teams/team-a`, `module "team_a"` and `team-a = module.team_a.projects`.
+   `-` as `_` in the module name only: for `teams/team-a`, `module "team_a"` and `team-a = module.team_a.projects`. Then run
+   `tofu fmt teams`.
 
    ```hcl
    module "payments" {
@@ -208,17 +212,17 @@ The bootstrap puts projects into `unowned` with `--team unowned`. <!-- dev-only 
 
 Quality gates, quality profiles, permission templates and global settings are JSON files in
 `platform/generated/` ([Platform data files](#platform-data-files)). Edit the file, run `scripts/check`, open a
-pull request. The check finds a misspelled attribute, and a `like` or `parent` that does not exist. A wrong value, such as
-another `op` than `GT` or `LT`, fails in the plan of the environment, which CI shows in the pull request. After the merge, CI
-applies the change in every environment of its matrix.
+pull request. The check finds a misspelled attribute, and a `like` or `parent` that does not exist. Another `op`
+than `GT` or `LT`, or an unknown permission, fails in the plan of the environment, which CI shows in the pull request. A metric, rule or
+group that SonarQube does not have fails only at the apply. After the merge, CI applies the change in every environment of its matrix.
 
 - **Add a gate or profile, then use it:** one pull request and one apply are enough: gates and profiles are
   built before the projects. A new profile whose `parent` is new too takes two changes, each applied: the parent first.
 - **Change the rules of a profile:** [Change the rules of a quality profile](#change-the-rules-of-a-quality-profile).
 - **Retire a gate:** two changes, each applied. First give its projects another gate. Then delete the gate.
   Removing `gate` from a project is not enough: the project then stays on the gate in SonarQube
-  ([What leaving the data means](#what-leaving-the-data-means)). When it is the default gate, make another one the default first:
-  else SonarQube's `Sonar way` becomes it.
+  ([What leaving the data means](#what-leaving-the-data-means)). When it is the default gate, first move `is_default` to another one and apply:
+  else SonarQube's `Sonar way` can become it. Two gates with `is_default` fail with `Invalid value for "list" parameter`.
 - **Rename a gate:** in one change, write the new name in `quality_gates.json` and wherever a project, a `defaults.json`, a `like`,
   `gate_exceptions.json` or an adopt file names the old one, and add this to `environments/<env>/moves.tf` of every environment:
 
@@ -231,6 +235,8 @@ applies the change in every environment of its matrix.
 
   SonarQube renames the gate, and its projects stay on it. Without the block it is deleted and created, and a project that got it in
   the UI falls back to the default gate. Delete the block when every environment has applied it.
+- **Rename or remove the default permission template:** two changes, each applied. First give another template `"default": true` and
+  take `default` off the old one, then remove the old one. In one change the apply fails, and the old template loses its grants.
 - **Retire or rename a quality profile:** [Retire or rename a quality profile](#retire-or-rename-a-quality-profile).
 - **A value for one environment only:** [Override a value in one environment](environments/README.md#override-a-value-in-one-environment).
 - **A secured setting:** add its key to `secured_settings` in `settings.json`, and its value to
@@ -308,7 +314,7 @@ Edit the file, run `scripts/check`, and apply. What to expect:
   switches it on in the profile, and no plan shows it: list only rules that the parent has active.
 - **A rule taken out of `activate`** is switched off in that profile, also when the parent has it. To give it the severity and
   params of the parent again, write `{}` instead.
-- **A rule of `activate` that someone changes in the UI is not seen:** the plan shows `No changes`. Compare the profile in
+- **A rule of `activate` that someone changes or switches off in the UI is not seen:** the plan shows `No changes`. Compare the profile in
   SonarQube with the file. A rule of `deactivate` that is on again is seen, and the plan switches it off.
   A new run of the bootstrap shows the difference as a diff of the file ([Refresh the platform data](bootstrap/README.md#refresh-the-platform-data)). <!-- dev-only -->
 
@@ -396,7 +402,8 @@ Applications need Developer edition or higher, portfolios Enterprise edition. Th
 ```
 
 All attributes: [Applications and portfolios](#applications-and-portfolios). A misspelled project key fails at the apply, not in
-the plan. An entry that you take out stays in SonarQube: delete it in the UI.
+the plan, and leaves a half-made application or portfolio: correct the key, and `tofu untaint` it before you plan again
+([Fix a plan that fails](#fix-a-plan-that-fails)). An entry that you take out stays in SonarQube: delete it in the UI.
 
 ### Manage a GitHub integration
 
@@ -462,8 +469,11 @@ that file afterwards: it holds secrets.
 | `Failed to call api/views/show` for a portfolio | It was deleted in the UI, or the adopt file lists one that the instance lacks. | Take it off `portfolios` in the adopt file, `tofu state rm 'module.portfolio["X"].sonarqube_portfolio.this'`, plan again. |
 | An error of `resourceSonarqubeQualityProfileDeactivateRuleRead` | An upgrade of SonarQube removed a rule that `deactivate` names. | Take the rule out of `quality_profiles.json`, `tofu state rm` the address that the error names, plan again. |
 | `'q' length (2) is shorter than the minimum authorized (3)` | `permissions` of a project names a group with fewer than 3 characters. | Take it out of the file, `tofu state rm` the address that the error names, plan again. |
-| `Cannot import non-existent remote object` | A key of the adopt file is in the data but not on the instance. | Remove the key from `adopt.auto.tfvars.json` of that environment. |
-| `Could not create Project with key: "X". A similar key already exists` | The project exists on the instance and its key is missing from the adopt file. | Add the key to `projects` in `adopt.auto.tfvars.json` of that environment ([Adopt files](#adopt-files)). |
+| `Cannot import non-existent remote object`, or `The provider returned a resource missing an identifier during ImportResourceState` | A key or ID of the adopt file is in the data but not on the instance. | The key was changed in the data: change it in SonarQube too (*Project Settings > Update Key*). The ID changed, as after a clone: write the new one ([Adopt files](#adopt-files)). The object is gone: remove it from the adopt file. |
+| `Could not create Project with key: "X". A similar key already exists: "Y"`, `Name has already been taken`, `… already exists` | The object exists on the instance and is missing from the adopt file. | Add it to its list in the adopt file of that environment ([Adopt files](#adopt-files)). When `Y` is `X` in another case, write `Y` in the project file. |
+| `is tainted, so it must be replaced`, in the plan | An apply stopped after it had created the object. | `tofu untaint` the address before you apply. Else the apply forgets the object and fails to create it again: then add its key to the adopt file. |
+| `It is not possible to delete the default permission template for projects` | The default template was renamed or removed in one change. It has lost its grants. | Put the old one back without `default`, apply, then remove it. |
+| `Moved object still exists`, from `scripts/check tofu-test` | `environments/<env>/tests/test.tftest.hcl` uses the old name of the `moved` block. | Use another name in the test. | <!-- dev-only -->
 | `Insufficient privileges` | The token's user lacks *Administer System*, or *Browse* on a project that exists. | Grant it through a group. |
 | The same, in the apply that creates a project | The token's user has no *Browse* on it. | Grant it, and let the default permission template grant *Browse* to a group of that user. Then run `tofu untaint 'module.project["X"].sonarqube_project.this'` before the next plan: else the apply forgets the project and fails to create it again. |
 | `Quality profile already exists: X` | The profile was created before its new parent ([Limits](#limits)), or it is missing from the adopt file. | Delete the half-made profile in SonarQube, or add the existing one to the adopt file. |
@@ -567,7 +577,7 @@ Both in `teams/generated/`.
 | File | Shape |
 |---|---|
 | `applications.json` | Application key => `name`, `projects` (project keys); optional: `description`, `visibility` (default `private`), `tags`. |
-| `portfolios.json` | Portfolio key => `name`; optional: `description`, `visibility` (default `private`), `applications`, and `selection_mode` with what it selects by: `NONE` (default), `MANUAL` (`projects`), `REGEXP` (`regexp`), `TAGS` (`tags`) or `REST`. An entry `team-<team>` replaces the portfolio of that team. |
+| `portfolios.json` | Portfolio key => `name`; optional: `description`, `visibility` (default `private`), `applications`, and `selection_mode` with what it selects by: `NONE` (default), `MANUAL` (`projects`, at least one), `REGEXP` (`regexp`), `TAGS` (`tags`) or `REST`. An entry `team-<team>` replaces the portfolio of that team. |
 
 `teams/generated/github.json` holds what the bootstrap read from GitHub ([Files it writes](bootstrap/README.md#files-it-writes)). OpenTofu does not read it. <!-- dev-only -->
 
@@ -600,7 +610,7 @@ The bootstrap fills them all with `--adopt-only`. <!-- dev-only -->
 | `SONAR_TOKEN` | OpenTofu (the provider reads it) | User token of an admin of the instance. Never an analysis token. |
 | `SONAR_HOST` | The bootstrap, with `SONAR_TOKEN` | URL of the instance it reads. OpenTofu takes the URL from `sonar_host` of the root module. | <!-- dev-only -->
 | `TF_VAR_secured_setting_values` | OpenTofu | JSON `{"<key>.secured": "<value>"}`, one entry per key of `secured_settings` in `settings.json`. The API never returns these values. The plan fails while a key has no value. |
-| `TF_VAR_github_secrets` | OpenTofu | JSON `{"<integration key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
+| `TF_VAR_github_secrets` | OpenTofu | JSON `{"<integration key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. Write the line breaks of `private_key` as `\n`. |
 | `TF_TOKEN_<host>` | OpenTofu | Token of the state backend, with `_` for each `.` and `__` for each `-` of the host: `TF_TOKEN_artifactory_example_com`. Not needed after `tofu login`, except in a container. |
 | `TF_VAR_sonar_host` | OpenTofu | Only to point a root module at another instance than its default, such as a throwaway one. |
 
@@ -693,7 +703,7 @@ A project with its gate, profiles, binding, permissions and new code definition,
 | An application or a portfolio | It stays. Delete it in the UI. |
 | A quality profile | The profile stays. The rules of `activate` are switched off, those of `deactivate` on, and its editors lose their grants ([Retire or rename a quality profile](#retire-or-rename-a-quality-profile)). |
 | A quality gate | It is deleted. Its projects fall back to the default gate. When it was the default gate itself, make another one the default in an earlier apply: in the same one, `Sonar way` can end up as the default. |
-| A permission template | It is deleted. Projects keep the permissions that they got from it. |
+| A permission template | It is deleted. Projects keep the permissions that they got from it. For the default one: [two changes](#change-the-platform-data). |
 | `is_default` of a gate, `default` of a template | `Sonar way` or `Default template` becomes the default, unless the data names another one. |
 | A setting, a secured setting, the default new code definition | It is reset to SonarQube's default. |
 | A GitHub integration | It is deleted, and SonarQube deletes every binding to it. |

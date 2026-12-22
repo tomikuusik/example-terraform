@@ -191,6 +191,8 @@ mkdir teams/payments/checkout
 cp modules/project/terraform.tf teams/payments/checkout/
 ```
 
+A folder that only calls modules takes `teams/_template/data/terraform.tf` instead: TFLint refuses a provider that no resource uses.
+
 `checkout/main.tf`:
 
 ```hcl
@@ -272,14 +274,16 @@ module "payments_checkout" {
   `ignore_changes = [name]` against the first and `destroy = false` against the second. Read `to destroy` in the plan.
 - Do not call `modules/platform` here: it configures the whole instance. Leave `is_default` out of a gate of your own, although
   the example of the provider has it: it makes the gate the default of every project.
-- A profile of its own goes in a call of `modules/quality_profiles`. Give it a built-in parent: when the parent is in
+- A profile of its own goes in a call of `modules/quality_profiles`, and `module "project"` gets
+  `depends_on = [module.quality_profiles]`: it knows the profile by name only. Give it a built-in parent: when the parent is in
   `platform/`, a change of the parent's rules does not apply the child's rules again
   ([Rules by inheritance depth](../DESIGN.md#rules-by-inheritance-depth)).
 - For a value that differs per environment, give the folder a `variables.tf` and set the variable in the call. A secret, such as the
   `secret` of a webhook, is a `sensitive` variable of the folder and of the root module, and its value is in `TF_VAR_<name>`.
 
-**A project that the team's data holds already** moves without a loss. Delete it from the data and add this block to
-the root module for one apply:
+**A project that the team's data holds already** moves without a loss. Delete it from the data. In every environment that manages it, call the
+folder and add this block to the root module for one apply. An environment without the call forgets the project and deletes its
+webhooks and links.
 
 ```hcl
 moved {
@@ -300,14 +304,19 @@ import {
 
 Remove the block after the apply: `scripts/check tofu-test` cannot run while it is there. <!-- dev-only -->
 
-When the folder goes, the project is forgotten and stays in SonarQube. Its own gate, permissions, links and webhooks
-are deleted.
+**To remove the folder,** remove its call and its key in `environments/<env>/teams.tf` of every environment too. The project is forgotten and
+stays in SonarQube. Its own gate, links and webhooks are deleted, and the groups of its `sonarqube_permissions` lose every permission
+listed there, *Browse* included. To leave the permissions as they are, use `permissions` of `modules/project` instead: they are
+forgotten.
 
 ### 7. Adopt what the instance already has
 
-A gate, profile, template or project that exists on the instance is imported, not created, when its name is in
-`environments/test/adopt.auto.tfvars.json` too ([Adopt files](../README.md#adopt-files)).
-Without the entry, the apply fails or creates a duplicate.
+A gate, profile, template or project *of the data* that exists on the instance is imported, not created, when its name is in
+`environments/test/adopt.auto.tfvars.json` too ([Adopt files](../README.md#adopt-files)). Without the entry, the apply fails.
+
+What a project folder builds needs `import` blocks of its own, whatever the adopt file lists: the project as in
+[step 6](#6-a-project-in-a-project-folder), its gate with `to = module.payments_checkout.sonarqube_qualitygate.checkout` and
+`id = "Checkout"`. Delete its webhooks and links in SonarQube first, or the project has them twice.
 `mise run bootstrap -- all --env test --adopt-only` fills that file and writes no data. <!-- dev-only -->
 
 ### 8. Check, plan and apply
@@ -318,7 +327,7 @@ scripts/plan test
 scripts/apply test
 ```
 
-Run `scripts/test` too. <!-- dev-only -->
+Run `git add`, then `scripts/test` too. <!-- dev-only -->
 The steps above add 26 resources, and on Enterprise edition 3 team portfolios more:
 
 | Part | To add |
