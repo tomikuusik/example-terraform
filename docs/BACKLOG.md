@@ -44,6 +44,7 @@ Rules:
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-211](#sq-211-one-loader-for-all-teams-called-with-for_each-in-place-of-three-copied-files-per-team) | One loader for all teams, called with for_each, in place of three copied files per team | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| [SQ-212](#sq-212-the-guide-says-a-project-cannot-have-its-own-settings-but-the-provider-can-set-them) | The guide says a project cannot have its own settings, but the provider can set them | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -93,6 +94,17 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 #### Log
 - 2026-12-22 agent: edited what
 - 2026-12-22 agent: edited why
+
+### SQ-212 The guide says a project cannot have its own settings, but the provider can set them
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-xs.svg" alt="XS"></div> |
+|---|---|
+| **What** | `teams/README.md` (What works out of the box) says of a project's own settings "No: the provider has global settings only". `sonarqube_project` 0.16.30 has a `setting` block (`key`, `value`, `values`, `field_values`). |
+| **Why** | A team that needs `sonar.exclusions` for one project is told that it cannot have it. |
+| **Notes** | Tried on the testbed on 2026-12-22: a project with a `setting` block got `sonar.exclusions`. `modules/project` has no attribute for it. Taking the block away resets every setting of the project (SQ-204), so a guide must say that. |
+| **Done when** | The table of `teams/README.md` says how a project in a folder of its own sets a setting and what removing it does, and `scripts/test` passes. |
+| **Created** | 2026-12-22 |
+| **Type** | docs |
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 
