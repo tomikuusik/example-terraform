@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-193](#sq-193-the-guides-third-way-should-call-modulesproject-directly-not-hold-data-in-a-module) | The guide's third way should call `modules/project` directly, not hold data in a module | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -66,17 +65,6 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Done when** | A rule in `deactivate` that the managed parent does not activate is refused with a `tofu test` run in `modules/quality_profiles/tests/`, or `README.md` states why that cannot be checked for a built-in parent. |
 | **Created** | 2026-12-22 |
 | **Type** | bug |
-
-### SQ-193 The guide's third way should call `modules/project` directly, not hold data in a module
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-s.svg" alt="S"></div> |
-|---|---|
-| **What** | `data/README.md` step 6 shows a data-only module inside a team folder. The owner meant a project that someone defines by calling the modules directly, for finer control and more than the data allows. |
-| **Why** | The guide and the branch `onboarding-example` show something nobody asked for and miss the way the owner wants. |
-| **Notes** | Owner, 2026-12-22 (session). A root module may call modules but has no resource of its own (`AGENTS.md`), so the project is a file of module calls in `environments/test/`. |
-| **Done when** | `environments/test/checkout.tf` on `onboarding-example` builds the project with its own gate, the plan after its apply shows `No changes`, and `data/README.md` describes it with its limits. |
-| **Created** | 2026-12-22 |
-| **Type** | docs |
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 

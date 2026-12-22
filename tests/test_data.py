@@ -80,20 +80,6 @@ def test_a_custom_entry_wins_over_a_generated_file(projects: Path) -> None:
     assert isinstance(merged, dict) and merged["api"]["name"] == "API"
 
 
-def test_a_project_can_be_a_module_inside_its_team_folder(projects: Path) -> None:
-    module = projects / "beta" / "checkout"
-    module.mkdir()
-    (module / "outputs.tf").write_text('output "projects" {\n  value = { checkout = { name = "Checkout", gate = "Strict" } }\n}\n')
-    (projects / "beta" / "custom.tf").write_text(
-        'module "checkout" {\n  source = "./checkout"\n}\n\nlocals {\n  custom = merge(module.checkout.projects, { api = { name = "API" } })\n}\n')
-    result = plan(projects)
-    assert result.returncode == 0, result.stderr
-    out = outputs(projects)
-    merged = out["projects"]
-    assert out["teams"] == ["alpha", "beta"]
-    assert isinstance(merged, dict) and merged["checkout"]["tags"] == ["team-beta"] and merged["checkout"]["gate"] == "Strict" and "api" in merged
-
-
 def test_a_key_in_two_team_folders_is_refused(projects: Path) -> None:
     write(projects / "beta", {"key": "web", "name": "Web again"})
     result = plan(projects)
