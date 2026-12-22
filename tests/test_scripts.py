@@ -47,12 +47,12 @@ def summary(root: Path, *changes: tuple[str, list[str], bool]) -> str:
 
 def test_the_summary_counts_per_type_and_lists_every_address(root: Path) -> None:
     text = summary(root, ("module.a.project.new", ["create"], False), ("module.a.project.same", ["no-op"], False), ("module.b.project.adopted", ["update"], True),
-                   ("gate.old", ["delete"], False), ("gate.swapped", ["delete", "create"], False), ("gate.left", ["forget"], False))
+                   ("gate.old", ["delete"], False), ("gate.swapped", ["delete", "create"], False), ("gate.left", ["forget"], False), ("binding.other", ["forget", "create"], False))
     assert "| Resource type | destroy | replace | forget | update | create | import |" in text
-    assert "| `gate` | 1 | 1 | 1 | 0 | 0 | 0 |\n| `project` | 0 | 0 | 0 | 1 | 1 | 1 |\n| **Total** | 1 | 1 | 1 | 1 | 1 | 1 |" in text
-    assert re.findall(r"<summary>(.+?)</summary>\n\n```text\n(.+?)\n```", text) == [
-        ("destroy: 1", "gate.old"), ("replace: 1", "gate.swapped"), ("forget: 1", "gate.left"),
-        ("update: 1", "module.b.project.adopted"), ("create: 1", "module.a.project.new"), ("import: 1", "module.b.project.adopted")]
+    assert "| `binding` | 0 | 0 | 1 | 0 | 1 | 0 |\n| `gate` | 1 | 1 | 1 | 0 | 0 | 0 |\n| `project` | 0 | 0 | 0 | 1 | 1 | 1 |\n| **Total** | 1 | 1 | 2 | 1 | 2 | 1 |" in text
+    assert re.findall(r"<summary>(.+?)</summary>\n\n```text\n(.+?)\n```", text, re.S) == [
+        ("destroy: 1", "gate.old"), ("replace: 1", "gate.swapped"), ("forget: 2", "gate.left\nbinding.other"),
+        ("update: 1", "module.b.project.adopted"), ("create: 2", "module.a.project.new\nbinding.other"), ("import: 1", "module.b.project.adopted")]
     assert "same" not in text and "s3cret" not in text
 
 
@@ -93,10 +93,11 @@ def test_plan_and_apply_pass_options_to_tofu(root: Path) -> None:
     assert run(root, "scripts/apply", "test", "-lock=false", SONAR_TOKEN="x").stdout.endswith("-lock=false plan.tfplan\n")
 
 
-def test_a_failed_init_leaves_no_older_plan(root: Path) -> None:
+@pytest.mark.parametrize("env", [{"SONAR_TOKEN": "x"}, {}])
+def test_a_plan_that_stops_early_leaves_no_older_plan(root: Path, env: dict[str, str]) -> None:
     (root / "environments/test/plan.tfplan").touch()
     stub(root, "tofu", "exit 1")
-    assert run(root, "scripts/plan", "test", SONAR_TOKEN="x").returncode == 1
+    assert run(root, "scripts/plan", "test", **env).returncode != 0
     assert not (root / "environments/test/plan.tfplan").exists()
 
 

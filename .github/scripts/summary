@@ -7,9 +7,9 @@ tofu -chdir="$dir" show -json plan.tfplan | jq --raw-output --arg environment "$
   if .errored then error("the plan failed, so it is incomplete") else . end
   | ["destroy", "replace", "forget", "update", "create", "import"] as $actions
 
-  # One entry per action: a resource that is imported and updated has two.
+  # One entry per action: a resource that is imported and updated has two, and so has one that is forgotten and created.
   | [.resource_changes[]? | {type, address, action: (
-      (.change.actions | if length > 1 then "replace" elif . == ["delete"] then "destroy" else .[0] end),
+      (.change.actions | if . == ["delete"] then "destroy" elif index("delete") then "replace" else .[] end),
       (if .change.importing then "import" else empty end)
     )}] as $changes
   | [$actions[] as $action | $changes[] | select(.action == $action)] as $changes
