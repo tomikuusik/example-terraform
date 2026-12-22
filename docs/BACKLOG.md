@@ -43,6 +43,7 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
+| [SQ-198](#sq-198-rename-bin-to-scripts) | Rename `bin/` to `scripts/` | ![open](badges/open.svg) | ![P3](badges/p3.svg) | ![XS](badges/size-xs.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -65,6 +66,17 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Done when** | A rule in `deactivate` that the managed parent does not activate is refused with a `tofu test` run in `modules/quality_profiles/tests/`, or `README.md` states why that cannot be checked for a built-in parent. |
 | **Created** | 2026-12-22 |
 | **Type** | bug |
+
+### SQ-198 Rename `bin/` to `scripts/`
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p3.svg" alt="P3"> <img src="badges/size-xs.svg" alt="XS"></div> |
+|---|---|
+| **What** | `bin/check` and `bin/test` are shell scripts in a folder whose name reads as compiled output. |
+| **Why** | Owner, 2026-12-22. Some `.gitignore` templates ignore `bin/`, so a clean copy could lose `check`; other repos in `~/ws` use `scripts/`. |
+| **Notes** | `./export` stays in the project root. Old entries of `docs/DECISIONS.md` keep the old name. |
+| **Done when** | `scripts/check` and `scripts/test` pass, and `git grep 'bin/'` finds shebangs and old decisions only. |
+| **Created** | 2026-12-22 |
+| **Type** | chore |
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 
