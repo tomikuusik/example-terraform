@@ -4,14 +4,15 @@ This repository manages SonarQube with OpenTofu and the
 [`jdamata/sonarqube`](https://registry.terraform.io/providers/jdamata/sonarqube) provider. Four folders have
 separate jobs:
 
-- `data/` says **what exists** for everyone: values only, no resources, nothing about one environment, no secrets.
-- `teams/` holds **what belongs to one team**: its projects as values in `teams/<team>/data/`, and a folder of code
-  for each project that needs more.
+- `platform/` says **what everyone shares**: gates, profiles, permission templates and settings. Values only, no
+  resources, nothing about one environment, no secrets.
+- `teams/` says **who has which projects**: values in `teams/<team>/data/`, and a folder of code for each project that
+  needs more.
 - `modules/` says **how it is built**: resources and variable types only, no values.
-- `environments/` says **where it goes**: root modules that read `data/`, which gathers the team data, and pass
-  it to `modules/`.
+- `environments/` says **where it goes**: root modules that read `platform/` and `teams/` and pass the values
+  to `modules/`.
 
-`data/` and `modules/` never refer to each other. Each environment is one root module with one state:
+The values and `modules/` never refer to each other. Each environment is one root module with one state:
 `environments/test` today.
 
 A project is one JSON file. You create, change and remove a project by editing files in a pull request. After the
@@ -24,7 +25,7 @@ merge, the platform team applies the change by hand, on test first.
 | Handle a project without an owner, or one to delete | [Sort out unowned and cleanup projects](#sort-out-unowned-and-cleanup-projects) |
 | Change a gate, profile, permission template or setting | [Change the platform data](#change-the-platform-data) |
 | Manage a GitHub integration | [Manage a GitHub integration](#manage-a-github-integration) |
-| Start by hand, or write the platform or a project in HCL | [data/README.md](data/README.md) |
+| Start by hand, or write the platform or a project in HCL | [teams/README.md](teams/README.md) |
 | Fill the repository from an existing instance | [bootstrap/README.md](bootstrap/README.md) |
 | Plan and apply, create prod, propagate projects to prod, refresh test | [environments/README.md](environments/README.md) |
 | Look up a file, an attribute, a variable or a limit | [Reference](#reference) |
@@ -37,7 +38,7 @@ SonarQube: you stop before `apply`.
 
 If `teams/` holds no project yet, do the
 [bootstrap tutorial](bootstrap/README.md#tutorial-bootstrap-the-test-instance) or
-[onboard by hand](data/README.md) first. Both end with this plan.
+[onboard by hand](teams/README.md) first. Both end with this plan.
 
 1. Install [mise](https://mise.jdx.dev) and run `mise install`. It installs OpenTofu, Python and uv from
    `mise.toml`.
@@ -74,15 +75,15 @@ The plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 0
    ```
 
    Only `key` and `name` are required ([Project file](#project-file)).
-2. Run `bin/check data`. A misspelled attribute, a key that another team holds, or a gate or profile that
-   `data/platform` does not have fails here. Before the commit, run all of `bin/check` and `bin/test`.
+2. Run `bin/check teams`. A misspelled attribute, a key that another team holds, or a gate or profile that
+   `platform/` does not have fails here. Before the commit, run all of `bin/check` and `bin/test`.
 3. Open a pull request. After the merge, the platform team applies `projects` on test, then on prod.
 
 An entry that needs a loop or a computed value goes in the team's `custom.tf` instead: a map from project key to
 the same attributes, without `key`. An entry of `custom.tf` wins over a file with the same key.
 
 A project that needs its own gate, permissions or webhooks gets a folder `teams/<team>/<project>/`
-([A project that uses the modules directly](data/README.md#6-a-project-that-uses-the-modules-directly)).
+([A project that uses the modules directly](teams/README.md#6-a-project-that-uses-the-modules-directly)).
 
 ### Change or move a project
 
@@ -115,12 +116,12 @@ imports the project again.
 ### Add a team folder
 
 1. Copy the template: `cp -R teams/_template teams/<team>`. A team name takes lower-case letters, digits and `-`,
-   and starts with a letter. `for` is not a team name.
-2. Register it in `data/projects/teams.tf`: one `module` block, and one line in `local.teams`.
+   and starts with a letter. `generated` and `for` are not team names.
+2. Register it in `teams/teams.tf`: one `module` block, and one line in `local.teams`.
 
    ```hcl
    module "payments" {
-     source = "../../teams/payments/data"
+     source = "./payments/data"
    }
 
    locals {
@@ -160,7 +161,7 @@ Nothing sorts projects into these folders, and nothing in `cleanup` is deleted b
 ### Change the platform data
 
 Quality gates, quality profiles, permission templates and global settings are JSON files in
-`data/platform/generated/` ([Platform data files](#platform-data-files)). Edit the file, run `bin/check`, open a
+`platform/generated/` ([Platform data files](#platform-data-files)). Edit the file, run `bin/check`, open a
 pull request. The platform team applies it on test, then on prod.
 
 - **Add a gate or profile, then use it:** one pull request and one apply are enough: gates and profiles are
@@ -246,7 +247,7 @@ To rename a profile (run on an instance, with 290 projects that used the profile
 
 ### Team portfolios
 
-Portfolios need Enterprise edition. `data/projects` offers one portfolio per team as its output
+Portfolios need Enterprise edition. `teams/` offers one portfolio per team as its output
 `team_portfolios`, and `environments/<env>/main.tf` decides whether the environment takes them:
 
 ```hcl
@@ -260,7 +261,7 @@ fails on the first portfolio.
 
 ### Manage a GitHub integration
 
-Integration details differ per environment, so they are in the root module, not in `data/`. In
+Integration details differ per environment, so they are in the root module, not in `platform/`. In
 `environments/<env>/main.tf`:
 
 ```hcl
@@ -303,13 +304,12 @@ bindings.
 
 | Path | What it holds |
 |---|---|
-| `data/schema/projects/` | The type of a project and its checks. Every team folder passes its projects through it. |
-| `data/README.md` | How to onboard by hand, and the ways to write a project. |
-| `data/platform/` | The platform values: one-line `.tf` loaders and the JSON files in `generated/`. |
-| `data/projects/` | Gathers the projects of every team: `teams.tf` (the team registry), `main.tf` (adds team and team tag, checks duplicates and references), `generated/portfolios.json`, `generated/applications.json`. |
+| `platform/` | The platform values: one-line `.tf` loaders and the JSON files in `generated/`. |
+| `teams/` | `README.md`: how to onboard by hand, and the ways to write a project. The `.tf` files gather the projects of every team: `teams.tf` (the team registry), `main.tf` (adds team and team tag, checks duplicates and references), `generated/portfolios.json`, `generated/applications.json`. |
 | `teams/<team>/data/` | `generated/*.json` (one project each), `custom.tf` (hand-written entries, empty by default), `outputs.tf` (the loader). |
 | `teams/<team>/<project>/` | Optional: one project as code, with calls of `modules/` and resources of its own. Called from `teams.tf` of each root module. |
 | `teams/unowned/`, `teams/cleanup/` | Projects without an owner, and projects to delete ([Sort out unowned and cleanup projects](#sort-out-unowned-and-cleanup-projects)). |
+| `teams/_schema/` | The type of a project and its checks. Every team folder passes its projects through it. |
 | `teams/_template/` | The team folder to copy. |
 | `modules/platform/` | Gates, permission templates, settings, GitHub integrations: one `.tf` file each. |
 | `modules/quality_profiles/` | The profiles and their editors (`main.tf`), and their rules by inheritance depth (`rules.tf`, with the nested module `modules/rules` for the rules of one profile). |
@@ -349,19 +349,19 @@ the admin token.
 | `name` | Yes | Display name. Set at creation only. |
 | `visibility` | No | `private` (default) or `public`. |
 | `tags` | No | Extra tags: lower-case letters, digits, `+` `#` `.` `-`. The tag `team-<team>` is added. |
-| `gate` | No | Name of a quality gate of `data/platform`. Absent: not managed, the instance's default gate applies. |
-| `profiles` | No | Language key => name of a quality profile of `data/platform`. A language left out keeps its default profile. |
+| `gate` | No | Name of a quality gate of `platform/`. Absent: not managed, the instance's default gate applies. |
+| `profiles` | No | Language key => name of a quality profile of `platform/`. A language left out keeps its default profile. |
 | `alm`, `repo` | No, both or neither | Key of the GitHub integration, and the repository as `<organization>/<repository>`. |
 | `monorepo` | No | `true` when the bound repository is a monorepo. Default `false`. |
 | `summary_comment_enabled` | No | `false` when SonarQube writes no summary comment on pull requests of the bound repository. Absent: the default of SonarQube. |
 
 Another attribute, such as a misspelled one, fails the plan. A new optional attribute is added to the type in
-`data/schema/projects/variables.tf`, as a variable of the same name in `modules/project/variables.tf`, and to the
+`teams/_schema/variables.tf`, as a variable of the same name in `modules/project/variables.tf`, and to the
 `module "project"` call in `environments/<env>/main.tf` of every environment. `bin/test` fails when one is missing.
 
 ### Platform data files
 
-All in `data/platform/generated/`. The types are the variables of `modules/platform`.
+All in `platform/generated/`. The types are the variables of `modules/platform`.
 
 | File | Shape |
 |---|---|
@@ -370,9 +370,9 @@ All in `data/platform/generated/`. The types are the variables of `modules/platf
 | `permission_templates.json` | Template name => `description`, `project_key_pattern`, `default` (the template of new projects, one at most), `groups` (group => permissions). |
 | `settings.json` | `settings` (key => one of `value`, `values`, `field_values`), `secured_settings` (keys only), `new_code_period` (`type`, `value`, or `null`). |
 
-`data/projects/generated/portfolios.json` holds portfolio key => `name`, `description`, `visibility`,
+`teams/generated/portfolios.json` holds portfolio key => `name`, `description`, `visibility`,
 `selection_mode` (`NONE`, `MANUAL`, `REGEXP`, `TAGS`, `REST`), `regexp`, `tags`, `projects`, `applications`.
-`data/projects/generated/applications.json` holds application key => `name`, `description`, `visibility`,
+`teams/generated/applications.json` holds application key => `name`, `description`, `visibility`,
 `tags`, `projects`, all five always.
 
 ### Adopt files
@@ -422,7 +422,7 @@ The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
 
 | Command | Checks |
 |---|---|
-| `bin/check` | ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate` of every root module, `tofu test` of every folder with `tests/` (mock provider), and `data`: a plan of `data/projects`, which reads every `teams/<team>/data`, needs no provider and checks the real project files against each other and against `data/platform`. `bin/check --list` names them; `bin/check data` runs one. |
+| `bin/check` | ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate` of every root module, `tofu test` of every folder with `tests/` (mock provider), and `teams`: a plan of `teams/`, which reads every `teams/<team>/data`, needs no provider and checks the real project files against each other and against `platform/`. `bin/check --list` names them; `bin/check teams` runs one. |
 | `bin/test` | pytest: `tests/` and `bootstrap/tests/`. |
 
 ### Limits
@@ -448,7 +448,7 @@ The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
 - **Permissions.** Only permission templates are managed, and none per team: a template matches projects by a
   key pattern, and the project keys carry no team. A template applies when a project is created; a
   later change of a template needs a bulk re-apply in SonarQube. Grants to users and global permissions are not managed; grants on a single
-  project only in a project folder ([data/README.md](data/README.md#6-a-project-that-uses-the-modules-directly)).
+  project only in a project folder ([teams/README.md](teams/README.md#6-a-project-that-uses-the-modules-directly)).
 - **Web API v2.** The provider uses API v1, so `sonar.multi-quality-mode.enabled` fails the plan and the
   permission `architectureadmin` is never granted.
 - **Portfolios and applications.** They need Enterprise edition ([Team portfolios](#team-portfolios)). A
@@ -468,20 +468,20 @@ The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
 ### How the pieces fit
 
 ```
-data/platform ──────────────┐                           ┌► modules/platform
+platform ───────────────────┐                           ┌► modules/platform
       │                     │                           ├► modules/quality_profiles
       │ gate and            ├► environments/<env> ──────┼► modules/project
       ▼ profile names       │   one root module,        ├► modules/application
-data/projects ──────────────┘   one state               └► modules/portfolio
+teams ──────────────────────┘   one state               └► modules/portfolio
    ▲                                 ▲
    │                                 └ teams/<team>/<project> ─► modules/
-   └ teams/<team>/data ◄─ data/schema/projects
+   └ teams/<team>/data ◄─ teams/_schema
 ```
 
 - The `data/` folder of a team loads its JSON files and `custom.tf`, and passes the result through the schema module. The schema
   takes the same value twice: once typed, and once untyped to reject attributes that the type would drop silently.
-- `data/projects` registers the team folders, adds `team` and the tag `team-<team>` to each project, refuses a
-  key in two folders, and refuses a gate or profile that `data/platform` does not have. A value that it refuses
+- `teams/` registers the team folders, adds `team` and the tag `team-<team>` to each project, refuses a
+  key in two folders, and refuses a gate or profile that `platform/` does not have. A value that it refuses
   stops the plan of every environment.
 - A project folder `teams/<team>/<project>/` is code: it calls `modules/` and may hold resources of its project. It has
   no provider, backend or state, and reads no data: the root module that calls it passes what it needs. The root

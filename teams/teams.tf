@@ -1,9 +1,9 @@
 module "cleanup" {
-  source = "../../teams/cleanup/data"
+  source = "./cleanup/data"
 }
 
 module "unowned" {
-  source = "../../teams/unowned/data"
+  source = "./unowned/data"
 }
 
 locals {

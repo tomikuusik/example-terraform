@@ -5,7 +5,7 @@ instance: quality gates, permission templates, global settings, the default new 
 integrations (`module.platform`), quality profiles with their editors and rules (`module.quality_profiles`),
 projects with their gate, profiles and binding (`module.project`), applications and portfolios.
 
-Only `test` exists today. Every environment loads the same `data/`, so two environments differ only in what their
+Only `test` exists today. Every environment loads the same `platform/` and `teams/`, so two environments differ only in what their
 root module says: the URL, the backend, the setting overrides, the integrations and the secrets.
 
 | You want to | Read |
@@ -155,7 +155,7 @@ Rules for the refresh:
 
 ## Override a value in one environment
 
-Shared values live in `data/`. A root module states only what differs, in the `locals` of its `main.tf`:
+Shared values live in `platform/`. A root module states only what differs, in the `locals` of its `main.tf`:
 
 ```hcl
 locals {

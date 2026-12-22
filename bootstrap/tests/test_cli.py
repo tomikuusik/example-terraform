@@ -15,14 +15,17 @@ REPO = Path(__file__).resolve().parents[2]
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """The repository's data/ as it is before a bootstrap: no team folder, empty generated data; and an empty environment."""
-    shutil.copytree(REPO / "data", tmp_path / "data", ignore=shutil.ignore_patterns(".terraform*", "*.tfstate*"))
-    shutil.copytree(REPO / "teams" / "_template", tmp_path / "teams" / "_template")
-    (tmp_path / "data" / "projects" / "teams.tf").write_text("locals {\n  teams = {}\n}\n")
-    for folder, names in (("platform", ("permission_templates", "quality_gates", "quality_profiles", "settings")), ("projects", ("applications", "portfolios"))):
-        (tmp_path / "data" / folder / "generated").mkdir(exist_ok=True)
+    """The repository's platform/ and teams/ as they are before a bootstrap: no team folder, empty generated data; and an empty environment."""
+    shutil.copytree(REPO / "platform", tmp_path / "platform", ignore=shutil.ignore_patterns(".terraform*"))
+    for folder in ("_schema", "_template"):
+        shutil.copytree(REPO / "teams" / folder, tmp_path / "teams" / folder, ignore=shutil.ignore_patterns(".terraform*"))
+    for file in (REPO / "teams").glob("*.tf"):
+        shutil.copy(file, tmp_path / "teams")
+    (tmp_path / "teams" / "teams.tf").write_text("locals {\n  teams = {}\n}\n")
+    for folder, names in (("platform", ("permission_templates", "quality_gates", "quality_profiles", "settings")), ("teams", ("applications", "portfolios"))):
+        (tmp_path / folder / "generated").mkdir(exist_ok=True)
         for name in names:
-            (tmp_path / "data" / folder / "generated" / f"{name}.json").write_text("{}\n")
+            (tmp_path / folder / "generated" / f"{name}.json").write_text("{}\n")
     (tmp_path / "environments" / "test").mkdir(parents=True)
     monkeypatch.chdir(tmp_path)
     return tmp_path
@@ -43,10 +46,10 @@ def test_all_writes_everything(repo: Path, monkeypatch: pytest.MonkeyPatch, caps
     folder = repo / "teams" / "alpha" / "data" / "generated"
     assert sorted(f.name for f in folder.glob("*.json")) == ["a_b-2.json", "a_b.json", "acme_billing.json", "acme_ledger.json"]
     assert json.loads((folder / "acme_billing.json").read_text())["tags"] == ["java"]
-    assert json.loads((repo / "data/platform/generated/quality_gates.json").read_text()).keys() == {"Strict"}
+    assert json.loads((repo / "platform/generated/quality_gates.json").read_text()).keys() == {"Strict"}
     assert adopt(repo) == {"applications": [], "portfolios": [], "projects": ["a:b", "a_b", "acme:billing", "acme:ledger"], "quality_gates": ["Strict"],
                            "permission_templates": {"Default template": "t1", "Acme": "t2"}, "quality_profiles": {"java/Team Java": "p-team"}}
-    assert "alpha" in (repo / "data/projects/teams.tf").read_text()
+    assert "alpha" in (repo / "teams/teams.tf").read_text()
     assert "Left as is" in capsys.readouterr().out
 
 
@@ -57,15 +60,15 @@ def test_one_project_keeps_the_rest_of_the_adopt_file(repo: Path, monkeypatch: p
     assert cli.main(["project", "acme:ledger", "--env", "test", "--team", "alpha"]) == 0
     assert adopt(repo) == {"projects": ["acme:ledger", "old"], "applications": ["app"]}
     assert [f.name for f in (repo / "teams/alpha/data/generated").glob("*.json")] == ["acme_ledger.json"]
-    assert (repo / "data/platform/generated/quality_gates.json").read_text() == "{}\n"
+    assert (repo / "platform/generated/quality_gates.json").read_text() == "{}\n"
 
 
 def test_adopt_only_writes_the_adopt_file_and_no_data(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     api = instance()
     use(monkeypatch, api)
-    before = {p: p.read_text() for p in (repo / "data").rglob("*") if p.is_file()}
+    before = {p: p.read_text() for folder in ("platform", "teams") for p in (repo / folder).rglob("*") if p.is_file()}
     assert cli.main(["all", "--env", "test", "--adopt-only"]) == 0
-    assert {p: p.read_text() for p in (repo / "data").rglob("*") if p.is_file()} == before
+    assert {p: p.read_text() for folder in ("platform", "teams") for p in (repo / folder).rglob("*") if p.is_file()} == before
     assert adopt(repo)["projects"] == ["a:b", "a_b", "acme:billing", "acme:ledger"]
     assert adopt(repo)["quality_gates"] == ["Strict"]
     assert "components/show" not in api.requested and "rules/search" not in api.requested
@@ -100,7 +103,7 @@ def test_a_missing_environment_stops(repo: Path, monkeypatch: pytest.MonkeyPatch
 def test_the_output_satisfies_the_terraform_schema(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     use(monkeypatch, instance())
     assert cli.main(["all", "--env", "test", "--team", "alpha"]) == 0
-    root = repo / "data" / "projects"
+    root = repo / "teams"
     tofu = ["tofu", f"-chdir={root}"]
     subprocess.run([*tofu, "init", "-input=false"], check=True, capture_output=True)
     subprocess.run([*tofu, "plan", "-input=false", "-out=plan"], check=True, capture_output=True)

@@ -13,7 +13,6 @@ def tree(root: Path, teams: list[str]) -> Output:
     for team in teams:
         (root / "teams" / team / "data" / "generated").mkdir(parents=True)
         (root / "teams" / team / "data" / "outputs.tf").write_text("")
-    (root / "data" / "projects").mkdir(parents=True)
     return Output(root)
 
 
@@ -53,7 +52,7 @@ def test_a_new_project_needs_a_team(tmp_path: Path) -> None:
         tree(tmp_path, []).place("k", None)
 
 
-@pytest.mark.parametrize("name", ["Alpha", "1a", "a_b", "for", "_x", ""])
+@pytest.mark.parametrize("name", ["Alpha", "1a", "a_b", "generated", "for", "_x", ""])
 def test_bad_team_names(name: str) -> None:
     with pytest.raises(SystemExit):
         check_team(name)
@@ -61,7 +60,7 @@ def test_bad_team_names(name: str) -> None:
 
 def test_teams_tf_is_in_tofu_fmt_style() -> None:
     assert teams_tf(["alpha", "beta-team"]) == (
-        'module "alpha" {\n  source = "../../teams/alpha/data"\n}\n\nmodule "beta-team" {\n  source = "../../teams/beta-team/data"\n}\n\n'
+        'module "alpha" {\n  source = "./alpha/data"\n}\n\nmodule "beta-team" {\n  source = "./beta-team/data"\n}\n\n'
         "locals {\n  teams = {\n    alpha     = module.alpha.projects\n    beta-team = module.beta-team.projects\n  }\n}\n")
     assert teams_tf([]) == "locals {\n  teams = {}\n}\n"
 
@@ -72,7 +71,7 @@ def test_flush_copies_the_template_and_registers_the_team(tmp_path: Path) -> Non
     out.put(path, {"key": "k"}, "projects")
     out.flush()
     assert json.loads(path.read_text()) == {"key": "k"}
-    assert 'module "alpha"' in (tmp_path / "data/projects/teams.tf").read_text() and 'module "zeta"' in (tmp_path / "data/projects/teams.tf").read_text()
+    assert 'module "alpha"' in (tmp_path / "teams/teams.tf").read_text() and 'module "zeta"' in (tmp_path / "teams/teams.tf").read_text()
     assert path.read_text().endswith("}\n")
 
 

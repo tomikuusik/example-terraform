@@ -43,7 +43,6 @@ Rules:
 | ID | Item | Status | Priority | Size |
 |---|---|---|---|---|
 | [SQ-192](#sq-192-a-rule-taken-out-of-deactivate-is-switched-on-when-the-parent-does-not-have-it) | A rule taken out of `deactivate` is switched on when the parent does not have it | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
-| [SQ-196](#sq-196-replace-the-folder-data-with-platform-and-teams) | Replace the folder `data/` with `platform/` and `teams/` | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-163 | An offline test of the `import` blocks with the real provider against a stubbed API | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | SQ-126 | State encryption | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | SQ-53 | Create a new quality profile after the new profile it inherits from | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
@@ -66,22 +65,6 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Done when** | A rule in `deactivate` that the managed parent does not activate is refused with a `tofu test` run in `modules/quality_profiles/tests/`, or `README.md` states why that cannot be checked for a built-in parent. |
 | **Created** | 2026-12-22 |
 | **Type** | bug |
-
-### SQ-196 Replace the folder `data/` with `platform/` and `teams/`
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
-|---|---|
-| **What** | Since `teams/` exists, `data/` only holds `platform/`, the module that gathers the teams (`data/projects`) and the project type (`data/schema/projects`). |
-| **Why** | Owner, 2026-12-22: one folder less. Each top-level folder then has one job: `platform/`, `teams/`, `modules/`, `environments/`. |
-| **Notes** | Owner approved on 2026-12-22, with the platform shared by all environments. Rejected: the platform in each environment, because test and prod would hold two copies that drift apart. The platform keeps its JSON loaders, which the bootstrap needs; HCL stays possible. |
-| **Done when** | `data/` is gone, `bin/check` and `bin/test` pass, and `tofu -chdir=environments/test plan` in `../iac-live` shows `No changes` after the move. |
-| **Created** | 2026-12-22 |
-| **Type** | chore |
-
-#### Approach
-1. `data/platform` to `platform/`, `data/projects` to `teams/`, `data/schema/projects` to `teams/_schema`, `data/README.md` to `teams/README.md`.
-2. The bootstrap, `bin/check`, the tests and the docs follow. `generated` is again no team name, because of `teams/generated/`.
-3. Merge into `onboarding-example` and plan on the testbed.
 
 ### SQ-163: An offline test of the `import` blocks with the real provider against a stubbed API
 

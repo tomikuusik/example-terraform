@@ -22,11 +22,11 @@ output "projects" {
   }
   precondition {
     condition     = length(local.unknown_gates) == 0
-    error_message = "gate names a quality gate of data/platform: ${join("; ", local.unknown_gates)}."
+    error_message = "gate names a quality gate of platform/: ${join("; ", local.unknown_gates)}."
   }
   precondition {
     condition     = length(local.unknown_profiles) == 0
-    error_message = "profiles names quality profiles of data/platform: ${join("; ", local.unknown_profiles)}."
+    error_message = "profiles names quality profiles of platform/: ${join("; ", local.unknown_profiles)}."
   }
 }
 
