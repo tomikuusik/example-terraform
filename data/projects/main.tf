@@ -3,7 +3,7 @@ module "platform_data" {
 }
 
 locals {
-  folders = toset([for file in fileset(path.module, "*/outputs.tf") : dirname(file) if !startswith(file, "_")])
+  folders = toset([for file in fileset("${path.module}/../../teams", "*/data/outputs.tf") : split("/", file)[0] if !startswith(file, "_")])
 
   projects = merge([
     for team, projects in local.teams : {

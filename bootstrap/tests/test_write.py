@@ -7,12 +7,13 @@ from sonar_iac_bootstrap.write import Output, check_team, slug, teams_tf
 
 
 def tree(root: Path, teams: list[str]) -> Output:
-    template = root / "data" / "projects" / "_template"
+    template = root / "teams" / "_template" / "data"
     (template / "generated").mkdir(parents=True)
     (template / "outputs.tf").write_text("")
     for team in teams:
-        (root / "data" / "projects" / team / "generated").mkdir(parents=True)
-        (root / "data" / "projects" / team / "outputs.tf").write_text("")
+        (root / "teams" / team / "data" / "generated").mkdir(parents=True)
+        (root / "teams" / team / "data" / "outputs.tf").write_text("")
+    (root / "data" / "projects").mkdir(parents=True)
     return Output(root)
 
 
@@ -22,7 +23,7 @@ def test_slug_replaces_every_character_outside_the_set() -> None:
 
 def test_slug_collisions_get_a_number(tmp_path: Path) -> None:
     out = tree(tmp_path, ["alpha"])
-    (tmp_path / "data/projects/alpha/generated/a_b.json").write_text('{"key": "other"}')
+    (tmp_path / "teams/alpha/data/generated/a_b.json").write_text('{"key": "other"}')
     first = out.place("a:b", "alpha")
     out.put(first, {}, "projects")
     second = out.place("a b", "alpha")
@@ -31,7 +32,7 @@ def test_slug_collisions_get_a_number(tmp_path: Path) -> None:
 
 def test_a_held_project_is_rewritten_in_place_and_needs_no_team(tmp_path: Path) -> None:
     out = tree(tmp_path, ["alpha"])
-    held = tmp_path / "data/projects/alpha/generated/custom-name.json"
+    held = tmp_path / "teams/alpha/data/generated/custom-name.json"
     held.write_text('{"key": "k"}')
     assert out.place("k", None) == held
 
@@ -52,7 +53,7 @@ def test_a_new_project_needs_a_team(tmp_path: Path) -> None:
         tree(tmp_path, []).place("k", None)
 
 
-@pytest.mark.parametrize("name", ["Alpha", "1a", "a_b", "generated", "for", "_x", ""])
+@pytest.mark.parametrize("name", ["Alpha", "1a", "a_b", "for", "_x", ""])
 def test_bad_team_names(name: str) -> None:
     with pytest.raises(SystemExit):
         check_team(name)
@@ -60,7 +61,7 @@ def test_bad_team_names(name: str) -> None:
 
 def test_teams_tf_is_in_tofu_fmt_style() -> None:
     assert teams_tf(["alpha", "beta-team"]) == (
-        'module "alpha" {\n  source = "./alpha"\n}\n\nmodule "beta-team" {\n  source = "./beta-team"\n}\n\n'
+        'module "alpha" {\n  source = "../../teams/alpha/data"\n}\n\nmodule "beta-team" {\n  source = "../../teams/beta-team/data"\n}\n\n'
         "locals {\n  teams = {\n    alpha     = module.alpha.projects\n    beta-team = module.beta-team.projects\n  }\n}\n")
     assert teams_tf([]) == "locals {\n  teams = {}\n}\n"
 

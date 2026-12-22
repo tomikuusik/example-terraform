@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     root = Path.cwd()
     env_dir = root / "environments" / args.env
-    for needed in (root / "data" / "projects" / "_template", env_dir):
+    for needed in (root / "teams" / "_template" / "data", env_dir):
         if not needed.is_dir():
             raise SystemExit(f"{needed.relative_to(root)} is missing: run in the repository root")
     if os.environ.get("MISE_ENV", args.env) != args.env:

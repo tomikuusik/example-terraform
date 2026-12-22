@@ -52,7 +52,7 @@ def test_a_setting_that_differs_per_environment_stays_out_of_the_shared_data(tmp
 
 
 def test_a_team_portfolio_is_not_exported(tmp_path: Path) -> None:
-    team = tmp_path / "data" / "projects" / "alpha"
+    team = tmp_path / "teams" / "alpha" / "data"
     team.mkdir(parents=True)
     (team / "outputs.tf").write_text("")
     api = instance(portfolios=True)

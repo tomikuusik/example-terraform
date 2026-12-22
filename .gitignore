@@ -20,6 +20,7 @@ override.tf.json
 *_override.tf
 *_override.tf.json
 modules/*/.terraform.lock.hcl
+teams/*/*/.terraform.lock.hcl
 
 .venv/
 __pycache__/

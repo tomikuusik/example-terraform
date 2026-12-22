@@ -1,6 +1,6 @@
-# data/: onboard by hand
+# Onboard by hand
 
-How to fill `data/` yourself, without the [bootstrap](../bootstrap/README.md): the platform in HCL, then three
+How to fill `data/` and `teams/` yourself, without the [bootstrap](../bootstrap/README.md): the platform in HCL, then three
 projects, each written in another way. The steps were run on an instance. The result is the branch
 `onboarding-example`.
 
@@ -11,19 +11,20 @@ projects, each written in another way. The steps were run on an instance. The re
 | The platform in HCL, not JSON | Yes | Write the values in `data/platform/*.tf`; the `.json` loaders go ([step 2](#2-write-the-platform-in-hcl)) |
 | A project as JSON | Yes, the default | A file in the team's `generated/` ([step 4](#4-a-project-as-json)) |
 | A project in HCL | Yes | An entry in the team's `custom.tf` ([step 5](#5-a-project-in-hcl)) |
-| A project that uses the modules directly | Yes | A `.tf` file with module calls in `environments/<env>/` ([step 6](#6-a-project-that-uses-the-modules-directly)) |
-| That project with its own gate, profiles or permission template | Yes | The same file calls `modules/platform` or `modules/quality_profiles` too |
-| That project with its own permissions, links or webhooks | Not yet | The provider can do it, but no module covers it ([More than the modules cover](#more-than-the-modules-cover)) |
+| A project that uses the modules directly | Yes | A folder `teams/<team>/<project>/` next to the team's data ([step 6](#6-a-project-that-uses-the-modules-directly)) |
+| That project with its own gate, profiles or permission template | Yes | The same folder calls `modules/platform` or `modules/quality_profiles` too |
+| That project with its own permissions, links or webhooks | Yes | Resources in the same folder |
+| That project with its own settings | No | The provider has global settings only |
 
 **Which way to use:**
 
 | | JSON or `custom.tf` | The modules directly |
 |---|---|---|
-| Environments | One entry serves all of them | One file per environment, so values may differ |
-| Checked before the apply | Attributes, duplicate keys, gate and profile names | The types of the module's variables only |
+| Environments | One entry serves all of them | One folder; each environment that wants it calls it |
+| Checked before the apply | Attributes, duplicate keys, gate and profile names | Duplicate keys, and the types of the module's variables |
 | Team tag `team-<team>` | Added | Write it in `tags` |
-| Own gate, own dependencies, references to other resources | No | Yes |
-| Resource address | `module.project["<key>"]` | `module.<name>` |
+| Own gate, own resources, references between them | No | Yes |
+| Resource address | `module.project["<key>"]` | `module.<team>_<project>.module.project` |
 
 Start with JSON: the bootstrap writes it, it cannot hold code, and a team can own its `generated/` folder in
 `CODEOWNERS`. Use `custom.tf` for a loop, a computed value or a comment. Use the modules directly for the few projects
@@ -127,14 +128,14 @@ You can do this for one file and keep the others as JSON. `is_default = true` on
 ### 3. Add a team folder
 
 ```bash
-cp -R data/projects/_template data/projects/payments
+cp -R teams/_template teams/payments
 ```
 
 Register it in `data/projects/teams.tf`:
 
 ```hcl
 module "payments" {
-  source = "./payments"
+  source = "../../teams/payments/data"
 }
 
 locals {
@@ -146,7 +147,7 @@ locals {
 
 ### 4. A project as JSON
 
-`data/projects/payments/generated/billing.json`:
+`teams/payments/data/generated/billing.json`:
 
 ```json
 {
@@ -160,7 +161,7 @@ locals {
 
 ### 5. A project in HCL
 
-`data/projects/payments/custom.tf`. The project key is the map key:
+`teams/payments/data/custom.tf`. The project key is the map key:
 
 ```hcl
 locals {
@@ -177,11 +178,22 @@ locals {
 
 ### 6. A project that uses the modules directly
 
-`environments/test/checkout.tf`. `data/` does not know this project; the file holds all of it, with a gate of its own:
+The project gets a folder next to the team's `data/`. It is code, so it can hold more than values:
+
+```bash
+mkdir teams/payments/checkout
+cp modules/project/terraform.tf teams/payments/checkout/
+```
+
+`checkout/main.tf`:
 
 ```hcl
-module "checkout_platform" {
-  source = "../../modules/platform"
+locals {
+  key = "payments:checkout"
+}
+
+module "platform" {
+  source = "../../../modules/platform"
 
   quality_gates = {
     Checkout = {
@@ -193,53 +205,94 @@ module "checkout_platform" {
   }
 }
 
-module "checkout" {
-  source = "../../modules/project"
+module "project" {
+  source = "../../../modules/project"
 
-  key      = "payments:checkout"
+  key      = local.key
   name     = "Checkout"
   tags     = ["module", "team-payments"]
   gate     = "Checkout"
   profiles = { java = "Team Java" }
 
-  depends_on = [module.checkout_platform, module.quality_profiles]
+  depends_on = [module.platform]
+}
+
+resource "sonarqube_permissions" "users" {
+  project_key = module.project.key
+  group_name  = "sonar-users"
+  permissions = ["issueadmin"]
+}
+
+resource "sonarqube_project_links" "docs" {
+  project_key = module.project.key
+  name        = "Docs"
+  url         = "https://example.com/docs"
+}
+
+resource "sonarqube_webhook" "ci" {
+  project = module.project.key
+  name    = "CI"
+  url     = "https://ci.example.com/hook"
+}
+```
+
+`checkout/outputs.tf`. The value is the local, not `module.project.key`, so that a plan knows it before the project
+exists:
+
+```hcl
+output "key" {
+  description = "Project key, known before the project exists."
+  value       = local.key
+}
+```
+
+Each environment that wants the project calls the folder in its `teams.tf`, and lists the key:
+
+```hcl
+locals {
+  team_projects = [module.payments_checkout.key]
+}
+
+module "payments_checkout" {
+  source = "../../teams/payments/checkout"
+
+  depends_on = [module.quality_profiles]
 }
 ```
 
 - `depends_on` names every module that builds a gate or profile the project uses: a name alone gives OpenTofu no
-  order.
+  order. Here the profile `Team Java` comes from the platform data.
+- `team_projects` is what the duplicate check reads: a key that is in the data too fails the plan. `bin/test` fails
+  when a call is not listed.
 - Pass `modules/platform` only what belongs to the project. Settings, the new code definition and the defaults of the
   instance stay in `data/platform`.
 - A profile of its own goes in a call of `modules/quality_profiles`. Give it a built-in parent: when the parent is in
   `data/platform`, a change of the parent's rules does not apply the child's rules again
   ([Why profile rules are applied by depth](../README.md#why-profile-rules-are-applied-by-depth)).
+- For a value that differs per environment, give the folder a `variables.tf` and set the variable in the call.
 
-**A project that `data/` holds already** moves without a loss. Delete it from the data and add this block for one
-apply:
+**A project that the team's data holds already** moves without a loss. Delete it from the data and add this block to
+the root module for one apply:
 
 ```hcl
 moved {
   from = module.project["payments:checkout"]
-  to   = module.checkout
+  to   = module.payments_checkout.module.project
 }
 ```
 
-**A project that exists on the instance only** needs its own `import` block, because `imports.tf` covers the projects
-of `data/`:
+**A project that exists on the instance only** needs its own `import` block in the root module, because `imports.tf`
+covers the projects of the data:
 
 ```hcl
 import {
-  to = module.checkout.sonarqube_project.this
+  to = module.payments_checkout.module.project.sonarqube_project.this
   id = "payments:checkout?retrieve_badge_token=false"
 }
 ```
 
-#### More than the modules cover
-
-`sonarqube_permissions`, `sonarqube_project_links` and `sonarqube_webhook` take a project key. As resources in the
-file above, with `module.checkout.key`, they were applied on an instance and the next plan showed `No changes`. But a
-root module here has no resource of its own ([How the pieces fit](../README.md#how-the-pieces-fit)), so put them in a
-new module under `modules/` and call that. The provider has no project-level settings: `sonarqube_setting` is global.
+When the folder goes, the project is forgotten and stays in SonarQube. Its own gate, permissions, links and webhooks
+are deleted.
 
 ### 7. Check, plan and apply
 
@@ -251,13 +304,14 @@ tofu -chdir=environments/test plan -out=plan.tfplan
 tofu -chdir=environments/test apply plan.tfplan
 ```
 
-`init` is needed after every new team folder or module call. The steps above add 23 resources:
+`init` is needed after every new team or project folder. The steps above add 26 resources:
 
 | Part | To add |
 |---|---|
 | 3 gates, 1 template with 2 grants, 2 settings and the server base URL, the new code definition | 10 |
 | 1 profile, 2 rules, 1 internal marker (`terraform_data`) | 4 |
 | 3 projects, each with its gate and its profile | 9 |
+| 1 permission grant, 1 link, 1 webhook | 3 |
 
 A second plan shows `No changes`.
 
@@ -274,10 +328,8 @@ apply fails or creates a duplicate.
   `data/platform/generated/`. Use them with `--adopt-only`.
 - **`custom.tf` wins over a file** of the same team with the same key, without a message. When you move a project
   from JSON to HCL, delete the file.
-- **A key in `data/` and in a file of step 6** is not refused: the plan creates the project a second time, and the
-  apply fails because the key exists.
-- **Step 6 separates no access.** The file is in the same state and is applied with the same admin token as the rest.
-  A `CODEOWNERS` line can say who reviews it.
+- **A project folder separates no access.** It is in the same state and is applied with the same admin token as the
+  rest. A `CODEOWNERS` line can say who reviews it. A team that needs its own token needs its own root module and state.
 - **A misspelled attribute** fails the plan for a project, in all three ways. In the platform data it is ignored, in
   HCL as in JSON.
 - **A new private project needs a permission template that lets the token's user in.** Else the apply fails with

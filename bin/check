@@ -10,8 +10,8 @@ CHECKS=(
   "tflint:every folder of .tf files, the rules of .tflint.hcl"
   "tofu-fmt:tofu fmt -check -recursive"
   "tofu-validate:tofu validate of every root module environments/<env> (no backend, no SonarQube, no token)"
-  "tofu-test:tofu test of every folder with tests/ under data/, modules/ and environments/ (mock provider)"
-  "data:tofu plan of data/projects, which has no provider: a key in two team folders, a folder that teams.tf lacks, a gate or profile that data/platform lacks"
+  "tofu-test:tofu test of every folder with tests/ under data/, modules/, teams/ and environments/ (mock provider)"
+  "data:tofu plan of data/projects, which reads every teams/<team>/data and has no provider: a key in two team folders, a folder that teams.tf lacks, a gate or profile that data/platform lacks"
 )
 
 check_ruff() { uv run ruff check bootstrap tests; }
@@ -37,7 +37,7 @@ check_data() {
 
 check_tofu_test() {
   local d m rc=0
-  for d in data/*/tests/ data/*/*/tests/ modules/*/tests/ environments/*/tests/; do
+  for d in data/*/tests/ data/*/*/tests/ modules/*/tests/ teams/*/*/tests/ environments/*/tests/; do
     m=${d%/tests/}
     echo "$m"
     tofu -chdir="$m" init -backend=false -input=false >/dev/null

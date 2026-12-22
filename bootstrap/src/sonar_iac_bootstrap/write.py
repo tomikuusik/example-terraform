@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 TEAM = re.compile(r"^[a-z][a-z0-9-]*$")
-RESERVED = {"generated", "for"}
+RESERVED = {"for"}
 EXAMPLES = 3
 
 
@@ -32,7 +32,7 @@ def check_team(team: str) -> str:
 def teams_tf(teams: list[str]) -> str:
     if not teams:
         return "locals {\n  teams = {}\n}\n"
-    modules = "".join(f'module "{t}" {{\n  source = "./{t}"\n}}\n\n' for t in teams)
+    modules = "".join(f'module "{t}" {{\n  source = "../../teams/{t}/data"\n}}\n\n' for t in teams)
     width = max(map(len, teams))
     entries = "".join(f"    {t:<{width}} = module.{t}.projects\n" for t in teams)
     return f"{modules}locals {{\n  teams = {{\n{entries}  }}\n}}\n"
@@ -44,6 +44,7 @@ class Output:
     def __init__(self, root: Path) -> None:
         self.root = root
         self.projects_dir = root / "data" / "projects"
+        self.teams_dir = root / "teams"
         self.files: dict[Path, Any] = {}
         self.kinds: Counter[str] = Counter()
         self.left: dict[str, list[str]] = {}
@@ -52,11 +53,11 @@ class Output:
     @cached_property
     def held(self) -> dict[str, Path]:
         """Project key => the file of a team folder that holds it."""
-        files = self.projects_dir.glob("*/generated/*.json")
+        files = self.teams_dir.glob("*/data/generated/*.json")
         return {json.loads(file.read_text())["key"]: file for file in sorted(files)}
 
     def team_folders(self) -> list[str]:
-        return sorted(file.parent.name for file in self.projects_dir.glob("*/outputs.tf") if not file.parent.name.startswith("_"))
+        return sorted(file.parents[1].name for file in self.teams_dir.glob("*/data/outputs.tf") if not file.parents[1].name.startswith("_"))
 
     def put(self, path: Path, data: Any, kind: str, count: int = 1) -> None:
         self.files[path] = data
@@ -80,18 +81,18 @@ class Output:
             return self.held[key]
         if team is None:
             raise SystemExit(f"{key}: no team folder holds it; pass --team TEAM")
-        if not (self.projects_dir / team).is_dir():
+        if not (self.teams_dir / team / "data").is_dir():
             self.new_teams.add(team)
         n = 1
         while True:
-            path = self.projects_dir / team / "generated" / f"{slug(key)}{'' if n == 1 else f'-{n}'}.json"
+            path = self.teams_dir / team / "data" / "generated" / f"{slug(key)}{'' if n == 1 else f'-{n}'}.json"
             if not path.exists() and path not in self.files:
                 return path
             n += 1
 
     def flush(self) -> None:
         for team in self.new_teams:
-            shutil.copytree(self.projects_dir / "_template", self.projects_dir / team)
+            shutil.copytree(self.teams_dir / "_template" / "data", self.teams_dir / team / "data")
         for path, data in self.files.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(data if isinstance(data, str) else dump(data))
