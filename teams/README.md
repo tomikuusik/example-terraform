@@ -1,8 +1,8 @@
 # Onboard by hand
 
-How to fill `platform/` and `teams/` yourself, without the [bootstrap](../bootstrap/README.md): the platform in HCL, then three
-projects, each written in another way. The steps were run on an instance. The result is the branch
-`onboarding-example`, which also has one project each in `teams/unowned` and `teams/cleanup`.
+How to fill `platform/` and `teams/` yourself: the platform in HCL, then three projects, each written in another way.
+The [bootstrap](../bootstrap/README.md) fills them from an existing instance. <!-- dev-only -->
+The result of these steps is the branch `onboarding-example`, which also has one project each in `teams/unowned` and `teams/cleanup`. <!-- dev-only -->
 
 ## What works out of the box
 
@@ -26,7 +26,7 @@ projects, each written in another way. The steps were run on an instance. The re
 | Own gate, own resources, references between them | No | Yes |
 | Resource address | `module.project["<key>"]` | `module.<team>_<project>.module.project` |
 
-Start with JSON: the bootstrap writes it, it cannot hold code, and a team can own its `generated/` folder in
+Start with JSON: it cannot hold code, and a team can own its `generated/` folder in
 `CODEOWNERS`. Use `custom.tf` for a loop, a computed value or a comment. Use the modules directly for the few projects
 that need more than the attributes of a [project file](../README.md#project-file). A change from JSON to `custom.tf`
 or back shows no change in the plan.
@@ -264,8 +264,8 @@ module "payments_checkout" {
 
 - `depends_on` names every module that builds a gate or profile the project uses: a name alone gives OpenTofu no
   order. Here the profile `Team Java` comes from the platform data.
-- `team_projects` is what the duplicate check reads: a key that is in the data too fails the plan. `bin/test` fails
-  when a call is not listed.
+- `team_projects` is what the duplicate check reads: a key that is in the data too fails the plan.
+  `bin/test` fails when a call is not listed. <!-- dev-only -->
 - Pass `modules/platform` only what belongs to the project. Settings, the new code definition and the defaults of the
   instance stay in `platform/`.
 - A profile of its own goes in a call of `modules/quality_profiles`. Give it a built-in parent: when the parent is in
@@ -300,12 +300,12 @@ are deleted.
 
 ```bash
 bin/check
-bin/test
 tofu -chdir=environments/test init
 tofu -chdir=environments/test plan -out=plan.tfplan
 tofu -chdir=environments/test apply plan.tfplan
 ```
 
+Run `bin/test` too. <!-- dev-only -->
 `init` is needed after every new team or project folder. The steps above add 26 resources:
 
 | Part | To add |
@@ -321,13 +321,13 @@ A second plan shows `No changes`.
 
 A gate, profile, template or project that exists on the instance is imported, not created, when its name is in
 `environments/test/adopt.auto.tfvars.json` too ([Adopt files](../README.md#adopt-files)).
-`mise run bootstrap -- all --env test --adopt-only` fills that file and writes no data. Without the entry, the
-apply fails or creates a duplicate.
+Without the entry, the apply fails or creates a duplicate.
+`mise run bootstrap -- all --env test --adopt-only` fills that file and writes no data. <!-- dev-only -->
 
 ## Limits
 
-- **The bootstrap writes JSON only.** After step 2, nothing reads what its `platform` and `all` commands write to
-  `platform/generated/`. Use them with `--adopt-only`.
+- **The bootstrap writes JSON only.** After step 2, nothing reads what its `platform` and `all` commands write to <!-- dev-only -->
+  `platform/generated/`. Use them with `--adopt-only`. <!-- dev-only -->
 - **`custom.tf` wins over a file** of the same team with the same key, without a message. When you move a project
   from JSON to HCL, delete the file.
 - **A project folder separates no access.** It is in the same state and is applied with the same admin token as the
@@ -336,5 +336,5 @@ apply fails or creates a duplicate.
   HCL as in JSON.
 - **A new private project needs a permission template that lets the token's user in.** Else the apply fails with
   `Insufficient privileges` ([Fix a plan that fails](../README.md#fix-a-plan-that-fails-after-a-change-in-the-ui)).
-  SonarQube prefers a template whose key pattern matches over the default one. The instance used for the branch
-  `onboarding-example` has such a template (`.*`), so the projects there are `public`.
+  SonarQube prefers a template whose key pattern matches over the default one.
+  The instance used for the branch `onboarding-example` has such a template (`.*`), so the projects there are `public`. <!-- dev-only -->

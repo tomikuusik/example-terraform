@@ -1,4 +1,4 @@
 [env]
-SONAR_HOST = "https://sonarqube-test.example.com"
+SONAR_HOST = "https://sonarqube-test.example.com" # dev-only
 SONAR_TOKEN = "replace-me"
 TF_VAR_secured_setting_values = '{}'

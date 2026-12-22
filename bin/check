@@ -4,19 +4,19 @@ shopt -s nullglob
 cd "$(dirname "$0")/.."
 
 CHECKS=(
-  "ruff:unused names, import order"
-  "mypy:every function typed"
-  "shellcheck:bin/, bootstrap/*.sh"
+  "ruff:unused names, import order" # dev-only
+  "mypy:every function typed" # dev-only
+  "shellcheck:bin/, bootstrap/*.sh, export" # dev-only
   "tflint:every folder of .tf files, the rules of .tflint.hcl"
   "tofu-fmt:tofu fmt -check -recursive"
   "tofu-validate:tofu validate of every root module environments/<env> (no backend, no SonarQube, no token)"
-  "tofu-test:tofu test of every folder with tests/ under modules/, teams/ and environments/ (mock provider)"
+  "tofu-test:tofu test of every folder with tests/ under modules/, teams/ and environments/ (mock provider)" # dev-only
   "teams:tofu plan of teams/, which reads every teams/<team>/data and has no provider: a key in two team folders, a folder that teams.tf lacks, a gate or profile that platform/ lacks"
 )
 
-check_ruff() { uv run ruff check bootstrap tests; }
-check_mypy() { uv run mypy; }
-check_shellcheck() { shellcheck bin/* bootstrap/*.sh; }
+check_ruff() { uv run ruff check bootstrap tests; } # dev-only
+check_mypy() { uv run mypy; } # dev-only
+check_shellcheck() { shellcheck bin/* bootstrap/*.sh export; } # dev-only
 check_tflint() { tflint --recursive --format compact --config "$PWD/.tflint.hcl"; }
 check_tofu_fmt() { tofu fmt -check -recursive; }
 
@@ -35,17 +35,19 @@ check_teams() {
   tofu -chdir=teams plan -input=false -no-color -lock=false >/dev/null
 }
 
+# dev-only:start
 check_tofu_test() {
   local d m rc=0
   for d in modules/*/tests/ teams/*/tests/ teams/*/*/tests/ environments/*/tests/; do
     m=${d%/tests/}
     echo "$m"
     tofu -chdir="$m" init -backend=false -input=false >/dev/null
-    tofu -chdir="$m" test -no-color >"$out.test" 2>&1 || { rc=1; cat "$out.test"; }
-    tail -n 1 "$out.test"
+    tofu -chdir="$m" test -no-color >"$out/test" 2>&1 || { rc=1; cat "$out/test"; }
+    tail -n 1 "$out/test"
   done
   return $rc
 }
+# dev-only:end
 
 names=("${CHECKS[@]%%:*}")
 if [[ ${1:-} == --list ]]; then
@@ -55,19 +57,19 @@ fi
 [[ $# -eq 0 ]] || names=("$@")
 
 failed=()
-out=$(mktemp)
-trap 'rm -f "$out" "$out.test"' EXIT
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
 for name in "${names[@]}"; do
   declare -F "check_${name//-/_}" >/dev/null || { echo "bin/check: no check named $name - one of: ${CHECKS[*]%%:*}" >&2; exit 2; }
   set +o errexit
-  (set -o errexit; "check_${name//-/_}") >"$out" 2>&1
+  (set -o errexit; "check_${name//-/_}") >"$out/log" 2>&1
   rc=$?
   set -o errexit
   if [[ $rc -eq 0 ]]; then
     printf '%-16s ok\n' "$name"
   else
     printf '%-16s FAILED\n' "$name"
-    sed 's/^/    /' "$out"
+    sed 's/^/    /' "$out/log"
     failed+=("$name")
   fi
 done

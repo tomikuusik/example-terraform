@@ -1,4 +1,4 @@
-# public: the testbed's catch-all permission template gives nobody but old-team access to a new private project.
+# public: a private project would need a permission template that lets the token's user in.
 locals {
   custom = {
     "payments:invoices" = {

@@ -26,7 +26,7 @@ merge, the platform team applies the change by hand, on test first.
 | Change a gate, profile, permission template or setting | [Change the platform data](#change-the-platform-data) |
 | Manage a GitHub integration | [Manage a GitHub integration](#manage-a-github-integration) |
 | Start by hand, or write the platform or a project in HCL | [teams/README.md](teams/README.md) |
-| Fill the repository from an existing instance | [bootstrap/README.md](bootstrap/README.md) |
+| Fill the repository from an existing instance | [bootstrap/README.md](bootstrap/README.md) | <!-- dev-only -->
 | Plan and apply, create prod, propagate projects to prod, refresh test | [environments/README.md](environments/README.md) |
 | Look up a file, an attribute, a variable or a limit | [Reference](#reference) |
 | Understand the design | [Explanation](#explanation) |
@@ -36,14 +36,12 @@ merge, the platform team applies the change by hand, on test first.
 You connect the repository to the test instance and read what OpenTofu would change. Nothing changes in
 SonarQube: you stop before `apply`.
 
-If `teams/` holds no project yet, do the
-[bootstrap tutorial](bootstrap/README.md#tutorial-bootstrap-the-test-instance) or
-[onboard by hand](teams/README.md) first. Both end with this plan.
+If `teams/` holds no project yet, [onboard by hand](teams/README.md) first. It ends with this plan.
+The [bootstrap tutorial](bootstrap/README.md#tutorial-bootstrap-the-test-instance) fills the folders from an existing instance. <!-- dev-only -->
 
-1. Install [mise](https://mise.jdx.dev) and run `mise install`. It installs OpenTofu, Python and uv from
-   `mise.toml`.
+1. Install [mise](https://mise.jdx.dev) and run `mise install`. It installs the tools of `mise.toml`.
 2. Get a user token of an admin of the test instance: *Administer System*, plus *Browse* on every project.
-3. Copy `.mise.local.toml.example` to `.mise.local.toml` and set `SONAR_HOST` and `SONAR_TOKEN`. The file is
+3. Copy `.mise.local.toml.example` to `.mise.local.toml` and set its values. The file is
    git-ignored. mise loads it in a shell with mise activated, and for every `mise exec`.
 4. Set the URL of the test instance as the default of `sonar_host` in `environments/test/variables.tf`, and your
    state backend in `environments/test/backend.tf`.
@@ -76,7 +74,8 @@ The plan ends with a line such as `Plan: 12 to import, 30 to add, 2 to change, 0
 
    Only `key` and `name` are required ([Project file](#project-file)).
 2. Run `bin/check teams`. A misspelled attribute, a key that another team holds, or a gate or profile that
-   `platform/` does not have fails here. Before the commit, run all of `bin/check` and `bin/test`.
+   `platform/` does not have fails here. Before the commit, run all of `bin/check`.
+   Run `bin/test` too. <!-- dev-only -->
 3. Open a pull request. After the merge, the platform team applies `projects` on test, then on prod.
 
 An entry that needs a loop or a computed value goes in the team's `custom.tf` instead: a map from project key to
@@ -137,7 +136,8 @@ imports the project again.
 
 The plan fails when a folder is not registered or a registered folder is missing. Every project of the team gets
 the tag `team-<team>`, and the team gets a portfolio `team-<team>` that selects by that tag
-([Team portfolios](#team-portfolios)). The bootstrap does steps 1 and 2 for a team folder it creates.
+([Team portfolios](#team-portfolios)).
+The bootstrap does steps 1 and 2 for a team folder it creates. <!-- dev-only -->
 
 ### Sort out unowned and cleanup projects
 
@@ -146,7 +146,7 @@ or `team-cleanup` and that team's portfolio, so SonarQube can list them.
 
 | Folder | For |
 |---|---|
-| `teams/unowned/` | Projects that no team claims yet. The bootstrap puts projects there with `--team unowned`. |
+| `teams/unowned/` | Projects that no team claims yet. |
 | `teams/cleanup/` | Projects that are to be deleted, until somebody confirms it. |
 
 - **A team claims a project:** `git mv teams/unowned/data/generated/<name>.json teams/<team>/data/generated/`.
@@ -157,6 +157,7 @@ or `team-cleanup` and that team's portfolio, so SonarQube can list them.
   project again that was deleted in SonarQube.
 
 Nothing sorts projects into these folders, and nothing in `cleanup` is deleted by itself.
+The bootstrap puts projects into `unowned` with `--team unowned`. <!-- dev-only -->
 
 ### Change the platform data
 
@@ -209,9 +210,9 @@ Edit the file, run `bin/check`, and apply. What to expect:
   switches it on in the profile, and no plan shows it: list only rules that the parent has active.
 - **A rule taken out of `activate`** is switched off in that profile, also when the parent has it. To inherit it
   again, use *Revert to Parent Definition* in SonarQube.
-- **A rule changed in the UI is not seen.** The provider reads no rule back: a plan shows `No changes`. Bootstrap
-  the platform again to see the difference as a diff of the file
-  ([Refresh the platform data](bootstrap/README.md#refresh-the-platform-data)).
+- **A rule changed in the UI is not seen.** The provider reads no rule back: a plan shows `No changes`.
+  Compare the profile in SonarQube with the file.
+  A new bootstrap shows the difference as a diff of the file ([Refresh the platform data](bootstrap/README.md#refresh-the-platform-data)). <!-- dev-only -->
 
 ### Retire or rename a quality profile
 
@@ -286,17 +287,36 @@ still name its key in `alm`, and OpenTofu manages their bindings. To manage the 
 SonarQube during a maintenance window, add it here and apply: that creates the integration and restores the
 bindings.
 
+<!-- dev-only:start -->
+### Export a clean copy
+
+```bash
+./export ../sonarqube-config
+```
+
+It writes the last commit to a new or empty folder, for use outside this workspace: without the bootstrap, the tests,
+the agent rules, `docs/` and itself. The copy has no git history. Run it on the branch you want to copy.
+
+- A file that must not be in the copy gets an `export-ignore` line in `.gitattributes`.
+- A line that must not be in the copy ends in a `dev-only` comment. A longer part goes between `dev-only:start` and
+  `dev-only:end`. Write the rest so that it reads well without those lines.
+- `tests/test_export.py` fails on a new file nobody decided about, on words such as the name of the bootstrap, on a broken
+  link, and when `bin/check` fails in the copy.
+<!-- dev-only:end -->
+
 ### Fix a plan that fails after a change in the UI
 
 | Error | Cause | Fix |
 |---|---|---|
 | `No quality gate has been found for name X` | The gate was renamed in the UI. Gates are read by name. | Rename it back in the UI. |
 | The plan creates a project that the data has had for long | The project was deleted in the UI. The provider drops it from the state without an error. | To let it go: [Remove a project](#remove-a-project), step 1. To get an empty project back: apply. |
-| `Cannot import non-existent remote object` | A key of the adopt file is in the data but no longer on the instance. | Remove the key from `adopt.auto.tfvars.json` of that environment, or run the bootstrap with `--adopt-only` again. |
-| `Could not create Project with key: "X". A similar key already exists` | The project exists on the instance and its key is missing from the adopt file. | `mise run bootstrap -- project X --env <env> --adopt-only` against that instance. |
+| `Cannot import non-existent remote object` | A key of the adopt file is in the data but no longer on the instance. | Remove the key from `adopt.auto.tfvars.json` of that environment. |
+| `Could not create Project with key: "X". A similar key already exists` | The project exists on the instance and its key is missing from the adopt file. | Add the key to `projects` in `adopt.auto.tfvars.json` of that environment ([Adopt files](#adopt-files)). |
 | `Insufficient privileges` reading a project just created | The token's user has no *Browse* on it. | Grant it. The default permission template must grant *Browse* to a group of the token's user. |
 | `Project 'X' not found` or `Quality Profile … does not exist`, reading an association or an editor grant | The project key or the profile was renamed in the UI. The provider cannot read what the state holds under the old name. | [Change the key](#change-or-move-a-project), or [Retire or rename a quality profile](#retire-or-rename-a-quality-profile). |
 | `Resource instance cannot be destroyed` | A change would make the provider replace a project or a quality profile. | Undo the change that the plan names; a project and a profile are never replaced. |
+
+`mise run bootstrap -- project X --env <env> --adopt-only` adds a missing key too, and `all` in place of `project X` writes the whole adopt file again. <!-- dev-only -->
 
 ## Reference
 
@@ -316,16 +336,21 @@ bindings.
 | `modules/project/` | One project with its gate association, profile associations and GitHub binding. Called with `for_each`, with one variable per attribute. |
 | `modules/application/`, `modules/portfolio/` | One application, one portfolio. Called with `for_each`, after the projects, with one variable per attribute. |
 | `environments/test/` | The root module of the test environment: one state ([environments/README.md](environments/README.md)). |
-| `bootstrap/` | The one-time, read-only export from an existing instance ([bootstrap/README.md](bootstrap/README.md)). |
-| `bin/` | `check` and `test` ([Checks](#checks)). |
-| `tests/` | pytest: the data aggregator on a temporary copy, the docs' links, the `.tf` style, the two copies of the project attributes and that the root modules pass each one on, the files the environments share. |
-| `docs/` | `BACKLOG.md`, `DECISIONS.md`, `badges/`, `work/`. |
-| `README.md`, `AGENTS.md`, `CLAUDE.md` | This file, and the rules for agents. |
+| `bootstrap/` | The one-time, read-only export from an existing instance ([bootstrap/README.md](bootstrap/README.md)). | <!-- dev-only -->
+| `bin/` | `check` ([Checks](#checks)). |
+| `bin/test` | pytest ([Checks](#checks)). | <!-- dev-only -->
+| `export` | Writes a clean copy for use elsewhere ([Export a clean copy](#export-a-clean-copy)). | <!-- dev-only -->
+| `tests/` | pytest: the data aggregator on a temporary copy, the docs' links, the `.tf` style, the two copies of the project attributes and that the root modules pass each one on, the files the environments share. | <!-- dev-only -->
+| `docs/` | `BACKLOG.md`, `DECISIONS.md`, `badges/`, `work/`. | <!-- dev-only -->
+| `README.md` | This file. |
+| `AGENTS.md`, `CLAUDE.md` | The rules for agents. | <!-- dev-only -->
 | `CODEOWNERS` | Who reviews what ([Ownership](#ownership)). |
-| `mise.toml`, `mise.lock`, `pyproject.toml`, `uv.lock`, `.python-version` | Tool and Python dependency versions. |
+| `mise.toml` | Tool versions. |
+| `mise.lock`, `pyproject.toml`, `uv.lock`, `.python-version` | Checksums of the tools, and the Python dependencies. | <!-- dev-only -->
 | `.mise.local.toml.example` | Template for the git-ignored file with the connection details. |
-| `.tflint.hcl`, `.shellcheckrc`, `.gitignore`, `.gitattributes` | Linter and git configuration. |
-| `catalog-info.yaml`, `mkdocs.yml` | The owner's Backstage catalog entry and docs site. |
+| `.tflint.hcl`, `.gitignore`, `.gitattributes` | Linter and git configuration. |
+| `.shellcheckrc` | ShellCheck configuration. | <!-- dev-only -->
+| `catalog-info.yaml`, `mkdocs.yml` | The owner's Backstage catalog entry and docs site. | <!-- dev-only -->
 
 Every root module and module has `terraform.tf` (versions), `variables.tf` and, where it has any, `outputs.tf`.
 A root module also has `backend.tf`, `providers.tf`, `main.tf`, `teams.tf` (the project folders it calls),
@@ -357,7 +382,8 @@ the admin token.
 
 Another attribute, such as a misspelled one, fails the plan. A new optional attribute is added to the type in
 `teams/_schema/variables.tf`, as a variable of the same name in `modules/project/variables.tf`, and to the
-`module "project"` call in `environments/<env>/main.tf` of every environment. `bin/test` fails when one is missing.
+`module "project"` call in `environments/<env>/main.tf` of every environment.
+`bin/test` fails when one is missing. <!-- dev-only -->
 
 ### Platform data files
 
@@ -378,31 +404,31 @@ All in `platform/generated/`. The types are the variables of `modules/platform`.
 ### Adopt files
 
 `environments/<env>/adopt.auto.tfvars.json` lists what exists on that environment's instance. The
-bootstrap writes it. The `import` blocks in `imports.tf` import an object that is both in the list and in the
+`import` blocks in `imports.tf` import an object that is both in the list and in the
 data, and ignore the rest of the list. An object in the data only is created.
 
-| List | Holds |
-|---|---|
-| `quality_gates` | Gate names |
-| `permission_templates` | Template name => template ID |
-| `quality_profiles` | `<language>/<name>` => profile key |
-| `projects`, `applications`, `portfolios` | Keys |
+| List | Holds | Where to read it |
+|---|---|---|
+| `quality_gates` | Gate names | `api/qualitygates/list`: `name` |
+| `permission_templates` | Template name => template ID | `api/permissions/search_templates`: `id` |
+| `quality_profiles` | `<language>/<name>` => profile key | `api/qualityprofiles/search`: `key` |
+| `projects` | Project keys | `api/projects/search`: `key` |
+| `applications`, `portfolios` | Keys | `api/components/search?qualifiers=APP` or `VW`: `key` |
 
 Only objects whose create would fail or duplicate are imported. Settings, template grants, profile editors, gate
 and profile associations and bindings are applied again with the values of the data, which changes nothing when
 the data matches the instance.
 
-The files are plain lists, and the bootstrap is only the quick way to fill them. To adopt one object by hand, add
-it to the list of that environment: a gate name, a portfolio, project or application key as a string, a profile as
-`"<language>/<name>": "<key>"` with the `key` that `api/qualityprofiles/search` returns, a permission template as
-`"<name>": "<id>"` with the `id` that `api/permissions/search_templates` returns.
+The files are plain lists: to adopt an object, add it to the list of that environment. Leave out what is built in
+(`isBuiltIn`).
+The bootstrap fills them all with `--adopt-only`. <!-- dev-only -->
 
 ### Environment variables
 
 | Variable | Used by | Value |
 |---|---|---|
-| `SONAR_TOKEN` | OpenTofu (the provider reads it), the bootstrap | User token of an admin of the instance. Never an analysis token. |
-| `SONAR_HOST` | The bootstrap | URL of the instance it reads. OpenTofu takes the URL from `sonar_host` of the root module. |
+| `SONAR_TOKEN` | OpenTofu (the provider reads it) | User token of an admin of the instance. Never an analysis token. |
+| `SONAR_HOST` | The bootstrap, with `SONAR_TOKEN` | URL of the instance it reads. OpenTofu takes the URL from `sonar_host` of the root module. | <!-- dev-only -->
 | `TF_VAR_secured_setting_values` | OpenTofu | JSON `{"<key>.secured": "<value>"}`, one entry per key of `secured_settings` in `settings.json`. The API never returns these values. The plan fails while a key has no value. |
 | `TF_VAR_github_secrets` | OpenTofu | JSON `{"<integration key>": {"client_secret": "…", "private_key": "…", "webhook_secret": "…"}}`. `webhook_secret` is optional. |
 | `TF_VAR_sonar_host` | OpenTofu | Only to point a root module at another instance than its default, such as a throwaway one. |
@@ -410,20 +436,22 @@ it to the list of that environment: a gate name, a portfolio, project or applica
 Keep them in `.mise.local.toml` (git-ignored). The checks need none of them.
 
 With more than one environment, give each its own file, `.mise.test.local.toml` and `.mise.prod.local.toml`
-(both git-ignored), and put `MISE_ENV=<env>` before every `mise run` and `mise exec` of this repository:
+(both git-ignored), and put `MISE_ENV=<env>` before every `mise exec` of this repository:
 `MISE_ENV=prod mise exec -- tofu -chdir=environments/prod plan`. Then delete these variables from the
 shared `.mise.local.toml`: mise loads it under every environment file, and with a misspelled `MISE_ENV` it is
 all that loads. A secured value there would reach prod unseen, because a plan does not show a sensitive value.
-The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
+Put it before `mise run bootstrap` too: the bootstrap refuses to run when `MISE_ENV` and `--env` differ. <!-- dev-only -->
 
 ### Checks
 
-`bin/check` and `bin/test` run without SonarQube and without a token. Run both before a commit.
+`bin/check` runs without SonarQube and without a token. Run it before a commit.
+The same goes for `bin/test`. <!-- dev-only -->
 
 | Command | Checks |
 |---|---|
-| `bin/check` | ruff, mypy, shellcheck, tflint, `tofu fmt`, `tofu validate` of every root module, `tofu test` of every folder with `tests/` (mock provider), and `teams`: a plan of `teams/`, which reads every `teams/<team>/data`, needs no provider and checks the real project files against each other and against `platform/`. `bin/check --list` names them; `bin/check teams` runs one. |
-| `bin/test` | pytest: `tests/` and `bootstrap/tests/`. |
+| `bin/check` | TFLint, `tofu fmt`, `tofu validate` of every root module, and `teams`: a plan of `teams/`, which reads every `teams/<team>/data`, needs no provider and checks the real project files against each other and against `platform/`. `bin/check --list` names them; `bin/check teams` runs one. |
+| `bin/check`, in this repository only | Also ruff, mypy, shellcheck, and `tofu test` of every folder with `tests/` (mock provider). | <!-- dev-only -->
+| `bin/test` | pytest: `tests/` and `bootstrap/tests/`. | <!-- dev-only -->
 
 ### Limits
 
@@ -454,8 +482,8 @@ The bootstrap refuses to run when `MISE_ENV` and `--env` differ.
 - **Portfolios and applications.** They need Enterprise edition ([Team portfolios](#team-portfolios)). A
   portfolio or application that lists project keys needs those projects to exist in SonarQube, in the data or
   not: a misspelled key fails at apply, not at plan. Both are built after the projects.
-- **Import blocks and the offline tests.** OpenTofu's mock provider cannot run an `import`, so `tofu test` does
-  not cover `imports.tf`. A plan against a real instance does.
+- **Import blocks and the offline tests.** OpenTofu's mock provider cannot run an `import`, so `tofu test` does <!-- dev-only -->
+  not cover `imports.tf`. A plan against a real instance does. <!-- dev-only -->
 - **State size and plan time.** A project is one resource plus one per gate, per profile and per binding: 4.4 on
   average on an instance with 2,245 projects. With everything in one state (10,759 resources there), the first
   plan took just under 4 minutes, and every later plan reads every project too. Most of that time is OpenTofu's
@@ -496,8 +524,7 @@ teams ──────────────────────┘   on
 ### One root module, one state
 
 An environment is one root module with one state: one plan shows everything, one apply puts a new gate and the
-project that uses it in place in the right order, and a test refresh copies one state. The architecture brief
-has two stacks per environment, platform and projects; the owner chose one to start with.
+project that uses it in place in the right order, and a test refresh copies one state.
 
 The price is the plan time. Every plan reads every project: on an instance with 2,245 projects the first plan
 took about 4 minutes ([Limits](#limits), State size), also for a change of one setting.

@@ -42,6 +42,8 @@ bootstrapped once, read-only, from an existing instance. User docs: [README.md](
     [its reference](bootstrap/README.md#files-it-writes). Nothing else depends on it: it is deletable as one folder.
   - A project file's attributes are the type in `teams/_schema/variables.tf`; the same attribute is a
     variable of `modules/project`.
+- `./export` writes a clean copy for use outside `~/ws` ([Export a clean copy](README.md#export-a-clean-copy)). A new
+  file, or a sentence about the bootstrap, the tests or this workspace, needs its `export-ignore` or `dev-only` mark.
 - Secrets: reading and using the testbed's credentials is fine; never commit a value (`.mise.local.toml`, `.env*`,
   `*.tfstate*`, `*.tfplan`, `*_override.tf` stay git-ignored). Tests use fake data only.
   A committed value: stop, say what and where, recommend rotation.

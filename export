@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Writes a clean copy of the last commit to a new folder, for use outside this workspace. It leaves out the files
+# marked export-ignore in .gitattributes, itself included, and every line marked dev-only.
+set -o nounset -o errexit -o pipefail
+
+[[ $# -eq 1 ]] || { echo "usage: ./export <new folder>" >&2; exit 2; }
+target=$(realpath -m -- "$1")
+cd "$(dirname "$0")"
+
+if [[ -e $target ]] && ! [[ -d $target && -z $(ls -A -- "$target") ]]; then
+  echo "export: $target exists and is not an empty folder" >&2
+  exit 1
+fi
+[[ -z $(git status --porcelain) ]] || echo "export: the copy holds the last commit, not your uncommitted changes" >&2
+
+mkdir -p -- "$target"
+git archive HEAD | tar -x -C "$target"
+
+# A block opens and closes on a comment line of its own, so that text may name the markers.
+mark='^[[:space:]]*\(#\|<!--\) dev-only'
+grep -rlZ 'dev-only' "$target" | while IFS= read -r -d '' file; do
+  sed -i -e "/$mark:start/,/$mark:end/d" -e '/dev-only/d' "$file"
+  sed -i -e '/^$/N' -e '/^\n$/D' "$file"
+done
+echo "Wrote $target"

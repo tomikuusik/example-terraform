@@ -33,7 +33,8 @@ def test_the_layout_names_every_tracked_top_level_entry() -> None:
 def test_every_script_in_bin_is_named() -> None:
     layout = section("Repository layout")
     scripts = {Path(f).name for f in tracked() if f.startswith("bin/")}
-    assert all(f"`{s}`" in layout for s in scripts), sorted(s for s in scripts if f"`{s}`" not in layout)
+    missing = sorted(s for s in scripts if f"`{s}`" not in layout and f"`bin/{s}`" not in layout)
+    assert not missing, missing
 
 
 LINK = re.compile(r"(?<!!)\[(?:[^\[\]]|\[[^\]]*\])*\]\(([^)\s]+)\)")
@@ -63,20 +64,26 @@ def links(text: str) -> list[str]:
     return out
 
 
-def test_every_relative_markdown_link_resolves() -> None:
+def broken_links(root: Path, names: list[str]) -> list[str]:
+    """The relative links of these Markdown files that name no file or no heading under root."""
     broken = []
-    for name in (f for f in tracked() if f.endswith(".md") and not f.startswith("docs/work/")):
-        for href in links((REPO / name).read_text()):
+    for name in names:
+        for href in links((root / name).read_text()):
             if re.match(r"^[a-z][a-z+.-]*:", href) or href.startswith("/"):
                 continue
             path, _, anchor = href.partition("#")
-            target = ((REPO / name).parent / path if path else REPO / name).resolve()
-            if REPO.resolve() not in target.parents and target != REPO.resolve():
+            target = ((root / name).parent / path if path else root / name).resolve()
+            if root.resolve() not in target.parents and target != root.resolve():
                 continue
             if not target.exists():
                 broken.append(f"{name}: {href}")
             elif anchor and (target.is_dir() or target.suffix != ".md" or anchor not in anchors(target.read_text())):
                 broken.append(f"{name}: {href}")
+    return broken
+
+
+def test_every_relative_markdown_link_resolves() -> None:
+    broken = broken_links(REPO, [f for f in tracked() if f.endswith(".md") and not f.startswith("docs/work/")])
     assert not broken, broken
 
 
