@@ -9,7 +9,8 @@ State of 2026-12-23, 13:20. The owner asked for a deep analysis with pros and co
 - **Today's layout with the same content:** `verA/` in the scratch folder of the session. If it is gone: fill `platform/` and `teams/` from `REQUIREMENTS.md`; `mobile:app` is a project folder.
 - **A SonarQube of our own** for live tests is stopped and gone. Again, in about a minute: `docker run -d --rm --name sq-hcl-example -p 127.0.0.1::9000 -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
   sonarqube:26.11.0.134175-community`, the port with `docker port`. Community has no portfolios. The testbed is stopped, as found.
-- **Two reviewers,** both done: [review-team.md](review-team.md) and [review-platform.md](review-platform.md). Both prefer the HCL layout, with checks added to it, and neither knew which one is ours.
+- **Two reviewers,** both done: [review-team.md](review-team.md) and [review-platform.md](review-platform.md). Both prefer the HCL layout, with checks added to it. Neither was told which one is ours, but the team reviewer had project
+  instructions in its context that describe a repository like today's, and said so.
 
 ## How the example works
 
