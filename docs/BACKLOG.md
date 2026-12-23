@@ -70,3 +70,6 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 
 #### Approach
 One agent builds the example from neutral requirements, without the docs of today's layout. Separate agents compare the two without knowing which is which.
+
+#### Log
+- 2026-12-23 agent: Example built and live-tested on `hcl-example`; first review in; state and next steps in `docs/work/SQ-224/handoff.md`
