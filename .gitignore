@@ -1,35 +1,19 @@
 .mise.local.toml
-mise.local.toml
-.mise.*.local.toml
-mise.*.local.toml
 .env
 .env.*
 
-
 .terraform/
+modules/*/.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
 .terraform.tfstate.lock.info
+tfplan
 *.tfplan
-terraform.tfvars
-*.local.tfvars
+*.tfvars
 crash.log
 crash.*.log
-override.tf
-override.tf.json
 *_override.tf
 *_override.tf.json
-# dev-only:start
-modules/*/.terraform.lock.hcl
-teams/*/*/.terraform.lock.hcl
-
-.venv/
-__pycache__/
-*.py[cod]
-.ruff_cache/
-.mypy_cache/
-.pytest_cache/
-# dev-only:end
 
 .idea/
 .vscode/

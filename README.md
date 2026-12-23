@@ -19,7 +19,7 @@ reference to something that does not exist fails in the plan.
 ## Plan and apply
 
 ```sh
-cp .mise.local.toml.example .mise.local.toml   # git-ignored: fill in the token of an administrator, and the secret
+cp .mise.local.toml.example environments/test/.mise.local.toml   # git-ignored: the token of an administrator, and the secret
 cd environments/test
 tofu init
 tofu plan -out=tfplan
@@ -29,7 +29,7 @@ tofu apply tfplan
 **Read every plan for one thing:** a project that is to be *created* must be new. If SonarQube has it already, stop: it needs a `moved` or
 an `import` block.
 
-The webhook secret ends up in the state and in a saved plan: keep both private.
+The webhook secret ends up in the state and in the saved plan: keep both private. Git ignores both.
 
 ## Add a project
 
@@ -49,7 +49,7 @@ its portfolio. Write down only what differs:
 ## Add a team
 
 1. Make sure that SonarQube has the groups `<team>-developers` and `<team>-ci`.
-2. Copy a folder in `teams/` and write its projects.
+2. Copy `teams/payments`, write the projects of the team, and delete the links.
 3. Copy a `module` block in `environments/<env>/main.tf`, in each environment that manages the team. Keep its `depends_on`. Run `tofu init`.
 
 ## Give a team something of its own
@@ -74,9 +74,13 @@ moved {
 }
 ```
 
-The rest needs no block: gate and profiles are assigned again, and the access and links of the old team end. Only another group in
-`access` that the project keeps needs the same block, for `sonarqube_permissions.this["<project key>/<group>"]`. An environment that
-manages only the new team needs an `import` block instead. Delete the blocks once every environment has applied them.
+The rest needs no block: the gate and the profiles of the new team are assigned, and the access and links of the old team end. Only another
+group in `access` that the project keeps needs the same block, for `sonarqube_permissions.this["<project key>/<group>"]`. Delete the blocks once
+every environment has applied them.
+
+- **An environment that manages only the old team** forgets the project and takes its access away: let it manage the new team first.
+- **One that manages only the new team** needs an `import` block instead.
+- **A language for which the new team has no profile** keeps the profile of the old team, and no code says so. Take it away in SonarQube.
 
 **Forgotten?** The plan shows the project under `will be created`. The apply takes the access of the old team away, and then fails with
 "already exists", also when it runs again. Import the project (the first two blocks of [`imports/team.tf.example`](imports/team.tf.example)) and apply.
@@ -103,9 +107,10 @@ removed {
 
 1. The platform first, once per instance: copy [`imports/platform.tf.example`](imports/platform.tf.example) to `environments/<env>/import_platform.tf` and fill it in.
 2. Then one team after the other: copy [`imports/team.tf.example`](imports/team.tf.example) to `environments/<env>/import_<team>.tf`.
-3. Plan. What is to be created may only be access, rules and settings: SonarQube takes those for what it has already. A project, gate, profile,
-   link or webhook under `will be created` is missing in the import: the apply would fail, or make a second one.
-4. Apply, and plan again. The first apply only adds permissions to a group; the second plan shows what it takes away.
+3. Plan. A project, gate, profile, permission template, portfolio, link or webhook under `will be created` is missing in the import: the apply would
+   fail, or make a second one. Everything else may be created: SonarQube takes it for what it has already.
+   Read `will be updated` too: a project loses the tags that are not in the code.
+4. Apply, and plan again. The first apply only adds to the permissions of a group; the second plan shows what it takes away.
 5. Delete the copies. `tofu test` cannot run while they are there: OpenTofu crashes when it imports with a mock provider.
 
 ## What is not protected
@@ -113,11 +118,12 @@ removed {
 - A move without `moved`, and a profile that leaves without `removed`: only a look at the plan finds them.
 - One project key in two teams: the plan passes, the apply fails. Twice in one team: only TFLint finds it.
 - A misspelled attribute of a project is a warning in the plan (`Object attribute is ignored`), and the project gets what its team has.
+- A rule that leaves `activate` is switched off in that profile, also when the parent has it. To have the parent's severity again, write that severity.
 - The name of a project or profile, the parent of a profile and the visibility of a portfolio are set at creation only. A plan warns, but after an
   import it cannot see the parent.
 - What is not in the code, also the access of a group that is not, stays as it is on the instance and appears in no plan.
 - A team's code can do whatever the token can. A test refuses the word `sonarqube_permission` in `teams/`; the real protection is that the platform team
-  reviews every change (`CODEOWNERS`).
+  reviews every change. This example has no `CODEOWNERS` and no CI for that.
 
 ## Checks
 

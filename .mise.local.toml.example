@@ -1,3 +1,5 @@
+# Copy to environments/<env>/.mise.local.toml: each instance has a token of its own.
 [env]
 TF_VAR_sonarqube_token = "replace-me"
-TF_VAR_mobile_ci_webhook_secret = "replace-me"
+# Only where the team mobile is managed. Without it, OpenTofu asks.
+# TF_VAR_mobile_ci_webhook_secret = ""

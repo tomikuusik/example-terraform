@@ -35,7 +35,7 @@ resource "sonarqube_project" "this" {
   visibility = "private"
   tags       = ["team-${var.name}"]
 
-  # The import ID in environments/<env>/imports.tf carries the same flag.
+  # The import ID in imports/team.tf.example carries the same flag.
   retrieve_badge_token = false
 
   lifecycle {

@@ -7,3 +7,12 @@ plugin "terraform" {
 rule "terraform_standard_module_structure" {
   enabled = false
 }
+
+# The name of a module call for a team is that of its folder, which may have a "-".
+rule "terraform_naming_convention" {
+  enabled = true
+
+  module {
+    format = "none"
+  }
+}
