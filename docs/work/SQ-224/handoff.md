@@ -44,8 +44,43 @@ B n=10 nothing to change: No changes. Your infrastructure matches the configurat
 
 A is today's layout, B the HCL one.
 
-Today's time grows faster than the number of projects. The likely cause, not proven: `module "project"` with `for_each` over all projects, where the HCL layout has `for_each` on resources in one module
-per team. To test: today's data with resources in place of a module per project. If that is it, the time says nothing about JSON or HCL.
+**The cause is proven, and it is neither JSON nor HCL:** the number of projects behind one module call in the code. For each reference, OpenTofu goes through every instance that shares its address without
+the keys (seen in stack samples of running plans). CPU time of the first plan; OpenTofu 1.13.12 is as slow as 1.13.9:
+
+| | 340 projects | 1,020 projects |
+|---|---|---|
+| Today: one `module "project"` for all | 25 s | 119 s |
+| Today, with one such call per team | 17 s | 41 s |
+| HCL: one call per team | 7 s | 23 s |
+| HCL, with one module per project inside each team | 7 s | 26 s |
+| HCL, with one call and `for_each` over the teams | 10 s | 58 s |
+| Today's data, one module, `for_each` on the resources | 37 s | not measured |
+
+So both reviewers were wrong about a module per project. The price of the speed is the team in the address: a move then needs `moved`.
+
+**The claims of the reviewers, tried on two SonarQube of our own (26.11) on 2026-12-23:**
+
+| Claim | Result |
+|---|---|
+| Today: links and webhooks exist twice after an import | True, also written in the README |
+| Today: a project folder in the adopt file is ignored, and the apply fails | True; the guide has an `import` block for it |
+| Today: the import plan does not show which gate a project had | True. In the HCL layout it does: `"Strict" -> "Standard"` |
+| Today: `access` in one project replaces that of the team | True, but the plan shows it: 2 to destroy |
+| Today: a misspelled gate in a project folder passes the plan | True |
+| Today: `prod` gets `Identity Java` | True |
+| Both: `admin` as a resource in a team folder passes the plan | True |
+| HCL: a misspelled attribute | A warning. `acess` took the access of the auditors away |
+| HCL: the same key twice in a team | Silent; TFLint names it |
+| HCL: the key of another team | The plan passes, the apply fails, nothing is lost |
+| HCL: a move without `moved` | The plan passes. The apply takes the access of the old team away, then fails, and so does the next one. An `import` block repaired it |
+| Today: the same move | One file moved, 4 added, 1 changed, 2 destroyed, then `No changes` |
+| HCL: a team without projects | The plan fails for everybody: a manual portfolio needs a project |
+| HCL: a webhook or a team goes, its `import` block stays | The plan fails for everybody |
+| HCL: a renamed shared gate | One line, the gate is changed in place. Today: 3 files, the gate is destroyed and created unless `moved` is written |
+| HCL: a new project breaks the test of the environment, which lists all of them | True |
+
+**Four more reviews** (quality, maintainability, elegance, documentation), each a process without the context of this session, with swapped labels: all prefer the HCL layout, with 66, 67, 93 and 88%. All
+would take from today's: addresses without the team, imports for any team, the checks for duplicate keys and unknown attributes.
 
 **What the builder found awkward in the HCL layout** (its own tests, against an imitation of the API)
 - `import` blocks are allowed in the root module only and need a fixed module path: 3 to 4 per team and environment, about 200 at 60 teams. They can go after the apply.
@@ -78,6 +113,6 @@ per team. To test: today's data with resources in place of a module per project.
 
 ## Waiting for the owner
 
-- SQ-221: refuse group names with fewer than 3 characters? Recommended: yes.
-- Does the custom provider of the older code have the same resource types as this one, or its own? It decides between moving the state and starting with an empty one.
+- Answered on 2026-12-23: the platform team approves every change, also in a team's folder. How many teams want resources of their own is not known. The custom provider has resource types of its own, so the
+  old state is forgotten and everything is imported into an empty one.
 - OpenTofu 1.13.13 and provider 0.16.31: offered, not approved. SQ-98 (`main`) and SQ-126 (state encryption): deferred.
