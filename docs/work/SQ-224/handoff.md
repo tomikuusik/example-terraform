@@ -1,12 +1,12 @@
 # SQ-224: a layout with HCL modules throughout, compared with today's
 
-State of 2026-12-23, 15:05. The owner asked for a deep analysis with pros and cons, an example in a worktree "just to test it out", and subagents that are not biased by us.
+State of 2026-12-23, 15:25. The owner asked for a deep analysis with pros and cons, an example in a worktree "just to test it out", and subagents that are not biased by us.
 
 ## Where things are
 
-- **Example:** branch `hcl-example` (pushed), worktree `../iac-hcl`, 6 commits, `3f96c58` to `0f98f8e`, tree clean. Its `REQUIREMENTS.md` is the neutral
+- **Example:** branch `hcl-example` (pushed), worktree `../iac-hcl`, 9 commits, `3f96c58` to `530a2a1`, tree clean. Its `REQUIREMENTS.md` is the neutral
   specification that both layouts meet: a platform, four teams, 8 projects, `prod` with two of the teams.
-- **Today's layout with the same content:** `verA/` in the scratch folder of the session. If it is gone: fill `platform/` and `teams/` from `REQUIREMENTS.md`; `mobile:app` is a project folder.
+- **Today's layout with the same content:** `verA/` in the scratch folder of the session, kept until the owner has decided. If it is gone: fill `platform/` and `teams/` from `REQUIREMENTS.md`; `mobile:app` is a project folder.
 - **A SonarQube of our own** for live tests is stopped and gone. Again, in about a minute: `docker run -d --rm --name sq-hcl-example -p 127.0.0.1::9000 -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
   sonarqube:26.11.0.134175-community`, the port with `docker port`. Community has no portfolios. The testbed is stopped, as found.
 - **Two reviewers,** both done: [review-team.md](review-team.md) and [review-platform.md](review-platform.md). Both prefer the HCL layout, with checks added to it. Neither was told which one is ours, but the team reviewer had project
@@ -15,7 +15,7 @@ State of 2026-12-23, 15:05. The owner asked for a deep analysis with pros and co
 ## How the example works
 
 `modules/team` takes the projects of a team as one map (one line per project) and makes the projects, their gate, profiles, access and the portfolio. The platform is plain resources, and its
-outputs go to each team as `var.platform`. A gate or profile is passed as an object, so it is a real link: `gate = var.platform.quality_gates.strict`, `gate = module.gate`. Whatever else a team
+outputs go to each team as `var.platform`. A gate or profile is passed as an object, so it is a real link: `gate = var.platform.quality_gates.strict`, `gate = sonarqube_qualitygate.shop`. Whatever else a team
 has is a resource next to that call. `environments/<env>/main.tf` calls the teams that it manages.
 
 ## Results so far
@@ -110,12 +110,26 @@ the cases tried. `tofu validate -json` counts `Object attribute is ignored`, the
 **A mix works:** `projects = jsondecode(file("${path.module}/projects.json"))`, or `merge()` of that with entries in HCL, gives the same plan. JSON text is also valid HCL as it is. So the bootstrap could go on writing
 JSON. The price: a misspelled attribute in JSON gives not even a warning.
 
+**Two last blind reviews** of `hcl-example` (quality with maintainability, elegance with the references): fit as the pattern for 60 teams and 2,000 projects once small faults are gone. All that was confirmed is
+fixed in `f7da330` and `530a2a1`. The import templates were then tried as they are in the repository.
+
+**Size with the same content,** code lines without tests: HCL 513 in 35 files, today 1,776 in 106 files. Today's includes features that the example lacks: GitHub integrations and bindings, public projects,
+`permissions`, new code definition per project, webhooks and links as data, `like` and exceptions of gates, applications, parameters, editors and deactivated rules of profiles, `managed`.
+
+**Not tried:** portfolios (Enterprise only), a plan with changes at 2,000 real projects, SonarQube Server (`2026.x`) in place of the Community Build 26.11, and GitHub integrations.
+
+## Recommendation
+
+The HCL layout, with projects from JSON allowed, and `policy.jq` in CI. Reasons: the platform team approves every change, so inert data protects against little; everything has to be imported into an empty state
+anyway, so a new layout costs no move of a state now; the plan grows in step with the projects; a team's own gate, profile, webhook and links are in its own folder. The price: the features above have to be
+written again, a move needs `moved`, and the checks for duplicate keys and misspelled attributes move from the plan to CI.
+
+If today's layout stays: one module call per team, `access` merged per group, `import` blocks for links, webhooks and gate assignments, a default access for a new team, gates and profiles in the folder of the team.
+
 ## Next steps
 
-1. Fix what the last two blind reviews of `hcl-example` find.
-2. Give the owner the comparison in the chat, with a recommendation, and ask on the item which layout to use.
-3. Delete the scratch folders and stop the test instances. Ask the owner before the worktree or its branch goes.
-4. After the decision: close SQ-224 with this folder, and file the work that follows from it.
+1. The owner answers the question on SQ-224.
+2. Then: file the work that follows, move the decision to `docs/DECISIONS.md`, close SQ-224 with this folder. Ask before the worktree `../iac-hcl` or its branch goes.
 
 ## Traps
 
