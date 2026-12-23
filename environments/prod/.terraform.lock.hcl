@@ -1,0 +1,35 @@
+# This file is maintained automatically by "tofu init".
+# Manual edits may be lost in future updates.
+
+provider "registry.opentofu.org/jdamata/sonarqube" {
+  version     = "0.16.30"
+  constraints = ">= 0.16.30, 0.16.30"
+  hashes = [
+    "h1:2IyXzJEB6AM5mhd+eBQVMscBis/yW2FGERnUB6GJFTs=",
+    "h1:4Bx5IELgZ620FJcIGt01kJC+aZS827sfx0WLL0Xqd78=",
+    "h1:7apGL8vQD0xaaKyFphPRkWL//WywRkalQMqWhIGg1Fc=",
+    "h1:IWXv6d+LII6vtAL29c4/mDruv/6i55H638NM7zRlqVY=",
+    "h1:Nqx4pra/cxj63WL34RCXlctfTPXkW3FehqnI9YicGyg=",
+    "h1:T8ytC/576EJLQJeL0U7B8BHTL53PxdS0+ZLsf9cwrf0=",
+    "h1:XasxnQbDfme6q+DIku9DkXHRiJMM+CFvWUxNhc/GEso=",
+    "h1:cAA2SDaqDawHb215QKUirX5Y+HU056sjpYCwyyOSN2M=",
+    "h1:fFgg4DwrsoLtQVAWFxSjrT2FuBRVqAYfa9BQ1TxzMi8=",
+    "h1:rssaBtfVXhdPHhPVeJzZtJGKVa5jPZbWfS4daAO05O8=",
+    "h1:svvAWLTKfRHfrlmAHvgNTDhHI+xnEcOtLGUIipa15D8=",
+    "h1:uZ4SV/nktghTah+amp21PGj1JHI0pw0zzJ3M0ZAEmAk=",
+    "h1:v2MtttEReK01pddtp24Dq/PTNJEoW1uzAeSeC6WnNCA=",
+    "zh:0f453bea42e1d8032cb4422deb40f736c7b4d51c527c1741fd0a91e8243d102d",
+    "zh:111b6dca074303badb5d5dbef9f04ae3776505e4901f0b66081974df0b1966e7",
+    "zh:55f64b6df361e6efb28a8ef3332051b0205adde554e98ea3d4a0c801fb006cc2",
+    "zh:6ee6d6812467faccd53d098405617afced590343a365e6facc7e0881838a8065",
+    "zh:a9b4aa5aa257b6fd0923f4bdc2ea7d02af46cdbc01b7aacf5bfba9a7cd10e009",
+    "zh:abe25ec98cc969f74d5d9f245b80e7402ff60650e46b58b963b3866b5926b67a",
+    "zh:ad5fe4d5cfd46f7f2ff336bb041b37abb2841f76290449a7fa7190d8241f9533",
+    "zh:ad6a9d2b1f0d6c65cf884e767313d85a7d451f68cb2a4bf80d4a2c6f2535cf83",
+    "zh:af83bdcaa890b36b7dfab5cfccc7472e0edea46a20fd2a2b0bd2c584037e3166",
+    "zh:b3a9aff982e67247e543d48aba6fb51e45aaaccca2b35b2acbdb0ead39349f44",
+    "zh:bf5eba00ee729d9dbff741e2706e1f12b10b69db297928942bcdb6b11109a604",
+    "zh:d34c10d07d01d408606da0ce1d2739461a7e5257ceb87972f59ecae8f521fb10",
+    "zh:dfb6289accf554f67bf1e10b4b68927f9fec75e3284e4c943f1a545ad01fc241",
+  ]
+}
