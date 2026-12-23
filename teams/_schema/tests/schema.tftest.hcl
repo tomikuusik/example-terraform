@@ -77,3 +77,23 @@ run "rejects_a_summary_comment_without_a_binding" {
 
   expect_failures = [var.projects]
 }
+
+run "rejects_a_short_group_in_access" {
+  command = plan
+
+  variables {
+    projects = { web = { name = "Web", access = { viewers = ["qa"] } } }
+  }
+
+  expect_failures = [var.projects]
+}
+
+run "rejects_a_short_group_in_permissions" {
+  command = plan
+
+  variables {
+    projects = { web = { name = "Web", permissions = { qa = ["user"] } } }
+  }
+
+  expect_failures = [var.projects]
+}

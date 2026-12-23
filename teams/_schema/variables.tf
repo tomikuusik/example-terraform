@@ -57,6 +57,10 @@ variable "projects" {
     error_message = "access has the tiers ci, developers, security and viewers: ${join(", ", [for key, project in var.projects : key if length(setsubtract(keys(project.access), ["ci", "developers", "security", "viewers"])) > 0])}."
   }
   validation {
+    condition     = alltrue([for project in values(var.projects) : alltrue([for group in concat(keys(project.permissions), flatten(values(project.access))) : length(group) >= 3])])
+    error_message = "access and permissions name groups with 3 or more characters, because the provider cannot look up a shorter name and every later plan would fail: ${join(", ", [for key, project in var.projects : key if !alltrue([for group in concat(keys(project.permissions), flatten(values(project.access))) : length(group) >= 3])])}."
+  }
+  validation {
     condition     = alltrue([for project in values(var.projects) : length(setsubtract(flatten(values(project.permissions)), ["codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"])) == 0])
     error_message = "permissions gives a group codeviewer, issueadmin, scan, securityhotspotadmin or user; admin comes from a permission template only: ${join(", ", [for key, project in var.projects : key if length(setsubtract(flatten(values(project.permissions)), ["codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"])) > 0])}."
   }

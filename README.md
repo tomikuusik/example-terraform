@@ -516,7 +516,7 @@ that file afterwards: it holds secrets. Write an address in single quotes: witho
 | `Failed to call quality profile usergroup association api: <nil>` | An editor of a profile was taken away in the UI, or the profile has more than 25 editor groups or 25 editor users. | Taken away: `tofu state rm` the address that the error names, then plan. More than 25: use one group. |
 | `Failed to call api/views/show` for a portfolio | It was deleted in the UI, or the adopt file lists one that the instance lacks. | Take it off `portfolios` in the adopt file, `tofu state rm 'module.portfolio["X"].sonarqube_portfolio.this'`, plan again. |
 | An error of `resourceSonarqubeQualityProfileDeactivateRuleRead` | An upgrade of SonarQube removed a rule that `deactivate` names. | Take the rule out of `quality_profiles.json`, `tofu state rm` the address that the error names, plan again. |
-| `'q' length (2) is shorter than the minimum authorized (3)` | `access` or `permissions` of a project names a group with fewer than 3 characters. | Take it out of the file, `tofu state rm` the address that the error names, plan again. |
+| `'q' length (2) is shorter than the minimum authorized (3)` | `access` or `permissions` in a project folder names a group with fewer than 3 characters; in a project file the plan refuses it. | Take it out of the code, `tofu state rm` the address that the error names, plan again. |
 | `Cannot import non-existent remote object`, or `The provider returned a resource missing an identifier during ImportResourceState` | A key or ID of the adopt file is in the data but not on the instance. | The key was changed in the data: change it in SonarQube too (*Project Settings > Update Key*). The ID changed, as after a clone: write the new one ([Adopt files](#adopt-files)). The object is gone: remove it from the adopt file. |
 | `Could not create Project with key: "X". A similar key already exists: "Y"`, `Name has already been taken`, `… already exists` | The object exists on the instance and is missing from the adopt file. | Add it to its list in the adopt file of that environment ([Adopt files](#adopt-files)). When `Y` is `X` in another case, write `Y` in the project file. |
 | `is tainted, so it must be replaced`, in the plan | An apply stopped after it had created the object. | `tofu untaint` the address before you apply. Else the apply forgets the object and fails to create it again: then add its key to the adopt file. |
@@ -813,8 +813,8 @@ new code definition of a project need no entry.
   still have the old value. Send it again with
   `scripts/plan <env> '-replace=module.platform.sonarqube_secured_setting.this["<key>"]'`, then `scripts/apply <env>`. After such a failure of a
   `webhook_secret`, set it in SonarQube: `-replace` would delete the bindings. A secret that somebody changes in SonarQube is not seen either.
-- **Short and long names.** `access` and `permissions` of a project cannot name a group with fewer than 3 characters: the apply fails, and so does every
-  plan after it. A project whose key has more than 100 characters cannot have `profiles`.
+- **Short and long names.** `access` and `permissions` of a project cannot name a group with fewer than 3 characters: the plan refuses it. Nothing
+  refuses it in a project folder: there the apply fails, and so does every plan after it. A project whose key has more than 100 characters cannot have `profiles`.
 - **Import blocks and the offline tests.** OpenTofu 1.13 cannot run an `import` with a mock provider, so `tofu test` does <!-- dev-only -->
   not cover `imports.tf`. A plan against a real instance does. <!-- dev-only -->
 - **State size and plan time.** A project is one resource, plus one each for its gate, binding and new code definition, and one for each

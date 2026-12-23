@@ -19,6 +19,7 @@ Only what is in force is here. The 57 sections about older layouts were deleted 
 | The access of a project is replaced when its visibility changes (`replace_triggered_by`). | Found by a review, tried on the testbed: SonarQube refused to take `user` away on a project that had become public, and gave it to the CI group on one that had become private. |
 | The user of OpenTofu needs *Administer* on every project too. | Tried with a second administrator: *Administer System* and *Browse* alone got 403 for tags and webhooks. |
 | On a public project the module leaves out `user` and `codeviewer`. | Else a team default with tiers would come back in every plan. |
+| Owner (SQ-221): `teams/_schema` refuses a group name with fewer than 3 characters. Rejected: only naming the limit in the guide. | One such name in one file stopped every later plan of the environment, and the message of SonarQube does not name the cause. |
 
 ## 2026-12-23: one write-up of the design, and every doc against the code (SQ-220, owner asked for both)
 
