@@ -8,7 +8,7 @@ Open work only. IDs (`SQ-n`) are never reused. Legend and rules: the `backlog-fo
 |---|---|---|---|---|
 | [SQ-126](#sq-126-state-encryption) | State encryption | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-98](#sq-98-integrate-the-branches-into-main-keep-the-testbed-on-experiment-retire-the-old-branches-history-kept) | Integrate the branches into main, keep the testbed on experiment, retire the old branches (history kept) | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| [SQ-224](#sq-224-try-a-layout-in-which-the-platform-and-the-teams-are-hcl-modules) | Try a layout in which the platform and the teams are HCL modules | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
+| [SQ-224](#sq-224-try-a-layout-in-which-the-platform-and-the-teams-are-hcl-modules) | Try a layout in which the platform and the teams are HCL modules | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 
 Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`.
 
@@ -38,7 +38,7 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 
 ### SQ-224 Try a layout in which the platform and the teams are HCL modules
 
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
+| Status | <div align="right"><img src="badges/decision.svg" alt="decision"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
 |---|---|
 | **What** | Every project is a value in `teams/<team>/data/` today, and only a project folder can link resources. The owner asked on 2026-12-23 for an analysis of a layout with HCL modules throughout, and for an example of it. |
 | **Why** | Linked resources give the teams more freedom. Whether that is worth its price is not known until both are built from the same requirements and compared. |
@@ -51,7 +51,15 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 #### Approach
 One agent builds the example from neutral requirements, without the docs of today's layout. Separate agents compare the two without knowing which is which.
 
+#### Decision: Which layout shall this repository have?
+- [ ] `hcl` The HCL layout of `hcl-example`: teams as modules, projects in HCL or JSON, a check of the plan in CI. Today's extra features are written again, one after the other. **Then:** open
+- [ ] `today` Today's layout, with its gaps closed: one module call per team, `access` merged per group, imports for links and webhooks, team gates in the team's folder. **Then:** open
+- [ ] `none` Neither for now: everything stays as it is. **Then:** closed
+- **Recommended:** `hcl` (agent, 2026-12-23): the platform team approves every change, everything is imported into an empty state anyway, and the plan grows in step with the projects. Details: `docs/work/SQ-224/handoff.md`.
+- **Answer:** —
+
 #### Log
 - 2026-12-23 agent: Example built and live-tested on `hcl-example`; first review in; state and next steps in `docs/work/SQ-224/handoff.md`
 - 2026-12-23 agent: Second review in: both reviewers prefer the HCL layout with checks added. Next: verify their main claims, then the comparison for the owner
 - 2026-12-23 agent: Claims of the reviewers tried live; cause of the slow plan proven (projects behind one module call, not JSON or HCL); four blind reviews in; two designers at work
+- 2026-12-23 agent: asked Q1
