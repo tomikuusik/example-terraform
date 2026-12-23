@@ -1,6 +1,6 @@
 # SQ-224: a layout with HCL modules throughout, compared with today's
 
-State of 2026-12-23, 13:20. The owner asked for a deep analysis with pros and cons, an example in a worktree "just to test it out", and subagents that are not biased by us.
+State of 2026-12-23, 15:05. The owner asked for a deep analysis with pros and cons, an example in a worktree "just to test it out", and subagents that are not biased by us.
 
 ## Where things are
 
@@ -95,14 +95,27 @@ would take from today's: addresses without the team, imports for any team, the c
 - Both exist at scale: Google Cloud Foundation Fabric (YAML factories), the UK Ministry of Justice (module calls per namespace).
 - Nobody published plan times for modules with `for_each` over 2,000 keys. The table above is our own.
 
+## The better solution
+
+**Two designers,** each a process without the context of this session: one saw both layouts, the reviews and the measured facts, the other only the requirements and the facts. Both arrived at the same
+structure: one HCL folder per team with one shared `modules/team`, one module call per team, portfolios by tag, import blocks that are deleted after the import. Both passed their own five
+experiments on an empty SonarQube at the first try.
+
+**`hcl-example` has the best of both since `6681731`** and passed the same experiments: first apply, second plan without changes, import into an empty state (31 imported, nothing doubled), a move with
+`moved`, a team that leaves, a changed rule of a parent profile. First plan: 340 projects 7 s of CPU time, 1,020 projects 21 s; the design it follows 48 s at 2,040 (today 429 s).
+
+**What the plan still lets through there,** and how to find it: [`policy.jq`](policy.jq) reads `tofu show -json tfplan` and names a move without `moved`, a key in two teams, and `admin`, without a false alarm in
+the cases tried. `tofu validate -json` counts `Object attribute is ignored`, the misspelled attribute. Neither is part of the example: the owner decides about more checks.
+
+**A mix works:** `projects = jsondecode(file("${path.module}/projects.json"))`, or `merge()` of that with entries in HCL, gives the same plan. JSON text is also valid HCL as it is. So the bootstrap could go on writing
+JSON. The price: a misspelled attribute in JSON gives not even a warning.
+
 ## Next steps
 
-1. Check the weightiest claims of the reviewers on a real instance: links, webhooks and project folders are not imported today; a duplicate key and a move without `moved` in the HCL layout.
-2. Confirm the cause of the slow plan (above): both we and a reviewer suspect one module instance per project. If today's layout gets as fast with `for_each` on resources, speed does not decide.
-3. Give the owner the comparison in the chat: pros, cons, conditions for each, a recommendation. The best answer may take parts of both, such as `modules/team` and links by reference with today's
-   checks. State plainly where the HCL layout is better than what we have.
-4. Delete the scratch folders `verA`, `scaleA`, `scaleB`, `ev1`, `ev2`. Ask the owner before the worktree or its branch goes.
-5. Close SQ-224 and delete this folder in the same commit.
+1. Fix what the last two blind reviews of `hcl-example` find.
+2. Give the owner the comparison in the chat, with a recommendation, and ask on the item which layout to use.
+3. Delete the scratch folders and stop the test instances. Ask the owner before the worktree or its branch goes.
+4. After the decision: close SQ-224 with this folder, and file the work that follows from it.
 
 ## Traps
 

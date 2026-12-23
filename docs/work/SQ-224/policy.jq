@@ -1,8 +1,9 @@
-[.planned_values | .. | objects | select(.type? and .values? and .mode? == "managed")
- | {address, type, team: (.address | split(".")[1]), project: (.values.project // .values.project_key // .values.projectkey), permissions: (.values.permissions // [])}
- | select(.project)] as $all
-| ($all | map(select(.type == "sonarqube_project")) | group_by(.project)) as $owners
-| ($owners | map({key: .[0].project, value: .[0].team}) | from_entries) as $owner
-| ($owners[] | select(length > 1) | "two teams have \(.[0].project): \(map(.team) | join(", "))"),
-  ($all[] | select($owner[.project] != .team) | "\(.address) writes to \(.project), not a project of \(.team)"),
-  ($all[] | select(.permissions | index("admin")) | "\(.address) gives admin on \(.project)")
+# Reads `tofu show -json tfplan`: one line for each mistake that a plan lets through. No line: fine.
+(.resource_changes // []) as $all
+| ($all | map(select(.type == "sonarqube_project"))) as $projects
+| ($projects | map(select(.change.actions == ["create"]) | .change.after.project)) as $new
+| ($projects | map(select(.change.actions == ["forget"]) | .change.before.project)) as $gone
+| ($projects | map(select(.change.after != null) | .change.after.project) | group_by(.) | map(select(length > 1)[0])) as $twice
+| ($gone[] | select(IN($new[])) | "\(.) moves to another team without a moved block"),
+  ($twice[] | "\(.) belongs to two teams"),
+  ($all[] | select(.change.after.permissions? // [] | index("admin")) | select(.change.after.project_key? // "" != "") | "\(.address) gives admin on \(.change.after.project_key)")
