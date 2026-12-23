@@ -54,3 +54,4 @@ One agent builds the example from neutral requirements, without the docs of toda
 #### Log
 - 2026-12-23 agent: Example built and live-tested on `hcl-example`; first review in; state and next steps in `docs/work/SQ-224/handoff.md`
 - 2026-12-23 agent: Second review in: both reviewers prefer the HCL layout with checks added. Next: verify their main claims, then the comparison for the owner
+- 2026-12-23 agent: Claims of the reviewers tried live; cause of the slow plan proven (projects behind one module call, not JSON or HCL); four blind reviews in; two designers at work
