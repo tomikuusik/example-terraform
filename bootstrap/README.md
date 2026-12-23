@@ -153,6 +153,19 @@ code would destroy the old resources. `moves` reads the plan and prints the bloc
 - `moved`, when this code builds the same object at another address;
 - `removed` with `destroy = false`, when it does not: OpenTofu forgets the object, and it stays in SonarQube.
 
+**When the older code used another provider,** choose first:
+
+- **A fork, with the same resource types and attributes:** go on below, and after the `state push` of step 1 name this provider in the state. Without it, the
+  plan destroys every object, and `moves` can only forget them:
+
+  ```bash
+  mise exec -- tofu -chdir=environments/test state replace-provider <old address> registry.opentofu.org/jdamata/sonarqube
+  ```
+
+- **Other resource types:** do not copy the state. Start with an empty one and follow the [tutorial](#tutorial-bootstrap-the-test-instance): the bootstrap reads the
+  instance, not the state, and the plan imports what exists. Webhooks and links that you add to the data would be created a second time: delete them in
+  SonarQube first. Then empty the old state with `tofu state rm`, which leaves SonarQube as it is. Never run `tofu destroy` there.
+
 1. Stop the pipeline of the older code. Copy its state into the new, still empty backend, and keep the file as the backup.
    It holds secrets: store it outside the repository.
 
