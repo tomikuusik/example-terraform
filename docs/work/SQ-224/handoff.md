@@ -7,7 +7,8 @@ State of 2026-12-23, 13:20. The owner asked for a deep analysis with pros and co
 - **Example:** branch `hcl-example` (local, not pushed), worktree `../iac-hcl`, 6 commits, `3f96c58` to `0f98f8e`, tree clean. Its `REQUIREMENTS.md` is the neutral
   specification that both layouts meet: a platform, four teams, 8 projects, `prod` with two of the teams.
 - **Today's layout with the same content:** `verA/` in the scratch folder of the session. If it is gone: fill `platform/` and `teams/` from `REQUIREMENTS.md`; `mobile:app` is a project folder.
-- **A SonarQube of our own** for live tests: container `sq-hcl-example` (Community 26.11, `docker run --rm`, free port in `sqport`). Stop it at the end. The testbed is stopped, as found.
+- **A SonarQube of our own** for live tests is stopped and gone. Again, in about a minute: `docker run -d --rm --name sq-hcl-example -p 127.0.0.1::9000 -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
+  sonarqube:26.11.0.134175-community`, the port with `docker port`. Community has no portfolios. The testbed is stopped, as found.
 - **Two reviewers.** The one of a team is done: [review-team.md](review-team.md). The one of the platform team was still running; its report comes as a message, and in it P = today, Q = HCL. Do not tell it
   which is ours.
 
@@ -65,7 +66,7 @@ per team. To test: today's data with resources in place of a module per project.
 2. Test the likely cause of the slow plan (above). It decides whether today's layout can be made as fast.
 3. Give the owner the comparison in the chat: pros, cons, conditions for each, a recommendation. The best answer may take parts of both, such as `modules/team` and links by reference with today's
    checks. State plainly where the HCL layout is better than what we have.
-4. Stop `sq-hcl-example`, delete the scratch folders `verA`, `liveA`, `liveB`, `scaleA`, `scaleB`, `ev1`, `ev2` and the file `sqtoken`. Ask the owner before the worktree or its branch goes.
+4. Delete the scratch folders `verA`, `scaleA`, `scaleB`, `ev1`, `ev2`. Ask the owner before the worktree or its branch goes.
 5. Close SQ-224 and delete this folder in the same commit.
 
 ## Traps
