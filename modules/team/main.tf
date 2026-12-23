@@ -17,12 +17,20 @@ locals {
   ]...)
 
   # The groups of the team come last, so that no project can weaken them.
+  #
+  # On a public project everyone has codeviewer and user: SonarQube does not list them for a group, and refuses to take them away. When the
+  # project becomes private, it gives both to every group. So the access has another key on a public project: OpenTofu ends the old access,
+  # changes the project, and gives the new access. (replace_triggered_by cannot name the project of a group: it takes each.key only.)
   access = merge([
     for key, project in var.projects : {
       for group, tier in merge(
         project.access,
         { "${var.name}-ci" = "ci", "${var.name}-developers" = "developers" },
-      ) : "${key}/${group}" => { project = key, group = group, tier = tier }
+        ) : "${key}/${group}${project.public ? "/public" : ""}" => {
+        project     = key
+        group       = group
+        permissions = setsubtract(local.tiers[tier], project.public ? ["codeviewer", "user"] : [])
+      }
     }
   ]...)
 }
@@ -32,8 +40,8 @@ resource "sonarqube_project" "this" {
 
   project    = each.key
   name       = each.value.name
-  visibility = "private"
-  tags       = ["team-${var.name}"]
+  visibility = each.value.public ? "public" : "private"
+  tags       = sort(distinct(concat(["team-${var.name}"], each.value.tags))) # sorted, because the provider compares a list
 
   # The import ID in imports/team.tf.example carries the same flag.
   retrieve_badge_token = false
@@ -70,11 +78,11 @@ resource "sonarqube_qualityprofile_project_association" "this" {
 }
 
 resource "sonarqube_permissions" "this" {
-  for_each = local.access
+  for_each = { for key, grant in local.access : key => grant if length(grant.permissions) > 0 }
 
   project_key = sonarqube_project.this[each.value.project].project
   group_name  = each.value.group
-  permissions = local.tiers[each.value.tier]
+  permissions = each.value.permissions
 }
 
 # By tag, so that a team may have no project: the provider refuses a manual portfolio without one.

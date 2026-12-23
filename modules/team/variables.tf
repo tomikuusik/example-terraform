@@ -28,12 +28,22 @@ variable "projects" {
     gate     = optional(object({ name = string }))
     profiles = optional(list(object({ language = string, name = string })), [])
     access   = optional(map(string), {})
+    public   = optional(bool, false)
+    tags     = optional(list(string), [])
   }))
-  description = "Project key => name, and what differs from the team: gate, profiles (per language), access (another group => tier: ci, developers, security, viewers)."
+  description = "Project key => name, and what differs from the team: gate, profiles (per language), access (another group => tier: ci, developers, security, viewers), public, tags (on top of that of the team)."
   nullable    = false
 
   validation {
     condition     = alltrue(flatten([for project in var.projects : [for tier in values(project.access) : contains(keys(local.tiers), tier)]]))
     error_message = "Team ${var.name}: a tier is ${join(", ", keys(local.tiers))}. None of them has admin: a project is changed in the code only."
+  }
+  validation {
+    condition     = alltrue(flatten([for project in var.projects : [for group in keys(project.access) : length(group) >= 3]]))
+    error_message = "Team ${var.name}: a group in access has 3 or more characters. The provider cannot look up a shorter name, and every later plan would fail."
+  }
+  validation {
+    condition     = alltrue(flatten([for project in var.projects : [for tag in project.tags : can(regex("^[a-z0-9+#.-]+$", tag))]]))
+    error_message = "Team ${var.name}: a tag takes a-z, 0-9, +, #, . and -."
   }
 }

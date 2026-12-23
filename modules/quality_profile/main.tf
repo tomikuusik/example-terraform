@@ -24,6 +24,18 @@ resource "sonarqube_qualityprofile_activate_rule" "this" {
   key      = sonarqube_qualityprofile.this.key
   rule     = each.key
   severity = each.value
+  params   = try(join(";", [for name, value in var.params[each.key] : "${name}=${value}"]), null)
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.ancestors]
+  }
+}
+
+resource "sonarqube_qualityprofile_deactivate_rule" "this" {
+  for_each = var.deactivate
+
+  key  = sonarqube_qualityprofile.this.key
+  rule = each.key
 
   lifecycle {
     replace_triggered_by = [terraform_data.ancestors]

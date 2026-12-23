@@ -73,6 +73,47 @@ run "a_project_cannot_weaken_the_groups_of_its_team" {
   }
 }
 
+run "a_public_project_lists_no_permission_that_everyone_has" {
+  command = plan
+
+  variables {
+    projects = { "alpha:open" = { name = "Open", public = true, tags = ["web", "api"], access = { auditors = "viewers", leads = "security" } } }
+  }
+
+  assert {
+    condition     = sonarqube_project.this["alpha:open"].visibility == "public" && sonarqube_project.this["alpha:open"].tags == tolist(["api", "team-alpha", "web"])
+    error_message = "The project is public, and its tags come on top of that of the team, sorted."
+  }
+  assert {
+    condition = jsonencode({ for key, grant in sonarqube_permissions.this : key => grant.permissions }) == jsonencode({
+      "alpha:open/alpha-ci/public"         = ["scan"]
+      "alpha:open/alpha-developers/public" = ["issueadmin"]
+      "alpha:open/leads/public"            = ["securityhotspotadmin"]
+    })
+    error_message = "Without codeviewer and user, without a group that has nothing else, and with a key that changes with the visibility."
+  }
+}
+
+run "rejects_a_group_that_the_provider_cannot_look_up" {
+  command = plan
+
+  variables {
+    projects = { "alpha:plain" = { name = "Plain", access = { qa = "viewers" } } }
+  }
+
+  expect_failures = [var.projects]
+}
+
+run "rejects_an_upper_case_tag" {
+  command = plan
+
+  variables {
+    projects = { "alpha:plain" = { name = "Plain", tags = ["Web"] } }
+  }
+
+  expect_failures = [var.projects]
+}
+
 run "rejects_admin" {
   command = plan
 

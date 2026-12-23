@@ -46,7 +46,11 @@ its portfolio. Write down only what differs:
   profiles = [var.platform.quality_profiles.company_java] # replaces the profile of the same language
   access   = { auditors = "viewers" }                     # another group = its tier: ci, developers, security, viewers
 }
+"payments:docs" = { name = "Docs", public = true, tags = ["docs"] } # the tags come on top of that of the team
 ```
+
+- **Permissions that no tier has:** add a tier, one line in `tiers` of [`modules/team/main.tf`](modules/team/main.tf), never with `admin`.
+- **Another gate until a date:** `gate = timecmp(plantimestamp(), "2027-04-01T00:00:00Z") < 0 ? var.platform.quality_gates.standard : null`. `null` is the gate of the team; a project with its own gate names that instead. The first apply after the date changes it back, not the date itself.
 
 ## Add a team
 
@@ -61,9 +65,25 @@ Write it next to the projects, as a resource of the provider, and take the proje
 | | Example |
 |---|---|
 | Gate | [`teams/shop`](teams/shop/main.tf). Keep its `destroy = false` |
-| Profile | [`teams/identity`](teams/identity/main.tf), with `modules/quality_profile` |
+| Profile | [`teams/identity`](teams/identity/main.tf), with `modules/quality_profile`. `params` sets parameters of its rules, `deactivate` switches rules of the parent off |
+| Editors of a profile | `sonarqube_qualityprofile_usergroup_association` with `profile_name = module.java.name`, `language = module.java.language`, and `group_name` or `login_name`. No plan shows what an editor changes in the rules |
+| New code definition | `sonarqube_new_code_periods` with `project`, `type = "NUMBER_OF_DAYS"` and `value = "14"`. Give it `destroy = false`, so that a project that leaves the code keeps it |
+| GitHub binding | `sonarqube_github_binding` with `project`, `repository = "acme/api"`, `monorepo = false`, `summary_comment_enabled = true`, and as `alm_setting` the key of the integration: an output of `platform/`, also in the type of `platform` in the team's `variables.tf`. Give it `destroy = false` |
+| Application | `sonarqube_application` with `key`, `name`, `visibility = "private"` and `projects = [for project in module.team.projects : project.project]`. Give it `destroy = false`. With projects of several teams: in `environments/<env>/main.tf`, from an output of each team |
+| Another portfolio | Copy `sonarqube_portfolio` from [`modules/team`](modules/team/main.tf) with its `lifecycle`. For several teams: in `platform/`, with `tags = ["team-payments", "team-shop"]` |
 | Link for each project | [`teams/payments`](teams/payments/main.tf) |
 | Webhook with a secret | [`teams/mobile`](teams/mobile/main.tf). The secret is a `sensitive` variable of the team and of each environment, and an argument of the module call |
+
+## Add something that everyone shares
+
+Write it in `platform/`, as a resource of the provider. A secret goes the way of `ci_webhook_secret` of `mobile`, with `platform/` in place of the
+team, and needs a value in `tests/environment.tftest.hcl` of each environment.
+
+| | |
+|---|---|
+| GitHub integration | `sonarqube_alm_github` with `key`, `url`, `app_id`, `client_id`, and the secrets `client_secret`, `private_key` and `webhook_secret` |
+| Secured setting | `sonarqube_secured_setting`: its `key` ends in `.secured`, its `value` is a secret. A `sonarqube_setting` that switches on what needs it, such as `sonar.auth.github.enabled`, gets a `depends_on` |
+| Gate like another | `dynamic "condition"` with `for_each = merge({ for c in sonarqube_qualitygate.standard.condition : c.metric => c }, { new_coverage = { op = "LT", threshold = "70" } })`, and in `content` `metric = condition.key`, `op = condition.value.op`, `threshold = condition.value.threshold`. A team that does this adds `condition = set(object({ metric = string, op = string, threshold = string }))` to the type of `quality_gates` in its `variables.tf` |
 
 ## Move a project to another team
 
@@ -77,7 +97,7 @@ moved {
 ```
 
 The rest needs no block: the gate and the profiles of the new team are assigned, and the access and links of the old team end. Only another
-group in `access` that the project keeps needs the same block, for `sonarqube_permissions.this["<project key>/<group>"]`. Delete the blocks once
+group in `access` that the project keeps needs the same block, for `sonarqube_permissions.this["<project key>/<group>"]` (`"<project key>/<group>/public"` for a public project). Delete the blocks once
 every environment has applied them.
 
 - **An environment that manages only the old team** forgets the project and takes its access away: let it manage the new team first.
@@ -105,11 +125,13 @@ removed {
 }
 ```
 
+A profile with `deactivate` needs the same block for `sonarqube_qualityprofile_deactivate_rule.this`.
+
 ## Import what exists
 
 1. The platform first, once per instance: copy [`imports/platform.tf.example`](imports/platform.tf.example) to `environments/<env>/import_platform.tf` and fill it in.
 2. Then one team after the other: copy [`imports/team.tf.example`](imports/team.tf.example) to `environments/<env>/import_<team>.tf`.
-3. Plan. A project, gate, profile, permission template, portfolio, link or webhook under `will be created` is missing in the import: the apply would
+3. Plan. A project, gate, profile, permission template, portfolio, application, link or webhook under `will be created` is missing in the import: the apply would
    fail, or make a second one. Everything else may be created: SonarQube takes it for what it has already.
    Read `will be updated` too: a project loses the tags that are not in the code.
 4. Apply, and plan again. The first apply only adds to the permissions of a group; the second plan shows what it takes away.
@@ -121,12 +143,15 @@ removed {
 - One project key in two teams: the plan passes, the apply fails. Twice in one team: only TFLint finds it.
 - A misspelled attribute of a project is a warning in the plan (`Object attribute is ignored`), and the project gets what its team has.
 - A rule that leaves `activate` is switched off in that profile, also when the parent has it. To have the parent's severity again, write that severity.
+- A rule that leaves `deactivate` is switched **on**, also when it was off before. To leave it off, keep it there.
 - The provider does not read the rules of a profile: one that somebody switches off in SonarQube appears in no plan.
 - The name of a project or profile, the parent of a profile and the visibility of a portfolio are set at creation only. A plan warns, but after an
   import it cannot see the parent.
 - What is not in the code, also the access of a group that is not, stays as it is on the instance and appears in no plan.
 - A team's code can do whatever the token can. A test refuses the word `sonarqube_permission` in `teams/`; the real protection is that the platform team
   reviews every change. This example has no `CODEOWNERS` and no CI for that.
+
+**Tried on SonarQube Community Build 26.11:** all of this but portfolios, applications, the GitHub binding and secured settings; the first three need a paid edition.
 
 ## Checks
 
