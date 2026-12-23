@@ -18,6 +18,8 @@ reference to something that does not exist fails in the plan.
 
 ## Plan and apply
 
+The versions and the variables come from [mise](https://mise.jdx.dev).
+
 ```sh
 cp .mise.local.toml.example environments/test/.mise.local.toml   # git-ignored: the token of an administrator, and the secret
 cd environments/test
@@ -119,6 +121,7 @@ removed {
 - One project key in two teams: the plan passes, the apply fails. Twice in one team: only TFLint finds it.
 - A misspelled attribute of a project is a warning in the plan (`Object attribute is ignored`), and the project gets what its team has.
 - A rule that leaves `activate` is switched off in that profile, also when the parent has it. To have the parent's severity again, write that severity.
+- The provider does not read the rules of a profile: one that somebody switches off in SonarQube appears in no plan.
 - The name of a project or profile, the parent of a profile and the visibility of a portfolio are set at creation only. A plan warns, but after an
   import it cannot see the parent.
 - What is not in the code, also the access of a group that is not, stays as it is on the instance and appears in no plan.

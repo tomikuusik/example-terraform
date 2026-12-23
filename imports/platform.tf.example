@@ -1,7 +1,6 @@
 # Import of the platform. Copy to environments/<env>/import_platform.tf, fill in the two server IDs, plan, apply, delete the copy.
 #
-# Not here, because the provider cannot import them: the rules of a profile, and the groups of the template. The plan says
-# "create", which sets them.
+# Not here, because the provider cannot import them: the rules of a profile. The plan says "create", which sets them.
 
 import {
   to = module.platform.sonarqube_qualitygate.standard
@@ -36,4 +35,9 @@ import {
 import {
   to = module.platform.sonarqube_new_code_periods.default
   id = "newCodePeriod"
+}
+
+import {
+  to = module.platform.sonarqube_permissions.administrators
+  id = "sonar-administrators:tn_Default"
 }

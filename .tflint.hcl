@@ -16,3 +16,8 @@ rule "terraform_naming_convention" {
     format = "none"
   }
 }
+
+# Every team folder names the provider, also one without a resource of its own yet: its first one would fail without it.
+rule "terraform_unused_required_providers" {
+  enabled = false
+}
