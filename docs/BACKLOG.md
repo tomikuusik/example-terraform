@@ -9,6 +9,7 @@ Open work only. IDs (`SQ-n`) are never reused. Legend and rules: the `backlog-fo
 | [SQ-126](#sq-126-state-encryption) | State encryption | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-98](#sq-98-integrate-the-branches-into-main-keep-the-testbed-on-experiment-retire-the-old-branches-history-kept) | Integrate the branches into main, keep the testbed on experiment, retire the old branches (history kept) | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | [SQ-221](#sq-221-a-group-name-of-two-characters-in-one-project-file-stops-every-plan) | A group name of two characters in one project file stops every plan | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| [SQ-224](#sq-224-try-a-layout-in-which-the-platform-and-the-teams-are-hcl-modules) | Try a layout in which the platform and the teams are HCL modules | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 
 Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`.
 
@@ -55,3 +56,17 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 
 #### Log
 - 2026-12-23 agent: edited what
+
+### SQ-224 Try a layout in which the platform and the teams are HCL modules
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
+|---|---|
+| **What** | Every project is a value in `teams/<team>/data/` today, and only a project folder can link resources. The owner asked on 2026-12-23 for an analysis of a layout with HCL modules throughout, and for an example of it. |
+| **Why** | Linked resources give the teams more freedom. Whether that is worth its price is not known until both are built from the same requirements and compared. |
+| **Notes** | An experiment on the local branch `hcl-example`, worktree `../iac-hcl`. Nothing of it reaches `brief-layout` without the owner's word. |
+| **Done when** | The example passes `tofu validate` and `tofu test`, was applied to the testbed and removed again, and the owner has the comparison in the chat. |
+| **Created** | 2026-12-23 |
+| **Type** | proposal |
+
+#### Approach
+One agent builds the example from neutral requirements, without the docs of today's layout. Separate agents compare the two without knowing which is which.
