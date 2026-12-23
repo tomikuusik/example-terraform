@@ -1,0 +1,39 @@
+# Import of the platform. Copy to environments/<env>/import_platform.tf, fill in the two server IDs, plan, apply, delete the copy.
+#
+# Not here, because the provider cannot import them: the rules of a profile, and the groups of the template. The plan says
+# "create", which sets them.
+
+import {
+  to = module.platform.sonarqube_qualitygate.standard
+  id = "Standard"
+}
+
+import {
+  to = module.platform.sonarqube_qualitygate.strict
+  id = "Strict"
+}
+
+import {
+  to = module.platform.module.company_java.sonarqube_qualityprofile.this
+  id = "<key, from api/qualityprofiles/search?language=java>"
+}
+
+import {
+  to = module.platform.sonarqube_permission_template.default
+  id = "<id, from api/permissions/search_templates>"
+}
+
+import {
+  to = module.platform.sonarqube_permission_template_default.projects
+  id = "TRK"
+}
+
+import {
+  to = module.platform.sonarqube_setting.days_before_deleting_closed_issues
+  id = "sonar.dbcleaner.daysBeforeDeletingClosedIssues"
+}
+
+import {
+  to = module.platform.sonarqube_new_code_periods.default
+  id = "newCodePeriod"
+}

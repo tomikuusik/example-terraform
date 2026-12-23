@@ -1,0 +1,57 @@
+# Import of a team, with payments as the example. Copy to environments/<env>/import_<team>.tf, replace "payments" and the data,
+# plan, apply, delete the copy.
+#
+# The provider cannot import the access of a group. The plan says "create", which adds to what the group has; the next plan
+# shows what it has too much.
+
+locals {
+  payments_projects = toset([
+    "payments:api",
+    "payments:ledger",
+    "payments:reports",
+  ])
+}
+
+import {
+  for_each = local.payments_projects
+  to       = module.payments.module.team.sonarqube_project.this[each.key]
+  id       = "${each.key}?retrieve_badge_token=false"
+}
+
+# The provider reads the gate that the project has now, whatever stands before the "/".
+import {
+  for_each = local.payments_projects
+  to       = module.payments.module.team.sonarqube_qualitygate_project_association.this[each.key]
+  id       = "any/${each.key}"
+}
+
+# Project key => the Java profile that is assigned now, from api/qualityprofiles/search?project=<key>. Leave out a project that
+# only follows the default profile of the instance.
+import {
+  for_each = {
+    "payments:api"     = "Company Java"
+    "payments:ledger"  = "Company Java"
+    "payments:reports" = "Company Java"
+  }
+  to = module.payments.module.team.sonarqube_qualityprofile_project_association.this["${each.key}/java"]
+  id = "${each.value}/${each.key}/java"
+}
+
+import {
+  to = module.payments.module.team.sonarqube_portfolio.this
+  id = "team-payments"
+}
+
+# The team's own resources: one block each. The ID of a gate is its name, of a profile its key on the server, and of a webhook
+# <key from api/webhooks/list?project=...>/<project key>.
+
+# Project key => link ID, from api/project_links/search?projectKey=<key>.
+import {
+  for_each = {
+    "payments:api"     = "<link ID>"
+    "payments:ledger"  = "<link ID>"
+    "payments:reports" = "<link ID>"
+  }
+  to = module.payments.sonarqube_project_links.repository[each.key]
+  id = "${each.value}/${each.key}"
+}

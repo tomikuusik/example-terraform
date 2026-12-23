@@ -1,6 +1,6 @@
 variable "gate" {
   type        = object({ name = string })
-  description = "The quality gate of its projects: one of the platform, or an instance of modules/quality_gate."
+  description = "The quality gate of its projects: a sonarqube_qualitygate of the platform or of the team."
   nullable    = false
 }
 
@@ -29,7 +29,7 @@ variable "projects" {
     profiles = optional(list(object({ language = string, name = string })), [])
     access   = optional(map(string), {})
   }))
-  description = "Project key => name, and what differs from the team: gate, profiles (per language), access (group => tier: ci, developers, security, viewers)."
+  description = "Project key => name, and what differs from the team: gate, profiles (per language), access (another group => tier: ci, developers, security, viewers)."
   nullable    = false
 
   validation {

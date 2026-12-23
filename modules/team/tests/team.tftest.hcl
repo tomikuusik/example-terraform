@@ -21,29 +21,55 @@ run "a_project_has_what_the_team_has_unless_it_says_otherwise" {
 
   assert {
     condition     = alltrue([for project in sonarqube_project.this : project.visibility == "private" && project.tags == tolist(["team-alpha"])])
-    error_message = "private, with the tag of the team"
+    error_message = "Every project is private and has the tag of its team."
   }
   assert {
-    condition     = output.gates == { "alpha:own" = "Strict", "alpha:plain" = "Standard" }
-    error_message = "gates: ${jsonencode(output.gates)}"
+    condition     = { for key, gate in sonarqube_qualitygate_project_association.this : key => gate.gatename } == { "alpha:own" = "Strict", "alpha:plain" = "Standard" }
+    error_message = "The gate of a project comes before that of its team."
   }
   assert {
-    condition     = output.profiles == { "alpha:own/java" = "Alpha Java", "alpha:own/py" = "Company Python", "alpha:plain/java" = "Company Java", "alpha:plain/py" = "Company Python" }
-    error_message = "profiles, per language: ${jsonencode(output.profiles)}"
+    condition     = { for key, profile in sonarqube_qualityprofile_project_association.this : key => profile.quality_profile } == { "alpha:own/java" = "Alpha Java", "alpha:own/py" = "Company Python", "alpha:plain/java" = "Company Java", "alpha:plain/py" = "Company Python" }
+    error_message = "A project that names a profile for one language keeps those of its team for the others."
   }
   assert {
-    condition = jsonencode(output.access) == jsonencode({
+    condition = jsonencode({ for key, grant in sonarqube_permissions.this : key => grant.permissions }) == jsonencode({
       "alpha:own/alpha-ci"           = ["scan"]
       "alpha:own/alpha-developers"   = ["codeviewer", "issueadmin", "user"]
       "alpha:own/auditors"           = ["user"]
       "alpha:plain/alpha-ci"         = ["scan"]
       "alpha:plain/alpha-developers" = ["codeviewer", "issueadmin", "user"]
     })
-    error_message = "access: ${jsonencode(output.access)}"
+    error_message = "Another group comes on top of the groups of the team."
   }
   assert {
-    condition     = output.portfolio.key == "team-alpha" && toset(output.portfolio.selected_projects[*].project_key) == toset(["alpha:own", "alpha:plain"])
-    error_message = "the portfolio has every project"
+    condition     = alltrue([for project in sonarqube_project.this : contains(project.tags, one(sonarqube_portfolio.this.tags))])
+    error_message = "The portfolio selects by a tag that every project of the team has."
+  }
+}
+
+run "a_team_may_have_no_project" {
+  command = plan
+
+  variables {
+    projects = {}
+  }
+
+  assert {
+    condition     = sonarqube_portfolio.this.selection_mode == "TAGS"
+    error_message = "The provider refuses a manual portfolio without a project, and with it every plan of the environment."
+  }
+}
+
+run "a_project_cannot_weaken_the_groups_of_its_team" {
+  command = plan
+
+  variables {
+    projects = { "alpha:plain" = { name = "Plain", access = { alpha-developers = "viewers" } } }
+  }
+
+  assert {
+    condition     = contains(sonarqube_permissions.this["alpha:plain/alpha-developers"].permissions, "issueadmin")
+    error_message = "The developers of the team lost their tier."
   }
 }
 
@@ -51,7 +77,7 @@ run "rejects_admin" {
   command = plan
 
   variables {
-    projects = { "alpha:plain" = { name = "Plain", access = { alpha-developers = "admin" } } }
+    projects = { "alpha:plain" = { name = "Plain", access = { leads = "admin" } } }
   }
 
   expect_failures = [var.projects]

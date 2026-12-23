@@ -16,11 +16,12 @@ locals {
     }
   ]...)
 
+  # The groups of the team come last, so that no project can weaken them.
   access = merge([
     for key, project in var.projects : {
       for group, tier in merge(
-        { "${var.name}-ci" = "ci", "${var.name}-developers" = "developers" },
         project.access,
+        { "${var.name}-ci" = "ci", "${var.name}-developers" = "developers" },
       ) : "${key}/${group}" => { project = key, group = group, tier = tier }
     }
   ]...)
@@ -76,20 +77,14 @@ resource "sonarqube_permissions" "this" {
   permissions = local.tiers[each.value.tier]
 }
 
+# By tag, so that a team may have no project: the provider refuses a manual portfolio without one.
 resource "sonarqube_portfolio" "this" {
   key            = "team-${var.name}"
   name           = "team-${var.name}"
   description    = "The projects of the team ${var.name}."
   visibility     = "private"
-  selection_mode = "MANUAL"
-
-  dynamic "selected_projects" {
-    for_each = sonarqube_project.this
-
-    content {
-      project_key = selected_projects.value.project
-    }
-  }
+  selection_mode = "TAGS"
+  tags           = ["team-${var.name}"]
 
   lifecycle {
     destroy = false
