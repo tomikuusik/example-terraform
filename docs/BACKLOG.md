@@ -9,6 +9,7 @@ Open work only. IDs (`SQ-n`) are never reused. Legend and rules: the `backlog-fo
 | [SQ-126](#sq-126-state-encryption) | State encryption | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-98](#sq-98-integrate-the-branches-into-main-keep-the-testbed-on-experiment-retire-the-old-branches-history-kept) | Integrate the branches into main, keep the testbed on experiment, retire the old branches (history kept) | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | [SQ-221](#sq-221-a-group-name-of-two-characters-in-one-project-file-stops-every-plan) | A group name of two characters in one project file stops every plan | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| [SQ-223](#sq-223-the-guide-for-an-older-state-does-not-cover-another-provider) | The guide for an older state does not cover another provider | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`.
 
@@ -55,3 +56,14 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 
 #### Log
 - 2026-12-23 agent: edited what
+
+### SQ-223 The guide for an older state does not cover another provider
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-xs.svg" alt="XS"></div> |
+|---|---|
+| **What** | `bootstrap/README.md`, *Take over the state of older code*, assumes that the older code used the provider of this repository. With a fork or a provider of one's own, `moves` prints only `removed` blocks, and the plan before it destroys every object. |
+| **Why** | The owner asked on 2026-12-23 how to move from a custom provider. Tried on the testbed with this provider under another address: without `state replace-provider`, the plan was `8 to destroy`, projects included. |
+| **Notes** | — |
+| **Done when** | The section says when to use `tofu state replace-provider` and when to start with an empty state; `scripts/test` passes. |
+| **Created** | 2026-12-23 |
+| **Type** | docs |
