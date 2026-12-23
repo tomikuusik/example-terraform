@@ -60,6 +60,7 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 |---|---|
 | **What** | A team can name groups in `permissions` only, right by right, and a group that leaves the file keeps its access. `modules/project` accepts `admin`, which `teams/_schema` refuses. |
 | **Why** | The owner wants access standardized in tiers that every change follows, and nobody but OpenTofu's account changing a project in the UI (owner, 2026-12-23). |
+| **Links** | `working: acda16cb, 2026-12-23T09:28Z` |
 | **Notes** | Owner, 2026-12-23: tiers viewers, developers, security, ci; `permissions` adds to them; a group that leaves the data loses its access, which replaces the decision of SQ-214 for permissions. Tried on the testbed: no tier can change a gate, tags, a setting, permissions or webhooks; a changed tier reaches every project; a permission template reaches none that exists. |
 | **Done when** | `access` works in a project file, `defaults.json` and a call of `modules/project`; `scripts/check` and `scripts/test` pass; `README.md` has a guide. |
 | **Created** | 2026-12-23 |
