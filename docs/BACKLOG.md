@@ -8,7 +8,7 @@ Open work only. IDs (`SQ-n`) are never reused. Legend and rules: the `backlog-fo
 |---|---|---|---|---|
 | [SQ-126](#sq-126-state-encryption) | State encryption | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-98](#sq-98-integrate-the-branches-into-main-keep-the-testbed-on-experiment-retire-the-old-branches-history-kept) | Integrate the branches into main, keep the testbed on experiment, retire the old branches (history kept) | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| [SQ-221](#sq-221-a-group-name-of-two-characters-in-one-project-file-stops-every-plan) | A group name of two characters in one project file stops every plan | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| [SQ-221](#sq-221-a-group-name-of-two-characters-in-one-project-file-stops-every-plan) | A group name of two characters in one project file stops every plan | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 | [SQ-224](#sq-224-try-a-layout-in-which-the-platform-and-the-teams-are-hcl-modules) | Try a layout in which the platform and the teams are HCL modules | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 
 Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`.
@@ -39,7 +39,7 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 
 ### SQ-221 A group name of two characters in one project file stops every plan
 
-| Status | <div align="right"><img src="badges/decision.svg" alt="decision"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-xs.svg" alt="XS"></div> |
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-xs.svg" alt="XS"></div> |
 |---|---|
 | **What** | `access` or `permissions` of a project may name a group with one or two characters. The apply grants it and then fails with `'q' length (2) is shorter than the minimum authorized (3)`, because the provider searches SonarQube for the name. Every later plan of the environment fails too, also when the group is taken out of the file. |
 | **Why** | Run on the testbed on 2026-12-23. One file of one team stops the whole environment until somebody runs `tofu state rm`. |
@@ -49,13 +49,14 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 | **Type** | bug |
 
 #### Decision: Should `teams/_schema` refuse a group name with fewer than 3 characters?
-- [ ] `refuse` One more `validation`, one line and one test case. **Then:** open
+- [x] `refuse` One more `validation`, one line and one test case. **Then:** open
 - [ ] `document` The guide names it, as today. **Then:** closed
 - **Recommended:** `refuse` (agent, 2026-12-23): it is the only mistake found so far with which one team stops all others, and the message of SonarQube does not name the cause.
-- **Answer:** —
+- **Answer:** `refuse` (owner, 2026-12-23, session): Answered in the chat on 2026-12-23
 
 #### Log
 - 2026-12-23 agent: edited what
+- 2026-12-23 owner (session): answered Q1 `refuse`
 
 ### SQ-224 Try a layout in which the platform and the teams are HCL modules
 
