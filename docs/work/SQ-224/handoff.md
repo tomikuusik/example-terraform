@@ -9,8 +9,7 @@ State of 2026-12-23, 13:20. The owner asked for a deep analysis with pros and co
 - **Today's layout with the same content:** `verA/` in the scratch folder of the session. If it is gone: fill `platform/` and `teams/` from `REQUIREMENTS.md`; `mobile:app` is a project folder.
 - **A SonarQube of our own** for live tests is stopped and gone. Again, in about a minute: `docker run -d --rm --name sq-hcl-example -p 127.0.0.1::9000 -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
   sonarqube:26.11.0.134175-community`, the port with `docker port`. Community has no portfolios. The testbed is stopped, as found.
-- **Two reviewers.** The one of a team is done: [review-team.md](review-team.md). The one of the platform team was still running; its report comes as a message, and in it P = today, Q = HCL. Do not tell it
-  which is ours.
+- **Two reviewers,** both done: [review-team.md](review-team.md) and [review-platform.md](review-platform.md). Both prefer the HCL layout, with checks added to it, and neither knew which one is ours.
 
 ## How the example works
 
@@ -62,8 +61,8 @@ per team. To test: today's data with resources in place of a module per project.
 
 ## Next steps
 
-1. Wait for the platform reviewer. Check the weightiest claims of both before passing them on.
-2. Test the likely cause of the slow plan (above). It decides whether today's layout can be made as fast.
+1. Check the weightiest claims of the reviewers on a real instance: links, webhooks and project folders are not imported today; a duplicate key and a move without `moved` in the HCL layout.
+2. Confirm the cause of the slow plan (above): both we and a reviewer suspect one module instance per project. If today's layout gets as fast with `for_each` on resources, speed does not decide.
 3. Give the owner the comparison in the chat: pros, cons, conditions for each, a recommendation. The best answer may take parts of both, such as `modules/team` and links by reference with today's
    checks. State plainly where the HCL layout is better than what we have.
 4. Delete the scratch folders `verA`, `scaleA`, `scaleB`, `ev1`, `ev2`. Ask the owner before the worktree or its branch goes.
