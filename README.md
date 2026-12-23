@@ -820,5 +820,6 @@ new code definition of a project need no entry.
 - **State size and plan time.** A project is one resource, plus one each for its gate, binding and new code definition, and one for each
   profile, webhook, link and group: 4.4 on average on an instance with 2,245 projects. With everything in one state (10,759
   resources there), the first plan took 3 min 51 s, and every later plan reads every project too. Most of that time is OpenTofu's own
-  work, not API calls, so it grows with the number of resources: a straight-line estimate is 16 minutes for 10,000 such projects. When
-  that is too long, [split the root module](DESIGN.md#split-the-root-module).
+  work, not API calls, and it grows faster than the number of projects, because all of them are behind one `module "project"` call: with made-up data, 340
+  projects took 24 s of CPU time, 1,020 took 117 s and 2,040 took 429 s. Extrapolated, 10,000 projects would take over an hour. When that is too long,
+  [split the root module](DESIGN.md#split-the-root-module).
