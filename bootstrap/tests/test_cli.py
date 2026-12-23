@@ -241,7 +241,7 @@ def test_a_new_run_keeps_what_was_written_by_hand(repo: Path, monkeypatch: pytes
     use(monkeypatch, instance())
     file = repo / "teams/alpha/data/generated/acme_ledger.json"
     assert cli.main(["projects", "acme:ledger", "--env", "test", "--team", "alpha"]) == 0
-    by_hand = {"webhooks": {"CI": "https://ci.example.com"}, "links": {"Docs": "https://docs.example.com"}, "permissions": {"g": ["user"]}, "new_code_days": 30}
+    by_hand = {"access": {"ci": ["g"]}, "webhooks": {"CI": "https://ci.example.com"}, "links": {"Docs": "https://docs.example.com"}, "permissions": {"g": ["user"]}, "new_code_days": 30}
     file.write_text(json.dumps(json.loads(file.read_text()) | by_hand | {"name": "Old name"}))
     assert cli.main(["projects", "acme:ledger", "--env", "test"]) == 0
     assert json.loads(file.read_text()) == {"key": "acme:ledger", "name": "Ledger"} | by_hand

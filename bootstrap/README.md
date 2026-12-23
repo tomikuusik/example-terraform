@@ -141,9 +141,9 @@ A project's file goes into `teams/payments/data/generated/`, and its key into `e
 team folder is created and registered.
 
 A project that a team folder holds already is rewritten where it is; `--team` is then not needed. The file keeps its `webhooks`,
-`links`, `permissions` and `new_code_days`, which the bootstrap does not read. Every other attribute is written from the instance, so a
+`links`, `access`, `permissions` and `new_code_days`, which the bootstrap does not read. Every other attribute is written from the instance, so a
 change that was never applied is lost. When the team has [defaults](../README.md#set-defaults-for-a-team), the file says `null` for
-each that the project does not have, but not for these four: a default webhook of the team reaches the project with the next apply.
+each that the project does not have, but not for these five: a default webhook of the team reaches the project with the next apply.
 
 ### Take over the state of older code
 

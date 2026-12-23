@@ -50,7 +50,7 @@ What happens to `teams/payments/data/generated/billing.json`:
    mistake stops the plan of every environment.
 5. `environments/<env>/main.tf` calls `modules/project` once per project, with one argument per attribute. `imports.tf` imports the project when the
    adopt file lists it.
-6. `modules/project` holds the resources: the project, its associations, binding, webhooks, links, permissions and new code definition.
+6. `modules/project` holds the resources: the project, its associations, binding, webhooks, links, access and new code definition.
 
 A resource address is a module call, a resource name and a key: `module.project["acme:billing"].sonarqube_project.this`.
 
@@ -66,6 +66,7 @@ A resource address is a module call, a resource name and a key: `module.project[
   or a project folder.
 - **Exception:** a project folder holds resources and calls modules, so that all of a team is in one place. The line between values and code
   is at `data/`, not at `teams/`.
+- **Exception:** what a tier of `access` may do is a table in `modules/project/access.tf`, so that the data and a project folder share it.
 
 ### One root module and one state per environment
 
@@ -111,7 +112,18 @@ A resource address is a module call, a resource name and a key: `module.project[
 
 - **Why:** a key must not hold what changes. A project that moves to another team changes a tag; a changed key breaks every scanner configuration. Portfolios
   select [by tag](https://docs.sonarsource.com/sonarqube-server/project-administration/managing-portfolios#adding-a-project-to-a-portfolio).
-- **Price:** two teams could claim one key, so `teams/` checks for it, and there is no permission template per team, because a template matches by key.
+- **Price:** two teams could claim one key, so `teams/` checks for it, and there is no permission template per team, because a template matches by key. `access` in the files of the team does that job.
+
+### Access is in the project, not in a template
+
+- **Why:** SonarQube copies a [permission template](https://docs.sonarsource.com/sonarqube-server/instance-administration/user-management/user-permissions#permission-templates) to a
+  project once, when it is created. A later change reaches no project that exists, and the provider has no resource that applies a template again. A
+  permission on the project follows every change, and the plan shows it.
+- **Why tiers:** a team names groups, and the platform team says once what a developer or a CI account may do. `permissions` is for the exception.
+- **Why no tier changes the project:** what somebody sets in the UI, the next apply undoes or no plan shows.
+- **Why one template is left:** a new private project needs one that lets the user of OpenTofu in. Permissions on the project come too late: they need
+  the project first.
+- **Price:** one resource per group and project ([Limits](README.md#limits), State size and plan time).
 
 ### Values that a team shares or borrows
 
@@ -165,15 +177,17 @@ A project, its associations, an application, a portfolio and a quality profile h
 [`destroy = false`](https://opentofu.org/docs/language/resources/behavior/#lifecycle-customizations).
 
 - **A project,** because its history cannot be built again. Removing one is a plan with `to forget` that somebody reviews.
-- **What a project is given** (gate, profiles, binding, permissions, new code definition): an attribute that is absent is *not managed*, so taking it out changes
-  nothing. A deleted line must not lock a team out.
+- **What a project is given** (gate, profiles, binding, new code definition): an attribute that is absent is *not managed*, so taking it out changes
+  nothing.
 - **A quality profile,** because projects outside the data may use it, and SonarQube deletes the profiles that inherit from it too.
 - **An application or portfolio,** because an environment holds it back while it lists a project of a team that is not managed: moving that project would
   otherwise delete it.
 - **Deleted all the same:** gates, templates, settings and integrations, because the data can build them again; webhooks and links, because an old webhook must not
-  go on sending; profile rules, because a rule that leaves the data must be off.
+  go on sending; the access of a group, because nobody would see that a group that left still has it; profile rules, because a rule that leaves the data must be off.
 - **Not `prevent_destroy`:** next to `destroy = false` it has no effect. Alone it is not enough: when a project folder is removed, its `prevent_destroy` goes too.
   Tried: the project was deleted.
+- **A change of `destroy = false` counts from the next apply:** OpenTofu keeps it in the state. Whoever has applied a version in which permissions were
+  forgotten applies once before a group is taken out, or the group keeps its access.
 - **Price:** taking an attribute away does not undo it in SonarQube ([What leaving the data means](README.md#what-leaving-the-data-means)). And a replacement is not
   refused but becomes forget and create, which is why the next choice exists.
 
@@ -344,7 +358,7 @@ Then run `mise install`, and commit `mise.lock`. <!-- dev-only -->
 
 For when one plan takes too long. The work is on the state: the modules are already apart, and an address does not change when the new root module uses the same module call.
 
-Do steps 2 to 5 in one go, and let nobody apply meanwhile: switch the workflow off, or merge nothing. An apply between them destroys the webhooks and links of every project, or creates
+Do steps 2 to 5 in one go, and let nobody apply meanwhile: switch the workflow off, or merge nothing. An apply between them destroys the webhooks, links and access of every project, or creates
 everything a second time. With more than one environment, split all of them, and do steps 2 to 4 for each before the merge.
 
 1. On a branch, create the new root module `environments/<name>` with a backend and a `.mise.<name>.local.toml` of its own, and move the module calls that it takes over, with their `import`
@@ -393,7 +407,7 @@ What the code and the guides rely on in `jdamata/sonarqube` 0.16.30, read in its
 | GitHub binding | Both flags are strings; `summary_comment_enabled` is `true` by default | `github_binding.go`, schema | `modules/project/main.tf` |
 | Permission template | `name`: new object, and the read searches by it; `default` is not read | `permissions_template.go` | `sonarqube_permission_template_default`; [Rename or remove the default permission template](README.md#change-the-platform-data) |
 | Default template | Destroy makes `Default template` the default | `permission_template_default.go`, `Delete` | [What leaving the data means](README.md#what-leaving-the-data-means) |
-| Permissions | The create adds only, the read returns all; the read searches with the name of the group, which needs 3 characters | `permissions.go`, `Create`, `Read` | `permissions` of the project file |
+| Permissions | The create adds only, the read returns all; the read searches with the name of the group, which needs 3 characters | `permissions.go`, `Create`, `Read` | `access` and `permissions` of the project file |
 | Setting | One of `value`, `values`, `field_values`; API v1 | `setting.go`, schema | Validations in `modules/platform` |
 | Secured setting | Never read back; a failed update is stored as done | `secured_setting.go`, `Read`, `Update` | Limits, A secret whose apply failed |
 | Link | `name` and `url`: new object | `project_links.go`, schema | Limits, Links |

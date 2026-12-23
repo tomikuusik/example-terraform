@@ -6,6 +6,20 @@ other one an agent made without asking. Each names its item (`git log --grep SQ-
 
 Only what is in force is here. The 57 sections about older layouts were deleted by SQ-220: `git show 1f18edb:docs/DECISIONS.md`.
 
+## 2026-12-23: access in tiers, changed only in the code (SQ-222, owner)
+
+| Decision | Why |
+|---|---|
+| Owner: `access` gives groups a tier: `viewers`, `developers`, `security`, `ci`. `permissions` adds to it. | A standard for every team, with room for an exception. |
+| Owner: the access of a group ends when it leaves the data. It replaces the decision of SQ-214. | All changes follow the code. The price: a project file that goes, or an environment that stops managing a team, takes the access away too. |
+| Owner: nobody but OpenTofu changes a project. No tier has `admin`, and `modules/project` refuses it as `teams/_schema` did. | Each tier was tried on the testbed, SonarQube 26.11: gate, tags, setting, permissions and webhooks of the project were all refused. |
+| The tiers are a table in `modules/project/access.tf`, an exception from "`modules/` has no values". Rejected: in `platform/`. | The data and the HCL of a team share one definition, and no call has to pass it. |
+| Rejected: a script that applies the permission templates again. | Tried: it takes every permission of a project away until the next apply, and no plan shows it. It is right once, for the projects that exist. |
+| An environment that applied the older module applies this one once before a group is taken out. | Tried: OpenTofu keeps `destroy = false` in the state, so a group that goes in the same apply is only forgotten. |
+| The access of a project is replaced when its visibility changes (`replace_triggered_by`). | Found by a review, tried on the testbed: SonarQube refused to take `user` away on a project that had become public, and gave it to the CI group on one that had become private. |
+| The user of OpenTofu needs *Administer* on every project too. | Tried with a second administrator: *Administer System* and *Browse* alone got 403 for tags and webhooks. |
+| On a public project the module leaves out `user` and `codeviewer`. | Else a team default with tiers would come back in every plan. |
+
 ## 2026-12-23: one write-up of the design, and every doc against the code (SQ-220, owner asked for both)
 
 Five agents compared the docs with the code, the source of the provider and the references; the claims with the most weight were
@@ -62,12 +76,12 @@ Four additions to the data, in place of code in a project folder: one webhook to
 
 | Decision | Why |
 |---|---|
-| Owner: a webhook or link that leaves a project file is deleted; permissions and the new code definition stay. | A deleted line must not lock a team out, and an old webhook must not go on sending. |
+| Owner: a webhook or link that leaves a project file is deleted; the new code definition stays. Permissions stayed too, until SQ-222. | An old webhook must not go on sending. |
 | Owner: a gate exception ends with the next apply. Rejected: a nightly apply. | It would also undo changes of the UI unseen. |
 | After its day an exception names the own or the default gate. | A gate that is only taken away stays in SonarQube. |
 | `admin` is not a permission of a project file. | A team owns its files: it could give itself the project, delete it or change its gate. |
 | `like` is in a file of its own, one step deep. | So it works when the gates are written in HCL. A gate like a gate with a `like` would lose conditions, so it is refused. |
-| The bootstrap writes `null` for a team default that a project does not have, and keeps `webhooks`, `links`, `permissions` and `new_code_days` of a file, which it does not read. | Without it, the default would change a gate or make a private project public, and a new run would delete the webhooks. |
+| The bootstrap writes `null` for a team default that a project does not have, and keeps `webhooks`, `links`, `access`, `permissions` and `new_code_days` of a file, which it does not read. | Without it, the default would change a gate or make a private project public, and a new run would delete the webhooks. |
 | `teams/main.tf` merges the defaults, not the loader in each team folder. | A copied loader of an older team would ignore the file without a word. |
 
 ## 2026-12-22: what protects a project (SQ-213, SQ-212, owner)

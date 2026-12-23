@@ -9,13 +9,23 @@ run "fills_in_the_defaults" {
   command = plan
 
   assert {
-    condition     = jsonencode(output.projects["acme:billing"]) == jsonencode({ alm = null, gate = null, links = {}, monorepo = false, name = "Billing", new_code_days = null, permissions = {}, profiles = {}, repo = null, summary_comment_enabled = null, tags = [], visibility = "private", webhooks = {} })
+    condition     = jsonencode(output.projects["acme:billing"]) == jsonencode({ access = {}, alm = null, gate = null, links = {}, monorepo = false, name = "Billing", new_code_days = null, permissions = {}, profiles = {}, repo = null, summary_comment_enabled = null, tags = [], visibility = "private", webhooks = {} })
     error_message = "the optional attributes get their defaults: ${jsonencode(output.projects["acme:billing"])}"
   }
   assert {
     condition     = output.projects["web"].repo == "acme/web" && output.projects["web"].monorepo
     error_message = "a full project passes through"
   }
+}
+
+run "rejects_an_unknown_tier" {
+  command = plan
+
+  variables {
+    projects = { web = { name = "Web", access = { developer = ["web"] } } }
+  }
+
+  expect_failures = [var.projects]
 }
 
 run "rejects_admin_and_unknown_permissions" {

@@ -11,6 +11,7 @@ variable "projects" {
 
     summary_comment_enabled = optional(bool)
 
+    access        = optional(map(set(string)), {})
     webhooks      = optional(map(string), {})
     links         = optional(map(string), {})
     permissions   = optional(map(set(string)), {})
@@ -50,6 +51,10 @@ variable "projects" {
   validation {
     condition     = alltrue([for project in values(var.projects) : !strcontains(join("", compact(concat([project.gate], values(project.profiles)))), "/")])
     error_message = "A gate or profile name with \"/\" cannot be assigned, because the provider splits the association ID on it: ${join(", ", [for key, project in var.projects : key if strcontains(join("", compact(concat([project.gate], values(project.profiles)))), "/")])}."
+  }
+  validation {
+    condition     = alltrue([for project in values(var.projects) : length(setsubtract(keys(project.access), ["ci", "developers", "security", "viewers"])) == 0])
+    error_message = "access has the tiers ci, developers, security and viewers: ${join(", ", [for key, project in var.projects : key if length(setsubtract(keys(project.access), ["ci", "developers", "security", "viewers"])) > 0])}."
   }
   validation {
     condition     = alltrue([for project in values(var.projects) : length(setsubtract(flatten(values(project.permissions)), ["codeviewer", "issueadmin", "scan", "securityhotspotadmin", "user"])) == 0])

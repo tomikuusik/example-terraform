@@ -13,7 +13,7 @@ The [bootstrap](../bootstrap/README.md) fills them from an existing instance. <!
 | A project as code, in a project folder | Yes | A folder `teams/<team>/<project>/` next to the team's data ([step 6](#6-a-project-in-a-project-folder)) |
 | That project with a gate or permission template of its own | Yes | `sonarqube_qualitygate` or `sonarqube_permission_template` in the same folder |
 | That project with profiles of its own | Yes | The same folder calls `modules/quality_profiles` too |
-| A project with webhooks, links, permissions or a new code definition | Yes | `webhooks`, `links`, `permissions`, `new_code_days` in JSON or HCL ([Project file](../README.md#project-file)) |
+| A project with access for groups, webhooks, links or a new code definition | Yes | `access`, `permissions`, `webhooks`, `links`, `new_code_days` in JSON or HCL ([Project file](../README.md#project-file)) |
 | The same with a loop or a computed value | Yes | HCL, or resources in a project folder |
 | The same with a secret | Yes | Resources in a project folder |
 | A project with settings | No | With one setting in the code, the provider resets every other setting of the project. Exclusions belong in the scanner configuration next to the code |
@@ -220,12 +220,7 @@ module "project" {
   tags     = ["module", "team-payments"]
   gate     = sonarqube_qualitygate.checkout.name
   profiles = { java = "Team Java" }
-}
-
-resource "sonarqube_permissions" "users" {
-  project_key = module.project.key
-  group_name  = "sonar-users"
-  permissions = ["codeviewer", "issueadmin", "user"] # all that the group has: what is missing here is taken away
+  access   = { developers = ["sonar-users"] }
 }
 
 resource "sonarqube_project_links" "docs" {
@@ -281,9 +276,9 @@ module "payments_checkout" {
 - For a value that differs per environment, give the folder a `variables.tf` and set the variable in the call. A secret, such as the
   `secret` of a webhook, is a `sensitive` variable of the folder and of the root module, and its value is in `TF_VAR_<name>`.
 
-**A project that the team's data holds already** moves without a loss. Delete it from the data. In every environment that manages it, call the
+**A project that the team's data holds already** moves without a loss, when the call has everything that the team defaults gave it, `access` included. Delete it from the data. In every environment that manages it, call the
 folder and add this block to the root module for one apply. An environment without the call forgets the project and deletes its
-webhooks and links.
+webhooks, its links and the access of its groups.
 
 ```hcl
 moved {
@@ -305,9 +300,8 @@ import {
 Remove the block after the apply: `scripts/check tofu-test` cannot run while it is there. <!-- dev-only -->
 
 **To remove the folder,** remove its call and its key in `environments/<env>/teams.tf` of every environment too. The project is forgotten and
-stays in SonarQube. Its own gate, links and webhooks are deleted, and the groups of its `sonarqube_permissions` lose every permission
-listed there, *Browse* included. To leave the permissions as they are, first replace that resource by `permissions` in the call of
-`modules/project`, apply, and plan until it shows `No changes`: these are forgotten. A quality profile of its own stays and keeps the
+stays in SonarQube. Its own gate, links and webhooks are deleted, and the groups of `access` and `permissions` lose every permission on it, *Browse*
+included. A quality profile of its own stays and keeps the
 project, but its rules are switched back ([Retire or rename a quality profile](../README.md#retire-or-rename-a-quality-profile)): give the
 project another profile first.
 

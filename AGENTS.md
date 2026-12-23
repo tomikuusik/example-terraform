@@ -16,7 +16,7 @@ filled once, read-only, from an existing instance. User docs: [README.md](README
 - **Generated testbed data is never committed.** Run the bootstrap against the testbed in a throwaway worktree.
 
 - Layout: `platform/` and `teams/<team>/data/` hold values only, `teams/<team>/<project>/` the code of one project,
-  `modules/` resources and variable types only, `environments/<env>` one root module with one state (owner,
+  `modules/` resources, variable types and the tiers of access only, `environments/<env>` one root module with one state (owner,
   2026-12-22). Values and `modules/` never refer to each other
   ([Data and modules are apart](DESIGN.md#data-and-modules-are-apart)). Only `environments/test` exists.
 - OpenTofu, Python 3.14 via mise + uv (`mise.toml`, `pyproject.toml`). Add no dependency for a few lines.
@@ -30,7 +30,7 @@ filled once, read-only, from an existing instance. User docs: [README.md](README
   keys, `enabled` for an optional single resource. A comment says why, in one line, where the code cannot:
   a provider quirk, a lifecycle choice.
 - A project, its associations, an application, a portfolio and a quality profile are forgotten, never destroyed
-  (`destroy = false`): keep that on every resource of `modules/project`, `modules/application` and `modules/portfolio` but webhooks and links, and on the
+  (`destroy = false`): keep that on every resource of `modules/project`, `modules/application` and `modules/portfolio` but webhooks, links and permissions, and on the
   profile itself in `modules/quality_profiles` ([What leaving the data means](README.md#what-leaving-the-data-means)).
 - Quality profile rules are applied by inheritance depth, parent first, and a profile's rules are applied again
   when an ancestor's rules change (`modules/quality_profiles/rules.tf`). SonarQube copies a parent's rule change
@@ -40,8 +40,8 @@ filled once, read-only, from an existing instance. User docs: [README.md](README
   in `bootstrap/tests/test_x.py` (pytest, fake data only).
 - Every behaviour change gets a check: a pytest case, or a validation with its `tofu test` run.
 - Never break (properties of the code, not agent limits):
-  - `platform/`, `teams/*.tf` and `teams/*/data/` have no `resource`, `data`, `provider` or backend block; `modules/` has no values,
-    provider configuration or backend; a root module has no resource of its own. `teams/<team>/<project>/` may have
+  - `platform/`, `teams/*.tf` and `teams/*/data/` have no `resource`, `data`, `provider` or backend block; `modules/` has no values
+    but the tiers of `modules/project/access.tf`, no provider configuration or backend; a root module has no resource of its own. `teams/<team>/<project>/` may have
     values and resources of its project, but no provider configuration or backend, and never reads `platform/`.
   - `sonar-iac-bootstrap` sends GET requests only (enforced), never runs OpenTofu, and writes only the files of
     [its reference](bootstrap/README.md#files-it-writes); `bootstrap/testbed.sh` writes to the testbed. Nothing else depends on

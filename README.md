@@ -8,7 +8,7 @@ separate jobs:
   resources, nothing about one environment, no secrets.
 - `teams/` says **who has which projects**: values in `teams/<team>/data/`, and a *project folder* of code,
   `teams/<team>/<project>/`, for a project that needs more.
-- `modules/` says **how it is built**: resources and variable types only, no values.
+- `modules/` says **how it is built**: resources and variable types only, no values but what a tier of access may do.
 - `environments/` says **where it goes**: root modules that read `platform/` and `teams/` and pass the values
   to `modules/`.
 
@@ -23,6 +23,7 @@ create, change and remove a project in a pull request. CI shows the plan of the 
 |---|---|
 | Add, change, move or remove a project | [Add a project](#add-a-project), [Change or move a project](#change-or-move-a-project), [Remove a project](#remove-a-project) |
 | Give a project another gate for a while | [Allow a project another gate for a while](#allow-a-project-another-gate-for-a-while) |
+| Say who may see a project, or submit analyses | [Set who can access the projects of a team](#set-who-can-access-the-projects-of-a-team) |
 | Add a team, or give it defaults | [Add a team folder](#add-a-team-folder), [Set defaults for a team](#set-defaults-for-a-team) |
 | Handle a project without an owner, or one to delete | [Sort out unowned and cleanup projects](#sort-out-unowned-and-cleanup-projects) |
 | Change a gate, profile, permission template or setting | [Change the platform data](#change-the-platform-data) |
@@ -44,7 +45,7 @@ If `teams/` holds no project yet, follow [teams/README.md](teams/README.md) firs
 The [bootstrap tutorial](bootstrap/README.md#tutorial-bootstrap-the-test-instance) fills the folders from an existing instance. <!-- dev-only -->
 
 1. Install [mise](https://mise.jdx.dev) and run `mise install`. It installs the tools of `mise.toml`.
-2. Get a user token of an admin of the test instance: *Administer System*, plus *Browse* on every project.
+2. Get a user token of an admin of the test instance: *Administer System*, plus *Browse* and *Administer* on every project.
 3. Copy `.mise.local.toml.example` to `.mise.local.toml`, set its values and run `mise trust`. The file is git-ignored. mise
    loads it for every `mise exec`, and in a shell with mise activated.
 4. Once per repository: set the URL of the test instance as the default of `sonar_host` in `environments/test/variables.tf`, and your state backend
@@ -98,9 +99,9 @@ A project that needs more than the attributes of a [project file](#project-file)
 - **Move to another team:** `git mv` the file to the other team's `generated/` folder. A folder path is never part of a
   resource address, so nothing is replaced. The plan changes the tag `team-<team>` and applies the
   [team defaults](#set-defaults-for-a-team) of the new team. What only the defaults of the old team gave goes: the project becomes
-  `private`, its tags, webhooks and links are deleted, and the rest is forgotten and stays in SonarQube. Write into the file what must
-  stay managed. An environment that does not manage the other team forgets the project and deletes its webhooks and
-  links ([Bring teams to prod one at a time](environments/README.md#bring-teams-to-prod-one-at-a-time)).
+  `private`, its tags, webhooks and links are deleted, the groups of the old team lose their access, and the rest is forgotten and stays in SonarQube. Write into the file what must
+  stay managed. An environment that does not manage the other team forgets the project, deletes its webhooks and
+  links, and takes the access of its groups away ([Bring teams to prod one at a time](environments/README.md#bring-teams-to-prod-one-at-a-time)).
 - **Stop managing its gate, a profile or its binding:** remove the attribute. When there is a team default for it, write `null` instead; for a
   binding, in both `alm` and `repo`. A single language takes no `null`: write `profiles` without it. The plan forgets it, and SonarQube
   keeps what it has ([What leaving the data means](#what-leaving-the-data-means)).
@@ -120,7 +121,7 @@ A project that needs more than the attributes of a [project file](#project-file)
      ```
 
   2. The plan updates the project in place. It assigns the gate, the profiles and the rest again, and replaces the
-     webhooks and links: only these are `to destroy`. From that apply on, the scanners must use the new key.
+     webhooks, the links and the access of its groups: only these are `to destroy`. From that apply on, the scanners must use the new key.
   3. Delete the block when every environment has applied it.
 
   The apply fails on an application that lists the project: the provider takes the old key out of it, which SonarQube no longer knows.
@@ -141,17 +142,62 @@ the project names them itself.
   project with the result, without a token (`tofu -chdir=teams init` first).
 - A project folder gets no team defaults.
 
+### Set who can access the projects of a team
+
+`access` gives groups a *tier*. In the team's `defaults.json` it counts for every project of the team:
+
+```json
+{ "access": { "viewers": ["auditors"], "developers": ["payments-developers"], "ci": ["payments-ci"] } }
+```
+
+| Tier | Permissions | The group may |
+|---|---|---|
+| `viewers` | `user` | See the project |
+| `developers` | `user`, `codeviewer`, `issueadmin` | Also read the code and change issues, such as mark one as a false positive |
+| `security` | `user`, `codeviewer`, `securityhotspotadmin` | Also read the code and review security hotspots |
+| `ci` | `scan` | Submit analyses and read the result of the gate, but not see the project |
+
+`permissions` of a project adds to its tiers. Here the CI group may also see this project:
+
+```json
+{ "key": "payments:ledger", "name": "Ledger", "permissions": { "payments-ci": ["user"] } }
+```
+
+- An `access` in the project file replaces the one of the team defaults: list every tier again.
+- A group that leaves the data loses its access with the next apply.
+- What a group outside the data has from a permission template stays, and no plan shows it. `"permissions": { "sonar-users": [] }` takes it away, in two
+  applies: the first only adds.
+- Never name the group of the user of OpenTofu: it would lose *Administer* on the project, and every plan would fail when it loses *Browse*.
+- A single tier takes no `null`: to undo one of the team defaults, write `access` without it.
+- When a project changes between private and public, the plan replaces the access of its groups. They have none for a moment.
+- The groups must exist in SonarQube. For CI, create a user, put it into the group and give it a token there
+  ([What is not managed](#what-is-not-managed)).
+
+**So that a project changes in the code only,** nobody but the user of OpenTofu and one emergency admin may have an admin permission. No
+tier has one, and the data refuses `admin`. What is left is set once in SonarQube:
+
+1. Make a permission template the default that grants only a group of administrators, with the user of OpenTofu in it
+   ([Change the platform data](#change-the-platform-data)). It must grant that group *Browse* and *Administer*: else OpenTofu cannot read a project that it creates, or cannot set its tags and webhooks. *Administer System* does not include them.
+2. In *Administration > Security > Global Permissions*, leave *Administer System*, *Administer* quality gates and quality profiles and *Create Projects*
+   to that group. Whoever has *Execute Analysis* there may submit analyses of every project.
+3. Existing projects keep what they have, `admin` included. Apply the template to them (*Administration > Projects > Management*, *Bulk Apply
+   Permission Template*), then run an apply at once: the template replaces every permission, so the teams have no access in between.
+
+An admin can still use the UI, and a plan does not show everything: not a setting or a webhook of a project, nor what a user or a group outside the
+data was given.
+
 ### Remove a project
 
 OpenTofu never deletes a project, because that would delete its analysis history: `modules/project`
-has `destroy = false`. A project that leaves the data is forgotten: it stays in SonarQube with its gate, profiles and binding.
+has `destroy = false`. A project that leaves the data is forgotten: it stays in SonarQube with its gate, profiles and binding, but the groups
+of its data lose all access to it.
 
 1. Delete the project's file (or its `custom.tf` entry), its key in `applications.json` and `portfolios.json`, and its entry in
    `platform/gate_exceptions.json`: the plan fails while an exception names a project that the data lacks. A portfolio with `MANUAL`
    needs at least one project: with the last one, take out the portfolio too.
 2. Plan each environment. The plan ends with a line such as
-   `Plan: 0 to add, 0 to change, 0 to destroy, 8 to forget`: the project and each of its associations. Webhooks and links are
-   `to destroy`. Apply it.
+   `Plan: 0 to add, 0 to change, 0 to destroy, 8 to forget`: the project and each of its associations. Webhooks, links and
+   the access of its groups are `to destroy`. Apply it.
 3. Optional: delete the project in SonarQube.
 
 The key may stay in the [adopt file](#adopt-files): a key without a project file is ignored. When the file comes back, the plan imports
@@ -470,14 +516,14 @@ that file afterwards: it holds secrets. Write an address in single quotes: witho
 | `Failed to call quality profile usergroup association api: <nil>` | An editor of a profile was taken away in the UI, or the profile has more than 25 editor groups or 25 editor users. | Taken away: `tofu state rm` the address that the error names, then plan. More than 25: use one group. |
 | `Failed to call api/views/show` for a portfolio | It was deleted in the UI, or the adopt file lists one that the instance lacks. | Take it off `portfolios` in the adopt file, `tofu state rm 'module.portfolio["X"].sonarqube_portfolio.this'`, plan again. |
 | An error of `resourceSonarqubeQualityProfileDeactivateRuleRead` | An upgrade of SonarQube removed a rule that `deactivate` names. | Take the rule out of `quality_profiles.json`, `tofu state rm` the address that the error names, plan again. |
-| `'q' length (2) is shorter than the minimum authorized (3)` | `permissions` of a project names a group with fewer than 3 characters. | Take it out of the file, `tofu state rm` the address that the error names, plan again. |
+| `'q' length (2) is shorter than the minimum authorized (3)` | `access` or `permissions` of a project names a group with fewer than 3 characters. | Take it out of the file, `tofu state rm` the address that the error names, plan again. |
 | `Cannot import non-existent remote object`, or `The provider returned a resource missing an identifier during ImportResourceState` | A key or ID of the adopt file is in the data but not on the instance. | The key was changed in the data: change it in SonarQube too (*Project Settings > Update Key*). The ID changed, as after a clone: write the new one ([Adopt files](#adopt-files)). The object is gone: remove it from the adopt file. |
 | `Could not create Project with key: "X". A similar key already exists: "Y"`, `Name has already been taken`, `… already exists` | The object exists on the instance and is missing from the adopt file. | Add it to its list in the adopt file of that environment ([Adopt files](#adopt-files)). When `Y` is `X` in another case, write `Y` in the project file. |
 | `is tainted, so it must be replaced`, in the plan | An apply stopped after it had created the object. | `tofu untaint` the address before you apply. Else the apply forgets the object and fails to create it again: then add its key to the adopt file. |
 | `It is not possible to delete the default permission template for projects` | The default template was renamed or removed in one change. It has lost its grants. | Put the old one back without `default`, apply, then remove it. |
 | `Moved object still exists`, from `scripts/check tofu-test` | `environments/<env>/tests/test.tftest.hcl` uses the old name of the `moved` block. | Use another name in the test. | <!-- dev-only -->
-| `Insufficient privileges` | The token's user lacks *Administer System*, or *Browse* on a project that exists. | Grant it through a group. |
-| The same, in the apply that creates a project | The token's user has no *Browse* on it. | Grant it, and let the default permission template grant *Browse* to a group of that user. Then run `tofu untaint 'module.project["X"].sonarqube_project.this'` before the next plan: else the apply forgets the project and fails to create it again. |
+| `Insufficient privileges` | The token's user lacks *Administer System*, or *Browse* or *Administer* on a project that exists. | Grant it through a group. |
+| The same, in the apply that creates a project | The token's user has no *Browse* on it. | Grant it, and let the default permission template grant *Browse* and *Administer* to a group of that user. Then run `tofu untaint 'module.project["X"].sonarqube_project.this'` before the next plan: else the apply forgets the project and fails to create it again. |
 | `Quality profile already exists: X` | The profile was created before its new parent ([Limits](#limits)), or it is missing from the adopt file. | Delete the half-made profile in SonarQube, or add the existing one to the adopt file. |
 
 `mise run bootstrap -- projects X --env <env> --adopt-only` adds a missing key too, and `all` in place of `projects X` writes the whole adopt file again. <!-- dev-only -->
@@ -497,7 +543,7 @@ that file afterwards: it holds secrets. Write an address in single quotes: witho
 | `teams/_template/` | The team folder to copy. |
 | `modules/platform/` | Gates, permission templates, settings, GitHub integrations: one `.tf` file each. |
 | `modules/quality_profiles/` | The profiles and their editors (`main.tf`), and their rules by inheritance depth (`rules.tf`, with the nested module `modules/rules` for the rules of one profile). |
-| `modules/project/` | One project with its gate association, profile associations, GitHub binding, webhooks, links, permissions and new code definition. Called with `for_each`, with one variable per attribute. |
+| `modules/project/` | One project with its gate association, profile associations, GitHub binding, webhooks, links, access and new code definition. `access.tf` says what a tier may do. Called with `for_each`, with one variable per attribute. |
 | `modules/application/`, `modules/portfolio/` | One application, one portfolio. Called with `for_each`, after the projects, with one variable per attribute. |
 | `environments/test/` | The root module of the test environment: one state ([environments/README.md](environments/README.md)). |
 | `bootstrap/` | Fills the data and the adopt files from an existing instance, read-only ([bootstrap/README.md](bootstrap/README.md)). | <!-- dev-only -->
@@ -546,15 +592,16 @@ they are code that every environment loads and that runs with the admin token. T
 | `alm`, `repo` | No, both or neither | Key of the GitHub integration, and the repository as `<organization>/<repository>`. |
 | `monorepo` | No | `true` when the bound repository is a monorepo. Default `false`. |
 | `summary_comment_enabled` | No | `false` when SonarQube writes no summary comment on pull requests of the bound repository. Absent: `true`. |
+| `access` | No | Tier => groups: `viewers`, `developers`, `security`, `ci` ([Set who can access the projects of a team](#set-who-can-access-the-projects-of-a-team)). |
 | `webhooks` | No | Name => URL. The same in every environment. A webhook with a secret, or with another URL per environment, needs a [project folder](teams/README.md#6-a-project-in-a-project-folder). |
 | `links` | No | Name => URL, on the page of the project. |
-| `permissions` | No | Group => all permissions it has on the project: `user`, `codeviewer`, `issueadmin`, `scan`, `securityhotspotadmin`. List also what the permission template gives the group: the first apply adds, the next one takes away what is not listed. On a public project leave out `user` and `codeviewer`: everyone has them, and every plan would add them again. `admin` comes from a permission template only. |
+| `permissions` | No | Group => `user`, `codeviewer`, `issueadmin`, `scan`, `securityhotspotadmin`, on top of its tiers. Together they are all that the group has: list also what the permission template gives it, because the first apply adds, and the next one takes away what is not listed. On a public project `user` and `codeviewer` are left out, because everyone has them. `admin` comes from a permission template only. |
 | `new_code_days` | No | The new code definition of the project: what changed in this many days, 1 to 90. Absent: not managed. |
 
 Another attribute, such as a misspelled one, fails the plan. To add one: [Add an attribute to the project file](DESIGN.md#add-an-attribute-to-the-project-file).
 
-A webhook or link that leaves the file is deleted, also when the whole project does. Permissions and the new code definition stay
-as they are, like the gate: take permissions away in SonarQube too. Delete a webhook or link that somebody made in the UI before
+A webhook, a link or the access of a group that leaves the file is deleted, also when the whole project does. The new code definition stays
+as it is, like the gate. Delete a webhook or link that somebody made in the UI before
 you write it into the file, or the project has it twice.
 
 ### Platform data files
@@ -693,15 +740,15 @@ Before you rely on CI:
 
 ### What leaving the data means
 
-A project with its gate, profiles, binding, permissions and new code definition, an application, a portfolio and a quality profile are
+A project with its gate, profiles, binding and new code definition, an application, a portfolio and a quality profile are
 *forgotten* (`destroy = false`): they leave the state and stay in SonarQube, and the plan counts them as `to forget`
 ([why](DESIGN.md#forget-not-delete)). Everything else is deleted or reset.
 
 | What leaves the data | In SonarQube |
 |---|---|
-| A project file | The project stays, with its history, gate, profiles, binding, permissions and new code definition. Its webhooks and links are deleted. |
-| `gate`, a language of `profiles`, `alm` and `repo`, `permissions` or `new_code_days` of a project | They stay. To change one, name another; to drop one, use the UI. |
-| `webhooks` or `links` of a project | They are deleted. |
+| A project file | The project stays, with its history, gate, profiles, binding and new code definition. Its webhooks and links are deleted, and the groups of its data lose all access to it. |
+| `gate`, a language of `profiles`, `alm` and `repo`, or `new_code_days` of a project | They stay. To change one, name another; to drop one, use the UI. |
+| `webhooks`, `links`, `access` or `permissions` of a project, or one group of them | They are deleted. A group has nothing left on the project, also not what a template gave it. |
 | An application or a portfolio | It stays. Delete it in the UI. |
 | A quality profile | The profile stays. The rules of `activate` are switched off, those of `deactivate` on, and its editors lose their grants ([Retire or rename a quality profile](#retire-or-rename-a-quality-profile)). |
 | A quality gate | It is deleted. Its projects fall back to the default gate. When it was the default gate itself, make another one the default in an earlier apply: in the same one, `Sonar way` can end up as the default. |
@@ -747,7 +794,7 @@ new code definition of a project need no entry.
   the provider splits the association ID on `/`.
 - **Built-in gates and profiles.** They are not in the data, so a project's `gate` and `profiles` cannot name
   one. Leave the attribute out and assign it in the UI.
-- **Permissions.** Managed are permission templates, and the groups of a single project (`permissions` in its
+- **Permissions.** Managed are permission templates, and the groups of a project (`access` and `permissions` in its
   [project file](#project-file)). There is no template per team: a template matches projects by a key pattern, and the keys carry no
   team. A template applies when a project is created; a later change of it needs a bulk re-apply in SonarQube. Grants to users and global
   permissions are not managed. The data cannot grant `architectureadmin`, which commercial editions have from 2026.5.
@@ -766,7 +813,7 @@ new code definition of a project need no entry.
   still have the old value. Send it again with
   `scripts/plan <env> '-replace=module.platform.sonarqube_secured_setting.this["<key>"]'`, then `scripts/apply <env>`. After such a failure of a
   `webhook_secret`, set it in SonarQube: `-replace` would delete the bindings. A secret that somebody changes in SonarQube is not seen either.
-- **Short and long names.** `permissions` of a project cannot name a group with fewer than 3 characters: the apply fails, and so does every
+- **Short and long names.** `access` and `permissions` of a project cannot name a group with fewer than 3 characters: the apply fails, and so does every
   plan after it. A project whose key has more than 100 characters cannot have `profiles`.
 - **Import blocks and the offline tests.** OpenTofu 1.13 cannot run an `import` with a mock provider, so `tofu test` does <!-- dev-only -->
   not cover `imports.tf`. A plan against a real instance does. <!-- dev-only -->

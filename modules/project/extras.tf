@@ -1,5 +1,4 @@
-# A webhook or link that leaves the data is deleted. Permissions and the new code definition stay, like the gate: a deleted line
-# must not lock a team out.
+# A webhook, a link or the access of a group ends when it leaves the data. The new code definition stays, like the gate.
 
 resource "sonarqube_webhook" "this" {
   for_each = var.webhooks
@@ -18,14 +17,15 @@ resource "sonarqube_project_links" "this" {
 }
 
 resource "sonarqube_permissions" "this" {
-  for_each = var.permissions
+  for_each = local.permissions
 
   project_key = sonarqube_project.this.project
   group_name  = each.key
   permissions = each.value
 
   lifecycle {
-    destroy = false
+    # SonarQube refuses to take user or codeviewer away on a public project, and gives both to every group when it becomes private.
+    replace_triggered_by = [sonarqube_project.this.visibility]
   }
 }
 

@@ -44,6 +44,7 @@ module "project" {
   repo                    = each.value.repo
   monorepo                = each.value.monorepo
   summary_comment_enabled = each.value.summary_comment_enabled
+  access                  = each.value.access
   webhooks                = each.value.webhooks
   links                   = each.value.links
   permissions             = each.value.permissions

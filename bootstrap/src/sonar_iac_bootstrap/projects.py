@@ -12,7 +12,7 @@ from sonar_iac_bootstrap.write import Output, load
 
 Note = Callable[[str, str], None]
 WORKERS = 8
-BY_HAND = ("links", "new_code_days", "permissions", "webhooks")  # attributes of a project file that the bootstrap does not read
+BY_HAND = ("access", "links", "new_code_days", "permissions", "webhooks")  # attributes of a project file that the bootstrap does not read
 TAG = re.compile(r"^[a-z0-9+#.-]+$")
 REPOSITORY = re.compile(r"^[^/]+/[^/]+$")
 

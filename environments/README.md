@@ -37,7 +37,8 @@ scripts/apply test
   - something left the data that is not forgotten ([What leaving the data means](../README.md#what-leaving-the-data-means));
   - profile rules are applied again ([Change the rules of a quality profile](../README.md#change-the-rules-of-a-quality-profile));
   - something changed that the provider can only replace: the URL of a link, a GitHub integration
-    ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the webhooks and links of a project whose key changes.
+    ([Manage a GitHub integration](../README.md#manage-a-github-integration)), the webhooks, links and access of a project whose key
+    changes, the access of one that becomes private or public.
 
   The first plan must show `0 to destroy`.
 - `to forget` deletes nothing in SonarQube ([What leaving the data means](../README.md#what-leaving-the-data-means)).
@@ -124,7 +125,7 @@ projects in `teams/<team>/data/`: a project folder is managed in every environme
 An environment leaves out an application or portfolio until it manages the teams of all listed projects. When a listed project later
 moves to a team that prod does not manage, prod forgets the application or portfolio.
 
-What an environment stops managing stays in SonarQube, except the webhooks and links of its projects: they are deleted. Before the
+What an environment stops managing stays in SonarQube, except the webhooks and links of its projects and the access of their groups: they are deleted. Before the
 environment manages it again, its key must be in the adopt file.
 
 ## Propagate projects into prod

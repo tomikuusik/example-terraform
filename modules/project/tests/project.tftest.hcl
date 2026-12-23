@@ -32,7 +32,7 @@ run "every_attribute_reaches_its_resource" {
     summary_comment_enabled = false
     webhooks                = { CI = "https://ci.example.com/hook" }
     links                   = { Docs = "https://docs.example.com" }
-    permissions             = { fraud-analysis = ["user", "codeviewer"] }
+    permissions             = { fraud-analysis = ["issueadmin", "scan"] }
     new_code_days           = 30
   }
 
@@ -41,7 +41,7 @@ run "every_attribute_reaches_its_resource" {
     error_message = "a webhook and a link by name"
   }
   assert {
-    condition     = sonarqube_permissions.this["fraud-analysis"].permissions == toset(["user", "codeviewer"]) && sonarqube_new_code_periods.this.value == "30"
+    condition     = sonarqube_permissions.this["fraud-analysis"].permissions == toset(["issueadmin", "scan"]) && sonarqube_new_code_periods.this.value == "30"
     error_message = "the access of a group and the new code definition"
   }
 
@@ -61,4 +61,43 @@ run "every_attribute_reaches_its_resource" {
     condition     = sonarqube_github_binding.this.alm_setting == "github" && sonarqube_github_binding.this.repository == "acme/billing" && sonarqube_github_binding.this.monorepo == "true" && sonarqube_github_binding.this.summary_comment_enabled == "false"
     error_message = "the GitHub binding"
   }
+}
+
+run "access_and_permissions_add_up" {
+  command = plan
+
+  variables {
+    access      = { developers = ["dev", "both"], ci = ["ci", "both"], security = ["sec"], viewers = ["view"] }
+    permissions = { ci = ["user"], old = [] }
+  }
+
+  assert {
+    condition     = jsonencode({ for group, grant in sonarqube_permissions.this : group => grant.permissions }) == jsonencode({ both = ["codeviewer", "issueadmin", "scan", "user"], ci = ["scan", "user"], dev = ["codeviewer", "issueadmin", "user"], old = [], sec = ["codeviewer", "securityhotspotadmin", "user"], view = ["user"] })
+    error_message = "every group has the sum of its tiers and its permissions: ${jsonencode({ for group, grant in sonarqube_permissions.this : group => grant.permissions })}"
+  }
+}
+
+run "a_public_project_leaves_out_what_everyone_has" {
+  command = plan
+
+  variables {
+    visibility = "public"
+    access     = { developers = ["dev"] }
+  }
+
+  assert {
+    condition     = sonarqube_permissions.this["dev"].permissions == toset(["issueadmin"])
+    error_message = "neither user nor codeviewer"
+  }
+}
+
+run "rejects_an_unknown_tier_and_admin" {
+  command = plan
+
+  variables {
+    access      = { developer = ["dev"] }
+    permissions = { dev = ["admin"] }
+  }
+
+  expect_failures = [var.access, var.permissions]
 }

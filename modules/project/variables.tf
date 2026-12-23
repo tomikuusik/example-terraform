@@ -1,3 +1,15 @@
+variable "access" {
+  type        = map(set(string))
+  description = "Tier => the groups that have it: ci, developers, security, viewers."
+  default     = {}
+  nullable    = false
+
+  validation {
+    condition     = length(setsubtract(keys(var.access), keys(local.tiers))) == 0
+    error_message = "Project ${var.key}: access has the tiers ${join(", ", keys(local.tiers))}, not ${join(", ", setsubtract(keys(var.access), keys(local.tiers)))}."
+  }
+}
+
 variable "alm" {
   type        = string
   description = "GitHub integration key; null, with repo: the binding is not managed."
@@ -44,9 +56,14 @@ variable "new_code_days" {
 
 variable "permissions" {
   type        = map(set(string))
-  description = "Group => all its permissions on the project. The first apply adds, the next one takes away what is not listed."
+  description = "Group => its permissions on the project, on top of its tiers. The first apply adds, the next one takes away what is not listed."
   default     = {}
   nullable    = false
+
+  validation {
+    condition     = !contains(flatten(values(var.permissions)), "admin")
+    error_message = "Project ${var.key}: admin comes from a permission template only."
+  }
 }
 
 variable "profiles" {

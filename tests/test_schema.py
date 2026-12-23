@@ -32,6 +32,12 @@ def test_the_schema_and_the_project_module_have_the_same_attributes() -> None:
     assert variables("project") == {"key": "string", **schema_attributes()}
 
 
+def test_the_schema_and_the_project_module_have_the_same_tiers() -> None:
+    tiers = re.search(r"tiers = \{\n(.*?)\n  \}", (REPO / "modules/project/access.tf").read_text(), re.S)
+    listed = re.search(r"keys\(project\.access\), \[(.*?)\]", (REPO / "teams/_schema/variables.tf").read_text())
+    assert tiers and listed and re.findall(r"^    (\w+) ", tiers[1], re.M) == re.findall(r'"(\w+)"', listed[1])
+
+
 @pytest.mark.parametrize("module", ["project", "application", "portfolio"])
 @pytest.mark.parametrize("root", ROOTS, ids=lambda path: path.parent.name)
 def test_a_root_module_passes_every_value_to_the_variable_of_its_name(root: Path, module: str) -> None:

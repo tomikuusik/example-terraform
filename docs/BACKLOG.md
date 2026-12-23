@@ -9,7 +9,6 @@ Open work only. IDs (`SQ-n`) are never reused. Legend and rules: the `backlog-fo
 | [SQ-126](#sq-126-state-encryption) | State encryption | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-98](#sq-98-integrate-the-branches-into-main-keep-the-testbed-on-experiment-retire-the-old-branches-history-kept) | Integrate the branches into main, keep the testbed on experiment, retire the old branches (history kept) | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | [SQ-221](#sq-221-a-group-name-of-two-characters-in-one-project-file-stops-every-plan) | A group name of two characters in one project file stops every plan | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
-| [SQ-222](#sq-222-access-in-tiers-set-by-the-team-and-changed-only-in-the-code) | Access in tiers, set by the team and changed only in the code | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 
 Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`.
 
@@ -41,7 +40,7 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 
 | Status | <div align="right"><img src="badges/decision.svg" alt="decision"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-xs.svg" alt="XS"></div> |
 |---|---|
-| **What** | `permissions` of a project may name a group with one or two characters. The apply grants it and then fails with `'q' length (2) is shorter than the minimum authorized (3)`, because the provider searches SonarQube for the name. Every later plan of the environment fails too, also when the group is taken out of the file. |
+| **What** | `access` or `permissions` of a project may name a group with one or two characters. The apply grants it and then fails with `'q' length (2) is shorter than the minimum authorized (3)`, because the provider searches SonarQube for the name. Every later plan of the environment fails too, also when the group is taken out of the file. |
 | **Why** | Run on the testbed on 2026-12-23. One file of one team stops the whole environment until somebody runs `tofu state rm`. |
 | **Notes** | `README.md` names it in Limits and in *Fix a plan that fails*. The owner declined checks for values that cannot be meant (SQ-216); this name is valid in SonarQube, and nobody can see the failure in the plan. |
 | **Done when** | Answered; then What and Done when are restated for the chosen option. |
@@ -54,17 +53,5 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 - **Recommended:** `refuse` (agent, 2026-12-23): it is the only mistake found so far with which one team stops all others, and the message of SonarQube does not name the cause.
 - **Answer:** —
 
-### SQ-222 Access in tiers, set by the team and changed only in the code
-
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
-|---|---|
-| **What** | A team can name groups in `permissions` only, right by right, and a group that leaves the file keeps its access. `modules/project` accepts `admin`, which `teams/_schema` refuses. |
-| **Why** | The owner wants access standardized in tiers that every change follows, and nobody but OpenTofu's account changing a project in the UI (owner, 2026-12-23). |
-| **Links** | `working: acda16cb, 2026-12-23T09:28Z` |
-| **Notes** | Owner, 2026-12-23: tiers viewers, developers, security, ci; `permissions` adds to them; a group that leaves the data loses its access, which replaces the decision of SQ-214 for permissions. Tried on the testbed: no tier can change a gate, tags, a setting, permissions or webhooks; a changed tier reaches every project; a permission template reaches none that exists. |
-| **Done when** | `access` works in a project file, `defaults.json` and a call of `modules/project`; `scripts/check` and `scripts/test` pass; `README.md` has a guide. |
-| **Created** | 2026-12-23 |
-| **Type** | feature |
-
-#### Approach
-`modules/project/access.tf` holds the tiers and adds up `access` and `permissions`. On a public project it leaves out `user` and `codeviewer`, which everyone has.
+#### Log
+- 2026-12-23 agent: edited what

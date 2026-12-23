@@ -27,8 +27,8 @@ override_module {
   target = module.projects_data
   outputs = {
     projects = {
-      "tofu-test:billing" = { name = "Billing", team = "alpha", visibility = "private", tags = ["team-alpha"], gate = "Strict", profiles = { java = "Team" }, alm = "github", repo = "acme/billing", monorepo = false, summary_comment_enabled = false, webhooks = { CI = "https://ci.example.com" }, links = {}, permissions = {}, new_code_days = 30 }
-      web                 = { name = "Web", team = "beta", visibility = "public", tags = ["team-beta"], gate = null, profiles = {}, alm = null, repo = null, monorepo = false, summary_comment_enabled = null, webhooks = {}, links = {}, permissions = {}, new_code_days = null }
+      "tofu-test:billing" = { name = "Billing", team = "alpha", visibility = "private", tags = ["team-alpha"], gate = "Strict", profiles = { java = "Team" }, alm = "github", repo = "acme/billing", monorepo = false, summary_comment_enabled = false, access = {}, webhooks = { CI = "https://ci.example.com" }, links = {}, permissions = {}, new_code_days = 30 }
+      web                 = { name = "Web", team = "beta", visibility = "public", tags = ["team-beta"], gate = null, profiles = {}, alm = null, repo = null, monorepo = false, summary_comment_enabled = null, access = {}, webhooks = {}, links = {}, permissions = {}, new_code_days = null }
     }
     applications = {
       shop = { name = "Shop", description = "", visibility = "private", tags = [], projects = ["tofu-test:billing", "web", "not-in-the-data"] }
