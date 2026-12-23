@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-# Plans an environment and saves the plan for scripts/apply. Takes options of tofu plan: scripts/plan test -lock=false
-source "$(dirname "$0")/functions.sh"
-dir=$(environment_dir "$@")
-rm -f "$dir/plan.tfplan" # whatever stops the script from here on, scripts/apply finds no older plan
-require_token
-
-tofu -chdir="$dir" init
-exec tofu -chdir="$dir" plan -concise -lock-timeout=5m -out=plan.tfplan "${@:2}"

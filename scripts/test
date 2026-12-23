@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-source "$(dirname "$0")/functions.sh"
-shopt -s nullglob
-
-# The bootstrap is a project of its own. Options go to both.
-for project in pyproject.toml */pyproject.toml; do
-  uv run --directory "${project%pyproject.toml}." pytest "$@"
-done

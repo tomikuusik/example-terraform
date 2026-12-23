@@ -1,9 +1,0 @@
-site_name: sonarqube-iac-example
-nav:
-  - Overview: index.md
-  - Decisions: DECISIONS.md
-exclude_docs: |
-  BACKLOG.md
-  badges/
-plugins:
-  - techdocs-core
