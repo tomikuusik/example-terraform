@@ -4,7 +4,7 @@ State of 2026-12-23, 13:20. The owner asked for a deep analysis with pros and co
 
 ## Where things are
 
-- **Example:** branch `hcl-example` (local, not pushed), worktree `../iac-hcl`, 6 commits, `3f96c58` to `0f98f8e`, tree clean. Its `REQUIREMENTS.md` is the neutral
+- **Example:** branch `hcl-example` (pushed), worktree `../iac-hcl`, 6 commits, `3f96c58` to `0f98f8e`, tree clean. Its `REQUIREMENTS.md` is the neutral
   specification that both layouts meet: a platform, four teams, 8 projects, `prod` with two of the teams.
 - **Today's layout with the same content:** `verA/` in the scratch folder of the session. If it is gone: fill `platform/` and `teams/` from `REQUIREMENTS.md`; `mobile:app` is a project folder.
 - **A SonarQube of our own** for live tests is stopped and gone. Again, in about a minute: `docker run -d --rm --name sq-hcl-example -p 127.0.0.1::9000 -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
