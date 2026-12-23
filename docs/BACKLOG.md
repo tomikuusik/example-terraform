@@ -9,6 +9,7 @@ Open work only. IDs (`SQ-n`) are never reused. Legend and rules: the `backlog-fo
 | [SQ-126](#sq-126-state-encryption) | State encryption | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-98](#sq-98-integrate-the-branches-into-main-keep-the-testbed-on-experiment-retire-the-old-branches-history-kept) | Integrate the branches into main, keep the testbed on experiment, retire the old branches (history kept) | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | [SQ-221](#sq-221-a-group-name-of-two-characters-in-one-project-file-stops-every-plan) | A group name of two characters in one project file stops every plan | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| [SQ-222](#sq-222-access-in-tiers-set-by-the-team-and-changed-only-in-the-code) | Access in tiers, set by the team and changed only in the code | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 
 Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`.
 
@@ -52,3 +53,17 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 - [ ] `document` The guide names it, as today. **Then:** closed
 - **Recommended:** `refuse` (agent, 2026-12-23): it is the only mistake found so far with which one team stops all others, and the message of SonarQube does not name the cause.
 - **Answer:** —
+
+### SQ-222 Access in tiers, set by the team and changed only in the code
+
+| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-m.svg" alt="M"></div> |
+|---|---|
+| **What** | A team can name groups in `permissions` only, right by right, and a group that leaves the file keeps its access. `modules/project` accepts `admin`, which `teams/_schema` refuses. |
+| **Why** | The owner wants access standardized in tiers that every change follows, and nobody but OpenTofu's account changing a project in the UI (owner, 2026-12-23). |
+| **Notes** | Owner, 2026-12-23: tiers viewers, developers, security, ci; `permissions` adds to them; a group that leaves the data loses its access, which replaces the decision of SQ-214 for permissions. Tried on the testbed: no tier can change a gate, tags, a setting, permissions or webhooks; a changed tier reaches every project; a permission template reaches none that exists. |
+| **Done when** | `access` works in a project file, `defaults.json` and a call of `modules/project`; `scripts/check` and `scripts/test` pass; `README.md` has a guide. |
+| **Created** | 2026-12-23 |
+| **Type** | feature |
+
+#### Approach
+`modules/project/access.tf` holds the tiers and adds up `access` and `permissions`. On a public project it leaves out `user` and `codeviewer`, which everyone has.
