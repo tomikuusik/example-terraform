@@ -1,10 +1,10 @@
 # SQ-224: a layout with HCL modules throughout, compared with today's
 
-State of 2026-12-23, 15:25. The owner asked for a deep analysis with pros and cons, an example in a worktree "just to test it out", and subagents that are not biased by us.
+State of 2026-12-23, 19:50. The owner asked for a deep analysis with pros and cons, an example in a worktree "just to test it out", and subagents that are not biased by us.
 
 ## Where things are
 
-- **Example:** branch `hcl-example` (pushed), worktree `../iac-hcl`, 9 commits, `3f96c58` to `530a2a1`, tree clean. Its `REQUIREMENTS.md` is the neutral
+- **Example:** branch `hcl-example` (pushed), worktree `../iac-hcl`, 10 commits from `3f96c58` on, tree clean. Its `REQUIREMENTS.md` is the neutral
   specification that both layouts meet: a platform, four teams, 8 projects, `prod` with two of the teams.
 - **Today's layout with the same content:** `verA/` in the scratch folder of the session, kept until the owner has decided. If it is gone: fill `platform/` and `teams/` from `REQUIREMENTS.md`; `mobile:app` is a project folder.
 - **A SonarQube of our own** for live tests is stopped and gone. Again, in about a minute: `docker run -d --rm --name sq-hcl-example -p 127.0.0.1::9000 -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
@@ -50,7 +50,7 @@ the keys (seen in stack samples of running plans). CPU time of the first plan; O
 | | 340 projects | 1,020 projects |
 |---|---|---|
 | Today: one `module "project"` for all | 25 s | 119 s |
-| Today, with one such call per team | 17 s | 41 s |
+| Today, with one such call per team; 2,040 projects: 87 s | 17 s | 41 s |
 | HCL: one call per team | 7 s | 23 s |
 | HCL, with one module per project inside each team | 7 s | 26 s |
 | HCL, with one call and `for_each` over the teams | 10 s | 58 s |
@@ -113,16 +113,21 @@ JSON. The price: a misspelled attribute in JSON gives not even a warning.
 **Two last blind reviews** of `hcl-example` (quality with maintainability, elegance with the references): fit as the pattern for 60 teams and 2,000 projects once small faults are gone. All that was confirmed is
 fixed in `f7da330` and `530a2a1`. The import templates were then tried as they are in the repository.
 
-**Size with the same content,** code lines without tests: HCL 513 in 35 files, today 1,776 in 106 files. Today's includes features that the example lacks: GitHub integrations and bindings, public projects,
-`permissions`, new code definition per project, webhooks and links as data, `like` and exceptions of gates, applications, parameters, editors and deactivated rules of profiles, `managed`.
+**Today's additional features in the HCL layout** (added by an agent of its own, then tried): 47 lines of code. Lines without tests: HCL 560, today 1,776 with the same content. Code in a module: public
+projects, tags, rule parameters, deactivated rules. The rest is a resource of the provider that the README shows: new code definition, GitHub integration and binding, secured settings, editors, applications,
+more portfolios, a gate until a date, a gate like another. Tried: a project public and private again, twice, with the right access each time. Found: a rule that leaves `deactivate` is switched on, also when it was
+off before. Worse than today: no central list of gate exceptions with reasons, and whoever forgets `destroy = false` on such a resource gets it deleted.
+
+**A judge** without the context of this session, with the evidence and neutral names only: the HCL layout with parts of today's, 80% sure. It would change its mind when projects move between teams all the time, when a
+check of the plan in CI is not allowed, or when nearly no team has anything of its own. It noted that today's slow plan is cheap to repair, so speed does not decide.
 
 **Not tried:** portfolios (Enterprise only), a plan with changes at 2,000 real projects, SonarQube Server (`2026.x`) in place of the Community Build 26.11, and GitHub integrations.
 
 ## Recommendation
 
 The HCL layout, with projects from JSON allowed, and `policy.jq` in CI. Reasons: the platform team approves every change, so inert data protects against little; everything has to be imported into an empty state
-anyway, so a new layout costs no move of a state now; the plan grows in step with the projects; a team's own gate, profile, webhook and links are in its own folder. The price: the features above have to be
-written again, a move needs `moved`, and the checks for duplicate keys and misspelled attributes move from the plan to CI.
+anyway, so a new layout costs no move of a state now; the import shows real differences and doubles nothing; a team's own gate, profile, webhook and links are in its own folder; a third of the code. The price: a
+move needs `moved`, the checks for duplicate keys and misspelled attributes move from the plan to CI, and the scripts, the bootstrap, the guides and about 210 tests around today's layout have to follow.
 
 If today's layout stays: one module call per team, `access` merged per group, `import` blocks for links, webhooks and gate assignments, a default access for a new team, gates and profiles in the folder of the team.
 
