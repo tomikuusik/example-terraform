@@ -71,6 +71,7 @@ One agent builds the example from neutral requirements, without the docs of toda
 |---|---|
 | **What** | A project file, or `modules/project`, takes a group of the default permission template in `access`, such as `"access": {"viewers": ["sonar-administrators"]}`. The next plan takes `admin` and four more permissions away from the group. When the entry leaves the data again, the apply takes the last ones too. |
 | **Why** | The user of OpenTofu gets its rights through that group. After that every plan of the environment fails with `resourceSonarqubeProjectRead: Insufficient privileges`, for all teams, until somebody gives the group its six permissions back in SonarQube. |
+| **Links** | `blocked-by: SQ-224` |
 | **Notes** | Tried on 2026-12-24 with this layout on an empty SonarQube Community Build 26.11. `hcl-example` refuses it since `91b749b`. Not needed if SQ-224 is answered with `hcl`. |
 | **Done when** | `teams/_schema/variables.tf` and `modules/project` refuse a group in `access` that a permission template of `platform/` gives `admin`, with a run in `scripts/check tofu-test` for each. |
 | **Created** | 2026-12-24 |
