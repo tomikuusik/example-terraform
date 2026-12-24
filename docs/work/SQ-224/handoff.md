@@ -1,10 +1,10 @@
 # SQ-224: a layout with HCL modules throughout, compared with today's
 
-State of 2026-12-23, 19:50. The owner asked for a deep analysis with pros and cons, an example in a worktree "just to test it out", and subagents that are not biased by us.
+State of 2026-12-24, 07:00. The owner asked for a deep analysis with pros and cons, an example in a worktree "just to test it out", and subagents that are not biased by us.
 
 ## Where things are
 
-- **Example:** branch `hcl-example` (pushed), worktree `../iac-hcl`, 10 commits from `3f96c58` on, tree clean. Its `REQUIREMENTS.md` is the neutral
+- **Example:** branch `hcl-example` (pushed), worktree `../iac-hcl`, from `3f96c58` on, tree clean. Its `REQUIREMENTS.md` is the neutral
   specification that both layouts meet: a platform, four teams, 8 projects, `prod` with two of the teams.
 - **Today's layout with the same content:** `verA/` in the scratch folder of the session, kept until the owner has decided. If it is gone: fill `platform/` and `teams/` from `REQUIREMENTS.md`; `mobile:app` is a project folder.
 - **A SonarQube of our own** for live tests is stopped and gone. Again, in about a minute: `docker run -d --rm --name sq-hcl-example -p 127.0.0.1::9000 -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
@@ -121,7 +121,44 @@ off before. Worse than today: no central list of gate exceptions with reasons, a
 **A judge** without the context of this session, with the evidence and neutral names only: the HCL layout with parts of today's, 80% sure. It would change its mind when projects move between teams all the time, when a
 check of the plan in CI is not allowed, or when nearly no team has anything of its own. It noted that today's slow plan is cheap to repair, so speed does not decide.
 
-**Not tried:** portfolios (Enterprise only), a plan with changes at 2,000 real projects, SonarQube Server (`2026.x`) in place of the Community Build 26.11, and GitHub integrations.
+**Not tried:** portfolios and applications (Enterprise only), a plan with changes at 2,000 real projects, SonarQube Server (`2026.x`) in place of the Community Build 26.11, and GitHub integrations.
+
+## The search for something better, 2026-12-24
+
+Three agents (module design; state, import and moves; checks, CI and security) and a reviewer who looked at the result twice, each a process without the context of this session, with the official
+documentation of OpenTofu 1.13.9 and the source of the provider 0.16.30. All three keep the structure of `hcl-example`. Their claims about behaviour were tried on SonarQube of our own.
+
+**Taken over** (`hcl-example`, `91b749b`):
+
+| Before | Now |
+|---|---|
+| Another name for the default permission template: the apply fails, and the template has lost its administrators | The new template is made first (`create_before_destroy`) |
+| A gate or profile named `C/C++`: every later plan of the environment fails, also after the name is corrected | The plan refuses it |
+| `access` for the team's own groups, and the tag of another team, were taken without a word | The plan refuses both |
+| A tier for `sonar-administrators` in `access`, taken out again: the group loses all access to the project, and no plan of the environment works any more. Today's layout has the same fault (SQ-225) | The plan refuses it |
+| `sonarqube_group_member` in a team's folder made somebody an administrator, and the test passed | The test refuses groups and users too |
+| A misspelled attribute passed all checks | `tofu validate -json` in the checks fails on any warning |
+| The README did not say how to rename a key or a team, how to delete a project for good, what to do with a half-made object, or how to set the rules of a profile again | It does |
+
+**Rejected:**
+
+| Idea | Why |
+|---|---|
+| One module `teams/` with one file per team. Adding a team is then one file instead of three and two blocks | The owner decided that a team's folder stays a module. It also needs a `prod` that manages every team |
+| `destroy = false` on the rules of a profile: no `removed` block when a profile leaves, and no moment without the rule. It works as described | `docs/DECISIONS.md`: a rule that leaves `activate` must be switched off. Worth a question if the owner finds the `removed` block a burden |
+| `destroy = false` on shared gates | The owner decided that a gate that leaves is deleted |
+| State encryption | Deferred by the owner (SQ-126) |
+| A test that finds a key in two teams, or a missing `depends_on`, by a regular expression over the files | It reads text, and misses projects from JSON. `policy.jq` finds the key in the plan, by value |
+| A list of the resource types that a team may use, no `provisioner`, no `is_default` | More guardrails than the owner wants: the platform team reads every change |
+| Validation of project keys | SonarQube refuses the key in the apply, and nothing lasts |
+| Validation of a profile's parent without `revision` | Silent, but only for somebody who shortens the type of `platform` in a team's `variables.tf` |
+| A plan on a pull request | It gives the token of an administrator to code that nobody has read, and the provider has no use for a smaller token |
+
+**Found on the way:** OpenTofu does not order the end of an old access and the start of a new one for the same group when a project changes its team (read from the apply graph; the access was kept in 9 of 9
+moves). So the README asks for a `moved` block there. A `moved` block does not help any more after a failed apply; the import does, tried.
+
+**For the CI, if the owner says yes:** `tofu init -lockfile=readonly`; the checks of the README; delete `import_*.tf` in the job before `tofu test`, which crashes with them; no secret in the job of a
+pull request; `policy.jq` between plan and apply; a plan each working day with `-detailed-exitcode` shows drift. A required approval before the apply needs GitHub Enterprise in a private repository.
 
 ## Recommendation
 
@@ -129,7 +166,7 @@ The HCL layout, with projects from JSON allowed, and `policy.jq` in CI. Reasons:
 anyway, so a new layout costs no move of a state now; the import shows real differences and doubles nothing; a team's own gate, profile, webhook and links are in its own folder; a third of the code. The price: a
 move needs `moved`, the checks for duplicate keys and misspelled attributes move from the plan to CI, and the scripts, the bootstrap, the guides and about 210 tests around today's layout have to follow.
 
-If today's layout stays: one module call per team, `access` merged per group, `import` blocks for links, webhooks and gate assignments, a default access for a new team, gates and profiles in the folder of the team.
+If today's layout stays: `create_before_destroy` on the permission templates (its README has a repair by hand), one module call per team, `access` merged per group, `import` blocks for links, webhooks and gate assignments, a default access for a new team, gates and profiles in the folder of the team.
 
 ## Next steps
 
