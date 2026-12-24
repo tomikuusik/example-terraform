@@ -9,7 +9,7 @@ Open work only. IDs (`SQ-n`) are never reused. Legend and rules: the `backlog-fo
 | [SQ-126](#sq-126-state-encryption) | State encryption | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![S](badges/size-s.svg) |
 | [SQ-98](#sq-98-integrate-the-branches-into-main-keep-the-testbed-on-experiment-retire-the-old-branches-history-kept) | Integrate the branches into main, keep the testbed on experiment, retire the old branches (history kept) | ![deferred](badges/deferred.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
 | [SQ-224](#sq-224-try-a-layout-in-which-the-platform-and-the-teams-are-hcl-modules) | Try a layout in which the platform and the teams are HCL modules | ![decision](badges/decision.svg) | ![P2](badges/p2.svg) | ![M](badges/size-m.svg) |
-| [SQ-225](#sq-225-a-tier-for-the-administrators-group-locks-every-plan-out) | A tier for the administrators' group locks every plan out | ![open](badges/open.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
+| [SQ-225](#sq-225-a-tier-for-the-administrators-group-locks-every-plan-out) | A tier for the administrators' group locks every plan out | ![blocked](badges/blocked.svg) | ![P2](badges/p2.svg) | ![XS](badges/size-xs.svg) |
 
 Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~/ws/docs/BACKLOG.md`.
 
@@ -67,7 +67,7 @@ One agent builds the example from neutral requirements, without the docs of toda
 
 ### SQ-225 A tier for the administrators' group locks every plan out
 
-| Status | <div align="right"><img src="badges/open.svg" alt="open"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-xs.svg" alt="XS"></div> |
+| Status | <div align="right"><img src="badges/blocked.svg" alt="blocked"> <img src="badges/p2.svg" alt="P2"> <img src="badges/size-xs.svg" alt="XS"></div> |
 |---|---|
 | **What** | A project file, or `modules/project`, takes a group of the default permission template in `access`, such as `"access": {"viewers": ["sonar-administrators"]}`. The next plan takes `admin` and four more permissions away from the group. When the entry leaves the data again, the apply takes the last ones too. |
 | **Why** | The user of OpenTofu gets its rights through that group. After that every plan of the environment fails with `resourceSonarqubeProjectRead: Insufficient privileges`, for all teams, until somebody gives the group its six permissions back in SonarQube. |
@@ -81,3 +81,6 @@ One agent builds the example from neutral requirements, without the docs of toda
 1. First apply, then `access` as above for `shop:web`, apply: 1 added.
 2. Plan: 1 to change (`admin`, `codeviewer`, `issueadmin`, `scan`, `securityhotspotadmin` leave).
 3. The entry deleted, apply, plan: `Error: ... resourceSonarqubeProjectRead: Insufficient privileges`.
+
+#### Log
+- 2026-12-24 agent: set status=blocked: Waits for the layout: SQ-224
