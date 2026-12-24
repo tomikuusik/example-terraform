@@ -1,6 +1,11 @@
 # SonarQube copies the template into each new project once: a later change of it reaches new projects only.
 resource "sonarqube_permission_template" "default" {
   name = "Default"
+
+  lifecycle {
+    # Another name means another template, and SonarQube does not delete the one that is the default.
+    create_before_destroy = true
+  }
 }
 
 resource "sonarqube_permission_template_default" "projects" {

@@ -18,7 +18,8 @@ import {
   id       = "${each.key}?retrieve_badge_token=false"
 }
 
-# The provider reads the gate that the project has now, whatever stands before the "/".
+# The provider reads the gate that the project has now, whatever stands before the "/". A gate with a / in its own name: write another name in the
+# code, and the old one as the ID in the import block of the gate.
 import {
   for_each = local.payments_projects
   to       = module.payments.module.team.sonarqube_qualitygate_project_association.this[each.key]

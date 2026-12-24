@@ -60,17 +60,24 @@ run "a_team_may_have_no_project" {
   }
 }
 
-run "a_project_cannot_weaken_the_groups_of_its_team" {
+run "rejects_another_tier_for_a_group_of_the_team" {
   command = plan
 
   variables {
     projects = { "alpha:plain" = { name = "Plain", access = { alpha-developers = "viewers" } } }
   }
 
-  assert {
-    condition     = contains(sonarqube_permissions.this["alpha:plain/alpha-developers"].permissions, "issueadmin")
-    error_message = "The developers of the team lost their tier."
+  expect_failures = [var.projects]
+}
+
+run "rejects_a_name_that_the_provider_cannot_read_back" {
+  command = plan
+
+  variables {
+    projects = { "alpha:plain" = { name = "Plain", gate = { name = "C/C++" }, profiles = [{ language = "cpp", name = "C/C++" }] } }
   }
+
+  expect_failures = [sonarqube_qualitygate_project_association.this, sonarqube_qualityprofile_project_association.this]
 }
 
 run "a_public_project_lists_no_permission_that_everyone_has" {
@@ -99,6 +106,26 @@ run "rejects_a_group_that_the_provider_cannot_look_up" {
 
   variables {
     projects = { "alpha:plain" = { name = "Plain", access = { qa = "viewers" } } }
+  }
+
+  expect_failures = [var.projects]
+}
+
+run "rejects_a_tier_for_the_administrators" {
+  command = plan
+
+  variables {
+    projects = { "alpha:plain" = { name = "Plain", access = { sonar-administrators = "viewers" } } }
+  }
+
+  expect_failures = [var.projects]
+}
+
+run "rejects_the_tag_of_another_team" {
+  command = plan
+
+  variables {
+    projects = { "alpha:plain" = { name = "Plain", tags = ["team-beta"] } }
   }
 
   expect_failures = [var.projects]

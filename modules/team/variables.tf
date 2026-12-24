@@ -43,6 +43,18 @@ variable "projects" {
     error_message = "Team ${var.name}: a group in access has 3 or more characters. The provider cannot look up a shorter name, and every later plan would fail."
   }
   validation {
+    condition     = alltrue([for project in var.projects : length(setintersection(keys(project.access), ["${var.name}-ci", "${var.name}-developers"])) == 0])
+    error_message = "Team ${var.name}: access is for other groups. ${var.name}-ci and ${var.name}-developers have the same tier on every project of the team."
+  }
+  validation {
+    condition     = !anytrue([for project in var.projects : contains(keys(project.access), "sonar-administrators")])
+    error_message = "Team ${var.name}: sonar-administrators has its access from the permission template. A tier would take admin away from it, and then no plan can read the project."
+  }
+  validation {
+    condition     = alltrue(flatten([for project in var.projects : [for tag in project.tags : !startswith(tag, "team-")]]))
+    error_message = "Team ${var.name}: a tag that starts with team- puts the project into the portfolio of that team. The module sets the one of this team."
+  }
+  validation {
     condition     = alltrue(flatten([for project in var.projects : [for tag in project.tags : can(regex("^[a-z0-9+#.-]+$", tag))]]))
     error_message = "Team ${var.name}: a tag takes a-z, 0-9, +, #, . and -."
   }

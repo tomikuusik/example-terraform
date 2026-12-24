@@ -16,8 +16,6 @@ locals {
     }
   ]...)
 
-  # The groups of the team come last, so that no project can weaken them.
-  #
   # On a public project everyone has codeviewer and user: SonarQube does not list them for a group, and refuses to take them away. When the
   # project becomes private, it gives both to every group. So the access has another key on a public project: OpenTofu ends the old access,
   # changes the project, and gives the new access. (replace_triggered_by cannot name the project of a group: it takes each.key only.)
@@ -62,6 +60,12 @@ resource "sonarqube_qualitygate_project_association" "this" {
 
   lifecycle {
     destroy = false
+
+    # The provider reads "<gate>/<project>" back by its slashes.
+    precondition {
+      condition     = !strcontains(coalesce(each.value.gate, var.gate).name, "/")
+      error_message = "The quality gate of ${each.key} has a / in its name: the apply would fail, and every plan after it. Rename it."
+    }
   }
 }
 
@@ -74,6 +78,11 @@ resource "sonarqube_qualityprofile_project_association" "this" {
 
   lifecycle {
     destroy = false
+
+    precondition {
+      condition     = !strcontains(each.value.name, "/")
+      error_message = "The quality profile ${each.value.name} of ${each.value.project} has a / in its name: every apply would fail. Rename it."
+    }
   }
 }
 
