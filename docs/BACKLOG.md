@@ -42,6 +42,7 @@ Items that span repositories, or that the `backlog` tool filed, are `WS-n` in `~
 |---|---|
 | **What** | Every project is a value in `teams/<team>/data/` today, and only a project folder can link resources. The owner asked on 2026-12-23 for an analysis of a layout with HCL modules throughout, and for an example of it. |
 | **Why** | Linked resources give the teams more freedom. Whether that is worth its price is not known until both are built from the same requirements and compared. |
+| **Links** | `working: acda16cb, 2026-12-24T03:29Z` |
 | **Notes** | An experiment on the local branch `hcl-example`, worktree `../iac-hcl`. Nothing of it reaches `brief-layout` without the owner's word. |
 | **Done when** | The example passes `tofu validate` and `tofu test`, was applied to the testbed and removed again, and the owner has the comparison in the chat. |
 | **Created** | 2026-12-23 |
