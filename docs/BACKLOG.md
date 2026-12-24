@@ -64,6 +64,7 @@ One agent builds the example from neutral requirements, without the docs of toda
 - 2026-12-23 agent: Second review in: both reviewers prefer the HCL layout with checks added. Next: verify their main claims, then the comparison for the owner
 - 2026-12-23 agent: Claims of the reviewers tried live; cause of the slow plan proven (projects behind one module call, not JSON or HCL); four blind reviews in; two designers at work
 - 2026-12-23 agent: asked Q1
+- 2026-12-24 agent: Three agents and a reviewer looked for a better design: the structure stays, small faults fixed on `hcl-example` (`91b749b`). The question on the layout is still open
 
 ### SQ-225 A tier for the administrators' group locks every plan out
 
